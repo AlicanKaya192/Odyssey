@@ -222,6 +222,12 @@ OPTIONAL_COLLECT = ["torch", "torchvision", "sympy", "mpmath", "networkx", "jinj
 # Paketlenmiş programda gereksiz, torch'un C++ geliştirici dosyaları.
 TORCH_DEV_FILES = ("torch/include", "torch/lib/*.lib", "torch/share/cmake")
 
+# Tarayıcının geliştirici araçları (DevTools) için; program açmıyor (83 MB).
+QT_DEV_FILES = (
+    "resources/qtwebengine_devtools_resources.pak",
+    "resources/qtwebengine_devtools_resources.debug.pak",
+)
+
 # Yalnızca denetleyicinin kullandığı standart kütüphane modülleri.
 # Denetleyici pakete düz dosya olarak giriyor; PyInstaller içindeki
 # import'ları görmüyor. Alıştırma sunucusu (`sandbox/api_sandbox.py`)
@@ -401,6 +407,53 @@ def drop_torch_dev_files(output: Path) -> None:
                 _remove_packaged(path, output)
 
 
+def unused_qt_dlls(pyside: Path) -> list[Path]:
+    """Paketteki PySide6 klasöründe hiçbir şeyin yüklemediği `Qt6*.dll`'ler.
+
+    PyInstaller, `EXCLUDE`'daki modüllerin Python tarafını dışarıda bıraksa da
+    Qt'nin DLL'lerini topluca kopyalıyor (3D, Quick3D, Charts, Multimedia...).
+    Paketteki her `.pyd`, `.exe` ve eklentiden (`plugins/**.dll`) başlayıp
+    içe aktarma tablolarını (gecikmeli olanlar dahil) izleyerek ulaşılan
+    DLL'ler bulunuyor; ulaşılmayan `Qt6*.dll` gereksiz. Liste elle
+    yazılmadığı için PySide6 güncellenince de doğru kalıyor.
+    """
+    import pefile
+
+    dlls = {p.name.lower(): p for p in pyside.glob("*.dll")}
+    starts = [*pyside.glob("*.pyd"), *pyside.glob("*.exe"), *pyside.glob("plugins/**/*.dll")]
+    seen: set[Path] = set()
+    stack = list(starts)
+    directories = [pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"],
+                   pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_DELAY_IMPORT"]]
+    while stack:
+        path = stack.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        image = pefile.PE(str(path), fast_load=True)
+        image.parse_data_directories(directories=directories)
+        entries = [*getattr(image, "DIRECTORY_ENTRY_IMPORT", []),
+                   *getattr(image, "DIRECTORY_ENTRY_DELAY_IMPORT", [])]
+        image.close()
+        for entry in entries:
+            target = dlls.get(entry.dll.decode(errors="replace").lower())
+            if target is not None and target not in seen:
+                stack.append(target)
+    return sorted(p for p in dlls.values() if p not in seen and p.name.lower().startswith("qt6"))
+
+
+def drop_unused_qt(output: Path) -> None:
+    """Windows paketinden kullanılmayan Qt DLL'lerini ve DevTools dosyalarını çıkarır."""
+    pyside = output / "_internal" / "PySide6"
+    if sys.platform != "win32" or not pyside.is_dir():
+        return
+    removed = [*unused_qt_dlls(pyside), *(pyside / name for name in QT_DEV_FILES)]
+    size = sum(p.stat().st_size for p in removed if p.is_file())
+    for path in removed:
+        _remove_packaged(path, output)
+    print(f"Kullanılmayan Qt dosyaları çıkarıldı: {len(removed)} dosya, {size / 2**20:.0f} MB")
+
+
 def _remove_packaged(path: Path, output: Path) -> None:
     """Paketteki bir dosyayı ya da klasörü siler; sembolik bağlantıyı da.
 
@@ -451,6 +504,7 @@ def main() -> int:
 
     output, exe, packaged_content = package_layout()
     drop_torch_dev_files(output)
+    drop_unused_qt(output)
 
     # Katalog tek dosyadan okunsun: soğuk açılışta ~490 JSON'u tek tek
     # açmak 9,9 sn sürüyordu (`app/core/catalog.py` → `BUNDLE_NAME`).
