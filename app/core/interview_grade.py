@@ -11,6 +11,9 @@ bırakılanda sayılmıyor.
 
 from __future__ import annotations
 
+# Güven açık seçim: kişi "Eminim" ya da "Tahmin ediyorum" demediyse boş
+# (`None`). Varsayılan "emin" olunca en öncelikli tavsiye (R2, "emin olduğun
+# cevaplar yanlış") neredeyse her provada çıkıyordu (kapanış kurulu, ölçüldü).
 SURE = "sure"
 GUESS = "guess"
 
@@ -18,7 +21,7 @@ GUESS = "guess"
 def grade(item, answer: dict | None, finished: bool = True) -> list[dict]:
     """Maddenin kavram başına sonuçları (`item.concepts` sırasıyla)."""
     answer = answer or {}
-    guven = answer.get("confidence", SURE)
+    guven = answer.get("confidence")
     sure = answer.get("ms")
     if item.type == "match":
         eslesme = answer.get("pairs") or {}
@@ -56,9 +59,9 @@ def summarize(items, results: list[list[dict]]) -> dict:
             sayac[1] += 1
             puan += int(s["correct"])
             toplam += 1
-            if item.type != "match" and s.get("chosen") is not None:
-                anahtar = ("guess" if s.get("confidence") == GUESS else "sure") + (
-                    "_right" if s["correct"] else "_wrong")
+            if (item.type != "match" and s.get("chosen") is not None
+                    and s.get("confidence") in (SURE, GUESS)):
+                anahtar = s["confidence"] + ("_right" if s["correct"] else "_wrong")
                 guven[anahtar] += 1
     return {"points": puan, "total": toplam, "by_type": tur, "confidence": guven,
             "score": round(100 * puan / toplam) if toplam else None}

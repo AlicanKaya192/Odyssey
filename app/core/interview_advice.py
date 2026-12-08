@@ -76,7 +76,7 @@ class Evidence:
     weight: float = 1.0
     source: str = "interview"
     language: str = ""
-    sure: bool | None = None
+    sure: bool | None = None     # açıkça "Eminim" (True), "Tahmin" (False), seçilmedi (None)
     session: int = 0
     index: int = -1          # sorunun dosyadaki sırası (ders yeri için)
 
@@ -125,7 +125,8 @@ def from_items(rows: list[dict]) -> list[Evidence]:
         kanit.append(Evidence(
             yer["chapter"], yer["section"], bool(sonuc["correct"]),
             MC_CHANCE if row["item_type"] == "mc" else TF_CHANCE,
-            language=row.get("language", ""), sure=sonuc.get("confidence") != "guess",
+            language=row.get("language", ""), sure=({"sure": True, "guess": False}.get(sonuc.get("confidence"))
+                  if sonuc.get("chosen") is not None else None),
             session=row["session_id"], index=yer.get("index", -1)))
     return kanit
 

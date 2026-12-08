@@ -85,6 +85,7 @@ class InterviewView(QWidget):
         self._today = None  # testler için
         # Havuz ilk `refresh`'te hesaplanıyor (yüzlerce sınav dosyası okunuyor).
         self._loaded = False
+        self._completion_seen: dict | None = None
 
         kok = QVBoxLayout(self)
         kok.setContentsMargins(0, 0, 0, 0)
@@ -292,6 +293,11 @@ class InterviewView(QWidget):
                                        need=select.MIN_SESSIONS))
         elif istatistik.sessions_left == 0:
             self._pool_label.setText(t("interview.pool_spent"))
+        elif istatistik.sessions_left >= select.SIMULATE_UNDER:
+            # Bölmeyle tahmin iyimser (ilk tekrar beklenenden önce gelebiliyor);
+            # sayı yalnızca seçici çalıştırılarak ölçülünce yazılıyor.
+            self._pool_label.setText(t("interview.pool_many", unseen=istatistik.unseen,
+                                       sessions=select.SIMULATE_UNDER))
         else:
             self._pool_label.setText(t("interview.pool", unseen=istatistik.unseen,
                                        sessions=istatistik.sessions_left))
@@ -320,7 +326,12 @@ class InterviewView(QWidget):
         """Ekrana her gelişte: patikalar, havuz ve geçmiş yeniden."""
         if self._session.running:
             return
-        self._concept_cache.clear()  # bölüm bitmiş, soru değişmiş olabilir
+        # Sınav dosyaları yalnızca bitirilen bölümler değişince yeniden okunuyor
+        # (bütün içerik açıkken okuma ~1,2 sn sürüyor, ölçüldü).
+        durum = self._store.active_sections()
+        if durum != self._completion_seen:
+            self._completion_seen = durum
+            self._concept_cache.clear()
         self._loaded = True
         self._render_tracks()
         self._render_pool()
@@ -352,12 +363,18 @@ class InterviewView(QWidget):
             return
         dil = self._prova_language()
         terimler = interview_pool.terms_for(bolumler, dil)
+        # Geçmiş yeni oturumdan önce okunuyor: boş oturum "son 5 prova"ya girmesin.
+        gecmis = self._history()
         kimlik = self._store.start_interview(
             "technical", dil, json.dumps({"tracks": self._selected_tracks(),
                                           "unfinished": self._unfinished.is_checked()}))
-        maddeler = select.build(kavramlar, terimler, self._history(), "technical",
+        maddeler = select.build(kavramlar, terimler, gecmis, "technical",
                                 random.Random(f"interview-{kimlik}"),
                                 self._store.last_quiz_times())
+        if not any(m.type != "match" for m in maddeler):
+            self._store.finish_interview(kimlik, None, "{}", abandoned=True)
+            self.refresh()
+            return
         self._unfinished_sections = (
             {(s.chapter_id, s.id) for s in bolumler
              if not is_completed(self._store, s, self._store.active_sections())}
@@ -374,7 +391,7 @@ class InterviewView(QWidget):
     def _on_finished(self, abandoned: bool) -> None:
         self.running_changed.emit(False)
         oturum = self._session.session_id
-        maddeler = self._session.items
+        maddeler = self._session.shown_items
         sonuclar = self._session.results(not abandoned)
         ozet = interview_grade.summarize(maddeler, sonuclar)
         ozet["seconds"] = self._session.elapsed
@@ -403,6 +420,8 @@ class InterviewView(QWidget):
             self.refresh()
             self.review_changed.emit()
             return
+        # Puan önce yazılıyor: R9 ("son üç prova") bu provayı da görsün.
+        self._store.finish_interview(oturum, ozet["score"], json.dumps(ozet))
         satirlar = self._store.interview_items()
         self._advice = interview_advice.advise(
             [r for r in satirlar if r["session_id"] == oturum], satirlar,
@@ -631,7 +650,7 @@ class InterviewView(QWidget):
     def answers_markdown(self) -> str:
         """Son provanın soru soru dökümü (madde metni prova dilinde)."""
         t = self._language.t
-        maddeler = self._session.items
+        maddeler = self._session.shown_items
         sonuclar = self._session.results(True)
         dil = PinnedLanguage(self._language, self._session._code)  # noqa: SLF001
         parcalar = []

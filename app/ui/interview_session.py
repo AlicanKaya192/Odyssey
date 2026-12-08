@@ -273,12 +273,16 @@ class SessionPage(QWidget):
         kok.addWidget(self._scroll, 1)
 
         alt = QHBoxLayout()
+        # Güven açık seçim: "Eminim", "Tahmin ediyorum" ya da hiçbiri.
+        self._sure = QPushButton()
         self._guess = QPushButton()
-        self._guess.setCheckable(True)
-        self._guess.setProperty("variant", "toggle-chip")
-        self._guess.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._guess.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        alt.addWidget(self._guess)
+        for dugme, diger in ((self._sure, self._guess), (self._guess, self._sure)):
+            dugme.setCheckable(True)
+            dugme.setProperty("variant", "toggle-chip")
+            dugme.setCursor(Qt.CursorShape.PointingHandCursor)
+            dugme.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            dugme.toggled.connect(lambda on, d=diger: on and d.setChecked(False))
+            alt.addWidget(dugme)
         self._hint = QLabel()
         self._hint.setProperty("role", "muted")
         alt.addWidget(self._hint)
@@ -314,9 +318,15 @@ class SessionPage(QWidget):
     def elapsed(self) -> int:
         return int(time.monotonic() - self._started) if self._started else 0
 
+    @property
+    def shown_items(self) -> list:
+        """Gösterilen maddeler. Erken "Bitir"de arkası hiç gösterilmedi:
+        puana, tekrar kutusuna ve dökümlere girmiyor."""
+        return self._items[:self._index + 1] if self._items else []
+
     def results(self, finished: bool) -> list[list[dict]]:
         return [interview_grade.grade(item, self._answers.get(i), finished)
-                for i, item in enumerate(self._items)]
+                for i, item in enumerate(self.shown_items)]
 
     # --- akış ----------------------------------------------------------------
 
@@ -373,8 +383,9 @@ class SessionPage(QWidget):
         if eski is not None:
             eski.deleteLater()
         self._scroll.setWidget(tasiyici)
-        self._guess.setChecked(False)
-        self._guess.setVisible(item.type != "match")
+        for dugme in (self._sure, self._guess):
+            dugme.setChecked(False)
+            dugme.setVisible(item.type != "match")
         self._repeat.setVisible(item.repeat)
         self.retranslate()
         self.setFocus()
@@ -383,7 +394,7 @@ class SessionPage(QWidget):
         kart, item = self._card, self._items[self._index]
         cevap: dict = {"ms": int(1000 * (time.monotonic() - self._shown_at)),
                        "confidence": (interview_grade.GUESS if self._guess.isChecked()
-                                      else interview_grade.SURE)}
+                                      else interview_grade.SURE if self._sure.isChecked() else None)}
         if item.type == "match":
             cevap["pairs"] = dict(kart.pairs)
         else:
@@ -453,6 +464,7 @@ class SessionPage(QWidget):
     def retranslate(self) -> None:
         t = self._language.t
         self._finish_button.setText(t("interview.finish"))
+        self._sure.setText(t("interview.sure"))
         self._guess.setText(t("interview.guess"))
         self._repeat.setText(t("interview.repeat_tag"))
         if self._items:
@@ -484,7 +496,13 @@ class SessionPage(QWidget):
             self.advance()
             return
         if tus == Qt.Key.Key_Space and item.type != "match":
-            self._guess.toggle()
+            # Boşluk sırayla: emin → tahmin → seçilmedi.
+            if self._sure.isChecked():
+                self._guess.setChecked(True)
+            elif self._guess.isChecked():
+                self._guess.setChecked(False)
+            else:
+                self._sure.setChecked(True)
             return
         if item.type == "mc":
             secenek = None

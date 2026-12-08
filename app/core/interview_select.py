@@ -257,9 +257,14 @@ def build(concepts: list[Concept], terms: list[Term], history: History, kind: st
     sira = _ordered(concepts, history, last_quiz or {}, rng)
     secim = _Slots(history, rng)
     yeni = [(k, d) for k, d in sira if d != "repeat"]
-    for aday in (yeni, sira):
+    for aday, gevsek in ((yeni, False), (sira, False), (sira, True)):
+        # Üçüncü geçiş: tekrar eden kavram en son hangi biçimde sorulduysa o
+        # biçimde de gelebilir. Yoksa D/Y'nin kapalı olduğu yerde (`TF_OFF`)
+        # havuz bitince prova boş kalıyordu (kapanış kurulu, ölçüldü).
+        secim.relaxed = gevsek
         # D/Y çiftleri önce (hücre eşlemesi en zor dolan yuva), sonra ÇS.
-        secim.pairs(aday, spec["tf"] // 2)
+        bos = toplam - len(secim.tf) - len(secim.mc)
+        secim.pairs(aday, min(spec["tf"] // 2 - len(secim.tf) // 2, bos // 2))
         secim.singles(aday, toplam - len(secim.tf) - len(secim.mc))
         # ÇS dolmadıysa fazladan D/Y çifti; o da olmazsa ÇS denendi zaten.
         secim.pairs(aday, (toplam - len(secim.tf) - len(secim.mc)) // 2)
@@ -280,10 +285,12 @@ class _Slots:
         self.used: set[str] = set()
         self.tf: list[Item] = []
         self.mc: list[Item] = []
+        self.relaxed = False
 
     def _blocked(self, kavram: Concept, durum: str, tur: str) -> bool:
         """Tekrar eden kavram en son hangi biçimde sorulduysa o biçimde gelmez."""
-        return kavram.key in self.used or (durum != "new" and _last_type(self.history, kavram.key) == tur)
+        return kavram.key in self.used or (not self.relaxed and durum != "new"
+                                           and _last_type(self.history, kavram.key) == tur)
 
     def pairs(self, sira: list[tuple[Concept, str]], count: int) -> None:
         """`count` D/Y çifti: doğru önerme + aynı hücreden yanlış önerme."""

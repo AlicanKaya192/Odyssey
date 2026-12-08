@@ -1418,6 +1418,8 @@ class MainWindow(QMainWindow):
         if key == "search":
             self._search.toggle()
             return
+        if key == "interview" and self._stack.currentWidget() is self._interview_screen:
+            return  # zaten burada (prova sürüyorsa çıkış onayı sorulmasın)
         if not self._leaving_topic_ok():
             return
 

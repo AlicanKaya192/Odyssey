@@ -26,7 +26,7 @@ düzeltildiğinde uygulamanın tamamı yeniden indirilmiyor.
 ### Eklendi
 - **Mülakat Provası.** Sol şeritte yeni ekran: seçtiğiniz patikalardan süreli
   bir teknik prova (çoktan seçmeli, doğru/yanlış ve terim eşleştirme),
-  istenirse İngilizce. Her provada daha önce provada görmediğiniz sorular
+  istenirse İngilizce. Her provada, önceki provalarda görmediğiniz sorular
   gelir; cevaplar sonda gösterilir. Sonuçta en çok üç tavsiye çıkar (hangi
   konuya dönmeli, emin olup yanlış bildikleriniz), provalar biriktikçe
   netleşir. Yanlışlar tekrar kutusuna girer. Kod, davranışsal ve İngilizce
