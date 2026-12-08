@@ -27,10 +27,12 @@ import time
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -39,10 +41,70 @@ from ..core import interview_grade
 from ..core.language import LanguageManager
 from ..resources.theme.tokens import PALETTES, SPACING
 from ..widgets import richtext
+from ..widgets.common import Card
 from ..widgets.timer_ring import format_clock
 from .quiz_view import OptionTile, QuestionCard
 
 MATCH_LETTERS = "ABCDEF"
+# Soru kartı: bölüm sınavındaki kartın dili. Kodlu soruda kod solda, şıklar
+# sağda (`SplitQuestionCard`); uzun cevaplı davranışsal soruda biraz daha geniş.
+CARD_WIDTH = 760
+CARD_WIDTH_LONG = 920
+CARD_WIDTH_CODE = 1120
+CARD_PADDING = 28
+CARD_PADDING_COMPACT = 18
+# Sayfa bundan alçaksa sıkı düzen (1280×800'de prova sayfası ~660 piksel).
+COMPACT_BELOW = 720
+# Şıklar sütununun genişliği (kodlu soruda).
+OPTIONS_WIDTH = 340
+CODE_FONT_PX = 13
+FENCE = "`" * 3
+
+
+def has_code(question: dict) -> bool:
+    metin = question.get("text") or {}
+    return any(FENCE in (v or "") for v in metin.values()) if isinstance(metin, dict) else False
+
+
+class SplitQuestionCard(QuestionCard):
+    """Kodlu çoktan seçmeli soru: metin ve kod solda, şıklar sağda.
+
+    Tek sütunda 18 satırlık kodun altına dört şık gelince kart 1280×800'de
+    ~300 piksel taşıyordu (ölçüldü); yan yana kod ve şıklar birlikte görünüyor.
+    """
+
+    def __init__(self, index: int, question: dict, language, mode: str = "light") -> None:
+        super().__init__(index, question, language, mode)
+        duzen = self.layout()
+        while duzen.count():
+            duzen.takeAt(0)
+        yan = QHBoxLayout()
+        yan.setSpacing(SPACING["lg"])
+        sol = QVBoxLayout()
+        sol.setSpacing(0)
+        sol.addWidget(self._text)
+        sol.addStretch(1)
+        yan.addLayout(sol, 1)
+        sag = QVBoxLayout()
+        sag.setSpacing(SPACING["sm"] + 1)
+        for tile in self._tiles:
+            sag.addWidget(tile)
+        sag.addStretch(1)
+        kap = QWidget()
+        kap.setProperty("role", "bare")
+        kap.setLayout(sag)
+        kap.setFixedWidth(OPTIONS_WIDTH)
+        yan.addWidget(kap)
+        duzen.addLayout(yan)
+        duzen.addWidget(self._feedback)
+
+    def retranslate(self, total: int = 0) -> None:
+        super().retranslate(total)
+        # Metinle kod arasındaki iki boş satır yan sütunda boşa yer kaplıyordu.
+        # Kod editör boyunda: soru metninin büyük yazısıyla 20 satırlık kod
+        # 1280×800'de sığmıyordu (ölçüldü).
+        self._text.setText(self._text.text().replace("<br><br><table", "<br><table")
+                           .replace("<pre style=\"", f"<pre style=\"font-size:{CODE_FONT_PX}px; "))
 
 
 class PinnedLanguage:
@@ -150,6 +212,17 @@ class MatchBoard(QFrame):
         self._title.setWordWrap(True)
         self._title.setProperty("role", "question")
         duzen.addWidget(self._title)
+        # Tanımlar solda, terimler sağda: alt alta 1280×800'de ~130 piksel
+        # taşıyordu (ölçüldü).
+        yan = QHBoxLayout()
+        yan.setSpacing(SPACING["lg"])
+        tanim_sutun = QVBoxLayout()
+        tanim_sutun.setSpacing(SPACING["sm"])
+        terim_sutun = QVBoxLayout()
+        terim_sutun.setSpacing(SPACING["sm"])
+        yan.addLayout(tanim_sutun, 3)
+        yan.addLayout(terim_sutun, 2)
+        duzen.addLayout(yan)
         self._definitions = []
         for i, tanim in enumerate(item.payload["definitions"]):
             etiket = QLabel()
@@ -158,8 +231,8 @@ class MatchBoard(QFrame):
             etiket.setProperty("role", "muted")
             etiket.setText(f"<b>{MATCH_LETTERS[i]}.</b> " + richtext.render(tanim["text"], mode))
             self._definitions.append(etiket)
-            duzen.addWidget(etiket)
-        duzen.addSpacing(SPACING["xs"])
+            tanim_sutun.addWidget(etiket)
+        tanim_sutun.addStretch(1)
         self._rows: list[tuple[QFrame, QLabel, list[QPushButton]]] = []
         for r, term in enumerate(item.payload["terms"]):
             satir = QFrame()
@@ -183,7 +256,8 @@ class MatchBoard(QFrame):
                 yatay.addWidget(d)
             satir.mousePressEvent = lambda _e, rr=r: self.set_active(rr)
             self._rows.append((satir, ad, dugmeler))
-            duzen.addWidget(satir)
+            terim_sutun.addWidget(satir)
+        terim_sutun.addStretch(1)
         self.retranslate()
         self.set_active(0)
 
@@ -252,16 +326,23 @@ class VoiceCard(QFrame):
         self._checks_title = QLabel()
         self._checks_title.setProperty("role", "eyebrow")
         duzen.addWidget(self._checks_title)
+        # İki sütun: alt alta altı satır, örnek cevap açılınca 1280×800'de
+        # sayfayı taşırıyordu.
+        izgara = QGridLayout()
+        izgara.setHorizontalSpacing(SPACING["sm"])
+        izgara.setVerticalSpacing(SPACING["sm"])
         self._checks: list[QPushButton] = []
-        for _ in range(self.CHECKS):
+        for i in range(self.CHECKS):
             d = QPushButton()
             d.setCheckable(True)
             d.setProperty("variant", "toggle-chip")
             d.setCursor(Qt.CursorShape.PointingHandCursor)
             d.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            d.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             d.toggled.connect(lambda _on: self.picked.emit())
-            duzen.addWidget(d, 0, Qt.AlignmentFlag.AlignLeft)
+            izgara.addWidget(d, i // 2, i % 2)
             self._checks.append(d)
+        duzen.addLayout(izgara)
         self._model_button = QPushButton()
         self._model_button.setProperty("variant", "ghost")
         self._model_button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -350,9 +431,37 @@ class SessionPage(QWidget):
         self._card = None
         self._running = False
 
+        # Bölüm sınavının diliyle: ortada sınırlı genişlikte tek kart; başlık
+        # satırı (tür, sıra, süre, Bitir) ve alt düğmeler kartın içinde.
+        # Önce sayfanın bütün genişliğine yayılıyordu: şıklar kenardan kenara,
+        # süre ve "Sonraki" pencerenin köşelerinde, ortası boş (Alican).
         kok = QVBoxLayout(self)
-        kok.setContentsMargins(SPACING["xl"], SPACING["lg"], SPACING["xl"], SPACING["lg"])
-        kok.setSpacing(SPACING["sm"])
+        kok.setContentsMargins(0, 0, 0, 0)
+        self._scroll = QScrollArea()
+        self._scroll.setWidgetResizable(True)
+        self._scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        self._scroll.setProperty("role", "bare")
+        self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        kok.addWidget(self._scroll)
+        sayfa = QWidget()
+        sayfa.setProperty("role", "bare")
+        dis = QVBoxLayout(sayfa)
+        dis.setContentsMargins(SPACING["xl"], SPACING["lg"], SPACING["xl"], SPACING["lg"])
+        self._outer = dis
+        satir = QHBoxLayout()
+        satir.addStretch(1)
+        self._frame = Card(padding=CARD_PADDING)
+        self._frame.setProperty("variant", "qcard")
+        self._frame.setMaximumWidth(CARD_WIDTH)
+        self._frame.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        satir.addWidget(self._frame, 10)
+        satir.addStretch(1)
+        dis.addLayout(satir)
+        # Kart üstte sabit: sorular farklı boyda, ortalansa her soruda zıplardı.
+        dis.addStretch(1)
+        self._scroll.setWidget(sayfa)
+        govde = self._frame.body
+        govde.setSpacing(SPACING["sm"])
         ust = QHBoxLayout()
         ust.setSpacing(SPACING["md"])
         self._kind_label = QLabel()
@@ -375,13 +484,13 @@ class SessionPage(QWidget):
         self._finish_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self._finish_button.clicked.connect(self.request_finish)
         ust.addWidget(self._finish_button)
-        kok.addLayout(ust)
+        govde.addLayout(ust)
+        govde.addSpacing(SPACING["sm"])
+        self._card_slot = QVBoxLayout()
+        self._card_slot.setContentsMargins(0, 0, 0, 0)
+        govde.addLayout(self._card_slot)
+        govde.addSpacing(SPACING["md"])
 
-        self._scroll = QScrollArea()
-        self._scroll.setWidgetResizable(True)
-        self._scroll.setFrameShape(QScrollArea.Shape.NoFrame)
-        self._scroll.setProperty("role", "bare")
-        kok.addWidget(self._scroll, 1)
 
         alt = QHBoxLayout()
         # Güven açık seçim: "Eminim", "Tahmin ediyorum" ya da hiçbiri.
@@ -394,9 +503,6 @@ class SessionPage(QWidget):
             dugme.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             dugme.toggled.connect(lambda on, d=diger: on and d.setChecked(False))
             alt.addWidget(dugme)
-        self._hint = QLabel()
-        self._hint.setProperty("role", "muted")
-        alt.addWidget(self._hint)
         alt.addStretch(1)
         self._next_button = QPushButton()
         self._next_button.setProperty("variant", "primary")
@@ -404,7 +510,12 @@ class SessionPage(QWidget):
         self._next_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self._next_button.clicked.connect(self.advance)
         alt.addWidget(self._next_button)
-        kok.addLayout(alt)
+        govde.addLayout(alt)
+        # Klavye notu ayrı satırda: dar kartta düğmelerin yanına sığmıyordu.
+        self._hint = QLabel()
+        self._hint.setProperty("role", "muted")
+        self._hint.setWordWrap(True)
+        govde.addWidget(self._hint)
 
         self._tick = QTimer(self)
         self._tick.setInterval(500)
@@ -473,10 +584,16 @@ class SessionPage(QWidget):
         self._shown_at = time.monotonic()
         self._save(self._index)
         numara = self._index + 1
+        genislik = CARD_WIDTH
         if item.type == "mc":
-            kart = QuestionCard(self._index, item.payload["question"],
-                                PinnedLanguage(self._language, self._code), self._mode)
+            soru = item.payload["question"]
+            sinif = SplitQuestionCard if has_code(soru) else QuestionCard
+            kart = sinif(self._index, soru, PinnedLanguage(self._language, self._code), self._mode)
             kart.picked.connect(self._sync)
+            if has_code(soru):
+                genislik = CARD_WIDTH_CODE
+            elif self._kind in ("behavioral", "english"):
+                genislik = CARD_WIDTH_LONG
         elif item.type == "tf":
             kart = TfCard(numara, item, self._language, self._code, self._mode)
             kart.picked.connect(self._sync)
@@ -486,17 +603,15 @@ class SessionPage(QWidget):
         else:
             kart = MatchBoard(numara, item, self._language, self._mode)
             kart.picked.connect(self._sync)
+            genislik = CARD_WIDTH_CODE
         self._card = kart
-        tasiyici = QWidget()
-        tasiyici.setProperty("role", "bare")
-        yer = QVBoxLayout(tasiyici)
-        yer.setContentsMargins(0, 0, 8, 0)
-        yer.addWidget(kart)
-        yer.addStretch(1)
-        eski = self._scroll.takeWidget()
-        if eski is not None:
-            eski.deleteLater()
-        self._scroll.setWidget(tasiyici)
+        self._frame.setMaximumWidth(genislik)
+        while self._card_slot.count():
+            eski = self._card_slot.takeAt(0).widget()
+            if eski is not None:
+                eski.deleteLater()
+        self._card_slot.addWidget(kart)
+        self._scroll.verticalScrollBar().setValue(0)
         for dugme in (self._sure, self._guess):
             dugme.setChecked(False)
             dugme.setVisible(item.type not in ("match", "voice"))
@@ -599,9 +714,23 @@ class SessionPage(QWidget):
 
     def set_mode(self, mode: str) -> None:
         self._mode = mode
+        self._frame.set_mode(mode)
         if self._card is not None:
             self._card.set_mode(mode)
         self._render_clock()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self._fit_density()
+
+    def _fit_density(self) -> None:
+        """Alçak pencerede kartın iç ve dış boşlukları daralıyor (1280×800'de
+        davranışsal sorular ~14 piksel taşıyordu)."""
+        kisa = self.height() < COMPACT_BELOW
+        ic = CARD_PADDING_COMPACT if kisa else CARD_PADDING
+        self._frame.body.setContentsMargins(ic, ic, ic, ic)
+        dis = SPACING["sm"] if kisa else SPACING["lg"]
+        self._outer.setContentsMargins(SPACING["xl"], dis, SPACING["xl"], dis)
 
     # --- klavye --------------------------------------------------------------
 

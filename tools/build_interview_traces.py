@@ -39,7 +39,7 @@ from app.core import interview_trace as it  # noqa: E402
 PER_EXERCISE = 4
 MAX_CALL = 70
 MAX_OPTION = 60
-MAX_CODE_LINES = 40
+MAX_CODE_LINES = 20
 # Prova kartı ~80 sütun gösteriyor; daha uzun satır yana kayıyordu.
 MAX_CODE_WIDTH = 79
 # `-1` → `-0` gibi anlamsız değişiklik (sınır mutantı sabitin işaretli hâlinde).
