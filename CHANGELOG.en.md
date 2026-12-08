@@ -23,6 +23,15 @@ lecture note does not mean downloading the whole application again.
 
 ---
 
+## [1.8.2] — Unreleased
+
+### Changed
+- **Smaller download.** Qt files the program never uses are no longer
+  packaged: the Windows installer is about 35 MB smaller, and the installed
+  program takes 141 MB less disk space.
+
+---
+
 ## [1.8.1] — 18 November 2026
 
 ### Fixed

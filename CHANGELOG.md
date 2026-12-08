@@ -21,6 +21,15 @@ düzeltildiğinde uygulamanın tamamı yeniden indirilmiyor.
 
 ---
 
+## [1.8.2] — Yayınlanmadı
+
+### Değişti
+- **Daha küçük kurulum.** Programın hiç kullanmadığı Qt dosyaları artık
+  pakete girmiyor: Windows kurulum programı yaklaşık 35 MB küçüldü, kurulu
+  program diskte 141 MB daha az yer kaplıyor.
+
+---
+
 ## [1.8.1] — 18 Kasım 2026
 
 ### Düzeltildi
