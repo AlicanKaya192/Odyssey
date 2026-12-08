@@ -217,7 +217,7 @@ class MatchBoard(QFrame):
         yan = QHBoxLayout()
         yan.setSpacing(SPACING["lg"])
         tanim_sutun = QVBoxLayout()
-        tanim_sutun.setSpacing(SPACING["sm"])
+        tanim_sutun.setSpacing(SPACING["xs"] + 2)  # uzun İngilizce tanımlar 1280×800'de taşmasın
         terim_sutun = QVBoxLayout()
         terim_sutun.setSpacing(SPACING["sm"])
         yan.addLayout(tanim_sutun, 3)
@@ -250,7 +250,7 @@ class MatchBoard(QFrame):
                 d.setProperty("variant", "toggle-chip")
                 d.setFocusPolicy(Qt.FocusPolicy.NoFocus)
                 d.setCursor(Qt.CursorShape.PointingHandCursor)
-                d.setFixedWidth(40)
+                d.setFixedWidth(44)  # toggle-chip iç boşluğuyla harf sığsın
                 d.clicked.connect(lambda _c=False, rr=r, ii=i: self.assign(rr, ii))
                 dugmeler.append(d)
                 yatay.addWidget(d)
@@ -286,6 +286,56 @@ class MatchBoard(QFrame):
         for etiket, tanim, i in zip(self._definitions, self._item.payload["definitions"],
                                     range(len(self._definitions))):
             etiket.setText(f"<b>{MATCH_LETTERS[i]}.</b> " + richtext.render(tanim["text"], mode))
+
+
+class CheckTile(QFrame):
+    """Sesli provadaki işaret maddesi: düğme gibi açılıp kapanıyor ama yazısı
+    satır kırabiliyor. `QPushButton` tek satır çiziyor; Türkçe uzun madde
+    ("Ne öğrendiğimi ya da bir dahakine ...") iki ucundan kesiliyordu."""
+
+    toggled = Signal(bool)
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setProperty("role", "vcheck")
+        self.setProperty("on", False)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        ic = QVBoxLayout(self)
+        ic.setContentsMargins(SPACING["md"], 9, SPACING["md"], 9)
+        self._label = QLabel()
+        self._label.setWordWrap(True)
+        self._label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._label.setProperty("role", "vcheck-text")
+        self._label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        ic.addWidget(self._label)
+        self._on = False
+
+    def setText(self, text: str) -> None:  # noqa: N802 (QPushButton ile aynı ad)
+        self._label.setText(text)
+
+    def text(self) -> str:
+        return self._label.text()
+
+    def isChecked(self) -> bool:  # noqa: N802
+        return self._on
+
+    def setChecked(self, value: bool) -> None:  # noqa: N802
+        if value == self._on:
+            return
+        self._on = value
+        self.setProperty("on", value)
+        for w in (self, self._label):
+            w.style().unpolish(w)
+            w.style().polish(w)
+        self.toggled.emit(value)
+
+    def toggle(self) -> None:
+        self.setChecked(not self._on)
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+        if event.button() == Qt.MouseButton.LeftButton and self.rect().contains(event.position().toPoint()):
+            self.toggle()
 
 
 class VoiceCard(QFrame):
@@ -331,14 +381,9 @@ class VoiceCard(QFrame):
         izgara = QGridLayout()
         izgara.setHorizontalSpacing(SPACING["sm"])
         izgara.setVerticalSpacing(SPACING["sm"])
-        self._checks: list[QPushButton] = []
+        self._checks: list[CheckTile] = []
         for i in range(self.CHECKS):
-            d = QPushButton()
-            d.setCheckable(True)
-            d.setProperty("variant", "toggle-chip")
-            d.setCursor(Qt.CursorShape.PointingHandCursor)
-            d.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            d.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            d = CheckTile()
             d.toggled.connect(lambda _on: self.picked.emit())
             izgara.addWidget(d, i // 2, i % 2)
             self._checks.append(d)

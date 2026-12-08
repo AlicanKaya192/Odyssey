@@ -18,7 +18,8 @@ Dört sayfa:
 4. **Cevaplarım:** soru soru döküm (belge görünümü, kayabilir).
 
 Seçimler ayarlarda: `interview_tracks`, `interview_unfinished`,
-`interview_language`.
+`interview_language`. Ekranın bütün yazıları prova dilinde
+(`interview_language`), uygulamanın dilinden bağımsız.
 """
 
 from __future__ import annotations
@@ -28,14 +29,15 @@ import json
 import random
 from datetime import date, timedelta
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QEvent, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
+    QApplication,
     QFrame,
     QGraphicsOpacityEffect,
-    QGridLayout,
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QScrollArea,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -50,13 +52,15 @@ from ..core.placement import sections_for
 from ..paths import content_dir
 from ..resources.theme.tokens import PALETTES, SPACING
 from ..widgets.common import Card, SegmentedControl
+from ..widgets.flow_layout import FlowLayout
 from ..widgets.toggle_switch import ToggleSwitch
 from .attempt_history import when
 from .interview_session import MATCH_LETTERS, PinnedLanguage, SessionPage, VoiceCard
 from .quiz_view import StatTile
 
 PAGE_WIDTH = 860
-TRACK_COLUMNS = 5
+# Son provalar listesinde en çok bu kadar satır (ana ekran kaymasın).
+HISTORY_ROWS = 5
 SOFT_KINDS = ("behavioral", "english", "voice")
 LANGUAGES = ("tr", "en")
 SPOT_LINK = "interview-spot/"
@@ -77,8 +81,12 @@ class InterviewView(QWidget):
         super().__init__(parent)
         self.setProperty("role", "bare")
         self._catalog = catalog
-        self._language = language
         self._store = store
+        # Ekranın tamamı (kurulum, prova, sonuç) prova dilinde: İngilizce prova
+        # seçen kişi İngilizce bir mülakat ortamı görsün. Uygulamanın dili
+        # değişmiyor; ekran kendi dil nesnesini tutuyor.
+        kayitli = store.setting("interview_language", "") or language.language
+        self._language = LanguageManager(kayitli if kayitli in LANGUAGES else language.language)
         self._mode = "light"
         self._session_kind = "technical"
         self._concept_cache: dict[tuple[str, str, str], list] = {}
@@ -97,7 +105,7 @@ class InterviewView(QWidget):
         self._stack.setProperty("role", "bare")
         kok.addWidget(self._stack)
         self._home = self._build_home()
-        self._session = SessionPage(language, store)
+        self._session = SessionPage(self._language, store)
         self._session.finished.connect(self._on_finished)
         self._result = self._build_result()
         self._answers = self._build_answers()
@@ -116,7 +124,15 @@ class InterviewView(QWidget):
         inner.setMaximumWidth(PAGE_WIDTH)
         dis.addWidget(inner, 100)
         dis.addStretch(1)
-        return sayfa
+        # Kaydırma alanı yalnızca güvence: içerik sığmazsa sıkışıp üst üste
+        # binmesin (çok patika bitirilince düğmeler böyle biniyordu).
+        alan = QScrollArea()
+        alan.setWidgetResizable(True)
+        alan.setFrameShape(QScrollArea.Shape.NoFrame)
+        alan.setProperty("role", "bare")
+        alan.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        alan.setWidget(sayfa)
+        return alan
 
     @staticmethod
     def _button(variant: str, slot) -> QPushButton:
@@ -179,10 +195,8 @@ class InterviewView(QWidget):
         b.addSpacing(SPACING["xs"])
         self._tracks_title = self._label("eyebrow")
         b.addWidget(self._tracks_title)
-        self._tracks_grid = QGridLayout()
-        self._tracks_grid.setColumnStretch(TRACK_COLUMNS, 1)  # düğmeler doğal genişlikte
-        self._tracks_grid.setHorizontalSpacing(SPACING["xs"])
-        self._tracks_grid.setVerticalSpacing(SPACING["xs"])
+        # Düğmeler doğal genişlikte, sığmayan alt satıra.
+        self._tracks_grid = FlowLayout(spacing=SPACING["xs"])
         b.addLayout(self._tracks_grid)
         self._no_tracks = self._label("muted", wrap=True)
         b.addWidget(self._no_tracks)
@@ -200,9 +214,7 @@ class InterviewView(QWidget):
         satir.addWidget(self._lang_title)
         self._lang_segments = SegmentedControl()
         self._lang_segments.set_items(["Türkçe", "English"])
-        kayitli = self._store.setting("interview_language", "") or self._language.language
-        self._lang_segments.set_current(LANGUAGES.index(kayitli) if kayitli in LANGUAGES else 0,
-                                        notify=False)
+        self._lang_segments.set_current(LANGUAGES.index(self._language.language), notify=False)
         self._lang_segments.changed.connect(self._on_language_pick)
         satir.addWidget(self._lang_segments)
         b.addLayout(satir)
@@ -256,7 +268,7 @@ class InterviewView(QWidget):
             kayitli = json.loads(self._store.setting("interview_tracks", "") or "null")
         except ValueError:
             kayitli = None
-        for i, (track, _biten) in enumerate(teklif):
+        for track, _biten in teklif:
             dugme = QPushButton(self._language.pick(track.title))
             dugme.setProperty("variant", "toggle-chip")
             dugme.setCheckable(True)
@@ -264,7 +276,7 @@ class InterviewView(QWidget):
             dugme.setChecked(kayitli is None or track.id in kayitli)
             dugme.toggled.connect(self._on_tracks_changed)
             self._track_buttons[track.id] = dugme
-            self._tracks_grid.addWidget(dugme, i // TRACK_COLUMNS, i % TRACK_COLUMNS)
+            self._tracks_grid.addWidget(dugme)
         self._no_tracks.setVisible(not teklif)
 
     def _prova_language(self) -> str:
@@ -319,6 +331,7 @@ class InterviewView(QWidget):
                                         [s["id"] for s in self._store.interview_sessions()])
 
     def _render_pool(self) -> None:
+        QTimer.singleShot(0, self._fit_home)  # açıklama ve havuz satırının boyu değişiyor
         t = self._language.t
         kavramlar = self._concepts(self._sections())
         istatistik = select.pool_stats(kavramlar, self._history(), self._kind)
@@ -348,7 +361,7 @@ class InterviewView(QWidget):
             oge = self._history_rows.takeAt(0)
             if oge.widget() is not None:
                 oge.widget().deleteLater()
-        oturumlar = self._store.interview_sessions(10)
+        oturumlar = self._store.interview_sessions(HISTORY_ROWS)
         self._history_card.setVisible(bool(oturumlar))
         for s in oturumlar:
             zaman = when(self._language, s["started_at"])
@@ -362,6 +375,39 @@ class InterviewView(QWidget):
             satir = QLabel(f"{zaman}  ·  {tur}  ·  {s['language'].upper()}  ·  {durum}")
             satir.setProperty("role", "muted")
             self._history_rows.addWidget(satir)
+        QTimer.singleShot(0, self._fit_home)
+
+    def _fit_home(self) -> None:
+        """Son provalar sığdığı kadar satır: çok patika bitmişse ana ekran
+        1280×800'de taşıyor, kaydırma çubuğu çıkıyordu. Liste ikincil bilgi;
+        önce onun satırları, gerekirse kartın kendisi gizleniyor."""
+        sayfa = self._home.widget()
+        satirlar = [self._history_rows.itemAt(i).widget() for i in range(self._history_rows.count())]
+        satirlar = [w for w in satirlar if w is not None]
+        if not satirlar:
+            return
+        genislik = self._home.viewport().width()
+        yukseklik = self._home.viewport().height()
+
+        def gereken() -> int:
+            # Gizlenen satır kartın düzenine ancak bekleyen düzen isteği
+            # işlenince yansıyor; yoksa ölçüm eski boyu veriyor (ölçüldü).
+            QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
+            return sayfa.layout().totalHeightForWidth(genislik)
+
+        for w in satirlar:
+            w.setVisible(True)
+        self._history_card.setVisible(True)
+        for w in reversed(satirlar):
+            if gereken() <= yukseklik:
+                return
+            w.setVisible(False)
+        self._history_card.setVisible(gereken() <= yukseklik)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        if self._loaded and self._stack.currentWidget() is self._home:
+            self._fit_home()
 
     def refresh(self) -> None:
         """Ekrana her gelişte: patikalar, havuz ve geçmiş yeniden."""
@@ -391,7 +437,8 @@ class InterviewView(QWidget):
 
     def _on_language_pick(self, index: int) -> None:
         self._store.set_setting("interview_language", LANGUAGES[index])
-        self._render_pool()
+        self._language.set_language(LANGUAGES[index])
+        self.retranslate()
 
     # --- oturum ----------------------------------------------------------------
 
@@ -555,6 +602,7 @@ class InterviewView(QWidget):
             satir += " " + t("interview.result_over", minutes=max(1, round(asim / 60)))
         self._result_line.setText(satir)
         puan = ozet.get("score")
+        self._tiles["score"].setVisible(True)
         self._tiles["score"].set_values(
             (f"%{puan}" if self._language.language == "tr" else f"{puan}%") if puan is not None else "–",
             t("interview.tile_score"), "accent")
@@ -582,20 +630,26 @@ class InterviewView(QWidget):
         sorular = sum(1 for m in self._session.shown_items if m.type == "voice")
         self._result_line.setText(t("interview.voice_result_line", count=sorular, minutes=dk,
                                     seconds=sn, checked=isaretli, total=toplam))
-        oz = round(100 * isaretli / toplam) if toplam else None
-        self._tiles["score"].set_values(
-            (f"%{oz}" if self._language.language == "tr" else f"{oz}%") if oz is not None else "–",
-            t("interview.tile_self"), "accent")
-        for tur in ("mc", "tf", "match"):
-            self._tiles[tur].setVisible(False)
+        # Puan kutusu yok: tek bir "%17" tam genişlik kutuda anlamsız büyük
+        # duruyordu. Yerine her maddenin kaç cevapta işaretlendiği.
+        for tile in self._tiles.values():
+            tile.setVisible(False)
         sayac = [0] * VoiceCard.CHECKS
         for sonuc in self._session.results(True):
             for s in sonuc:
                 for i, isaret in enumerate(s.get("checks") or []):
                     sayac[i] += bool(isaret)
         en_az = min(range(len(sayac)), key=lambda i: sayac[i])
-        self._confidence.setText(html.escape(t("interview.voice_advice",
-                                               check=t(f"interview.voice_check_{en_az + 1}"))))
+        renk = PALETTES.get(self._mode, PALETTES["light"])
+        satirlar = "".join(
+            f"<tr><td style='padding:2px 12px 2px 0; color:{renk['accent']}; font-weight:700;'>"
+            f"{n}/{sorular}</td><td style='padding:2px 0;'>"
+            f"{html.escape(t(f'interview.voice_check_{i + 1}'))}</td></tr>"
+            for i, n in enumerate(sayac))
+        self._confidence.setText(
+            f"<table cellspacing='0'>{satirlar}</table><p style='margin-top:8px;'>"
+            + html.escape(t("interview.voice_advice", check=t(f"interview.voice_check_{en_az + 1}")))
+            + "</p>")
 
     def _section_title(self, chapter: str, section: str) -> str:
         s = self._catalog.section(chapter, section)
