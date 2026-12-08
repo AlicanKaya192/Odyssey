@@ -215,7 +215,41 @@ def collect(catalog: Catalog) -> tuple[list[Coverage], list[str]]:
             )
         problems.extend(_check_level_order(chapter))
 
+    problems.extend(_check_interview(catalog))
     return coverage, problems
+
+
+def _check_interview(catalog: Catalog) -> list[str]:
+    """Mülakat provasının içeriği: soru bankasının yapısı (çalıştırarak
+    denetim `tools/check_interview_bank.py`), elle seçilen mülakat bölümleri
+    ve bayat kod izleme maddeleri (alıştırmanın çözümü değişmiş)."""
+    from app.core import interview_pool, interview_trace
+
+    import check_interview_bank as banka
+
+    sorunlar = []
+    gorulen: set[str] = set()
+    patikalar = banka._tracks()
+    for dosya in sorted((content_dir() / "interview").glob("bank-*.json")):
+        _n, _c, raporlar = banka.check_file(dosya, patikalar, gorulen, execute=False)
+        sorunlar += [f"mülakat bankası {r}" for r in raporlar]
+    for modul, bolumler in interview_pool.INTERVIEW_SECTIONS.items():
+        for bolum in bolumler:
+            if catalog.section(modul, bolum) is None:
+                sorunlar.append(f"mülakat: elle seçilen bölüm yok: {modul}/{bolum}")
+    bayat = set()
+    for e in interview_trace._load(str(content_dir() / interview_trace.TRACES_FILE)):
+        yol = content_dir() / e["chapter"] / e["section"] / "exercises" / e["exercise"] / "solution.py"
+        try:
+            sha = interview_trace.solution_sha(yol.read_text(encoding="utf-8"))
+        except OSError:
+            sha = ""
+        if sha != e["solution_sha"]:
+            bayat.add(e["chapter"])
+    for modul in sorted(bayat):
+        sorunlar.append(f"mülakat: {modul} kod izleme maddeleri bayat (çözüm değişmiş): "
+                        f"python tools/build_interview_traces.py {modul}")
+    return sorunlar
 
 
 def _check_level_order(chapter) -> list[str]:

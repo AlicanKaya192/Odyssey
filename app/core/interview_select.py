@@ -29,9 +29,20 @@ from .quiz_shuffle import prepare
 # Prova türleri: madde sayıları ve yaklaşık süre (dakika). Aşama 2–3 türleri
 # ekranda "yakında" diye duruyor (`SOON`).
 KINDS: dict[str, dict] = {
-    "technical": {"mc": 6, "tf": 6, "match": 1, "minutes": 15},
+    "technical": {"mc": 6, "tf": 6, "code": 0, "match": 1, "minutes": 15},
+    # Kod turu: yalnızca kodu okutan sorular (bankanın kodlu soruları ve kod
+    # izleme). Karma: üçü bir arada.
+    "code": {"mc": 0, "tf": 0, "code": 8, "match": 0, "minutes": 20},
+    "mixed": {"mc": 4, "tf": 4, "code": 3, "match": 1, "minutes": 20},
+    # Davranışsal ve İngilizce ifade: patikadan bağımsız, herkese aynı banka.
+    # Banka küçük ve bu sorular tekrarla pekişiyor; daha az provada açılıyor.
+    "behavioral": {"mc": 6, "tf": 0, "code": 0, "match": 0, "minutes": 15, "min_sessions": 6},
+    "english": {"mc": 10, "tf": 0, "code": 0, "match": 0, "minutes": 10, "min_sessions": 6},
+    # Sesli prova: davranışsal sorular yüksek sesle cevaplanıyor, kişi
+    # söylediklerini işaretliyor (öz değerlendirme, puana girmiyor).
+    "voice": {"mc": 0, "tf": 0, "code": 0, "voice": 3, "match": 0, "minutes": 10, "min_sessions": 6},
 }
-SOON = ("code", "behavioral", "english", "case")
+SOON = ("case",)
 MATCH_TERMS = 4
 MATCH_DEFINITIONS = 6
 # Havuz bu kadar provaya yetmiyorsa prova açılmıyor (durdurma ölçütü 2).
@@ -53,7 +64,22 @@ FOCUS_SETTLED = 0.1
 
 def concepts_per_session(kind: str) -> int:
     spec = KINDS[kind]
-    return spec["mc"] + spec["tf"]
+    return spec["mc"] + spec["tf"] + spec["code"] + spec.get("voice", 0)
+
+
+def usable(concepts: list[Concept], kind: str) -> list[Concept]:
+    """Türün kullanabileceği kavramlar: teknikte kod izleme yok, kod turunda
+    yalnızca kodlu sorular."""
+    if kind in ("behavioral", "english"):
+        return [k for k in concepts if k.soft == kind]
+    if kind == "voice":
+        return [k for k in concepts if k.soft == "behavioral"]
+    teknik = [k for k in concepts if not k.soft]
+    if kind == "technical":
+        return [k for k in teknik if not k.trace]
+    if kind == "code":
+        return [k for k in teknik if k.code]
+    return teknik
 
 
 @dataclass
@@ -112,10 +138,11 @@ class PoolStats:
     per_session: int
     sessions_left: int  # tekrar gelmeden yapılabilecek prova (yaklaşık)
     capacity: int       # boş geçmişle yapılabilecek prova (açılış şartı)
+    need: int = MIN_SESSIONS
 
     @property
     def can_start(self) -> bool:
-        return self.capacity >= MIN_SESSIONS
+        return self.capacity >= self.need
 
 
 # Bundan büyük havuzda prova sayısı bölmeyle tahmin ediliyor (yeterince çok);
@@ -146,6 +173,7 @@ def _simulate(concepts: list[Concept], history: History, kind: str, limit: int) 
 
 
 def pool_stats(concepts: list[Concept], history: History, kind: str) -> PoolStats:
+    concepts = usable(concepts, kind)
     per = concepts_per_session(kind)
     gorulen = sum(1 for c in concepts if c.key in history.asked)
     gorulmemis = len(concepts) - gorulen
@@ -155,7 +183,8 @@ def pool_stats(concepts: list[Concept], history: History, kind: str) -> PoolStat
     kapasite = len(concepts) // per
     if kapasite < SIMULATE_UNDER:
         kapasite = kalan if not history.asked else _simulate(concepts, History(), kind, kapasite + 1)
-    return PoolStats(len(concepts), gorulmemis, per, kalan, kapasite)
+    return PoolStats(len(concepts), gorulmemis, per, kalan, kapasite,
+                     KINDS[kind].get("min_sessions", MIN_SESSIONS))
 
 
 def _ordered(concepts: list[Concept], history: History, last_quiz: dict,
@@ -198,6 +227,10 @@ def _ordered(concepts: list[Concept], history: History, last_quiz: dict,
         if not eklendi:
             break
         tur += 1
+    # Mülakat bankası önce (`interview_bank`): ÇS yuvaları mülakat düzeyindeki
+    # sorulardan dolsun, ders sınavının soruları D/Y'ye ve bankası olmayan
+    # patikalara kalsın. Sıralama kararlı: odak ve bölüm sırası korunuyor.
+    sira.sort(key=lambda x: not x[0].bank)
     rng.shuffle(geri)
     tekrar.sort(key=lambda k: (max(x["session"] for x in history.asked[k.key]), rng.random()))
     return ([(k, "comeback") for k in geri[:MAX_COMEBACK]] + sira
@@ -253,11 +286,26 @@ def build(concepts: list[Concept], terms: list[Term], history: History, kind: st
     yuvaya tekrar geliyordu, ölçüldü).
     """
     spec = KINDS[kind]
-    toplam = spec["mc"] + spec["tf"]
+    concepts = usable(concepts, kind)
     sira = _ordered(concepts, history, last_quiz or {}, rng)
     secim = _Slots(history, rng)
     yeni = [(k, d) for k, d in sira if d != "repeat"]
+    # Kod yuvaları önce (yalnızca kodlu sorular dolduruyor), sonra ÇS ve D/Y.
     for aday, gevsek in ((yeni, False), (sira, False), (sira, True)):
+        secim.relaxed = gevsek
+        secim.singles(aday, spec["code"] - len(secim.code), lambda k: k.code, secim.code)
+    sesli: list[Item] = []
+    for kavram, durum in (yeni + [x for x in sira if x[1] == "repeat"]):
+        if len(sesli) >= spec.get("voice", 0):
+            break
+        sesli.append(Item("voice", [f"{kavram.key}#voice"], [kavram.key], [_place(kavram)],
+                          {"question": kavram.question}, durum))
+    if sesli:
+        return sesli
+    toplam = spec["mc"] + spec["tf"]
+    for aday, gevsek in ((yeni, False), (sira, False), (sira, True)):
+        if toplam == 0:
+            break
         # Üçüncü geçiş: tekrar eden kavram en son hangi biçimde sorulduysa o
         # biçimde de gelebilir. Yoksa D/Y'nin kapalı olduğu yerde (`TF_OFF`)
         # havuz bitince prova boş kalıyordu (kapanış kurulu, ölçüldü).
@@ -270,7 +318,7 @@ def build(concepts: list[Concept], terms: list[Term], history: History, kind: st
         secim.pairs(aday, (toplam - len(secim.tf) - len(secim.mc)) // 2)
         if len(secim.tf) + len(secim.mc) >= toplam:
             break
-    maddeler = secim.mc + secim.tf
+    maddeler = secim.code + secim.mc + secim.tf
     rng.shuffle(maddeler)
     eslestirme = _match(terms, history, spec.get("match", 0), rng)
     return maddeler + eslestirme
@@ -285,6 +333,7 @@ class _Slots:
         self.used: set[str] = set()
         self.tf: list[Item] = []
         self.mc: list[Item] = []
+        self.code: list[Item] = []
         self.relaxed = False
 
     def _blocked(self, kavram: Concept, durum: str, tur: str) -> bool:
@@ -330,18 +379,25 @@ class _Slots:
             self.used.update((kavram.key, diger.key))
             eklenen += 1
 
-    def singles(self, sira: list[tuple[Concept, str]], count: int) -> None:
-        """`count` ÇS maddesi (doğru şıkkı belirgin uzun olmayan sorulardan)."""
+    def singles(self, sira: list[tuple[Concept, str]], count: int, want=None,
+                into: list[Item] | None = None) -> None:
+        """`count` ÇS maddesi (doğru şıkkı belirgin uzun olmayan sorulardan).
+
+        `want` verilirse yalnızca ona uyan kavramlar; maddeler `into`'ya
+        (varsayılan ÇS yuvaları). ÇS yuvasına kod izleme gelmiyor: o kod turunun.
+        """
+        hedef = self.mc if into is None else into
+        uygun = want or (lambda k: not k.trace)
         eklenen = 0
         for kavram, durum in sira:
             if eklenen >= count:
                 break
-            if not kavram.mc_ok or self._blocked(kavram, durum, "mc"):
+            if not kavram.mc_ok or not uygun(kavram) or self._blocked(kavram, durum, "mc"):
                 continue
             self.used.add(kavram.key)
             soru = prepare([kavram.question], self.rng)[0]
-            self.mc.append(Item("mc", [f"{kavram.key}#mc"], [kavram.key], [_place(kavram)],
-                                {"question": soru}, durum))
+            hedef.append(Item("mc", [f"{kavram.key}#mc"], [kavram.key], [_place(kavram)],
+                              {"question": soru}, durum))
             eklenen += 1
 
 

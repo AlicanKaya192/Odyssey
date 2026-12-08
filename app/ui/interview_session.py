@@ -15,8 +15,8 @@ Madde metni oturum dilinde kalıyor (İngilizce prova Türkçe arayüzde de
 yalnızca düğmeler çevriliyor, cevaplar kaybolmuyor.
 
 Klavye: ÇS'de 1–4 / A–D; D/Y'de D / Y (İngilizce arayüzde T / F) ya da 1 / 2;
-eşleştirmede ↑ ↓ ile terim, A–F ile tanım; Boşluk "tahmin ediyorum"; Enter
-sonraki.
+eşleştirmede ↑ ↓ ile terim, A–F ile tanım; sesli provada 1–6 işaret, M örnek
+cevap; Boşluk "tahmin ediyorum"; Enter sonraki.
 """
 
 from __future__ import annotations
@@ -214,6 +214,117 @@ class MatchBoard(QFrame):
             etiket.setText(f"<b>{MATCH_LETTERS[i]}.</b> " + richtext.render(tanim["text"], mode))
 
 
+class VoiceCard(QFrame):
+    """Sesli prova maddesi: davranışsal soru, kişi cevabını yüksek sesle
+    söylüyor ve söylediklerini listeden işaretliyor (öz değerlendirme, puana
+    girmiyor). İstenirse örnek güçlü cevap açılıyor; önce açılırsa kişi onu
+    okuyup tekrar ederdi, düğme işaretlemeden sonra da kullanılabiliyor."""
+
+    picked = Signal()
+    CHECKS = 6
+    # Cevap için önerilen süre (saniye); aşınca sayaç uyarı renginde.
+    TARGET_SECONDS = 120
+
+    def __init__(self, number: int, item, language: LanguageManager, code: str, mode: str) -> None:
+        super().__init__()
+        self.setProperty("role", "bare")
+        self._item = item
+        self._language = language
+        self._pinned = PinnedLanguage(language, code)
+        self._mode = mode
+        self._number = number
+        self._seconds = 0
+        duzen = QVBoxLayout(self)
+        duzen.setContentsMargins(0, 0, 0, 0)
+        duzen.setSpacing(SPACING["sm"] + 1)
+        self._text = QLabel()
+        self._text.setWordWrap(True)
+        self._text.setTextFormat(Qt.TextFormat.RichText)
+        self._text.setProperty("role", "question")
+        duzen.addWidget(self._text)
+        self._guide = QLabel()
+        self._guide.setWordWrap(True)
+        self._guide.setProperty("role", "muted")
+        duzen.addWidget(self._guide)
+        self._timer = QLabel()
+        self._timer.setProperty("role", "qtime")
+        duzen.addWidget(self._timer)
+        self._checks_title = QLabel()
+        self._checks_title.setProperty("role", "eyebrow")
+        duzen.addWidget(self._checks_title)
+        self._checks: list[QPushButton] = []
+        for _ in range(self.CHECKS):
+            d = QPushButton()
+            d.setCheckable(True)
+            d.setProperty("variant", "toggle-chip")
+            d.setCursor(Qt.CursorShape.PointingHandCursor)
+            d.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            d.toggled.connect(lambda _on: self.picked.emit())
+            duzen.addWidget(d, 0, Qt.AlignmentFlag.AlignLeft)
+            self._checks.append(d)
+        self._model_button = QPushButton()
+        self._model_button.setProperty("variant", "ghost")
+        self._model_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._model_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._model_button.clicked.connect(self.show_model)
+        duzen.addWidget(self._model_button, 0, Qt.AlignmentFlag.AlignLeft)
+        self._model = QFrame()
+        self._model.setProperty("role", "qwhy")
+        ic = QVBoxLayout(self._model)
+        ic.setContentsMargins(SPACING["md"], 10, SPACING["md"], 12)
+        ic.setSpacing(4)
+        self._model_title = QLabel()
+        self._model_title.setProperty("role", "eyebrow")
+        ic.addWidget(self._model_title)
+        self._model_text = QLabel()
+        self._model_text.setWordWrap(True)
+        self._model_text.setProperty("role", "qwhy-text")
+        ic.addWidget(self._model_text)
+        self._model.hide()
+        duzen.addWidget(self._model)
+        self.model_seen = False
+        self.retranslate()
+
+    @property
+    def selected(self) -> list[bool]:
+        return [d.isChecked() for d in self._checks]
+
+    def toggle(self, index: int) -> None:
+        if 0 <= index < len(self._checks):
+            self._checks[index].toggle()
+
+    def show_model(self) -> None:
+        self.model_seen = True
+        self._model.show()
+        self._model_button.hide()
+
+    def set_elapsed(self, seconds: int) -> None:
+        self._seconds = seconds
+        renk = PALETTES.get(self._mode, PALETTES["light"])
+        self._timer.setText(format_clock(seconds) + " / " + format_clock(self.TARGET_SECONDS))
+        self._timer.setStyleSheet(f"color: {renk['warning']};" if seconds > self.TARGET_SECONDS else "")
+
+    def retranslate(self) -> None:
+        t = self._language.t
+        soru = self._item.payload["question"]
+        self._text.setText(f"{self._number}. " + richtext.render(self._pinned.pick(soru.get("text")),
+                                                                  self._mode))
+        self._guide.setText(t("interview.voice_guide"))
+        self._checks_title.setText(t("interview.voice_checks"))
+        for i, d in enumerate(self._checks):
+            d.setText(t(f"interview.voice_check_{i + 1}"))
+        self._model_button.setText(t("interview.voice_model"))
+        self._model_title.setText(t("interview.voice_model_title"))
+        secenekler = (soru.get("options") or {}).get(self._pinned.language) or []
+        cevap = soru.get("answer", 0)
+        self._model_text.setText(secenekler[cevap] if 0 <= cevap < len(secenekler) else "")
+        self.set_elapsed(self._seconds)
+
+    def set_mode(self, mode: str) -> None:
+        self._mode = mode
+        self.retranslate()
+
+
 class SessionPage(QWidget):
     """Bir provanın maddeleri, sırayla."""
 
@@ -369,6 +480,9 @@ class SessionPage(QWidget):
         elif item.type == "tf":
             kart = TfCard(numara, item, self._language, self._code, self._mode)
             kart.picked.connect(self._sync)
+        elif item.type == "voice":
+            kart = VoiceCard(numara, item, self._language, self._code, self._mode)
+            kart.picked.connect(self._sync)
         else:
             kart = MatchBoard(numara, item, self._language, self._mode)
             kart.picked.connect(self._sync)
@@ -385,7 +499,7 @@ class SessionPage(QWidget):
         self._scroll.setWidget(tasiyici)
         for dugme in (self._sure, self._guess):
             dugme.setChecked(False)
-            dugme.setVisible(item.type != "match")
+            dugme.setVisible(item.type not in ("match", "voice"))
         self._repeat.setVisible(item.repeat)
         self.retranslate()
         self.setFocus()
@@ -397,6 +511,10 @@ class SessionPage(QWidget):
                                       else interview_grade.SURE if self._sure.isChecked() else None)}
         if item.type == "match":
             cevap["pairs"] = dict(kart.pairs)
+        elif item.type == "voice":
+            cevap["checks"] = kart.selected
+            cevap["model_seen"] = kart.model_seen
+            cevap["confidence"] = None
         else:
             cevap["chosen"] = kart.selected
         return cevap
@@ -451,6 +569,8 @@ class SessionPage(QWidget):
         else:
             self._clock.setText("+" + format_clock(-kalan))
             self._clock.setStyleSheet(f"color: {renk['warning']};")
+        if isinstance(self._card, VoiceCard) and self._running:
+            self._card.set_elapsed(int(time.monotonic() - self._shown_at))
 
     def _render_hint(self) -> None:
         t = self._language.t
@@ -458,7 +578,7 @@ class SessionPage(QWidget):
             return
         item = self._items[self._index]
         anahtar = {"mc": "interview.keys_mc", "tf": "interview.keys_tf",
-                   "match": "interview.keys_match"}[item.type]
+                   "match": "interview.keys_match", "voice": "interview.keys_voice"}[item.type]
         self._hint.setText(t(anahtar))
 
     def retranslate(self) -> None:
@@ -494,6 +614,15 @@ class SessionPage(QWidget):
         item = self._items[self._index]
         if tus in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
             self.advance()
+            return
+        if item.type == "voice":
+            if Qt.Key.Key_1 <= tus <= Qt.Key.Key_6:
+                self._card.toggle(tus - Qt.Key.Key_1)
+                return
+            if harf == "M":
+                self._card.show_model()
+                return
+            super().keyPressEvent(event)
             return
         if tus == Qt.Key.Key_Space and item.type != "match":
             # Boşluk sırayla: emin → tahmin → seçilmedi.

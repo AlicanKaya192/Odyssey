@@ -1,0 +1,3416 @@
+[
+ {
+  "id": "ds-transform-share",
+  "topic": "groupby-transform",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/05-gruplama",
+   "libraries": "17-veri-bilimi-kutuphaneleri/06-pandas-yeniden-sekillendirme"
+  },
+  "ref": "01-veri-bilimi/05-gruplama",
+  "code": "import pandas as pd\ndf = pd.DataFrame({\"team\": [\"a\", \"b\", \"a\", \"b\", \"a\"],\n                   \"pts\": [3, 5, 1, 2, 2]})\ntotal = df.groupby(\"team\")[\"pts\"].transform(\"sum\")\ndf[\"share\"] = df[\"pts\"] / total\nprint(df[\"share\"].round(2).tolist())",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "[0.23, 0.38, 0.08, 0.15, 0.15]",
+    "[nan, nan, nan, nan, nan]",
+    "[0.5, 0.71, 0.17, 0.29, 0.33]",
+    "[0.5, 0.17, 0.33, 0.71, 0.29]"
+   ],
+   "en": [
+    "[0.23, 0.38, 0.08, 0.15, 0.15]",
+    "[nan, nan, nan, nan, nan]",
+    "[0.5, 0.71, 0.17, 0.29, 0.33]",
+    "[0.5, 0.17, 0.33, 0.71, 0.29]"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "`transform(\"sum\")` her satıra kendi grubunun toplamını yazar ve sonucu satırların özgün sırasıyla, özgün indeksle döndürür. `a` takımının toplamı 6, `b`'ninki 7; böylece 3/6 = 0,5, 5/7 ≈ 0,71, 1/6 ≈ 0,17, 2/7 ≈ 0,29, 2/6 ≈ 0,33 çıkar. Genel toplama (13) bölmek grup içi payı değil, bütün içindeki payı verir. `agg(\"sum\")` kullansaydın sonuç `a`, `b` indeksli iki satır olurdu ve hizalama yüzünden hepsi NaN çıkardı; grup sırasına dizilmiş liste ise `transform`'un sırayı koruduğunu unutmaktır.",
+   "en": "`transform(\"sum\")` writes each row's own group total and returns it in the original row order with the original index. Team `a` sums to 6 and `b` to 7, so you get 3/6 = 0.5, 5/7 ≈ 0.71, 1/6 ≈ 0.17, 2/7 ≈ 0.29, 2/6 ≈ 0.33. Dividing by the grand total (13) gives the share of everything, not of the team. With `agg(\"sum\")` the result would be indexed by `a`, `b`, and index alignment would make every value NaN; the list grouped by team forgets that `transform` keeps the row order."
+  }
+ },
+ {
+  "id": "ds-agg-assign-misalign",
+  "topic": "groupby-agg",
+  "kind": "bug",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/05-gruplama",
+   "libraries": "17-veri-bilimi-kutuphaneleri/04-pandas-index"
+  },
+  "ref": "01-veri-bilimi/05-gruplama",
+  "code": "import pandas as pd\ndf = pd.DataFrame({\"team\": [\"a\", \"b\", \"a\"],\n                   \"pts\": [3, 5, 1]})\ndf[\"team_total\"] = df.groupby(\"team\")[\"pts\"].sum()\nprint(df[\"team_total\"].tolist())",
+  "text": {
+   "tr": "Yazar `team_total` sütununda `[4, 5, 4]` bekliyor. Ne olur ve doğru düzeltme hangisi?",
+   "en": "The author expects `[4, 5, 4]` in `team_total`. What happens, and what is the right fix?"
+  },
+  "options": {
+   "tr": [
+    "Sütun [nan, nan, nan] olur; toplam a/b indeksli. transform(\"sum\") kullan",
+    "Üç satıra iki değer düştüğü için ValueError olur; sonuna .tolist() ekle",
+    "Sütun [4, 5, nan] olur; eksik değeri fillna(0) ile doldurman yeter",
+    "Sıra bozulur, [4, 4, 5] çıkar; önce sort_values(\"team\") ile sırala"
+   ],
+   "en": [
+    "Column is [nan, nan, nan]; the sum is indexed a/b. Use transform(\"sum\")",
+    "ValueError: two values for three rows; append .tolist() to the result",
+    "Column is [4, 5, nan]; filling the gap with fillna(0) is enough",
+    "Order breaks and you get [4, 4, 5]; sort_values(\"team\") first"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "`groupby(...).sum()` iki satırlık bir Seri döndürür ve indeksi `a`, `b` takım adlarıdır. Bir Seriyi sütun olarak atadığında pandas değerleri konuma göre değil indekse göre hizalar; `df`'nin indeksi 0, 1, 2 olduğu için hiçbir etiket eşleşmez ve sütunun tamamı NaN olur. Hata da çıkmaz, bu yüzden sessiz bir hatadır. `transform(\"sum\")` aynı toplamı her satıra, satırın kendi indeksiyle yazar ve `[4, 5, 4]` verir. `.tolist()` eklemek uzunluk hatası doğurur, sorunu çözmez.",
+   "en": "`groupby(...).sum()` returns a two-row Series whose index is the team names `a`, `b`. Assigning a Series as a column aligns by index, not by position; the frame's index is 0, 1, 2, so no label matches and the whole column becomes NaN. No error is raised, which makes it a silent bug. `transform(\"sum\")` writes the same total onto every row with the row's own index and gives `[4, 5, 4]`. Appending `.tolist()` only turns it into a length error; it does not fix the logic."
+  }
+ },
+ {
+  "id": "ds-merge-duplicate-keys",
+  "topic": "merge",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/09-genel-tekrar",
+   "libraries": "17-veri-bilimi-kutuphaneleri/05-pandas-birlestirme"
+  },
+  "ref": "17-veri-bilimi-kutuphaneleri/05-pandas-birlestirme",
+  "code": "import pandas as pd\nleft = pd.DataFrame({\"k\": [1, 1, 2, 3], \"a\": range(4)})\nright = pd.DataFrame({\"k\": [1, 1, 1, 2, 4],\n                      \"b\": range(5)})\ninner = left.merge(right, on=\"k\")\nouter = left.merge(right, on=\"k\", how=\"outer\")\nprint(len(inner), len(outer))",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "4 6",
+    "7 8",
+    "5 9",
+    "7 9"
+   ],
+   "en": [
+    "4 6",
+    "7 8",
+    "5 9",
+    "7 9"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "Birleştirme (merge) aynı anahtarı taşıyan satırların her çiftini üretir. `k = 1` solda 2, sağda 3 kez geçer: 2 × 3 = 6 satır; `k = 2` 1 × 1 = 1 satır; iç birleştirme toplam 7 satır verir. Dış birleştirme (`how=\"outer\"`) buna eşi olmayan `k = 3` (soldan) ve `k = 4` (sağdan) satırlarını da ekler: 9. \"4\" cevabı birleştirmenin sol tablonun satır sayısını koruduğunu sanmaktır; çoktan çoğa anahtarda satır sayısı patlar.",
+   "en": "A merge produces every pair of rows that share a key. `k = 1` appears 2 times on the left and 3 times on the right: 2 × 3 = 6 rows; `k = 2` gives 1 × 1 = 1 row; the inner merge has 7 rows. The outer merge (`how=\"outer\"`) also keeps the unmatched `k = 3` (left) and `k = 4` (right): 9. Answering 4 assumes a merge keeps the left table's row count; with many-to-many keys the row count explodes."
+  }
+ },
+ {
+  "id": "ds-left-join-nan",
+  "topic": "merge",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/09-genel-tekrar",
+   "libraries": "17-veri-bilimi-kutuphaneleri/05-pandas-birlestirme"
+  },
+  "ref": "17-veri-bilimi-kutuphaneleri/05-pandas-birlestirme",
+  "code": "import pandas as pd\norders = pd.DataFrame({\"cid\": [1, 2, 2, 5, 7]})\ncust = pd.DataFrame({\"cid\": [1, 2, 3, 7, 7],\n                     \"seg\": [\"a\", \"b\", \"c\", None, \"d\"]})\nm = orders.merge(cust, on=\"cid\", how=\"left\")\nprint(len(m), m[\"seg\"].isna().sum())",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "5 1",
+    "6 2",
+    "6 1",
+    "5 2"
+   ],
+   "en": [
+    "5 1",
+    "6 2",
+    "6 1",
+    "5 2"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "Sol birleştirme (left join) her siparişi tutar ama eşleşen her müşteri satırı için bir satır üretir. `cid = 2` siparişi iki kez, `cid = 7` siparişi `cust` içinde iki kez geçtiği için iki satır olur; toplam 1 + 2 + 1 + 2 = 6. NaN'ler: `cid = 5` için eşleşme yok (NaN) ve `cid = 7`'nin bir satırında `seg` zaten `None`; `isna` ikisini de sayar: 2. \"5\" diyen, sol birleştirmenin satır sayısını koruduğunu sanıyor; \"1\" diyen ise yalnızca eşleşmeyen satırı sayıp verideki eksik değeri unutuyor.",
+   "en": "A left join keeps every order but emits one row per matching customer row. Order `cid = 2` appears twice, and `cid = 7` appears twice in `cust`, so it becomes two rows; the total is 1 + 2 + 1 + 2 = 6. NaNs: `cid = 5` has no match (NaN), and one `cid = 7` row already has `seg = None`; `isna` counts both: 2. Answering 5 assumes a left join keeps the row count; answering 1 counts only the unmatched row and forgets the missing value already in the data."
+  }
+ },
+ {
+  "id": "ds-nan-aggregates",
+  "topic": "missing-values",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/06-veri-temizleme",
+   "libraries": "17-veri-bilimi-kutuphaneleri/04-pandas-index"
+  },
+  "ref": "01-veri-bilimi/06-veri-temizleme",
+  "code": "import pandas as pd\ns = pd.Series([1, None, 3, None])\nprint(s.sum(), s.mean(), s.count(), len(s))",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "4.0 1.0 2 4",
+    "4.0 2.0 2 4",
+    "nan nan 2 4",
+    "4.0 2.0 4 4"
+   ],
+   "en": [
+    "4.0 1.0 2 4",
+    "4.0 2.0 2 4",
+    "nan nan 2 4",
+    "4.0 2.0 4 4"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "pandas'ta `sum`, `mean` ve `count` eksik değerleri (NaN) varsayılan olarak atlar (`skipna=True`). Toplam 1 + 3 = 4.0; ortalama yalnızca dolu iki değere bölünür: 2.0. `count` dolu değerleri sayar (2), `len` ise bütün satırları (4). \"1.0\" cevabı NaN'leri sıfır sayıp 4'e bölmektir; \"nan\" ise NumPy'nin `np.sum` davranışını pandas'a taşımaktır. `None` sayısal Seride NaN'e dönüştüğü için sonuç kayan noktalıdır.",
+   "en": "In pandas, `sum`, `mean` and `count` skip missing values (NaN) by default (`skipna=True`). The sum is 1 + 3 = 4.0; the mean divides by the two present values: 2.0. `count` counts non-missing values (2), while `len` counts all rows (4). Answering 1.0 treats NaN as zero and divides by 4; answering nan carries NumPy's `np.sum` behaviour over to pandas. `None` becomes NaN in a numeric Series, which is why the results are floats."
+  }
+ },
+ {
+  "id": "ds-nan-equality",
+  "topic": "missing-values",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/06-veri-temizleme",
+   "libraries": "17-veri-bilimi-kutuphaneleri/00-numpy-dizileri"
+  },
+  "ref": "01-veri-bilimi/06-veri-temizleme",
+  "code": "import numpy as np\nimport pandas as pd\ns = pd.Series([1.0, np.nan, np.nan])\nprint((s == np.nan).sum(), s.isna().sum(), (s != s).sum())",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "2 2 2",
+    "2 2 0",
+    "0 2 0",
+    "0 2 2"
+   ],
+   "en": [
+    "2 2 2",
+    "2 2 0",
+    "0 2 0",
+    "0 2 2"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "NaN kendisi de dahil hiçbir şeye eşit değildir (IEEE 754 kuralı). Bu yüzden `s == np.nan` her satırda False verir ve toplam 0'dır; eksik değeri `==` ile aramak klasik bir hatadır. `isna()` iki NaN'i doğru bulur: 2. `s != s` yalnızca NaN satırlarında True'dur, çünkü sayılar kendilerine eşittir ama NaN değildir; o da 2 verir. İlk sayıyı 2 sanan, `==`'nin NaN'i yakaladığını varsayıyor.",
+   "en": "NaN is not equal to anything, itself included (an IEEE 754 rule). So `s == np.nan` is False on every row and sums to 0; searching for missing values with `==` is a classic bug. `isna()` correctly finds the two NaNs: 2. `s != s` is True only on NaN rows, because numbers equal themselves but NaN does not; that also gives 2. Thinking the first number is 2 assumes `==` can catch NaN."
+  }
+ },
+ {
+  "id": "ds-mask-precedence",
+  "topic": "boolean-indexing",
+  "kind": "bug",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/04-secim-filtreleme",
+   "libraries": "17-veri-bilimi-kutuphaneleri/01-numpy-indeksleme"
+  },
+  "ref": "01-veri-bilimi/04-secim-filtreleme",
+  "code": "import pandas as pd\ndf = pd.DataFrame({\"a\": [1, 2, 3], \"b\": [9, 4, 1]})\nout = df[df[\"a\"] > 1 & df[\"b\"] < 5]\nprint(out)",
+  "text": {
+   "tr": "Amaç `a > 1` ve `b < 5` olan satırları seçmek. Bu satır ne yapar, düzeltme ne?",
+   "en": "The goal is the rows with `a > 1` and `b < 5`. What does this line do, and what is the fix?"
+  },
+  "options": {
+   "tr": [
+    "ValueError (belirsiz doğruluk); her karşılaştırmayı paranteze al",
+    "Doğru çalışır ve 1. ile 2. satırları döndürür, düzeltme gerekmez",
+    "Yalnızca 1. satırı döndürür; & yerine and yazmak gerekir",
+    "TypeError: int ile Series arasında & yok; astype(bool) ekle"
+   ],
+   "en": [
+    "ValueError (ambiguous truth value); parenthesise each comparison",
+    "It works and returns rows 1 and 2; nothing needs to change",
+    "It returns only row 1; you need `and` instead of `&`",
+    "TypeError: & is not supported between int and Series; add astype(bool)"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "Python'da `&` karşılaştırmalardan önce işlenir, yani ifade `df[\"a\"] > (1 & df[\"b\"]) < 5` olarak okunur. `1 & df[\"b\"]` geçerli bir Seri üretir; ardından zincirli karşılaştırma `x > y < 5` Python'da `(x > y) and (y < 5)` demektir ve `and` bir Serinin doğruluk değerini ister. pandas bunu belirsiz bulup ValueError fırlatır. Doğrusu `df[(df[\"a\"] > 1) & (df[\"b\"] < 5)]`. `and` yazmak aynı hatayı verir, çünkü sorun tam olarak Seriyi tek bir True/False'a indirmektir.",
+   "en": "In Python `&` binds tighter than comparisons, so the expression reads as `df[\"a\"] > (1 & df[\"b\"]) < 5`. `1 & df[\"b\"]` is a valid Series; then the chained comparison `x > y < 5` means `(x > y) and (y < 5)` in Python, and `and` asks for the truth value of a Series. pandas calls that ambiguous and raises ValueError. The fix is `df[(df[\"a\"] > 1) & (df[\"b\"] < 5)]`. Writing `and` raises the same error, because reducing a Series to a single True/False is exactly the problem."
+  }
+ },
+ {
+  "id": "ds-broadcast-shape",
+  "topic": "broadcasting",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/01-numpy",
+   "libraries": "17-veri-bilimi-kutuphaneleri/02-numpy-yayinlama-ve-ufunc"
+  },
+  "ref": "17-veri-bilimi-kutuphaneleri/02-numpy-yayinlama-ve-ufunc",
+  "code": "import numpy as np\na = np.arange(3).reshape(3, 1)\nb = np.arange(4)\nprint((a + b).shape, (a * b).sum())",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "(3, 4) 6",
+    "(4, 3) 18",
+    "(3, 4) 18",
+    "(3, 1) 18"
+   ],
+   "en": [
+    "(3, 4) 6",
+    "(4, 3) 18",
+    "(3, 4) 18",
+    "(3, 1) 18"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "Yayınlama (broadcasting) şekilleri sağdan hizalar: `(3, 1)` ile `(4,)` → `(3, 4)`; boyu 1 olan eksen diğerine uzar. `a * b` hücresi `i * j` olur. Bütün hücrelerin toplamı (0 + 1 + 2) × (0 + 1 + 2 + 3) = 3 × 6 = 18'dir, çünkü çarpımların toplamı toplamların çarpımına ayrılır. \"6\" yalnızca bir satırı ya da `b`'nin toplamını almaktır; `(4, 3)` ise eksenlerin sırasını ters çevirmektir.",
+   "en": "Broadcasting aligns shapes from the right: `(3, 1)` with `(4,)` → `(3, 4)`; the axis of length 1 stretches to match. Cell `a * b` is `i * j`. The sum over all cells is (0 + 1 + 2) × (0 + 1 + 2 + 3) = 3 × 6 = 18, because a sum of products factors into a product of sums. 6 is the sum of `b` or of a single row; `(4, 3)` flips the axis order."
+  }
+ },
+ {
+  "id": "ds-axis-semantics",
+  "topic": "axis",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/01-numpy",
+   "libraries": "17-veri-bilimi-kutuphaneleri/00-numpy-dizileri"
+  },
+  "ref": "17-veri-bilimi-kutuphaneleri/00-numpy-dizileri",
+  "code": "import numpy as np\nm = np.array([[1, 2, 3], [4, 5, 6]])\nprint(m.sum(axis=0).tolist(), m.mean(axis=1).tolist())",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "[6, 15] [2.5, 3.5, 4.5]",
+    "[5, 7, 9] [2.5, 3.5, 4.5]",
+    "[6, 15] [2.0, 5.0]",
+    "[5, 7, 9] [2.0, 5.0]"
+   ],
+   "en": [
+    "[6, 15] [2.5, 3.5, 4.5]",
+    "[5, 7, 9] [2.5, 3.5, 4.5]",
+    "[6, 15] [2.0, 5.0]",
+    "[5, 7, 9] [2.0, 5.0]"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "`axis=0` satır ekseni boyunca \"çöker\": satırlar toplanır ve her sütun için bir değer kalır: 1 + 4, 2 + 5, 3 + 6 = `[5, 7, 9]`. `axis=1` sütunlar boyunca çöker, her satır için bir değer kalır: (1 + 2 + 3) / 3 = 2.0 ve (4 + 5 + 6) / 3 = 5.0. Hatırlama yolu: verilen eksen yok olur, sonuç kalan eksenin boyundadır. \"axis=0 satır başına\" sanmak iki sonucu da ters çevirir.",
+   "en": "`axis=0` collapses along the row axis: rows are added together and one value remains per column: 1 + 4, 2 + 5, 3 + 6 = `[5, 7, 9]`. `axis=1` collapses across columns, leaving one value per row: (1 + 2 + 3) / 3 = 2.0 and (4 + 5 + 6) / 3 = 5.0. Rule of thumb: the named axis disappears, and the result has the length of the remaining axis. Reading `axis=0` as \"per row\" flips both results."
+  }
+ },
+ {
+  "id": "ds-value-counts-dropna",
+  "topic": "value-counts",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/02-pandas-serisi",
+   "libraries": "17-veri-bilimi-kutuphaneleri/08-pandas-metin-ve-kategorik"
+  },
+  "ref": "01-veri-bilimi/02-pandas-serisi",
+  "code": "import pandas as pd\ns = pd.Series([\"a\", \"b\", None, \"a\", None, None])\nvc = s.value_counts()\ntop = s.value_counts(dropna=False).iloc[0]\nprint(len(vc), top, s.nunique())",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "3 3 3",
+    "2 3 2",
+    "2 2 2",
+    "3 3 2"
+   ],
+   "en": [
+    "3 3 3",
+    "2 3 2",
+    "2 2 2",
+    "3 3 2"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "`value_counts()` eksik değerleri varsayılan olarak atar: yalnızca `a` (2) ve `b` (1) kalır, uzunluk 2. `dropna=False` ile `None` da sayılır ve 3 kez geçtiği için en üste çıkar; `iloc[0]` 3'tür. `nunique()` de varsayılan olarak NaN'i saymaz: 2. Eksik değerin en sık \"kategori\" olabileceğini görmek, keşifçi analizde `dropna=False`'ın neden önemli olduğunu gösterir; \"2 2 2\" diyen en üstteki değerin `a` olduğunu sanıyor.",
+   "en": "`value_counts()` drops missing values by default: only `a` (2) and `b` (1) remain, length 2. With `dropna=False` `None` is counted too, and with 3 occurrences it moves to the top; `iloc[0]` is 3. `nunique()` also ignores NaN by default: 2. The missing value being the most frequent \"category\" is exactly why `dropna=False` matters in exploratory analysis; answering 2 2 2 assumes `a` is still on top."
+  }
+ },
+ {
+  "id": "ds-pivot-default-mean",
+  "topic": "pivot-table",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/05-gruplama",
+   "libraries": "17-veri-bilimi-kutuphaneleri/06-pandas-yeniden-sekillendirme"
+  },
+  "ref": "17-veri-bilimi-kutuphaneleri/06-pandas-yeniden-sekillendirme",
+  "code": "import pandas as pd\ndf = pd.DataFrame({\"r\": [\"n\", \"n\", \"s\", \"s\", \"n\"],\n                   \"q\": [1, 1, 1, 2, 2],\n                   \"v\": [10, 20, 30, 40, 50]})\np = df.pivot_table(index=\"r\", columns=\"q\", values=\"v\")\nprint(p.loc[\"n\"].tolist())",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "[30.0, 50.0]",
+    "[10.0, 50.0]",
+    "[15.0, 50.0]",
+    "[20.0, 50.0]"
+   ],
+   "en": [
+    "[30.0, 50.0]",
+    "[10.0, 50.0]",
+    "[15.0, 50.0]",
+    "[20.0, 50.0]"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "`pivot_table`'ın varsayılan toplama fonksiyonu (`aggfunc`) ortalamadır, toplam değil. `r = n`, `q = 1` hücresine iki satır düşer (10 ve 20): ortalama 15.0. `q = 2` hücresinde tek satır var: 50.0. \"30.0\" `aggfunc=\"sum\"` varsaymaktır; \"10.0\" ya da \"20.0\" yinelenen satırlardan yalnızca birini almak, yani `pivot`'un davranışını beklemektir (oysa `pivot` yinelenen anahtarda hata verir). Sonuç ortalama olduğu için değerler kayan noktalıdır.",
+   "en": "The default aggregation (`aggfunc`) of `pivot_table` is the mean, not the sum. Cell `r = n`, `q = 1` receives two rows (10 and 20): mean 15.0. Cell `q = 2` has one row: 50.0. 30.0 assumes `aggfunc=\"sum\"`; 10.0 or 20.0 keeps just one of the duplicated rows, which is what people expect from `pivot` (which actually raises on duplicate keys). The values are floats because they are means."
+  }
+ },
+ {
+  "id": "ds-rolling-past-only",
+  "topic": "rolling-window",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/09-genel-tekrar",
+   "libraries": "17-veri-bilimi-kutuphaneleri/07-pandas-zaman"
+  },
+  "ref": "17-veri-bilimi-kutuphaneleri/07-pandas-zaman",
+  "code": "import pandas as pd\ns = pd.Series([4, 8, 6, 2, 10])\nfeature = s.shift(1).rolling(2).mean()\nprint(feature.tolist())",
+  "text": {
+   "tr": "Satır `t` için yalnızca geçmişe bakan bir özellik üretiliyor. Bu kod ne yazdırır?",
+   "en": "A feature for row `t` that looks only at the past. What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "[nan, nan, 6.0, 7.0, 4.0]",
+    "[nan, 6.0, 7.0, 4.0, 6.0]",
+    "[nan, 4.0, 6.0, 7.0, 4.0]",
+    "[6.0, 7.0, 4.0, 6.0, nan]"
+   ],
+   "en": [
+    "[nan, nan, 6.0, 7.0, 4.0]",
+    "[nan, 6.0, 7.0, 4.0, 6.0]",
+    "[nan, 4.0, 6.0, 7.0, 4.0]",
+    "[6.0, 7.0, 4.0, 6.0, nan]"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "Önce `shift(1)` her değeri bir satır aşağı kaydırır: `[nan, 4, 8, 6, 2]`. Sonra iki elemanlı kayan pencere (rolling window) ortalaması alınır; pencerede NaN varsa sonuç NaN olur (varsayılan `min_periods` pencere boyudur). Böylece (4 + 8) / 2 = 6, (8 + 6) / 2 = 7, (6 + 2) / 2 = 4 çıkar. `shift` olmadan aynı satırın değeri de pencereye girer ve hedefi sızdırır (`[nan, 6.0, ...]`); `[nan, 4.0, ...]` ise `min_periods=1` gibi davranmaktır.",
+   "en": "First `shift(1)` moves every value down one row: `[nan, 4, 8, 6, 2]`. Then a two-element rolling window mean is taken; a window containing NaN yields NaN (the default `min_periods` equals the window size). That gives (4 + 8) / 2 = 6, (8 + 6) / 2 = 7, (6 + 2) / 2 = 4. Without `shift` the current row enters its own window and leaks the target (`[nan, 6.0, ...]`); `[nan, 4.0, ...]` behaves as if `min_periods=1`."
+  }
+ },
+ {
+  "id": "ds-apply-axis",
+  "topic": "apply",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/05-gruplama",
+   "libraries": "17-veri-bilimi-kutuphaneleri/09-pandas-performans"
+  },
+  "ref": "17-veri-bilimi-kutuphaneleri/09-pandas-performans",
+  "code": "import pandas as pd\ndf = pd.DataFrame({\"a\": [1, 2, 7], \"b\": [10, 20, 5]})\nr = df.apply(lambda c: c.max() - c.min())\nprint(r.tolist())",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "[6, 15]",
+    "[9, 18, 2]",
+    "[15, 6]",
+    "[6, 18]"
+   ],
+   "en": [
+    "[6, 15]",
+    "[9, 18, 2]",
+    "[15, 6]",
+    "[6, 18]"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "`DataFrame.apply` varsayılan olarak `axis=0` ile çalışır: fonksiyona her seferinde bir **sütun** verir. `a` sütununda en büyük 7, en küçük 1 → 6; `b`'de 20 − 5 = 15. Sonuç sütun adlarıyla indekslenen iki elemanlı bir Seridir. `[9, 18, 2]` `axis=1` (satır başına `|a - b|` gibi) sanmaktır. Bu iş için `df.max() - df.min()` aynı sonucu vektörel olarak, Python döngüsü olmadan verir.",
+   "en": "`DataFrame.apply` defaults to `axis=0`: the function receives one **column** at a time. Column `a` has max 7 and min 1 → 6; `b` gives 20 − 5 = 15. The result is a two-element Series indexed by column name. `[9, 18, 2]` assumes `axis=1` (a per-row range). For this job `df.max() - df.min()` gives the same result vectorised, without a Python loop."
+  }
+ },
+ {
+  "id": "ds-copy-on-write",
+  "topic": "copy-view",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/06-veri-temizleme",
+   "libraries": "17-veri-bilimi-kutuphaneleri/09-pandas-performans"
+  },
+  "ref": "17-veri-bilimi-kutuphaneleri/09-pandas-performans",
+  "code": "import pandas as pd\ndf = pd.DataFrame({\"x\": [1, 2, 3]})\nsub = df[df[\"x\"] > 1]\nsub[\"x\"] = 0\ncol = df[\"x\"]\ncol.iloc[0] = 99\nprint(df[\"x\"].tolist())",
+  "text": {
+   "tr": "pandas 3 (yazınca kopyala açık). Bu kod ne yazdırır?",
+   "en": "pandas 3 (copy-on-write on). What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "[99, 2, 3]",
+    "[1, 0, 0]",
+    "[1, 2, 3]",
+    "[99, 0, 0]"
+   ],
+   "en": [
+    "[99, 2, 3]",
+    "[1, 0, 0]",
+    "[1, 2, 3]",
+    "[99, 0, 0]"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "pandas 3'te yazınca kopyala (copy-on-write) her zaman açıktır: başka bir nesneden türetilen her DataFrame ya da Seri, davranış olarak ayrı bir kopyadır. Filtrelenmiş `sub`'a yazmak yalnızca `sub`'ı değiştirir. `df[\"x\"]` ile alınan `col` da bellek paylaşsa bile ilk yazmada kendi kopyasını çıkarır, `df`'ye dokunmaz. Bu yüzden `df` olduğu gibi kalır. `[99, 2, 3]` eski pandas'ta sütunun görünüm (view) olduğu durumu anlatır; pandas 3'te asıl tabloyu değiştirmenin yolu `df.loc[...] = ...`'dır.",
+   "en": "In pandas 3 copy-on-write is always on: every DataFrame or Series derived from another one behaves as a separate copy. Writing to the filtered `sub` changes only `sub`. `col`, taken with `df[\"x\"]`, may share memory but makes its own copy on the first write and never touches `df`. So `df` stays as it was. `[99, 2, 3]` describes older pandas, where the column could be a view; in pandas 3 the way to change the original is `df.loc[...] = ...`."
+  }
+ },
+ {
+  "id": "ds-chained-assignment",
+  "topic": "copy-view",
+  "kind": "bug",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/06-veri-temizleme",
+   "libraries": "17-veri-bilimi-kutuphaneleri/09-pandas-performans"
+  },
+  "ref": "17-veri-bilimi-kutuphaneleri/09-pandas-performans",
+  "code": "import pandas as pd\ndf = pd.DataFrame({\"x\": [1, 2, 3], \"y\": [0, 0, 0]})\ndf[df[\"x\"] > 1][\"y\"] = 5\nprint(df[\"y\"].tolist())",
+  "text": {
+   "tr": "Yazar pandas 3'te `[0, 5, 5]` bekliyor. Ne olur ve düzeltme ne?",
+   "en": "The author expects `[0, 5, 5]` in pandas 3. What happens, and what is the fix?"
+  },
+  "options": {
+   "tr": [
+    "[0, 5, 5] yazar, yalnızca bir uyarı çıkar; düzeltmeye gerek yok",
+    "[0, 0, 0] yazar; filtre bir kopya. df.loc[df[\"x\"] > 1, \"y\"] = 5",
+    "KeyError: \"y\" maskede aranır; önce df[\"y\"] seçilmeli",
+    "[5, 5, 5] yazar, maske yok sayılır; yerine df.where kullan"
+   ],
+   "en": [
+    "Prints [0, 5, 5]; pandas only shows a warning, nothing needs fixing",
+    "Prints [0, 0, 0]; the filter is a copy. df.loc[df[\"x\"] > 1, \"y\"] = 5",
+    "KeyError: \"y\" is looked up in the mask; select df[\"y\"] first",
+    "Prints [5, 5, 5] because the mask is ignored; use df.where instead"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "`df[mask][\"y\"] = 5` iki adımlı (zincirli) bir atamadır: önce `df[mask]` yeni bir nesne üretir, sonra o nesnenin `y` sütununa yazılır. pandas 3'te yazınca kopyala (copy-on-write) kuralıyla ara nesne her zaman kopyadır; yazma onda kalır ve `df` değişmez. pandas yalnızca `ChainedAssignmentError` uyarısı basar, değer `[0, 0, 0]` kalır. Tek adımda `df.loc[satır_maskesi, \"y\"] = 5` hem satırı hem sütunu aynı işlemde seçip asıl tabloya yazar. \"Uyarı çıkar ama çalışır\" eski pandas'taki belirsiz davranıştı.",
+   "en": "`df[mask][\"y\"] = 5` is a two-step (chained) assignment: `df[mask]` first builds a new object, then its `y` column is written. Under pandas 3 copy-on-write the intermediate object is always a copy; the write stays there and `df` is unchanged. pandas only emits a `ChainedAssignmentError` warning and the values remain `[0, 0, 0]`. `df.loc[row_mask, \"y\"] = 5` selects rows and column in one operation and writes to the original. \"It warns but works\" was the ambiguous behaviour of older pandas."
+  }
+ },
+ {
+  "id": "ds-int-becomes-float",
+  "topic": "dtype",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/06-veri-temizleme",
+   "libraries": "17-veri-bilimi-kutuphaneleri/04-pandas-index"
+  },
+  "ref": "17-veri-bilimi-kutuphaneleri/04-pandas-index",
+  "code": "import pandas as pd\ns = pd.Series([1, 2, 3])\nt = s.reindex([0, 1, 5])\nprint(t.dtype, t.sum(), t.tolist())",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "int64 3 [1, 2, None]",
+    "float64 nan [1.0, 2.0, nan]",
+    "object 3 [1, 2, nan]",
+    "float64 3.0 [1.0, 2.0, nan]"
+   ],
+   "en": [
+    "int64 3 [1, 2, None]",
+    "float64 nan [1.0, 2.0, nan]",
+    "object 3 [1, 2, nan]",
+    "float64 3.0 [1.0, 2.0, nan]"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "`reindex` olmayan etiket (5) için yeni bir satır açar ve oraya NaN koyar. NumPy'nin `int64` türü NaN tutamadığı için pandas sütunu `float64`'e yükseltir; bütün değerler `1.0`, `2.0` olur. `sum` NaN'i atladığı için 3.0 verir. Bu, birleştirme ya da reindex sonrası ID sütunlarının ondalıklı görünmesinin sebebidir; tam sayı kalması isteniyorsa boş değer destekleyen `Int64` türü kullanılır. \"int64 3\" cevabı bu yükseltmeyi atlamaktır.",
+   "en": "`reindex` creates a new row for the missing label (5) and puts NaN there. NumPy's `int64` cannot hold NaN, so pandas upcasts the column to `float64`; every value becomes `1.0`, `2.0`. `sum` skips NaN and gives 3.0. This is why ID columns suddenly look like decimals after a merge or reindex; to keep integers, use the nullable `Int64` dtype. Answering int64 3 skips that upcast."
+  }
+ },
+ {
+  "id": "ds-stable-sort-ties",
+  "topic": "sorting",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/03-dataframe",
+   "libraries": "17-veri-bilimi-kutuphaneleri/09-pandas-performans"
+  },
+  "ref": "01-veri-bilimi/03-dataframe",
+  "code": "import pandas as pd\ndf = pd.DataFrame({\"name\": list(\"abcde\"),\n                   \"score\": [2, 1, 2, 1, 2]})\nout = df.sort_values(\"score\", ascending=False,\n                     kind=\"stable\")\nprint(\"\".join(out[\"name\"]))",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "ecabd",
+    "acedb",
+    "acebd",
+    "bdace"
+   ],
+   "en": [
+    "ecabd",
+    "acedb",
+    "acebd",
+    "bdace"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "Kararlı sıralama (stable sort) eşit anahtarlı satırların özgün sırasını korur; bu, azalan sıralamada da geçerlidir. Puanı 2 olanlar `a`, `c`, `e` sırasıyla, puanı 1 olanlar `b`, `d` sırasıyla gelir: `acebd`. \"ecabd\" azalan sıralamayı artan sıralamanın tersi sanmaktır; ters çevirme eşitlerin sırasını da çevirirdi. \"bdace\" ise `ascending=False`'u gözden kaçırmaktır. Kararlılık, iki anahtarla sıralarken (önce ikincil, sonra birincil) önemlidir.",
+   "en": "A stable sort keeps the original order of rows with equal keys, and that holds for descending order too. Score 2 rows come as `a`, `c`, `e`, score 1 rows as `b`, `d`: `acebd`. `ecabd` treats descending as the reverse of ascending, which would also reverse the ties. `bdace` misses `ascending=False`. Stability matters when you sort by two keys in two passes (secondary first, then primary)."
+  }
+ },
+ {
+  "id": "ds-size-vs-count",
+  "topic": "groupby-agg",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/05-gruplama",
+   "libraries": "17-veri-bilimi-kutuphaneleri/06-pandas-yeniden-sekillendirme"
+  },
+  "ref": "01-veri-bilimi/05-gruplama",
+  "code": "import pandas as pd\ndf = pd.DataFrame({\"g\": [\"a\", \"a\", \"b\"],\n                   \"v\": [1, None, None]})\nsizes = df.groupby(\"g\").size().tolist()\ncounts = df.groupby(\"g\")[\"v\"].count().tolist()\nprint(sizes, counts)",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "[2, 1] [1, 0]",
+    "[2, 1] [2, 1]",
+    "[1, 0] [1, 0]",
+    "[2, 1] [1, 1]"
+   ],
+   "en": [
+    "[2, 1] [1, 0]",
+    "[2, 1] [2, 1]",
+    "[1, 0] [1, 0]",
+    "[2, 1] [1, 1]"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "`size()` her gruptaki satır sayısını verir, değerlere bakmaz: `a` 2, `b` 1. `count()` ise seçilen sütundaki dolu (NaN olmayan) değerleri sayar: `a`'da yalnızca 1, `b`'de hiç yok: 0. Grubu tamamen boş olan `b` yine de sonuçta 0 olarak görünür. Dönüşüm oranı ya da \"kaç kayıt\" hesaplarken ikisini karıştırmak payda hatasına yol açar; `[2, 1] [2, 1]` `count`'un satır saydığını sanmaktır.",
+   "en": "`size()` gives the number of rows in each group regardless of values: `a` 2, `b` 1. `count()` counts the non-missing values of the selected column: only 1 in `a` and none in `b`: 0. Group `b`, though entirely missing, still appears as 0. Mixing the two when computing a rate or \"how many records\" gives a wrong denominator; `[2, 1] [2, 1]` assumes `count` counts rows."
+  }
+ },
+ {
+  "id": "ds-numpy-view-copy",
+  "topic": "copy-view",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/01-numpy",
+   "libraries": "17-veri-bilimi-kutuphaneleri/01-numpy-indeksleme"
+  },
+  "ref": "17-veri-bilimi-kutuphaneleri/01-numpy-indeksleme",
+  "code": "import numpy as np\na = np.arange(6)\nb = a[1:4]\nc = a[[1, 2, 3]]\nb[0] = 100\nc[1] = 200\nprint(a.tolist())",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "[0, 100, 200, 3, 4, 5]",
+    "[0, 1, 2, 3, 4, 5]",
+    "[0, 1, 200, 3, 4, 5]",
+    "[0, 100, 2, 3, 4, 5]"
+   ],
+   "en": [
+    "[0, 100, 200, 3, 4, 5]",
+    "[0, 1, 2, 3, 4, 5]",
+    "[0, 1, 200, 3, 4, 5]",
+    "[0, 100, 2, 3, 4, 5]"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "NumPy'de dilimleme (`a[1:4]`) bir görünüm (view) döndürür; aynı belleği paylaşır. `b[0]` aslında `a[1]`'dir, bu yüzden `a[1]` 100 olur. Süslü indeksleme (fancy indexing, `a[[1, 2, 3]]`) ise her zaman yeni bir kopya üretir; `c[1] = 200` `a`'ya ulaşmaz. Bu ayrım pandas 3'ün yazınca kopyala kuralından farklıdır: saf NumPy'de görünüm gerçekten paylaşılır. \"İkisi de görünüm\" diyen 200'ü de `a`'da görür.",
+   "en": "In NumPy slicing (`a[1:4]`) returns a view that shares memory. `b[0]` is really `a[1]`, so `a[1]` becomes 100. Fancy indexing (`a[[1, 2, 3]]`) always builds a new copy; `c[1] = 200` never reaches `a`. This differs from pandas 3 copy-on-write: in plain NumPy a view is truly shared. Thinking both are views puts 200 into `a` as well."
+  }
+ },
+ {
+  "id": "ds-groupby-cumsum",
+  "topic": "groupby-transform",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/05-gruplama",
+   "libraries": "17-veri-bilimi-kutuphaneleri/06-pandas-yeniden-sekillendirme"
+  },
+  "ref": "01-veri-bilimi/05-gruplama",
+  "code": "import pandas as pd\ndf = pd.DataFrame({\"u\": [\"a\", \"b\", \"a\", \"a\", \"b\"],\n                   \"x\": [1, 2, 3, 4, 5]})\nprint(df.groupby(\"u\")[\"x\"].cumsum().tolist())",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "[1, 3, 6, 10, 15]",
+    "[1, 2, 4, 8, 7]",
+    "[1, 4, 8, 2, 7]",
+    "[1, 2, 4, 7, 8]"
+   ],
+   "en": [
+    "[1, 3, 6, 10, 15]",
+    "[1, 2, 4, 8, 7]",
+    "[1, 4, 8, 2, 7]",
+    "[1, 2, 4, 7, 8]"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "`groupby(...).cumsum()` birikimli toplamı (cumulative sum) her grup için ayrı tutar ve sonucu satırların özgün sırasıyla döndürür. `a` satırları 1, 3, 4: birikim 1, 4, 8. `b` satırları 2, 5: birikim 2, 7. Özgün sırayla yazınca `[1, 2, 4, 8, 7]`. `[1, 3, 6, 10, 15]` grubu yok sayan düz `cumsum`'dır; `[1, 4, 8, 2, 7]` ise sonucu gruplara göre dizilmiş sanmaktır.",
+   "en": "`groupby(...).cumsum()` keeps a separate cumulative sum per group and returns it in the original row order. Rows of `a` are 1, 3, 4: running totals 1, 4, 8. Rows of `b` are 2, 5: 2, 7. In the original order that is `[1, 2, 4, 8, 7]`. `[1, 3, 6, 10, 15]` is a plain `cumsum` that ignores the groups; `[1, 4, 8, 2, 7]` assumes the result is ordered by group."
+  }
+ },
+ {
+  "id": "ds-fillna-group-mean",
+  "topic": "missing-values",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/06-veri-temizleme",
+   "libraries": "17-veri-bilimi-kutuphaneleri/06-pandas-yeniden-sekillendirme"
+  },
+  "ref": "01-veri-bilimi/06-veri-temizleme",
+  "code": "import pandas as pd\ndf = pd.DataFrame({\"g\": [\"a\", \"a\", \"a\", \"b\", \"b\"],\n                   \"v\": [1.0, None, 5.0, 4.0, None]})\nm = df.groupby(\"g\")[\"v\"].transform(\"mean\")\ndf[\"v\"] = df[\"v\"].fillna(m)\nprint(df[\"v\"].round(2).tolist())",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "[1.0, 3.33, 5.0, 4.0, 3.33]",
+    "[1.0, 3.0, 5.0, 4.0, 4.0]",
+    "[1.0, 2.0, 5.0, 4.0, 2.0]",
+    "[1.0, 1.0, 5.0, 4.0, 4.0]"
+   ],
+   "en": [
+    "[1.0, 3.33, 5.0, 4.0, 3.33]",
+    "[1.0, 3.0, 5.0, 4.0, 4.0]",
+    "[1.0, 2.0, 5.0, 4.0, 2.0]",
+    "[1.0, 1.0, 5.0, 4.0, 4.0]"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "`transform(\"mean\")` her satıra kendi grubunun ortalamasını yazar; ortalama NaN'leri atlar. `a` grubunun ortalaması (1 + 5) / 2 = 3, `b`'ninki 4. `fillna` bu Seriyi alınca her eksik değeri **aynı satırdaki** değerle doldurur: `[1.0, 3.0, 5.0, 4.0, 4.0]`. `3.33` bütün sütunun ortalamasıyla (10 / 3) doldurmaktır, grup bilgisini kaybeder. `2.0` NaN'leri sıfır sayıp ortalamaya katmaktır; son şık ise önceki değeri taşımaktır (`ffill`).",
+   "en": "`transform(\"mean\")` writes each row's group mean; the mean skips NaN. Group `a` has mean (1 + 5) / 2 = 3, group `b` has 4. Given that Series, `fillna` fills each gap with the value **on the same row**: `[1.0, 3.0, 5.0, 4.0, 4.0]`. `3.33` fills with the whole column's mean (10 / 3) and loses the group information. `2.0` counts NaN as zero inside the mean; the last option carries the previous value forward (`ffill`)."
+  }
+ },
+ {
+  "id": "ds-drop-duplicates-keep",
+  "topic": "deduplication",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/06-veri-temizleme",
+   "libraries": "17-veri-bilimi-kutuphaneleri/09-pandas-performans"
+  },
+  "ref": "01-veri-bilimi/06-veri-temizleme",
+  "code": "import pandas as pd\ndf = pd.DataFrame({\"id\": [1, 2, 1, 3, 2],\n                   \"t\": [9, 3, 5, 1, 4]})\ntop = df.sort_values(\"t\").drop_duplicates(\n    \"id\", keep=\"last\")\nprint(top.sort_values(\"id\")[\"t\"].tolist())",
+  "text": {
+   "tr": "Her `id` için en büyük `t` isteniyor. Bu kod ne yazdırır?",
+   "en": "The goal is the largest `t` per `id`. What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "[5, 4, 1]",
+    "[5, 3, 1]",
+    "[9, 3, 1]",
+    "[9, 4, 1]"
+   ],
+   "en": [
+    "[5, 4, 1]",
+    "[5, 3, 1]",
+    "[9, 3, 1]",
+    "[9, 4, 1]"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "Önce `t`'ye göre artan sıralama yapılır: (3, 1), (2, 3), (2, 4), (1, 5), (1, 9). `keep=\"last\"` her `id`'nin sıralamadaki **son** satırını, yani en büyük `t`'yi tutar: `id 1` → 9, `id 2` → 4, `id 3` → 1. `[5, 4, 1]` sıralamayı atlayıp özgün tablodaki son satırı almaktır; `[5, 3, 1]` ise `keep=\"first\"` ile en küçük `t`'yi tutmaktır. Aynı işi `df.groupby(\"id\")[\"t\"].max()` daha açık yapar.",
+   "en": "The frame is first sorted by `t` ascending: (3, 1), (2, 3), (2, 4), (1, 5), (1, 9). `keep=\"last\"` keeps the **last** row of each `id` in that order, i.e. the largest `t`: `id 1` → 9, `id 2` → 4, `id 3` → 1. `[5, 4, 1]` skips the sort and takes the last row of the original table; `[5, 3, 1]` is `keep=\"first\"`, the smallest `t`. `df.groupby(\"id\")[\"t\"].max()` states the same intent more directly."
+  }
+ },
+ {
+  "id": "ds-loc-vs-iloc",
+  "topic": "indexing",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/04-secim-filtreleme",
+   "libraries": "17-veri-bilimi-kutuphaneleri/04-pandas-index"
+  },
+  "ref": "17-veri-bilimi-kutuphaneleri/04-pandas-index",
+  "code": "import pandas as pd\ns = pd.Series([10, 20, 30, 40], index=[3, 1, 2, 0])\nprint(s.loc[1:2].tolist(), s.iloc[1:2].tolist())",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "[20, 30] [20]",
+    "[20] [20]",
+    "[20, 30] [20, 30]",
+    "[30, 40] [20]"
+   ],
+   "en": [
+    "[20, 30] [20]",
+    "[20] [20]",
+    "[20, 30] [20, 30]",
+    "[30, 40] [20]"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "`loc` etikete göre seçer ve dilimde **bitiş etiketi dahildir**: etiket 1'den etiket 2'ye kadar olan satırlar, yani konum 1 ve 2: `[20, 30]`. İndeks sıralı değil ama etiketler eşsiz olduğu için pandas başlangıç ve bitişin konumunu bulup aradakini alır. `iloc` konuma göre seçer ve Python dilimi gibi bitişi dışarıda bırakır: yalnızca konum 1: `[20]`. `[30, 40]` etiketleri sıralanmış sanmaktır.",
+   "en": "`loc` selects by label and its slice **includes the end label**: from label 1 to label 2, which are positions 1 and 2: `[20, 30]`. The index is not sorted, but the labels are unique, so pandas finds the positions of the start and end labels and takes what lies between. `iloc` selects by position and excludes the end like a Python slice: only position 1: `[20]`. `[30, 40]` assumes the labels are sorted."
+  }
+ },
+ {
+  "id": "ds-mean-of-means",
+  "topic": "groupby-agg",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/05-gruplama",
+   "libraries": "17-veri-bilimi-kutuphaneleri/06-pandas-yeniden-sekillendirme"
+  },
+  "ref": "01-veri-bilimi/05-gruplama",
+  "code": "import pandas as pd\ndf = pd.DataFrame({\"region\": [\"a\"] * 2 + [\"b\"] * 8,\n                   \"amount\": [100, 100] + [50] * 8})\nby_region = df.groupby(\"region\")[\"amount\"].mean()\nprint(by_region.mean(), df[\"amount\"].mean())",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "60.0 60.0",
+    "75.0 75.0",
+    "75.0 60.0",
+    "60.0 75.0"
+   ],
+   "en": [
+    "60.0 60.0",
+    "75.0 75.0",
+    "75.0 60.0",
+    "60.0 75.0"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "Bölge ortalamaları `a` için 100, `b` için 50'dir; bunların ortalaması (100 + 50) / 2 = 75. Ama `a`'da 2, `b`'de 8 sipariş var; bütün siparişlerin ortalaması (2 × 100 + 8 × 50) / 10 = 60. Ortalamaların ortalaması her gruba eşit ağırlık verir, grup büyüklüklerini yok sayar. Raporlarda \"sipariş başına ortalama\" isteniyorsa 60, \"tipik bölge\" isteniyorsa 75 doğrudur; ikisini aynı sanmak sık bir hatadır.",
+   "en": "The region means are 100 for `a` and 50 for `b`; their mean is (100 + 50) / 2 = 75. But `a` has 2 orders and `b` has 8; the mean over all orders is (2 × 100 + 8 × 50) / 10 = 60. A mean of means gives every group equal weight and ignores group sizes. If the report asks for the average per order, 60 is right; for the typical region, 75. Treating them as the same number is a common mistake."
+  }
+ },
+ {
+  "id": "ds-iterrows-no-write",
+  "topic": "apply",
+  "kind": "bug",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/06-veri-temizleme",
+   "libraries": "17-veri-bilimi-kutuphaneleri/09-pandas-performans"
+  },
+  "ref": "17-veri-bilimi-kutuphaneleri/09-pandas-performans",
+  "code": "import pandas as pd\ndf = pd.DataFrame({\"price\": [5.0, -2.0, 3.0, -1.0]})\nfor _, row in df.iterrows():\n    if row[\"price\"] < 0:\n        row[\"price\"] = 0\nprint(df[\"price\"].tolist())",
+  "text": {
+   "tr": "Negatif fiyatlar sıfırlanmak isteniyor. Ne yazdırılır ve doğru yol hangisi?",
+   "en": "Negative prices should become zero. What is printed, and what is the right way?"
+  },
+  "options": {
+   "tr": [
+    "[5.0, 0.0, 3.0, 0.0]; döngü doğru ama yavaş, vektörel yazmak yeter",
+    "Satıra atama yapılamadığı için TypeError fırlatılır",
+    "[5.0, 0, 3.0, 0]; tür karıştığı için sonuna astype(float) ekle",
+    "[5.0, -2.0, 3.0, -1.0]; df[\"price\"] = df[\"price\"].clip(lower=0)"
+   ],
+   "en": [
+    "[5.0, 0.0, 3.0, 0.0]; the loop is right but slow, vectorise it",
+    "TypeError is raised because a row cannot be assigned to",
+    "[5.0, 0, 3.0, 0]; the types mix, so add astype(float) at the end",
+    "[5.0, -2.0, 3.0, -1.0]; df[\"price\"] = df[\"price\"].clip(lower=0)"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "`iterrows` her satır için **yeni** bir Seri üretir; `row[\"price\"] = 0` bu geçici Seriyi değiştirir, tabloya geri yazılmaz. Döngü hata vermeden biter ve `df` olduğu gibi kalır. Doğru yol işlemi bütün sütuna tek seferde uygulamaktır: `clip(lower=0)` ya da `df.loc[df[\"price\"] < 0, \"price\"] = 0`. Bu hem doğru hem de satır döngüsünden çok daha hızlıdır. \"Döngü doğru ama yavaş\" şıkkı yalnızca hızı düşünüp kodun hiçbir şey yapmadığını kaçırır.",
+   "en": "`iterrows` builds a **new** Series for every row; `row[\"price\"] = 0` changes that temporary Series and is never written back. The loop finishes without an error and `df` is unchanged. The right way applies the operation to the whole column at once: `clip(lower=0)` or `df.loc[df[\"price\"] < 0, \"price\"] = 0`. It is correct and far faster than a row loop. \"Right but slow\" thinks only about speed and misses that the loop does nothing."
+  }
+ },
+ {
+  "id": "ds-many-to-many-revenue",
+  "topic": "merge",
+  "kind": "bug",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/09-genel-tekrar",
+   "libraries": "17-veri-bilimi-kutuphaneleri/05-pandas-birlestirme"
+  },
+  "ref": "17-veri-bilimi-kutuphaneleri/05-pandas-birlestirme",
+  "code": "import pandas as pd\norders = pd.DataFrame({\"pid\": [1, 2, 2],\n                       \"revenue\": [10, 20, 30]})\ntags = pd.DataFrame({\"pid\": [1, 2, 2],\n                     \"tag\": [\"new\", \"sale\", \"gift\"]})\nm = orders.merge(tags, on=\"pid\")\nprint(m[\"revenue\"].sum())",
+  "text": {
+   "tr": "Gerçek ciro 60 ama kod daha büyük bir sayı yazdırıyor. Hangisi doğru?",
+   "en": "True revenue is 60, but the code prints a larger number. Which is right?"
+  },
+  "options": {
+   "tr": [
+    "60 yazar: merge sol tablonun satırlarını hiçbir zaman çoğaltmaz",
+    "110 yazar: ürün 2'nin her siparişi her etiketiyle bir kez tekrarlanır",
+    "80 yazar: ürün 2'nin yalnızca ilk siparişi iki kez sayılır",
+    "90 yazar: ürün 1 eşleşmediği için düşer, geri kalanlar ikiye katlanır"
+   ],
+   "en": [
+    "Prints 60: a merge never duplicates rows of the left table",
+    "Prints 110: each product 2 order is repeated once per tag",
+    "Prints 80: only the first product 2 order is counted twice",
+    "Prints 90: product 1 is dropped, the rest are doubled"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "`pid = 2` siparişler tablosunda iki kez (20 ve 30), etiketler tablosunda da iki kez geçer; birleştirme 2 × 2 = 4 satır üretir: 20, 20, 30, 30. Ürün 1 tek satırdır (10). Toplam 10 + 100 = 110. Çoktan çoğa (many-to-many) birleştirmeden sonra toplamak, sayıları sessizce şişirir. Düzeltme: etiketleri önce ürün başına tek satıra indirmek (ör. `groupby(\"pid\")[\"tag\"].agg(list)`) ya da `validate=\"many_to_one\"` ile birleştirip hatayı erken yakalamak.",
+   "en": "`pid = 2` appears twice in orders (20 and 30) and twice in tags; the merge yields 2 × 2 = 4 rows: 20, 20, 30, 30. Product 1 is a single row (10). The total is 10 + 100 = 110. Summing after a many-to-many merge silently inflates numbers. The fix: reduce tags to one row per product first (e.g. `groupby(\"pid\")[\"tag\"].agg(list)`), or merge with `validate=\"many_to_one\"` to catch the problem early."
+  }
+ },
+ {
+  "id": "ds-dropna-everything",
+  "topic": "missing-values",
+  "kind": "bug",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/06-veri-temizleme",
+   "libraries": "17-veri-bilimi-kutuphaneleri/04-pandas-index"
+  },
+  "ref": "01-veri-bilimi/06-veri-temizleme",
+  "code": "import pandas as pd\ndf = pd.DataFrame({\"age\": [30, None, 41, 25],\n                   \"note\": [None, \"x\", None, None],\n                   \"income\": [50, 60, None, 40]})\nclean = df.dropna()\nprint(len(clean), clean[\"age\"].mean())",
+  "text": {
+   "tr": "Amaç yaşı bilinen kişilerin yaş ortalaması. Ne yazdırılır ve düzeltme ne?",
+   "en": "The goal is the mean age of people whose age is known. What prints, and what is the fix?"
+  },
+  "options": {
+   "tr": [
+    "3 32.0; dropna yalnızca sayısal sütunlara bakar, kod doğru",
+    "2 35.5; gelir eksik olan satır da düştüğü için sonuç az kayar",
+    "0 nan; dropna her sütuna bakar. dropna(subset=[\"age\"]) kullan",
+    "4 nan; dropna satır değil sütun siler, axis=0 yazmak gerekir"
+   ],
+   "en": [
+    "3 32.0; dropna only looks at numeric columns, so the code is fine",
+    "2 35.5; the row missing income drops too, so it shifts slightly",
+    "0 nan; dropna checks every column. Use dropna(subset=[\"age\"])",
+    "4 nan; dropna removes columns, not rows, so write axis=0"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "`dropna()` varsayılan olarak **herhangi bir** sütunda eksik değer olan satırı atar. `note` sütunu dört satırın üçünde boş, kalan satırda da `age` eksik; sonuçta hiç satır kalmaz, uzunluk 0 ve ortalama NaN olur. Yalnızca yaşa göre temizlemek için `dropna(subset=[\"age\"])` ya da doğrudan `df[\"age\"].mean()` (NaN'i zaten atlar) yeterli: (30 + 41 + 25) / 3 = 32. İlgisiz bir sütundaki boşluklar yüzünden veri kaybetmek, temizlik adımlarının en sık sessiz hatasıdır.",
+   "en": "`dropna()` by default drops a row if **any** column is missing. `note` is empty in three of the four rows, and the remaining row is missing `age`; no rows survive, the length is 0 and the mean is NaN. To clean by age only, use `dropna(subset=[\"age\"])` or just `df[\"age\"].mean()` (it already skips NaN): (30 + 41 + 25) / 3 = 32. Losing data because of gaps in an unrelated column is the most common silent bug in cleaning steps."
+  }
+ },
+ {
+  "id": "ds-loop-filter-complexity",
+  "topic": "vectorization",
+  "kind": "complexity",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/05-gruplama",
+   "libraries": "17-veri-bilimi-kutuphaneleri/09-pandas-performans"
+  },
+  "ref": "17-veri-bilimi-kutuphaneleri/09-pandas-performans",
+  "code": "result = {}\nfor uid in df[\"user\"].unique():\n    rows = df[df[\"user\"] == uid]\n    result[uid] = rows[\"amount\"].sum()",
+  "text": {
+   "tr": "Tabloda `n` satır ve `k` farklı kullanıcı var. Bu döngünün zaman karmaşıklığı nedir?",
+   "en": "The table has `n` rows and `k` distinct users. What is the time complexity of this loop?"
+  },
+  "options": {
+   "tr": [
+    "O(n · k)",
+    "O(n)",
+    "O(n log n)",
+    "O(k²)"
+   ],
+   "en": [
+    "O(n · k)",
+    "O(n)",
+    "O(n log n)",
+    "O(k²)"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "Döngü `k` kez döner ve her turda `df[\"user\"] == uid` bütün `n` satırı tarayan bir boolean maske (boolean mask) kurar. Toplam iş k × n, yani O(n · k); her kullanıcı farklıysa (k ≈ n) bu O(n²)'ye çıkar. `df.groupby(\"user\")[\"amount\"].sum()` satırları bir kez dolaşıp hash tablosuyla gruplar: O(n). \"O(n)\" cevabı maskenin her turda baştan kurulduğunu gözden kaçırır; vektörel işlem döngünün içine girince maliyet çarpılır.",
+   "en": "The loop runs `k` times, and each round `df[\"user\"] == uid` builds a boolean mask that scans all `n` rows. Total work is k × n, i.e. O(n · k); when every user is distinct (k ≈ n) it becomes O(n²). `df.groupby(\"user\")[\"amount\"].sum()` walks the rows once and groups them with a hash table: O(n). Answering O(n) misses that the mask is rebuilt every round; a vectorised operation inside a loop multiplies the cost."
+  }
+ },
+ {
+  "id": "ds-concat-loop-complexity",
+  "topic": "concat",
+  "kind": "complexity",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/09-genel-tekrar",
+   "libraries": "17-veri-bilimi-kutuphaneleri/05-pandas-birlestirme"
+  },
+  "ref": "17-veri-bilimi-kutuphaneleri/09-pandas-performans",
+  "code": "import pandas as pd\nout = pd.DataFrame()\nfor rec in records:\n    row = pd.DataFrame([rec])\n    out = pd.concat([out, row])",
+  "text": {
+   "tr": "`records` içinde `n` kayıt var. Bu döngünün toplam zaman karmaşıklığı nedir?",
+   "en": "`records` holds `n` records. What is the total time complexity of this loop?"
+  },
+  "options": {
+   "tr": [
+    "O(n²)",
+    "O(n)",
+    "O(n log n)",
+    "O(1)"
+   ],
+   "en": [
+    "O(n²)",
+    "O(n)",
+    "O(n log n)",
+    "O(1)"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "`pd.concat` yerinde ekleme yapmaz; her çağrıda iki girdinin bütün satırlarını yeni bir tabloya kopyalar. `i`. turda tablo `i` satırlıdır, toplam kopya 1 + 2 + ... + n = n(n + 1) / 2, yani O(n²). Doğrusu satırları önce bir Python listesinde biriktirip sonda bir kez `pd.DataFrame(records)` kurmaktır: O(n). \"O(n)\" Python listesindeki `append`'in amortize sabit maliyetini pandas'a taşımaktır; DataFrame'in böyle bir büyüme payı yoktur.",
+   "en": "`pd.concat` does not append in place; each call copies every row of both inputs into a new frame. In round `i` the frame has `i` rows, so the total copying is 1 + 2 + ... + n = n(n + 1) / 2, i.e. O(n²). The right way is to collect rows in a Python list and build `pd.DataFrame(records)` once at the end: O(n). O(n) carries over the amortised constant cost of `list.append`; a DataFrame has no such spare capacity."
+  }
+ },
+ {
+  "id": "ds-anti-join",
+  "topic": "merge",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "data-science",
+   "libraries"
+  ],
+  "needs": {
+   "data-science": "01-veri-bilimi/09-genel-tekrar",
+   "libraries": "17-veri-bilimi-kutuphaneleri/05-pandas-birlestirme"
+  },
+  "ref": "17-veri-bilimi-kutuphaneleri/05-pandas-birlestirme",
+  "text": {
+   "tr": "`customers(cid, name)` ve `orders(oid, cid)` var. Hiç siparişi olmayan müşterileri hangisi doğru bulur?",
+   "en": "You have `customers(cid, name)` and `orders(oid, cid)`. Which one correctly finds customers with no orders?"
+  },
+  "options": {
+   "tr": [
+    "customers inner merge orders; sonra oid sütunu isna() olan satırlar",
+    "customers[customers[\"cid\"] != orders[\"cid\"]] ile satır seçmek",
+    "customers left merge orders, indicator=True; _merge == \"left_only\"",
+    "orders left merge customers; sonra name sütunu isna() olan satırlar"
+   ],
+   "en": [
+    "customers inner merge orders; then keep rows where oid isna()",
+    "keep customers[customers[\"cid\"] != orders[\"cid\"]] rows",
+    "customers left merge orders, indicator=True; keep \"left_only\"",
+    "orders left merge customers; then keep rows where name isna()"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "Eşi olmayanları bulmak için (anti join) önce bütün müşterileri koruyan sol birleştirme gerekir; `indicator=True` her satırın nereden geldiğini `_merge` sütununa yazar ve `left_only` siparişi olmayan müşterilerdir. İç birleştirme eşleşmeyenleri zaten atar, geriye `isna` olacak satır kalmaz. `!=` karşılaştırması iki Seriyi konum konum hizalar, \"listede yok\" demek değildir (`isin` gerekirdi). Siparişler soldayken bulunan, müşterisi olmayan siparişlerdir; soru tersini istiyor.",
+   "en": "Finding rows without a partner (an anti join) needs a left merge that keeps every customer; `indicator=True` records each row's origin in `_merge`, and `left_only` rows are customers without orders. An inner merge already drops the unmatched rows, so nothing is left to be `isna`. The `!=` comparison aligns the two Series position by position; it does not mean \"not in the list\" (that would need `isin`). With orders on the left you find orders without a customer, the opposite of the question."
+  }
+ },
+ {
+  "id": "ml-confusion-counts",
+  "topic": "classification-metrics",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/03-siniflandirma",
+   "algorithm": "14-ml-algoritmalari/06-degerlendirme-algoritmalari"
+  },
+  "ref": "14-ml-algoritmalari/06-degerlendirme-algoritmalari",
+  "code": "import numpy as np\ny = np.array([1, 0, 1, 1, 0, 0, 1, 0, 0, 0])\np = np.array([1, 0, 0, 1, 1, 0, 1, 0, 1, 0])\ntp = int(((p == 1) & (y == 1)).sum())\nfp = int(((p == 1) & (y == 0)).sum())\nfn = int(((p == 0) & (y == 1)).sum())\nprint(tp, fp, fn, round(tp / (tp + fp), 2))",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "3 1 2 0.75",
+    "3 2 1 0.75",
+    "3 2 1 0.6",
+    "4 2 1 0.67"
+   ],
+   "en": [
+    "3 1 2 0.75",
+    "3 2 1 0.75",
+    "3 2 1 0.6",
+    "4 2 1 0.67"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "Gerçek pozitifler 0, 2, 3 ve 6. konumlarda, tahmin edilen pozitifler 0, 3, 4, 6 ve 8'de. İkisinin de 1 olduğu konumlar (TP, doğru pozitif) 0, 3, 6: 3 tane. Tahmin 1 ama gerçek 0 olanlar (FP, yanlış alarm) 4 ve 8: 2 tane. Gerçek 1 ama tahmin 0 olan (FN, kaçırılan) yalnızca 2: 1 tane. Kesinlik (precision) TP / (TP + FP) = 3 / 5 = 0.6. \"3 1 2 0.75\" FP ile FN'yi karıştırmaktır; o zaman 3 / 4 = 0.75 çıkar, bu aslında duyarlılıktır (recall).",
+   "en": "True positives sit at positions 0, 2, 3 and 6; predicted positives at 0, 3, 4, 6 and 8. Positions where both are 1 (TP) are 0, 3, 6: 3. Predicted 1 but actually 0 (FP, false alarms) are 4 and 8: 2. Actually 1 but predicted 0 (FN, misses) is only 2: 1. Precision is TP / (TP + FP) = 3 / 5 = 0.6. `3 1 2 0.75` swaps FP and FN; then you get 3 / 4 = 0.75, which is really the recall."
+  }
+ },
+ {
+  "id": "ml-gd-divergence",
+  "topic": "gradient-descent",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/01-ilk-model",
+   "algorithm": "14-ml-algoritmalari/04-gradyan-inisi"
+  },
+  "ref": "14-ml-algoritmalari/04-gradyan-inisi",
+  "code": "x = 1.0\nlr = 1.1\nfor step in range(5):\n    grad = 2 * x\n    x = x - lr * grad\nprint(round(x, 2))",
+  "text": {
+   "tr": "`f(x) = x²` en küçüklenmeye çalışılıyor. Bu kod ne yazdırır?",
+   "en": "The code tries to minimise `f(x) = x²`. What does it print?"
+  },
+  "options": {
+   "tr": [
+    "-2.49",
+    "0.33",
+    "2.49",
+    "0.0"
+   ],
+   "en": [
+    "-2.49",
+    "0.33",
+    "2.49",
+    "0.0"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "Türev 2x olduğu için her adım `x ← x − 1.1 · 2x = x · (1 − 2.2) = −1.2 · x` olur. Çarpanın mutlak değeri 1'den büyük olduğu için x her adımda işaret değiştirip büyür: beş adımda (−1.2)⁵ ≈ −2.49. Öğrenme oranı (learning rate) bu fonksiyonda 1'i geçince iniş ıraksar (diverge). \"0.33\" öğrenme oranı 0.1 olsaydı çıkardı (0.8⁵); \"2.49\" tek sayıda adımda işaretin negatif kaldığını kaçırır; \"0.0\" ise inişin her zaman en küçük noktaya vardığını varsaymaktır.",
+   "en": "The derivative is 2x, so each step is `x ← x − 1.1 · 2x = x · (1 − 2.2) = −1.2 · x`. The factor has magnitude above 1, so x flips sign and grows every step: after five steps (−1.2)⁵ ≈ −2.49. On this function a learning rate above 1 makes gradient descent diverge. 0.33 is what a learning rate of 0.1 would give (0.8⁵); 2.49 misses that an odd number of steps leaves the sign negative; 0.0 assumes descent always reaches the minimum."
+  }
+ },
+ {
+  "id": "ml-knn-k-changes",
+  "topic": "knn",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/06-knn",
+   "algorithm": "14-ml-algoritmalari/08-k-en-yakin-komsu"
+  },
+  "ref": "14-ml-algoritmalari/08-k-en-yakin-komsu",
+  "code": "import math\nfrom collections import Counter\ntrain = [((3, 3), \"b\"), ((2, 1), \"a\"), ((4, 1), \"a\"),\n         ((5, 4), \"b\"), ((5, 5), \"b\")]\ndef knn(q, k):\n    dist = lambda t: math.dist(q, t[0])\n    votes = [lab for _, lab in sorted(train, key=dist)[:k]]\n    return Counter(votes).most_common(1)[0][0]\nprint([knn((3, 2), k) for k in (1, 3, 5)])",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "['b', 'b', 'b']",
+    "['a', 'a', 'b']",
+    "['b', 'a', 'a']",
+    "['b', 'a', 'b']"
+   ],
+   "en": [
+    "['b', 'b', 'b']",
+    "['a', 'a', 'b']",
+    "['b', 'a', 'a']",
+    "['b', 'a', 'b']"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "`(3, 2)` noktasına uzaklıklar: `(3, 3)` 1, `(2, 1)` ve `(4, 1)` ≈ 1.41, `(5, 4)` ≈ 2.83, `(5, 5)` ≈ 3.61. k = 1'de en yakın tek komşu `b`. k = 3'te `b, a, a` gelir ve çoğunluk `a`. k = 5'te bütün noktalar oy verir: üç `b`, iki `a` → `b`. k küçükken model tek bir noktaya aşırı duyarlıdır (yüksek varyans), çok büyükken genel çoğunluğa kayar (yüksek yanlılık). \"['b', 'b', 'b']\" k = 3'teki iki yakın `a`'yı gözden kaçırmaktır.",
+   "en": "Distances to `(3, 2)`: `(3, 3)` is 1, `(2, 1)` and `(4, 1)` are ≈ 1.41, `(5, 4)` ≈ 2.83, `(5, 5)` ≈ 3.61. With k = 1 the single nearest neighbour is `b`. With k = 3 you get `b, a, a` and the majority is `a`. With k = 5 every point votes: three `b`, two `a` → `b`. Small k is very sensitive to one point (high variance); very large k drifts to the overall majority (high bias). `['b', 'b', 'b']` misses the two close `a` points at k = 3."
+  }
+ },
+ {
+  "id": "ml-gini-weighted",
+  "topic": "decision-tree",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/07-karar-agaclari",
+   "algorithm": "14-ml-algoritmalari/10-karar-agaci"
+  },
+  "ref": "14-ml-algoritmalari/10-karar-agaci",
+  "code": "def gini(labels):\n    n = len(labels)\n    return 1 - sum((labels.count(c) / n) ** 2\n                   for c in sorted(set(labels)))\nleft = [\"y\", \"y\", \"y\", \"n\"]\nright = [\"y\", \"n\", \"n\", \"n\", \"n\", \"n\"]\nn = len(left) + len(right)\nw = (len(left) / n * gini(left)\n     + len(right) / n * gini(right))\nprint(round(gini(left + right), 3), round(w, 3))",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "0.48 0.326",
+    "0.48 0.317",
+    "0.5 0.317",
+    "0.48 0.653"
+   ],
+   "en": [
+    "0.48 0.326",
+    "0.48 0.317",
+    "0.5 0.317",
+    "0.48 0.653"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "Gini safsızlığı (Gini impurity) 1 − Σ pᵢ²'dir. Üst düğümde 4 `y`, 6 `n`: 1 − 0.4² − 0.6² = 0.48. Sol yaprak (3 `y`, 1 `n`): 1 − 0.5625 − 0.0625 = 0.375; sağ yaprak (1 `y`, 5 `n`): 1 − 1/36 − 25/36 ≈ 0.278. Bölmenin puanı yaprakların **satır sayısıyla ağırlıklı** ortalamasıdır: 0.4 × 0.375 + 0.6 × 0.278 ≈ 0.317. \"0.326\" iki yaprağın düz ortalaması, \"0.653\" ise toplamıdır; ikisi de küçük yaprakları fazla önemser.",
+   "en": "Gini impurity is 1 − Σ pᵢ². The parent has 4 `y` and 6 `n`: 1 − 0.4² − 0.6² = 0.48. The left leaf (3 `y`, 1 `n`): 1 − 0.5625 − 0.0625 = 0.375; the right leaf (1 `y`, 5 `n`): 1 − 1/36 − 25/36 ≈ 0.278. A split is scored by the average **weighted by row count**: 0.4 × 0.375 + 0.6 × 0.278 ≈ 0.317. 0.326 is the plain average of the two leaves and 0.653 their sum; both overweight the smaller leaf."
+  }
+ },
+ {
+  "id": "ml-kmeans-two-steps",
+  "topic": "k-means",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/10-denetimsiz-ogrenme",
+   "algorithm": "14-ml-algoritmalari/14-k-means"
+  },
+  "ref": "14-ml-algoritmalari/14-k-means",
+  "code": "import numpy as np\nX = np.array([[0, 0], [1, 0], [0, 1],\n              [8, 8], [9, 8], [5, 5]])\nC = np.array([[0.0, 0.0], [9.0, 9.0]])\nfor _ in range(2):\n    d = ((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)\n    lab = d.argmin(axis=1)\n    C = np.array([X[lab == j].mean(axis=0)\n                  for j in range(2)])\nprint(lab.tolist(), C.round(2).tolist())",
+  "text": {
+   "tr": "Bu kod ne yazdırır?",
+   "en": "What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "[0, 0, 0, 1, 1, 0] [[1.5, 1.5], [8.5, 8.0]]",
+    "[0, 0, 0, 1, 1, 1] [[0.33, 0.33], [7.33, 7.0]]",
+    "[0, 0, 0, 1, 1, 1] [[0.33, 0.33], [8.5, 8.0]]",
+    "[0, 0, 0, 1, 1, 1] [[0.0, 0.0], [9.0, 9.0]]"
+   ],
+   "en": [
+    "[0, 0, 0, 1, 1, 0] [[1.5, 1.5], [8.5, 8.0]]",
+    "[0, 0, 0, 1, 1, 1] [[0.33, 0.33], [7.33, 7.0]]",
+    "[0, 0, 0, 1, 1, 1] [[0.33, 0.33], [8.5, 8.0]]",
+    "[0, 0, 0, 1, 1, 1] [[0.0, 0.0], [9.0, 9.0]]"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "İlk turda `(5, 5)` noktasının `(0, 0)`'a kare uzaklığı 50, `(9, 9)`'a 32; bu yüzden 1. kümeye gider. Merkezler güncellenir: 0. küme ilk üç noktanın ortalaması (0.33, 0.33), 1. küme `(8, 8)`, `(9, 8)`, `(5, 5)`'in ortalaması (7.33, 7.0). İkinci turda `(5, 5)` yeni merkezlere bakar (≈ 43.6'ya karşı ≈ 9.4) ve yine 1. kümede kalır; atamalar değişmediği için merkezler de aynı kalır. \"8.5, 8.0\" merkezi güncellerken aykırı `(5, 5)`'i dışarıda bırakmaktır; son şık merkezlerin hiç güncellenmediğini varsayar.",
+   "en": "In round one `(5, 5)` has squared distance 50 to `(0, 0)` and 32 to `(9, 9)`, so it joins cluster 1. The centres are updated: cluster 0 is the mean of the first three points (0.33, 0.33), cluster 1 the mean of `(8, 8)`, `(9, 8)`, `(5, 5)`: (7.33, 7.0). In round two `(5, 5)` compares the new centres (≈ 43.6 vs ≈ 9.4) and stays in cluster 1; the assignment is unchanged, so the centres are too. `8.5, 8.0` leaves the outlying `(5, 5)` out of the update; the last option assumes the centres never move."
+  }
+ },
+ {
+  "id": "ml-f1-from-confusion",
+  "topic": "classification-metrics",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/03-siniflandirma",
+   "algorithm": "14-ml-algoritmalari/06-degerlendirme-algoritmalari"
+  },
+  "ref": "02-makine-ogrenmesi/03-siniflandirma",
+  "run": "tp, fp, fn = 40, 10, 20\np = tp / (tp + fp)\nr = tp / (tp + fn)\nprint(f\"{2 * p * r / (p + r):.2f}\")",
+  "text": {
+   "tr": "1000 örnekte karışıklık matrisi (confusion matrix): TP = 40, FP = 10, FN = 20, TN = 930. F1 puanı kaçtır?",
+   "en": "Confusion matrix on 1000 samples: TP = 40, FP = 10, FN = 20, TN = 930. What is the F1 score?"
+  },
+  "options": {
+   "tr": [
+    "0,80",
+    "0,67",
+    "0,97",
+    "0,73"
+   ],
+   "en": [
+    "0.80",
+    "0.67",
+    "0.97",
+    "0.73"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "Kesinlik (precision) TP / (TP + FP) = 40 / 50 = 0.80; duyarlılık (recall) TP / (TP + FN) = 40 / 60 ≈ 0.67. F1 ikisinin harmonik ortalamasıdır: 2 · 0.80 · 0.67 / (0.80 + 0.67) ≈ 0.73. Harmonik ortalama küçük olana yakın durur, bu yüzden iki değerden birini tek başına yazmak yanlıştır. 0.97 doğruluktur (accuracy, 970 / 1000): TN çok büyük olduğu için yüksek görünür ve pozitif sınıftaki başarıyı anlatmaz.",
+   "en": "Precision is TP / (TP + FP) = 40 / 50 = 0.80; recall is TP / (TP + FN) = 40 / 60 ≈ 0.67. F1 is their harmonic mean: 2 · 0.80 · 0.67 / (0.80 + 0.67) ≈ 0.73. The harmonic mean stays close to the smaller value, so quoting either one alone is wrong. 0.97 is the accuracy (970 / 1000): it looks high because TN is huge and says little about the positive class."
+  }
+ },
+ {
+  "id": "ml-accuracy-imbalanced",
+  "topic": "imbalanced-data",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/09-dengesiz-veri",
+   "algorithm": "14-ml-algoritmalari/06-degerlendirme-algoritmalari"
+  },
+  "ref": "02-makine-ogrenmesi/09-dengesiz-veri",
+  "run": "acc_a = 990 / 1000\nacc_b = (8 + 940) / 1000\nprint(f\"{acc_a:.3f} / {acc_b:.3f}\")",
+  "text": {
+   "tr": "1000 işlemin 10'u sahte. Model A herkese \"sahte değil\" der. Model B 10 sahteden 8'ini yakalar ama 50 temiz işlemi de işaretler. A ve B'nin doğrulukları (accuracy) nedir?",
+   "en": "10 of 1000 transactions are fraud. Model A says \"not fraud\" to everyone. Model B catches 8 of the 10 frauds but also flags 50 clean ones. What are the accuracies of A and B?"
+  },
+  "options": {
+   "tr": [
+    "0,990 / 0,948",
+    "0,948 / 0,990",
+    "0,990 / 0,800",
+    "0,500 / 0,948"
+   ],
+   "en": [
+    "0.990 / 0.948",
+    "0.948 / 0.990",
+    "0.990 / 0.800",
+    "0.500 / 0.948"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "A bütün 990 temiz işlemi doğru bilir, 10 sahteyi kaçırır: 990 / 1000 = 0.990. B'de doğru olanlar 8 yakalanan sahte ve 990 − 50 = 940 temiz işlem: 948 / 1000 = 0.948. Doğruluğa bakan A'yı seçer, oysa A'nın duyarlılığı (recall) 0'dır, hiçbir sahteyi bulmaz; B'ninki 0.80. Dengesiz veride (imbalanced data) doğruluk çoğunluk sınıfını ölçer; duyarlılık, kesinlik ya da PR eğrisi gerekir. \"0.800\" B'nin duyarlılığını doğrulukla karıştırmaktır.",
+   "en": "A gets all 990 clean transactions right and misses the 10 frauds: 990 / 1000 = 0.990. B is right on the 8 caught frauds and 990 − 50 = 940 clean ones: 948 / 1000 = 0.948. Accuracy prefers A, yet A's recall is 0, it finds no fraud at all; B's is 0.80. On imbalanced data accuracy measures the majority class; you need recall, precision or a PR curve. 0.800 confuses B's recall with accuracy."
+  }
+ },
+ {
+  "id": "ml-roc-auc-pairs",
+  "topic": "roc-auc",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/03-siniflandirma",
+   "algorithm": "14-ml-algoritmalari/06-degerlendirme-algoritmalari"
+  },
+  "ref": "14-ml-algoritmalari/06-degerlendirme-algoritmalari",
+  "run": "from sklearn.metrics import roc_auc_score\ny = [1, 0, 1, 0, 1, 0]\ns = [0.9, 0.8, 0.7, 0.4, 0.35, 0.2]\nprint(f\"{roc_auc_score(y, s):.2f}\")",
+  "text": {
+   "tr": "Etiketler `[1, 0, 1, 0, 1, 0]`, model puanları `[0.9, 0.8, 0.7, 0.4, 0.35, 0.2]`. ROC-AUC kaçtır?",
+   "en": "Labels are `[1, 0, 1, 0, 1, 0]`, model scores `[0.9, 0.8, 0.7, 0.4, 0.35, 0.2]`. What is the ROC-AUC?"
+  },
+  "options": {
+   "tr": [
+    "0,50",
+    "0,83",
+    "0,67",
+    "0,75"
+   ],
+   "en": [
+    "0.50",
+    "0.83",
+    "0.67",
+    "0.75"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "ROC-AUC, rastgele seçilen bir pozitifin rastgele seçilen bir negatiften yüksek puan alma olasılığıdır; 3 pozitif × 3 negatif = 9 çifti saymak yeter. 0.9 üç negatifin hepsinden büyük (3), 0.7 yalnızca 0.4 ve 0.2'den (2), 0.35 yalnızca 0.2'den büyük (1): 6 / 9 ≈ 0.67. AUC eşik seçmez, yalnızca sıralamaya bakar. \"0.50\" eşiği 0.5'te kesip doğruluk gibi hesaplamaktır; \"0.83\" ise bir çifti fazla saymaktır.",
+   "en": "ROC-AUC is the probability that a random positive scores higher than a random negative; counting the 3 positives × 3 negatives = 9 pairs is enough. 0.9 beats all three negatives (3), 0.7 beats only 0.4 and 0.2 (2), 0.35 beats only 0.2 (1): 6 / 9 ≈ 0.67. AUC does not pick a threshold; it only looks at the ranking. 0.50 cuts at 0.5 and computes something like accuracy; 0.83 counts one pair too many."
+  }
+ },
+ {
+  "id": "ml-gd-one-step",
+  "topic": "gradient-descent",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/01-ilk-model",
+   "algorithm": "14-ml-algoritmalari/04-gradyan-inisi"
+  },
+  "ref": "14-ml-algoritmalari/04-gradyan-inisi",
+  "run": "x = [1, 2, 3]\ny = [2, 4, 6]\nw, lr = 0.0, 0.1\ngrad = sum(2 * a * (w * a - b) for a, b in zip(x, y)) / 3\nprint(f\"{w - lr * grad:.2f}\")",
+  "text": {
+   "tr": "Model `y = w·x`, veri x = `[1, 2, 3]`, y = `[2, 4, 6]`, kayıp ortalama kare hata (MSE). w = 0'dan öğrenme oranı 0.1 ile bir gradyan inişi adımı atılırsa yeni w kaçtır?",
+   "en": "Model `y = w·x`, data x = `[1, 2, 3]`, y = `[2, 4, 6]`, loss mean squared error (MSE). Starting from w = 0, one gradient descent step with learning rate 0.1 gives which w?"
+  },
+  "options": {
+   "tr": [
+    "0,93",
+    "2,00",
+    "5,60",
+    "1,87"
+   ],
+   "en": [
+    "0.93",
+    "2.00",
+    "5.60",
+    "1.87"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "Kayıp L = ortalama (w·x − y)²; türevi dL/dw = ortalama 2·x·(w·x − y). w = 0'da bu ortalama 2·x·(−y) = −2 · (2 + 8 + 18) / 3 ≈ −18.67 olur. Adım w ← w − 0.1 · (−18.67) ≈ 1.87. \"0.93\" türevdeki 2 çarpanını unutmaktır; \"5.60\" ortalama yerine toplam almaktır (0.1 · 2 · 28); \"2.00\" ise tek adımda doğrudan en iyi w'ye varıldığını sanmaktır.",
+   "en": "The loss is L = mean (w·x − y)²; its derivative is dL/dw = mean 2·x·(w·x − y). At w = 0 that is mean 2·x·(−y) = −2 · (2 + 8 + 18) / 3 ≈ −18.67. The step gives w ← w − 0.1 · (−18.67) ≈ 1.87. 0.93 forgets the factor 2 in the derivative; 5.60 uses the sum instead of the mean (0.1 · 2 · 28); 2.00 assumes one step lands exactly on the optimum."
+  }
+ },
+ {
+  "id": "ml-ridge-one-feature",
+  "topic": "regularization",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/05-dogrulama",
+   "algorithm": "14-ml-algoritmalari/07-duzenlilestirme"
+  },
+  "ref": "14-ml-algoritmalari/07-duzenlilestirme",
+  "run": "x = [1, 2, 3]\ny = [1, 2, 4]\nlam = 6\nsxy = sum(a * b for a, b in zip(x, y))\nsxx = sum(a * a for a in x)\nprint(f\"{sxy / (sxx + lam):.2f}\")",
+  "text": {
+   "tr": "Sabitsiz tek özellikli model `y = w·x`, x = `[1, 2, 3]`, y = `[1, 2, 4]`. Kayıp Σ(w·x − y)² + λw² ve λ = 6. En iyi w kaçtır?",
+   "en": "A one-feature model without intercept `y = w·x`, x = `[1, 2, 3]`, y = `[1, 2, 4]`. The loss is Σ(w·x − y)² + λw² with λ = 6. What is the optimal w?"
+  },
+  "options": {
+   "tr": [
+    "1,21",
+    "0,85",
+    "2,13",
+    "0,00"
+   ],
+   "en": [
+    "1.21",
+    "0.85",
+    "2.13",
+    "0.00"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "Türevi sıfıra eşitlersen 2Σx(w·x − y) + 2λw = 0 ve w = Σxy / (Σx² + λ) çıkar. Σxy = 1 + 4 + 12 = 17, Σx² = 1 + 4 + 9 = 14; w = 17 / (14 + 6) = 0.85. Düzenlileştirme olmasaydı (en küçük kareler) w = 17 / 14 ≈ 1.21 olurdu: ceza katsayıyı sıfıra doğru büzer (shrinkage) ama L2 cezası onu tam sıfır yapmaz. \"2.13\" λ'yı paydadan çıkarmaktır (17 / 8).",
+   "en": "Setting the derivative to zero gives 2Σx(w·x − y) + 2λw = 0, so w = Σxy / (Σx² + λ). Σxy = 1 + 4 + 12 = 17 and Σx² = 1 + 4 + 9 = 14; w = 17 / (14 + 6) = 0.85. Without the penalty (least squares) w would be 17 / 14 ≈ 1.21: the penalty shrinks the coefficient toward zero, but an L2 penalty never makes it exactly zero. 2.13 subtracts λ in the denominator (17 / 8)."
+  }
+ },
+ {
+  "id": "ml-logistic-probability",
+  "topic": "logistic-regression",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/03-siniflandirma",
+   "algorithm": "14-ml-algoritmalari/05-lojistik-regresyon"
+  },
+  "ref": "14-ml-algoritmalari/05-lojistik-regresyon",
+  "run": "import math\nw, b, x = [1.5, -2], 0.5, [2, 1]\nz = sum(wi * xi for wi, xi in zip(w, x)) + b\nprint(f\"{1 / (1 + math.exp(-z)):.2f}\")",
+  "text": {
+   "tr": "Lojistik regresyonda ağırlıklar w = `[1.5, -2]`, sabit b = 0.5. x = `[2, 1]` için pozitif sınıf olasılığı kaçtır?",
+   "en": "A logistic regression has weights w = `[1.5, -2]` and bias b = 0.5. What is the positive-class probability for x = `[2, 1]`?"
+  },
+  "options": {
+   "tr": [
+    "0,62",
+    "0,95",
+    "0,82",
+    "0,18"
+   ],
+   "en": [
+    "0.62",
+    "0.95",
+    "0.82",
+    "0.18"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "Önce doğrusal puan (logit) hesaplanır: z = 1.5 · 2 + (−2) · 1 + 0.5 = 1.5. Olasılık sigmoid fonksiyonundan gelir: σ(1.5) = 1 / (1 + e^(−1.5)) ≈ 0.82. \"0.62\" yalnızca sabiti sigmoid'e vermektir (σ(0.5)); \"0.95\" negatif ağırlıklı ikinci özelliği unutmaktır (σ(3)); \"0.18\" ise negatif sınıfın olasılığıdır (1 − 0.82). Eşik 0.5 ise bu örnek pozitif sınıfa atanır.",
+   "en": "First compute the linear score (logit): z = 1.5 · 2 + (−2) · 1 + 0.5 = 1.5. The probability comes from the sigmoid: σ(1.5) = 1 / (1 + e^(−1.5)) ≈ 0.82. 0.62 feeds only the bias to the sigmoid (σ(0.5)); 0.95 forgets the negatively weighted second feature (σ(3)); 0.18 is the negative-class probability (1 − 0.82). With a 0.5 threshold this sample is classified positive."
+  }
+ },
+ {
+  "id": "ml-log-loss",
+  "topic": "classification-metrics",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/03-siniflandirma",
+   "algorithm": "14-ml-algoritmalari/05-lojistik-regresyon"
+  },
+  "ref": "14-ml-algoritmalari/05-lojistik-regresyon",
+  "run": "import math\ny = [1, 0, 1]\np = [0.9, 0.2, 0.4]\nloss = [-math.log(q if t else 1 - q) for t, q in zip(y, p)]\nprint(f\"{sum(loss) / len(loss):.2f}\")",
+  "text": {
+   "tr": "Etiketler `[1, 0, 1]`, tahmin edilen pozitif olasılıkları `[0.9, 0.2, 0.4]`. Ortalama log kaybı (log loss, doğal logaritma) kaçtır?",
+   "en": "Labels are `[1, 0, 1]`, predicted positive probabilities `[0.9, 0.2, 0.4]`. What is the mean log loss (natural log)?"
+  },
+  "options": {
+   "tr": [
+    "0,41",
+    "0,18",
+    "1,24",
+    "0,30"
+   ],
+   "en": [
+    "0.41",
+    "0.18",
+    "1.24",
+    "0.30"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "Her örnek için kayıp −log(doğru sınıfa verilen olasılık)'tır. Birinci: −ln 0.9 ≈ 0.105. İkinci örneğin etiketi 0, doğru sınıfın olasılığı 1 − 0.2 = 0.8: −ln 0.8 ≈ 0.223. Üçüncü: −ln 0.4 ≈ 0.916. Ortalama ≈ 0.41. Kaybın çoğu, yanlış tarafa yatan üçüncü tahminden gelir; log kaybı emin ama yanlış tahmini ağır cezalandırır. \"0.18\" 10 tabanlı logaritma, \"1.24\" ortalama yerine toplam, \"0.30\" ise ortalama mutlak hatadır.",
+   "en": "Each sample costs −log(probability given to the true class). First: −ln 0.9 ≈ 0.105. The second label is 0, so the true-class probability is 1 − 0.2 = 0.8: −ln 0.8 ≈ 0.223. Third: −ln 0.4 ≈ 0.916. The mean is ≈ 0.41. Most of the loss comes from the third prediction, which leans the wrong way; log loss punishes confident mistakes hard. 0.18 uses log base 10, 1.24 is the sum instead of the mean, and 0.30 is the mean absolute error."
+  }
+ },
+ {
+  "id": "ml-information-gain",
+  "topic": "decision-tree",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/07-karar-agaclari",
+   "algorithm": "14-ml-algoritmalari/10-karar-agaci"
+  },
+  "ref": "14-ml-algoritmalari/10-karar-agaci",
+  "run": "import math\ndef h(*ps):\n    return -sum(p * math.log2(p) for p in ps if p)\nchild = 0.5 * h(0.75, 0.25) + 0.5 * h(0.25, 0.75)\nprint(f\"{h(0.5, 0.5) - child:.2f}\")",
+  "text": {
+   "tr": "8 örnekte 4 `evet`, 4 `hayır` var. Bir bölme sol tarafa 3 `evet` + 1 `hayır`, sağa 1 `evet` + 3 `hayır` gönderiyor. Bilgi kazancı (information gain, entropi 2 tabanında) kaçtır?",
+   "en": "8 samples: 4 `yes`, 4 `no`. A split sends 3 `yes` + 1 `no` left and 1 `yes` + 3 `no` right. What is the information gain (entropy in base 2)?"
+  },
+  "options": {
+   "tr": [
+    "0,19",
+    "0,81",
+    "0,38",
+    "0,50"
+   ],
+   "en": [
+    "0.19",
+    "0.81",
+    "0.38",
+    "0.50"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "Üst düğümün entropisi 4/4 dağılımda 1 bittir. Her iki yaprak da 3'e 1 dağılımlıdır: −0.75·log₂0.75 − 0.25·log₂0.25 ≈ 0.811. Yapraklar eşit büyüklükte (4 ve 4) olduğu için ağırlıklı ortalama da 0.811'dir. Kazanç = 1 − 0.811 ≈ 0.19. \"0.81\" yaprakların entropisini kazanç sanmaktır; \"0.38\" kazancı her yaprak için ayrı sayıp toplamaktır; \"0.50\" ise yaprakların saflaştırdığı örnek oranına bakmaktır.",
+   "en": "The parent's entropy for a 4/4 split is 1 bit. Both leaves are 3-to-1: −0.75·log₂0.75 − 0.25·log₂0.25 ≈ 0.811. The leaves have equal size (4 and 4), so the weighted average is also 0.811. Gain = 1 − 0.811 ≈ 0.19. 0.81 mistakes the leaf entropy for the gain; 0.38 counts the gain once per leaf and adds them; 0.50 looks at the share of samples the leaves purify."
+  }
+ },
+ {
+  "id": "ml-bootstrap-left-out",
+  "topic": "bagging",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/08-topluluk-yontemleri",
+   "algorithm": "14-ml-algoritmalari/11-bagging-ve-rastgele-orman"
+  },
+  "ref": "14-ml-algoritmalari/11-bagging-ve-rastgele-orman",
+  "run": "n = 10\nprint(f\"{(1 - 1 / n) ** n:.2f}\")",
+  "text": {
+   "tr": "10 satırlık veriden yerine koyarak 10 satırlık bir bootstrap örneklemi çekiliyor. Belirli bir satırın örneklemde hiç olmama olasılığı kaçtır?",
+   "en": "A bootstrap sample of 10 rows is drawn with replacement from 10 rows. What is the probability that a given row never appears in it?"
+  },
+  "options": {
+   "tr": [
+    "0,37",
+    "0,10",
+    "0,35",
+    "0,65"
+   ],
+   "en": [
+    "0.37",
+    "0.10",
+    "0.35",
+    "0.65"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "Her çekilişte o satırın seçilmeme olasılığı 9/10'dur ve 10 çekiliş birbirinden bağımsızdır: (0.9)¹⁰ ≈ 0.35. Bu dışarıda kalan satırlar (out-of-bag) rastgele ormanda ağacın doğrulama verisi olarak kullanılır. \"0.37\" n çok büyükken varılan sınırdır (1/e ≈ 0.368); 10 satırda henüz oraya ulaşılmaz. \"0.65\" satırın en az bir kez seçilme olasılığıdır; \"0.10\" ise tek bir çekilişi düşünmektir.",
+   "en": "On each draw the row is skipped with probability 9/10, and the 10 draws are independent: (0.9)¹⁰ ≈ 0.35. These left-out (out-of-bag) rows serve as validation data for that tree in a random forest. 0.37 is the limit for very large n (1/e ≈ 0.368); with 10 rows you are not there yet. 0.65 is the probability of being picked at least once, and 0.10 thinks about a single draw."
+  }
+ },
+ {
+  "id": "ml-pca-components",
+  "topic": "pca",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/10-denetimsiz-ogrenme",
+   "algorithm": "14-ml-algoritmalari/17-pca"
+  },
+  "ref": "14-ml-algoritmalari/17-pca",
+  "run": "import numpy as np\nev = np.array([4.5, 1.5, 0.5, 0.25])\nshare = np.cumsum(ev) / ev.sum()\nprint(int(np.argmax(share >= 0.9)) + 1)",
+  "text": {
+   "tr": "Kovaryans matrisinin özdeğerleri (eigenvalues) `[4.5, 1.5, 0.5, 0.25]`. Varyansın en az %90'ını korumak için en az kaç temel bileşen (principal component) gerekir?",
+   "en": "The covariance matrix has eigenvalues `[4.5, 1.5, 0.5, 0.25]`. What is the smallest number of principal components that keeps at least 90% of the variance?"
+  },
+  "options": {
+   "tr": [
+    "2",
+    "3",
+    "1",
+    "4"
+   ],
+   "en": [
+    "2",
+    "3",
+    "1",
+    "4"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "Her bileşenin açıkladığı varyans payı özdeğer / toplamdır; toplam 6.75. Birikimli paylar: 4.5 / 6.75 ≈ 0.667, (4.5 + 1.5) / 6.75 ≈ 0.889, (4.5 + 1.5 + 0.5) / 6.75 ≈ 0.963. %90 ilk kez üçüncü bileşende aşılır. \"2\" 0.889'u yuvarlayıp yeterli saymaktır; sınır tam %90 olduğu için ikinci bileşende hâlâ eksik kalır. Bu hesap, PCA'dan önce verinin ölçeklendiğini varsayar; aksi hâlde büyük birimli özellik ilk bileşeni tek başına alır.",
+   "en": "Each component explains eigenvalue / total of the variance; the total is 6.75. Cumulative shares: 4.5 / 6.75 ≈ 0.667, (4.5 + 1.5) / 6.75 ≈ 0.889, (4.5 + 1.5 + 0.5) / 6.75 ≈ 0.963. 90% is first reached at the third component. 2 rounds 0.889 up and calls it enough; the bar is exactly 90%, so two components still fall short. This assumes the data was scaled before PCA; otherwise the feature with the largest units takes the first component alone."
+  }
+ },
+ {
+  "id": "ml-r2-negative",
+  "topic": "regression-metrics",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/02-regresyon-metrikleri",
+   "algorithm": "14-ml-algoritmalari/06-degerlendirme-algoritmalari"
+  },
+  "ref": "02-makine-ogrenmesi/02-regresyon-metrikleri",
+  "run": "from sklearn.metrics import r2_score\nprint(f\"{r2_score([3, 5, 7], [7, 5, 3]):.2f}\")",
+  "text": {
+   "tr": "Gerçek değerler `[3, 5, 7]`, model tahminleri `[7, 5, 3]`. R² kaçtır?",
+   "en": "True values are `[3, 5, 7]`, the model predicts `[7, 5, 3]`. What is R²?"
+  },
+  "options": {
+   "tr": [
+    "0,00",
+    "-1,00",
+    "0,25",
+    "-3,00"
+   ],
+   "en": [
+    "0.00",
+    "-1.00",
+    "0.25",
+    "-3.00"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "R² = 1 − SS_res / SS_tot. Hata kareleri toplamı (4² + 0² + 4²) = 32. Ortalama 5 olduğu için toplam kareler (2² + 0² + 2²) = 8. R² = 1 − 32 / 8 = −3. R² negatif olabilir: model her zaman ortalamayı tahmin eden en basit modelden kötü olduğunda bu olur. \"0.00\" R²'nin 0 ile 1 arasında kaldığını sanmaktır; \"-1.00\" ise korelasyon katsayısıdır, tahminler gerçeklerle tam ters sıralı ama R² hatanın büyüklüğüne de bakar.",
+   "en": "R² = 1 − SS_res / SS_tot. The sum of squared errors is (4² + 0² + 4²) = 32. The mean is 5, so the total sum of squares is (2² + 0² + 2²) = 8. R² = 1 − 32 / 8 = −3. R² can be negative: it happens when the model is worse than simply predicting the mean every time. 0.00 assumes R² stays between 0 and 1; −1.00 is the correlation coefficient: the predictions are perfectly reversed, but R² also looks at the size of the errors."
+  }
+ },
+ {
+  "id": "ml-mae-rmse-outlier",
+  "topic": "regression-metrics",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/02-regresyon-metrikleri",
+   "algorithm": "14-ml-algoritmalari/06-degerlendirme-algoritmalari"
+  },
+  "ref": "02-makine-ogrenmesi/02-regresyon-metrikleri",
+  "run": "import math\ne = [1, 1, 1, 1, 16]\nmae = sum(e) / len(e)\nrmse = math.sqrt(sum(x * x for x in e) / len(e))\nprint(f\"{mae:.2f} / {rmse:.2f}\")",
+  "text": {
+   "tr": "Beş tahminin mutlak hataları `[1, 1, 1, 1, 16]`. MAE / RMSE kaçtır?",
+   "en": "The absolute errors of five predictions are `[1, 1, 1, 1, 16]`. What are MAE / RMSE?"
+  },
+  "options": {
+   "tr": [
+    "4,00 / 4,00",
+    "7,21 / 4,00",
+    "4,00 / 7,21",
+    "4,00 / 52,00"
+   ],
+   "en": [
+    "4.00 / 4.00",
+    "7.21 / 4.00",
+    "4.00 / 7.21",
+    "4.00 / 52.00"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "Ortalama mutlak hata (MAE) (1 + 1 + 1 + 1 + 16) / 5 = 4. Kök ortalama kare hata (RMSE) önce kareleri alır: (1 + 1 + 1 + 1 + 256) / 5 = 52 ve karekökü ≈ 7.21. Kare alma büyük hatayı büyütür, bu yüzden tek aykırı tahmin RMSE'yi MAE'nin neredeyse iki katına çıkarır. Büyük hatalar pahalıysa RMSE, aykırı değerlere dayanıklı bir ölçü isteniyorsa MAE seçilir. \"52.00\" karekökü unutmaktır (bu MSE'dir).",
+   "en": "Mean absolute error (MAE) is (1 + 1 + 1 + 1 + 16) / 5 = 4. Root mean squared error (RMSE) squares first: (1 + 1 + 1 + 1 + 256) / 5 = 52, and the root is ≈ 7.21. Squaring inflates large errors, so a single outlying prediction nearly doubles RMSE relative to MAE. Pick RMSE when large errors are costly and MAE when you want robustness to outliers. 52.00 forgets the square root (that is the MSE)."
+  }
+ },
+ {
+  "id": "ml-naive-bayes-posterior",
+  "topic": "naive-bayes",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/03-siniflandirma",
+   "algorithm": "14-ml-algoritmalari/09-naive-bayes"
+  },
+  "ref": "14-ml-algoritmalari/09-naive-bayes",
+  "run": "spam = 0.4 * 0.5 * 0.3\nham = 0.6 * 0.05 * 0.1\nprint(f\"{spam / (spam + ham):.2f}\")",
+  "text": {
+   "tr": "Önsel P(spam) = 0.4. P(\"free\" | spam) = 0.5, P(\"free\" | normal) = 0.05; P(\"win\" | spam) = 0.3, P(\"win\" | normal) = 0.1. İki kelimeyi de içeren mesajın spam olma olasılığı (naif Bayes) kaçtır?",
+   "en": "Prior P(spam) = 0.4. P(\"free\" | spam) = 0.5, P(\"free\" | ham) = 0.05; P(\"win\" | spam) = 0.3, P(\"win\" | ham) = 0.1. Under naive Bayes, what is the probability that a message containing both words is spam?"
+  },
+  "options": {
+   "tr": [
+    "0,95",
+    "0,40",
+    "0,80",
+    "0,06"
+   ],
+   "en": [
+    "0.95",
+    "0.40",
+    "0.80",
+    "0.06"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "Naif Bayes (naive Bayes) kelimeleri sınıf bilindiğinde bağımsız sayar, bu yüzden olasılıklar çarpılır. Spam için 0.4 · 0.5 · 0.3 = 0.06, normal için 0.6 · 0.05 · 0.1 = 0.003. Sonsal (posterior) olasılık normalleştirerek bulunur: 0.06 / (0.06 + 0.003) ≈ 0.95. \"0.06\" normalleştirmeyi unutmak, yani payı cevap sanmaktır; \"0.40\" kanıtı yok sayıp önseli vermektir. Kanıt güçlü olduğu için önsel 0.4 olsa da sonuç spam'e çok yakındır.",
+   "en": "Naive Bayes treats words as independent given the class, so the probabilities multiply. For spam 0.4 · 0.5 · 0.3 = 0.06, for ham 0.6 · 0.05 · 0.1 = 0.003. The posterior comes from normalising: 0.06 / (0.06 + 0.003) ≈ 0.95. 0.06 forgets to normalise and takes the numerator as the answer; 0.40 ignores the evidence and returns the prior. The evidence is strong, so the result is close to spam even with a 0.4 prior."
+  }
+ },
+ {
+  "id": "ml-boosting-first-step",
+  "topic": "boosting",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/08-topluluk-yontemleri",
+   "algorithm": "14-ml-algoritmalari/12-boosting"
+  },
+  "ref": "14-ml-algoritmalari/12-boosting",
+  "run": "y = [10, 20, 30, 60]\nbase = sum(y) / len(y)\nresidual = y[3] - base\nprint(f\"{base + 0.1 * residual:.1f}\")",
+  "text": {
+   "tr": "Kare kayıplı gradyan artırma (gradient boosting): hedefler `[10, 20, 30, 60]`, ilk tahmin hepsinin ortalaması. İlk ağaç artıkları (residuals) tam öğreniyor, öğrenme oranı 0.1. Dördüncü örneğin yeni tahmini kaçtır?",
+   "en": "Gradient boosting with squared loss: targets `[10, 20, 30, 60]`, the initial prediction is their mean. The first tree fits the residuals exactly, learning rate 0.1. What is the new prediction for the fourth sample?"
+  },
+  "options": {
+   "tr": [
+    "60,0",
+    "30,0",
+    "36,0",
+    "33,0"
+   ],
+   "en": [
+    "60.0",
+    "30.0",
+    "36.0",
+    "33.0"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "Başlangıç tahmini ortalamadır: (10 + 20 + 30 + 60) / 4 = 30. Kare kayıpta negatif gradyan artığın kendisidir: dördüncü örnek için 60 − 30 = 30. Ağaç bunu tam öğrense bile katkısı öğrenme oranıyla küçültülür (shrinkage): 30 + 0.1 · 30 = 33. \"60.0\" öğrenme oranını yok saymaktır; boosting'de hedefe küçük adımlarla, birçok ağaçla yaklaşılır. \"36.0\" artığı iki kez saymak, \"30.0\" ise ağacın hiç katkı vermediğini varsaymaktır.",
+   "en": "The initial prediction is the mean: (10 + 20 + 30 + 60) / 4 = 30. Under squared loss the negative gradient is the residual itself: 60 − 30 = 30 for the fourth sample. Even if the tree fits it exactly, its contribution is scaled by the learning rate (shrinkage): 30 + 0.1 · 30 = 33. 60.0 ignores the learning rate; boosting approaches the target in small steps over many trees. 36.0 counts the residual twice, and 30.0 assumes the tree adds nothing."
+  }
+ },
+ {
+  "id": "ml-target-encoding-leak",
+  "topic": "data-leakage",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/04-veri-hazirlama"
+  },
+  "ref": "02-makine-ogrenmesi/04-veri-hazirlama",
+  "text": {
+   "tr": "Binlerce değeri olan `city` sütunu, her şehrin ortalama iptal oranıyla (target encoding) kodlanıyor; oranlar bütün eğitim verisinden bir kez hesaplanıp sonra 5 katlı çapraz doğrulama yapılıyor. CV AUC 0.97, canlıda 0.71. En olası sebep ve düzeltme?",
+   "en": "A `city` column with thousands of values is target-encoded with each city's mean churn rate; the rates are computed once on the whole training set, then 5-fold cross-validation is run. CV AUC is 0.97, production 0.71. Most likely cause and fix?"
+  },
+  "options": {
+   "tr": [
+    "Model aşırı basit kalıyor; daha derin ağaçlarla eğitip sonucu yeniden ölçmek gerek",
+    "Kodlama doğrulama katının hedefini görüyor; oranı her katta eğitimden hesapla",
+    "Canlıdaki veri sadece daha gürültülü; eşiği 0.5'ten 0.3'e indirmek sorunu çözer",
+    "Kat sayısı az; 5 yerine 10 kat kullanınca CV ile canlı arasındaki fark kapanır"
+   ],
+   "en": [
+    "The model is too simple; train deeper trees and measure the score once more",
+    "The encoding leaks validation labels; compute rates per fold from training rows",
+    "Production data is just noisier; lowering the threshold to 0.3 is enough to fix it",
+    "Too few folds; switching from 5 to 10 folds closes the gap with production"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "Hedefle kodlama (target encoding) özelliğin içine hedefin kendisini koyar. Oranlar bütün veriden hesaplandığında, doğrulama katındaki her satırın kendi etiketi kendi özelliğine karışır; az örnekli şehirlerde bu neredeyse cevabı söylemek demektir. Sonuç, CV'de şişmiş ve canlıda çöken bir puandır: klasik veri sızıntısı (data leakage). Düzeltme kodlamayı her katın içinde yalnızca eğitim satırlarından yapmak (out-of-fold), gerekirse az örnekli şehirleri genel ortalamaya doğru yumuşatmaktır. Kat sayısını artırmak sızıntıyı ortadan kaldırmaz.",
+   "en": "Target encoding puts the target itself into a feature. When the rates come from the whole dataset, each validation row's own label leaks into its own feature; for rare cities this almost states the answer. The result is a score that is inflated in CV and collapses in production: classic data leakage. The fix is to encode inside each fold using only that fold's training rows (out-of-fold), and to smooth rare cities toward the global mean. More folds do not remove the leak."
+  }
+ },
+ {
+  "id": "ml-time-series-validation",
+  "topic": "validation",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/05-dogrulama"
+  },
+  "ref": "02-makine-ogrenmesi/05-dogrulama",
+  "text": {
+   "tr": "Günlük satış tahmini için karıştırmalı `KFold` ile MAE 3 bulundu; canlıda MAE 9. Hangi doğrulama yöntemi canlıyı daha iyi yansıtır?",
+   "en": "A daily sales forecast gets MAE 3 with shuffled `KFold`; in production MAE is 9. Which validation scheme reflects production better?"
+  },
+  "options": {
+   "tr": [
+    "Karıştırmalı KFold'u 5 yerine 20 katla, daha kararlı olsun diye çalıştırmak",
+    "Geçmişle eğitip sonraki dönemle sınamak (TimeSeriesSplit gibi)",
+    "Satırları rastgele %80 / %20 bölüp tek bir test puanı raporlamak",
+    "Hedefe göre katmanlı (stratified) KFold ile her katı dengelemek"
+   ],
+   "en": [
+    "Re-run shuffled KFold with 20 folds instead of 5 for a stable score",
+    "Train on the past and test on the next period (TimeSeriesSplit)",
+    "Split rows randomly 80% / 20% and report a single held-out score",
+    "Use KFold stratified on the target so every fold looks similar"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "Karıştırınca her doğrulama gününün hem öncesi hem sonrası eğitimde bulunur; model geleceği görerek komşu günlerin değerinden kopya çeker. Canlıda ise yalnızca geçmiş vardır. Zamana saygılı doğrulama (ileri doğru kayan pencere, `TimeSeriesSplit`) her katta yalnızca geçmişle eğitip hemen sonraki dönemde sınar, gecikmeli özellikleri de buna göre kurmayı zorlar. Kat sayısını artırmak ya da rastgele tek bölme aynı sızıntıyı taşır; katmanlama (stratification) sınıf dengesini korur, zaman sırasını değil.",
+   "en": "Shuffling puts both earlier and later days of every validation day into training; the model peeks at the future and copies from neighbouring days. Production only has the past. Time-respecting validation (a forward-moving window, `TimeSeriesSplit`) trains on the past and tests on the next period in every fold, which also forces lag features to be built correctly. More folds or a single random split carry the same leak; stratification preserves class balance, not time order."
+  }
+ },
+ {
+  "id": "ml-grouped-cv",
+  "topic": "validation",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/05-dogrulama"
+  },
+  "ref": "02-makine-ogrenmesi/05-dogrulama",
+  "text": {
+   "tr": "Her hastadan 10–50 görüntü var; 2000 hasta, 40 000 görüntü. Rastgele `KFold` ile doğruluk 0.96, yeni hastanede 0.78. Doğru doğrulama hangisi?",
+   "en": "Each patient has 10–50 images; 2000 patients, 40,000 images. Random `KFold` gives accuracy 0.96, a new hospital gives 0.78. Which validation is right?"
+  },
+  "options": {
+   "tr": [
+    "Görüntü düzeyinde katmanlı KFold ile her katta sınıf oranlarını korumak",
+    "Daha fazla kat ve tekrar: puan otursun diye 10 × 10 karıştırmalı KFold",
+    "Her hastadan yalnız ilk görüntüyü alıp kalan görüntüleri atmak",
+    "Hasta kimliğine göre GroupKFold: bir hastanın görüntüleri tek katta"
+   ],
+   "en": [
+    "Image-level stratified KFold that keeps class ratios in every fold",
+    "More folds and repeats: 10 × 10 shuffled KFold for a stable score",
+    "Keep only each patient's first image and drop all the others",
+    "GroupKFold on patient id: one patient's images stay in one fold"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "Aynı hastanın görüntüleri birbirine çok benzer; rastgele bölmede aynı hasta hem eğitimde hem doğrulamada olur ve model hastayı \"tanıyarak\" yüksek puan alır. Asıl soru yeni bir hastada nasıl çalıştığıdır; bu yüzden bölme hasta düzeyinde yapılmalı: `GroupKFold` (ya da `StratifiedGroupKFold`) bir hastanın bütün görüntülerini tek bir kata koyar. Katmanlama ve tekrar sayısı sızıntıyı gidermez. Her hastadan tek görüntü almak sızıntıyı önler ama verinin çoğunu boşa atar.",
+   "en": "Images of the same patient are very similar; a random split puts the same patient in both training and validation, and the model scores high by \"recognising\" the patient. The real question is performance on a new patient, so the split must be at patient level: `GroupKFold` (or `StratifiedGroupKFold`) keeps all of a patient's images in one fold. Stratification and more repeats do not remove the leak. Keeping one image per patient avoids the leak but throws away most of the data."
+  }
+ },
+ {
+  "id": "ml-high-variance",
+  "topic": "bias-variance",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/05-dogrulama"
+  },
+  "ref": "02-makine-ogrenmesi/05-dogrulama",
+  "text": {
+   "tr": "Derinliği sınırsız bir karar ağacı: eğitim doğruluğu 0.99, doğrulama 0.71. Hangisi büyük olasılıkla doğrulama puanını artırır?",
+   "en": "A decision tree with unlimited depth: training accuracy 0.99, validation 0.71. Which is most likely to improve the validation score?"
+  },
+  "options": {
+   "tr": [
+    "max_depth'i ya da min_samples_leaf'i sınırlamak",
+    "Daha çok polinom özelliği ekleyip ağacı yeniden eğitmek",
+    "max_depth'i daha da artırıp ağacı derinleştirmek",
+    "Eğitim verisinden zor örnekleri çıkarıp yeniden eğitmek"
+   ],
+   "en": [
+    "Limiting max_depth or raising min_samples_leaf",
+    "Adding more polynomial features and retraining",
+    "Raising max_depth further to grow a deeper tree",
+    "Removing hard examples from the training set and retraining"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "Eğitimde neredeyse kusursuz, doğrulamada çok daha kötü olmak yüksek varyansın (aşırı öğrenme, overfitting) işaretidir: ağaç gürültüyü ezberlemiştir. Modeli sadeleştirmek (derinlik sınırı, yaprak başına en az örnek, budama), daha çok veri ya da torbalama (bagging) bu açığı kapatır. Daha çok özellik eklemek ya da ağacı derinleştirmek modeli daha esnek yapar ve açığı büyütür. Zor örnekleri atmak eğitim puanını süsler, genellemeyi iyileştirmez.",
+   "en": "Near-perfect training and much worse validation is the sign of high variance (overfitting): the tree has memorised the noise. Simplifying the model (depth limit, minimum samples per leaf, pruning), more data or bagging closes the gap. Adding features or growing a deeper tree makes the model more flexible and widens the gap. Dropping hard examples only flatters the training score; it does not improve generalisation."
+  }
+ },
+ {
+  "id": "ml-high-bias",
+  "topic": "bias-variance",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/05-dogrulama"
+  },
+  "ref": "02-makine-ogrenmesi/05-dogrulama",
+  "text": {
+   "tr": "Doğrusal model: eğitim doğruluğu 0.68, doğrulama 0.67; insanlar bu işte 0.95 başarıyor. Hangi adım büyük olasılıkla en çok işe yarar?",
+   "en": "A linear model: training accuracy 0.68, validation 0.67; humans reach 0.95 on this task. Which step is most likely to help the most?"
+  },
+  "options": {
+   "tr": [
+    "Düzenlileştirme gücünü (alpha) artırmak",
+    "Aynı modelle eğitim verisini iki katına çıkarmak",
+    "Daha esnek bir model ya da daha anlamlı özellikler",
+    "Modeli daha az özellikle, daha sade kurmak"
+   ],
+   "en": [
+    "Increasing the regularisation strength (alpha)",
+    "Doubling the training data with the same model",
+    "A more flexible model or more informative features",
+    "Building a simpler model with fewer features"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "Eğitim ve doğrulama puanı birbirine çok yakın ama ikisi de hedefin çok altında: bu yüksek yanlılıktır (underfitting); model veriyi eğitimde bile açıklayamıyor. Kapasiteyi artırmak gerekir: etkileşim ya da doğrusal olmayan özellikler, ağaç tabanlı bir model, daha iyi özellik mühendisliği. Düzenlileştirmeyi artırmak ve özellik azaltmak modeli daha da kısıtlar. Daha fazla veri varyansı azaltır ama eğitim puanı zaten düşükse tek başına pek işe yaramaz.",
+   "en": "Training and validation scores are nearly equal but both far below the target: this is high bias (underfitting); the model cannot explain the data even in training. You need more capacity: interactions or non-linear features, a tree-based model, better feature engineering. More regularisation or fewer features constrain the model further. More data reduces variance, but when the training score is already low it rarely helps on its own."
+  }
+ },
+ {
+  "id": "ml-metric-screening",
+  "topic": "metric-choice",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/03-siniflandirma"
+  },
+  "ref": "02-makine-ogrenmesi/03-siniflandirma",
+  "text": {
+   "tr": "Ucuz bir ön tarama testi, pozitif çıkanları ikinci ve kesin bir teste gönderiyor. Hastalığı kaçırmak çok pahalı, gereksiz ikinci test ise ucuz. Eşiği seçerken hangi ölçüt öncelikli?",
+   "en": "A cheap screening test sends positives to a second, definitive test. Missing the disease is very costly; an unnecessary second test is cheap. Which metric drives the threshold?"
+  },
+  "options": {
+   "tr": [
+    "Kesinlik (precision), duyarlılık ne olursa olsun",
+    "Doğruluk (accuracy), çünkü iki hatayı birlikte sayar",
+    "Özgüllük (specificity), yani doğru negatiflerin oranı",
+    "Duyarlılık (recall), kabul edilebilir bir kesinlik altında"
+   ],
+   "en": [
+    "Precision, whatever the recall turns out to be",
+    "Accuracy, because it counts both errors together",
+    "Specificity, the true negative rate",
+    "Recall, subject to an acceptable precision"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "Bu senaryoda yanlış negatif (hastayı kaçırmak) yanlış pozitiften çok daha pahalı; ikinci test yanlış alarmları zaten ayıklıyor. Bu yüzden eşik, duyarlılığı (recall) yüksek tutacak şekilde düşük seçilir; kesinlik yalnızca ikinci testin kapasitesini aşmayacak bir alt sınır olarak izlenir. Kesinliği öne almak hastaları kaçırır; özgüllük de negatifleri ne kadar iyi tanıdığına bakar, yani yanlış alarm tarafını ölçer. Hastalık nadir olduğu için doğruluk ise her şeye \"sağlıklı\" diyen testi bile iyi gösterir.",
+   "en": "Here a false negative (missing a patient) costs far more than a false positive, and the second test already filters false alarms. So the threshold is set low to keep recall high; precision is only watched as a floor so the second test is not overwhelmed. Putting precision first misses patients; specificity measures how well negatives are recognised, i.e. the false-alarm side. Because the disease is rare, accuracy would make even a test that says \"healthy\" to everyone look good."
+  }
+ },
+ {
+  "id": "ml-metric-review-capacity",
+  "topic": "metric-choice",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/09-dengesiz-veri"
+  },
+  "ref": "02-makine-ogrenmesi/09-dengesiz-veri",
+  "text": {
+   "tr": "Dolandırıcılık ekibi günde yalnızca 100 işlemi inceleyebiliyor; günde 50 000 işlem geliyor. Modeli seçerken hangi ölçüt işi en iyi anlatır?",
+   "en": "The fraud team can review only 100 transactions a day out of 50,000. Which metric best describes the job when choosing a model?"
+  },
+  "options": {
+   "tr": [
+    "Bütün işlemler üzerinde hesaplanan doğruluk (accuracy)",
+    "En yüksek puanlı 100 işlemdeki kesinlik (precision@100)",
+    "0.5 eşiğinde ölçülen duyarlılık (recall)",
+    "Olasılıklar üzerinde hesaplanan ortalama kare hata (MSE)"
+   ],
+   "en": [
+    "Accuracy computed over all 50,000 transactions",
+    "Precision among the top 100 scores (precision@100)",
+    "Recall measured at a fixed 0.5 threshold",
+    "Mean squared error on the predicted probabilities"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "Ekip her gün yalnızca sıralamanın en üstündeki 100 işleme bakacak; geri kalan sıralamanın ne olduğu bu işi etkilemez. O yüzden önemli olan, en üstteki 100'ün kaçının gerçekten sahte olduğudur: k'deki kesinlik (precision@k). Doğruluk sahtelerin çok az olduğu veride anlamsızdır. Sabit 0.5 eşiğindeki duyarlılık, ekibin kapasitesiyle ilgisi olmayan bir kesimi ölçer; eşik iş kısıtına göre (günde 100) belirlenir. Olasılıkların MSE'si kalibrasyonu ölçer, sıralamayı değil.",
+   "en": "The team only looks at the top 100 of the ranking each day; how the rest is ordered does not affect the work. What matters is how many of the top 100 are actually fraud: precision at k (precision@k). Accuracy is meaningless when fraud is so rare. Recall at a fixed 0.5 threshold measures a cut unrelated to the team's capacity; the threshold should follow the business constraint (100 a day). MSE on probabilities measures calibration, not ranking."
+  }
+ },
+ {
+  "id": "ml-threshold-not-retrain",
+  "topic": "threshold",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/09-dengesiz-veri"
+  },
+  "ref": "02-makine-ogrenmesi/09-dengesiz-veri",
+  "text": {
+   "tr": "Model olasılık veriyor; 0.5 eşiğinde duyarlılık 0.70, iş ise en az 0.90 istiyor. Modeli yeniden eğitmeden en doğru adım hangisi?",
+   "en": "The model outputs probabilities; at a 0.5 threshold recall is 0.70, but the business needs at least 0.90. Without retraining, what is the right step?"
+  },
+  "options": {
+   "tr": [
+    "Test verisinde duyarlılığı 0.90 yapan eşiği seçip aynı testi raporlamak",
+    "Eşiği 0.5'ten 0.7'ye yükseltip pozitifleri daha emin seçmek",
+    "Doğrulama verisinde duyarlılığın 0.90'a ulaştığı en yüksek eşiği seçmek",
+    "Olasılıkları 0–1 arasına yeniden ölçeklemek, eşiğe dokunmamak"
+   ],
+   "en": [
+    "Pick the threshold giving 0.90 recall on the test set and report it",
+    "Raise the threshold from 0.5 to 0.7 to pick positives more surely",
+    "Pick the highest threshold where validation recall reaches 0.90",
+    "Rescale the probabilities to 0–1 and leave the threshold alone"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "Eşiği düşürmek daha çok örneği pozitif sayar: duyarlılık artar, kesinlik düşer. Hedefi sağlayan en yüksek eşik, istenen duyarlılığı en az yanlış alarmla verir. Eşik bir hiperparametredir; doğrulama verisinde seçilir, test verisi yalnızca son raporlama için dokunulmadan kalır. Testte seçip yine testte raporlamak iyimser bir sayı verir. Eşiği yükseltmek duyarlılığı daha da düşürür; olasılıkları yeniden ölçeklemek sıralamayı değiştirmediği için hiçbir şeyi çözmez.",
+   "en": "Lowering the threshold labels more samples positive: recall rises and precision falls. The highest threshold that meets the target delivers the required recall with the fewest false alarms. A threshold is a hyperparameter; it is chosen on validation data, and the test set stays untouched for the final report. Choosing on the test set and reporting on it gives an optimistic number. Raising the threshold lowers recall further; rescaling probabilities keeps the ranking and fixes nothing."
+  }
+ },
+ {
+  "id": "ml-test-set-reuse",
+  "topic": "validation",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/05-dogrulama"
+  },
+  "ref": "02-makine-ogrenmesi/05-dogrulama",
+  "text": {
+   "tr": "50 farklı hiperparametre ayarı denenip test kümesinde en iyi çıkan (0.93) seçiliyor ve raporda 0.93 yazılıyor. Sorun ne?",
+   "en": "50 hyperparameter settings are tried, the best on the test set (0.93) is chosen, and the report says 0.93. What is the problem?"
+  },
+  "options": {
+   "tr": [
+    "0.93 iyimser: seçim testte yapıldı; ayrı doğrulama ya da iç içe CV gerekir",
+    "Sorun yok: test kümesi eğitimde hiç kullanılmadığı sürece puan tarafsızdır",
+    "50 ayar az; 500 ayar denenirse puan gerçeğe daha çok yaklaşır",
+    "Tek sorun rastgelelik; aynı ayarla 5 tohum deneyip ortalamak yeter"
+   ],
+   "en": [
+    "0.93 is optimistic: selection used the test set; use validation or nested CV",
+    "No problem: the score is unbiased as long as training never saw the test set",
+    "50 settings are too few; trying 500 brings the score closer to the truth",
+    "The only issue is randomness; average 5 seeds of the same setting"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "Test kümesi seçim için kullanıldığında artık bağımsız bir ölçüm değildir: 50 aday arasından en yüksek puanı seçmek, testteki şanslı gürültüyü de seçmektir. Raporlanan 0.93 yukarı yanlıdır. Doğrusu, seçimi bir doğrulama kümesinde ya da çapraz doğrulamada yapıp test kümesine en sonda bir kez bakmak, ya da iç içe çapraz doğrulama (nested CV) kullanmaktır. Daha çok ayar denemek yanlılığı artırır. \"Eğitimde görmedi\" doğru ama yetmez; seçim de bir tür öğrenmedir.",
+   "en": "Once the test set is used for selection it is no longer an independent measurement: taking the best of 50 candidates also selects the lucky noise on the test set. The reported 0.93 is biased upward. The right way is to select on a validation set or with cross-validation and look at the test set once at the end, or to use nested cross-validation. Trying more settings increases the bias. \"Training never saw it\" is true but not enough; selection is also a form of learning."
+  }
+ },
+ {
+  "id": "ml-future-feature-leak",
+  "topic": "data-leakage",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/04-veri-hazirlama"
+  },
+  "ref": "02-makine-ogrenmesi/04-veri-hazirlama",
+  "text": {
+   "tr": "Aboneliğin önümüzdeki ay iptal edilip edilmeyeceği tahmin ediliyor (tahmin günü ayın 1'i). Hangi özellik sızıntıdır?",
+   "en": "The model predicts whether a subscription is cancelled next month (prediction made on the 1st). Which feature is leakage?"
+  },
+  "options": {
+   "tr": [
+    "İade yapıldı mı (hesap kapanırken işaretleniyor)",
+    "Son 30 gündeki destek talebi sayısı",
+    "Abonelik süresi (ay olarak)",
+    "Geçen ayki fatura tutarının bir önceki aya oranı"
+   ],
+   "en": [
+    "Refund issued (flagged when the account closes)",
+    "Support tickets in the last 30 days",
+    "Subscription tenure in months",
+    "Last month's bill relative to the month before"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "Bir özelliğin sızıntı olup olmadığı, tahmin anında o bilginin gerçekten elde olup olmadığına bakılarak anlaşılır. \"İade yapıldı\" bayrağı hesap kapanırken, yani iptalle birlikte ya da sonrasında yazılır; eğitimde hedefi neredeyse doğrudan söyler, canlıda ise tahmin gününde hep boştur. Diğer üçü ayın 1'inden önceki döneme aittir ve o anda bilinir. Sızıntılı özellik genellikle önem sıralamasında şüpheli derecede en üstte çıkar; bu bir uyarı işaretidir.",
+   "en": "Whether a feature leaks is decided by asking if the information is actually available at prediction time. The \"refund issued\" flag is written when the account closes, i.e. with or after the cancellation; in training it almost states the target, and in production it is always empty on the prediction date. The other three describe the period before the 1st and are known at that moment. A leaking feature often tops the importance ranking suspiciously; treat that as a warning sign."
+  }
+ },
+ {
+  "id": "ml-class-weight-effect",
+  "topic": "imbalanced-data",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "machine-learning"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/09-dengesiz-veri"
+  },
+  "ref": "02-makine-ogrenmesi/09-dengesiz-veri",
+  "text": {
+   "tr": "Pozitiflerin %1 olduğu veride lojistik regresyona `class_weight=\"balanced\"` eklenip eşik 0.5'te bırakılıyor. Tipik olarak ne değişir?",
+   "en": "On data with 1% positives, `class_weight=\"balanced\"` is added to a logistic regression and the threshold stays at 0.5. What typically changes?"
+  },
+  "options": {
+   "tr": [
+    "Kesinlik artar, duyarlılık düşer; olasılıklar aşağı kayar",
+    "ROC-AUC büyük ölçüde artar, sıralama tamamen değişir",
+    "Duyarlılık artar, kesinlik düşer; olasılıklar yukarı kayar",
+    "Hiçbir şey değişmez; ağırlık yalnızca ağaç modellerinde işler"
+   ],
+   "en": [
+    "Precision rises, recall falls; probabilities shift downward",
+    "ROC-AUC rises sharply because the ranking changes completely",
+    "Recall rises, precision falls; probabilities shift upward",
+    "Nothing changes; weights only work for tree models"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "Dengeli ağırlık her pozitif örneğin kaybını yaklaşık 99 kat büyütür; model pozitifleri kaçırmamak için olasılıkları yukarı iter. Aynı 0.5 eşiğinde daha çok örnek pozitif sayılır: duyarlılık (recall) artar, yanlış alarmlar da arttığı için kesinlik (precision) düşer. Sıralama çoğu zaman pek değişmez, bu yüzden ROC-AUC genellikle benzer kalır; etkinin büyük kısmı eşiği kaydırmaya benzer. Olasılıklar artık gerçek oranı yansıtmaz (kalibrasyon bozulur). Lojistik regresyon `class_weight`'i destekler.",
+   "en": "Balanced weights scale each positive's loss by roughly 99; to avoid missing positives the model pushes probabilities upward. At the same 0.5 threshold more samples are labelled positive: recall rises, and with more false alarms precision falls. The ranking usually changes little, so ROC-AUC tends to stay similar; much of the effect resembles moving the threshold. The probabilities no longer reflect the true rate (calibration suffers). Logistic regression does support `class_weight`."
+  }
+ },
+ {
+  "id": "ml-scale-before-split",
+  "topic": "data-leakage",
+  "kind": "bug",
+  "lang": "python",
+  "tracks": [
+   "machine-learning"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/11-pipeline-ve-model-kaydetme"
+  },
+  "ref": "02-makine-ogrenmesi/11-pipeline-ve-model-kaydetme",
+  "code": "from sklearn.preprocessing import StandardScaler\nfrom sklearn.model_selection import train_test_split\nX_s = StandardScaler().fit_transform(X)\nX_tr, X_te, y_tr, y_te = train_test_split(\n    X_s, y, random_state=0)\nmodel.fit(X_tr, y_tr)\nprint(model.score(X_te, y_te))",
+  "text": {
+   "tr": "Bu değerlendirmede ne yanlış?",
+   "en": "What is wrong with this evaluation?"
+  },
+  "options": {
+   "tr": [
+    "train_test_split stratify almadığı için sınıf oranı bozulur, başka sorun yok",
+    "Ölçekleyici test satırlarını da görüyor; yalnız eğitimde fit et (Pipeline)",
+    "StandardScaler ağaç olmayan modellerde kullanılmaz; MinMaxScaler gerekir",
+    "score test verisinde değil eğitim verisinde hesaplanıyor"
+   ],
+   "en": [
+    "train_test_split has no stratify, so class ratios break; nothing else",
+    "The scaler sees test rows too; fit it on training data only (Pipeline)",
+    "StandardScaler is wrong for non-tree models; MinMaxScaler is needed",
+    "score is computed on the training data here, not on the test data"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "`fit_transform(X)` ortalamayı ve standart sapmayı test satırları dahil bütün veriden öğrenir; böylece test kümesinin bilgisi eğitime sızar (data leakage). Bu örnekte etkisi küçük olabilir ama aynı kalıp hedefle kodlama ya da eksik değer doldurmada büyük yanlılık doğurur ve test puanı artık \"görülmemiş veri\" puanı değildir. Doğrusu önce bölmek, ölçekleyiciyi yalnızca eğitimde `fit` edip testi `transform` etmektir; `make_pipeline(StandardScaler(), model)` bunu çapraz doğrulamada da kendiliğinden yapar. `score` gerçekten test kümesinde hesaplanıyor.",
+   "en": "`fit_transform(X)` learns the mean and standard deviation from all data, test rows included, so test-set information leaks into training (data leakage). The effect may be small here, but the same pattern causes large bias with target encoding or imputation, and the test score is no longer an \"unseen data\" score. The right way is to split first, fit the scaler on training data only and `transform` the test set; `make_pipeline(StandardScaler(), model)` does this automatically, also inside cross-validation. `score` really is computed on the test set."
+  }
+ },
+ {
+  "id": "ml-oversample-before-cv",
+  "topic": "imbalanced-data",
+  "kind": "bug",
+  "lang": "python",
+  "tracks": [
+   "machine-learning"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/09-dengesiz-veri"
+  },
+  "ref": "02-makine-ogrenmesi/09-dengesiz-veri",
+  "code": "from sklearn.model_selection import cross_val_score\nX_bal, y_bal = oversample(X, y)\nscores = cross_val_score(model, X_bal, y_bal, cv=5,\n                         scoring=\"f1\")\nprint(scores.mean())",
+  "text": {
+   "tr": "`oversample` azınlık satırlarını kopyalayarak sınıfları eşitliyor. CV puanı 0.98, gerçek veride 0.70. Hata nerede?",
+   "en": "`oversample` balances the classes by copying minority rows. CV scores 0.98, real data 0.70. Where is the bug?"
+  },
+  "options": {
+   "tr": [
+    "cv=5 dengesiz veride çalışmaz; cv=2 kullanınca bu sorun ortadan kalkar",
+    "Çoğaltma yerine çoğunluk sınıfından satır silmek her zaman daha doğrudur",
+    "cross_val_score varsayılan olarak doğrulama değil eğitim puanını döndürür",
+    "Kopyalar hem eğitim hem doğrulama katına düşüyor; katın içinde çoğalt"
+   ],
+   "en": [
+    "cv=5 does not work on imbalanced data; switching to cv=2 removes the problem",
+    "Deleting majority rows is always more correct than oversampling the minority",
+    "cross_val_score returns the training score by default, not the validation",
+    "Copies land in training and validation folds; oversample inside each fold"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "Çoğaltma bölmeden önce yapıldığı için aynı azınlık satırının kopyaları farklı katlara dağılır; doğrulamadaki satırın birebir aynısı eğitimdedir ve model onu ezberleyerek \"bulur\". Puan bu yüzden şişer. Doğrusu çoğaltmayı (ya da SMOTE'u) yalnızca her katın eğitim kısmına uygulamak, doğrulama katını özgün dağılımında bırakmaktır; bunu yapan bir pipeline kullanılır. Alternatif olarak sınıf ağırlığı (`class_weight`) kopya üretmeden aynı amaca hizmet eder. `cross_val_score` doğrulama puanını döndürür.",
+   "en": "Because oversampling happens before the split, copies of the same minority row are spread across folds; an exact duplicate of a validation row sits in training, and the model \"finds\" it by memory. That inflates the score. The fix is to oversample (or run SMOTE) only on the training part of each fold and keep the validation fold in its original distribution, using a pipeline that does this. Class weights (`class_weight`) serve the same goal without copying rows. `cross_val_score` returns validation scores."
+  }
+ },
+ {
+  "id": "ml-fit-transform-test",
+  "topic": "preprocessing",
+  "kind": "bug",
+  "lang": "python",
+  "tracks": [
+   "machine-learning"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/11-pipeline-ve-model-kaydetme"
+  },
+  "ref": "02-makine-ogrenmesi/11-pipeline-ve-model-kaydetme",
+  "code": "from sklearn.preprocessing import StandardScaler\nscaler = StandardScaler()\nX_tr = scaler.fit_transform(X_train)\nX_te = scaler.fit_transform(X_test)\nmodel.fit(X_tr, y_train)\nprint(model.score(X_te, y_test))",
+  "text": {
+   "tr": "Test puanı beklenenden çok düşük ve tek bir örnekle yapılan tahmin anlamsız çıkıyor. Hata hangi satırda?",
+   "en": "The test score is much lower than expected and a prediction on a single sample is meaningless. Which line is the bug?"
+  },
+  "options": {
+   "tr": [
+    "X_tr satırı: eğitimde fit_transform yerine yalnız fit yazılmalı, transform değil",
+    "model.fit satırı: ölçeklenmiş veriyle değil ham veriyle eğitilmeli",
+    "X_te satırı: testte de fit_transform var; scaler.transform(X_test) olmalı",
+    "Hiçbiri; ölçekleme yalnızca eğitim hızını etkiler, sonucu değil"
+   ],
+   "en": [
+    "The X_tr line: training should call fit only, never fit_transform on X_train",
+    "The model.fit line: the model should be trained on raw data, not scaled data",
+    "The X_te line: fit_transform on test; it should be scaler.transform(X_test)",
+    "None; scaling only affects training speed, not the result"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "`fit_transform(X_test)` ölçekleyiciyi test verisinin kendi ortalama ve standart sapmasıyla yeniden kurar. Böylece eğitim ve test farklı birimlerle ifade edilir: model eğitimde \"0\"ın eğitim ortalaması olduğunu öğrenmişken testte \"0\" test ortalamasıdır. Tek satırlık bir girdide standart sapma 0 olduğu için değerler anlamsızlaşır. Doğrusu eğitimde öğrenilen dönüşümü aynen uygulamaktır: `scaler.transform(X_test)`. Eğitimde `fit_transform` kullanmak doğrudur.",
+   "en": "`fit_transform(X_test)` refits the scaler with the test set's own mean and standard deviation. Training and test are then expressed in different units: the model learned that \"0\" means the training mean, while on the test set \"0\" means the test mean. With a single-row input the standard deviation is 0 and the values become meaningless. The fix is to apply the transformation learned on training data: `scaler.transform(X_test)`. Using `fit_transform` on the training data is correct."
+  }
+ },
+ {
+  "id": "ml-knn-predict-cost",
+  "topic": "knn",
+  "kind": "complexity",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/06-knn",
+   "algorithm": "14-ml-algoritmalari/08-k-en-yakin-komsu"
+  },
+  "ref": "14-ml-algoritmalari/08-k-en-yakin-komsu",
+  "code": "def predict(train_X, train_y, queries, k):\n    out = []\n    for q in queries:\n        d = [dist(q, x) for x in train_X]\n        idx = sorted(range(len(d)), key=d.__getitem__)[:k]\n        out.append(vote([train_y[i] for i in idx]))\n    return out",
+  "text": {
+   "tr": "`n` eğitim noktası, `d` özellik, `m` sorgu ve küçük bir `k` var. Bu kaba kuvvet k-NN tahmininin zaman karmaşıklığı nedir?",
+   "en": "There are `n` training points, `d` features, `m` queries and a small `k`. What is the time complexity of this brute-force k-NN prediction?"
+  },
+  "options": {
+   "tr": [
+    "O(m · n · (d + log n))",
+    "O(m · k · d)",
+    "O(n · d + m · log n)",
+    "O(m · n · d · k)"
+   ],
+   "en": [
+    "O(m · n · (d + log n))",
+    "O(m · k · d)",
+    "O(n · d + m · log n)",
+    "O(m · n · d · k)"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "Her sorgu için `n` uzaklık hesaplanır ve her biri `d` boyutlu: O(n · d). Ardından bütün uzaklıklar sıralanır: O(n log n). Oy sayımı yalnızca O(k). Sorgu başına O(n · d + n log n), `m` sorgu için O(m · n · (d + log n)). k-NN'de eğitim neredeyse bedavadır ama tahmin pahalıdır; sıralamak yerine `heapq.nsmallest` ya da `argpartition` O(n log k) / O(n)'e indirir, KD-ağacı gibi yapılar ise düşük boyutta n'ye bağımlılığı azaltır. \"O(m · k · d)\" yalnızca k komşuya bakıldığını sanmaktır; onları bulmak için herkese bakmak gerekir.",
+   "en": "Each query computes `n` distances, each over `d` dimensions: O(n · d). Then all distances are sorted: O(n log n). Counting the votes is only O(k). Per query that is O(n · d + n log n), and for `m` queries O(m · n · (d + log n)). In k-NN training is almost free but prediction is expensive; `heapq.nsmallest` or `argpartition` cuts the sort to O(n log k) / O(n), and structures like KD-trees reduce the dependence on n in low dimensions. O(m · k · d) assumes only k neighbours are examined; finding them requires looking at everyone."
+  }
+ },
+ {
+  "id": "ml-distance-matrix-memory",
+  "topic": "clustering",
+  "kind": "complexity",
+  "lang": "python",
+  "tracks": [
+   "machine-learning",
+   "algorithm"
+  ],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/10-denetimsiz-ogrenme",
+   "algorithm": "14-ml-algoritmalari/16-hiyerarsik-kumeleme-ve-dbscan"
+  },
+  "ref": "14-ml-algoritmalari/16-hiyerarsik-kumeleme-ve-dbscan",
+  "code": "from scipy.spatial.distance import pdist, squareform\nD = squareform(pdist(X))",
+  "run": "n = 100_000\nprint(f\"{n * n * 8 / 1e9:.0f} GB\")",
+  "text": {
+   "tr": "`X` 100 000 × 20 boyutlu `float64` bir dizi. Hiyerarşik kümeleme öncesi bu tam uzaklık matrisi yaklaşık ne kadar bellek ister?",
+   "en": "`X` is a 100,000 × 20 `float64` array. Roughly how much memory does this full distance matrix need before hierarchical clustering?"
+  },
+  "options": {
+   "tr": [
+    "8 GB",
+    "800 GB",
+    "16 MB",
+    "80 GB"
+   ],
+   "en": [
+    "8 GB",
+    "800 GB",
+    "16 MB",
+    "80 GB"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "Kare uzaklık matrisi n × n hücredir ve her `float64` 8 bayttır: 100 000² × 8 = 8 · 10¹⁰ bayt ≈ 80 GB. Özellik sayısı (20) hesabı etkilemez; matris noktalar arasındaki çiftleri tutar. Bellek O(n²) büyüdüğü için n'yi 10 katına çıkarmak belleği 100 katına çıkarır. `pdist`'in sıkıştırılmış hâli yalnızca üst üçgeni tuttuğu için yarısı kadardır, yine de 40 GB eder. \"16 MB\" veriyi (n × d × 8) matrisle karıştırmaktır; büyük n için DBSCAN ya da mini-batch k-means gibi yöntemler seçilir.",
+   "en": "A square distance matrix has n × n cells and each `float64` takes 8 bytes: 100,000² × 8 = 8 · 10¹⁰ bytes ≈ 80 GB. The number of features (20) does not matter; the matrix stores pairs of points. Memory grows as O(n²), so 10 times more points means 100 times more memory. `pdist`'s condensed form keeps only the upper triangle, half of that, still 40 GB. 16 MB confuses the data itself (n × d × 8) with the matrix; for large n you choose methods such as DBSCAN or mini-batch k-means."
+  }
+ },
+ {
+  "id": "st-simpson-segments",
+  "topic": "simpsons-paradox",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "31-deney-tasarimi-ve-ab-testi/10-segmentler-ve-simpson"
+  },
+  "ref": "31-deney-tasarimi-ve-ab-testi/10-segmentler-ve-simpson",
+  "code": "import pandas as pd\ndf = pd.DataFrame({\n    \"seg\": [\"mobile\", \"mobile\", \"desktop\", \"desktop\"],\n    \"arm\": [\"A\", \"B\", \"A\", \"B\"],\n    \"users\": [100, 900, 900, 100],\n    \"conv\": [5, 54, 180, 22]})\nrate = (df[\"conv\"] / df[\"users\"]).round(3)\ntot = df.groupby(\"arm\")[[\"conv\", \"users\"]].sum()\noverall = (tot[\"conv\"] / tot[\"users\"]).round(3)\nprint(rate.tolist(), overall.tolist())",
+  "text": {
+   "tr": "B iki segmentte de daha iyi dönüşüm alıyor. Bu kod ne yazdırır?",
+   "en": "B converts better in both segments. What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "[0.05, 0.06, 0.2, 0.22] [0.076, 0.185]",
+    "[0.05, 0.06, 0.2, 0.22] [0.125, 0.14]",
+    "[0.05, 0.06, 0.2, 0.22] [0.185, 0.076]",
+    "[0.05, 0.06, 0.2, 0.22] [0.13, 0.13]"
+   ],
+   "en": [
+    "[0.05, 0.06, 0.2, 0.22] [0.076, 0.185]",
+    "[0.05, 0.06, 0.2, 0.22] [0.125, 0.14]",
+    "[0.05, 0.06, 0.2, 0.22] [0.185, 0.076]",
+    "[0.05, 0.06, 0.2, 0.22] [0.13, 0.13]"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "Segment içinde B hep önde: mobilde 0.06 > 0.05, masaüstünde 0.22 > 0.20. Ama A'nın kullanıcılarının 900'ü dönüşümü yüksek masaüstünde, B'nin 900'ü düşük mobilde. Toplam oranlar A için 185 / 1000 = 0.185, B için 76 / 1000 = 0.076: sıralama tersine döner. Bu Simpson paradoksudur (Simpson's paradox); sebep oran farkı değil segment karışımının farkıdır. \"0.125, 0.14\" segment oranlarının düz ortalamasıdır, kullanıcı sayılarını yok sayar. Rastgele atamada karışımlar eşit olmalıydı; böyle bir fark atamanın bozuk olduğunu gösterir.",
+   "en": "Within each segment B leads: 0.06 > 0.05 on mobile and 0.22 > 0.20 on desktop. But 900 of A's users are on high-converting desktop and 900 of B's on low-converting mobile. The overall rates are 185 / 1000 = 0.185 for A and 76 / 1000 = 0.076 for B: the order flips. This is Simpson's paradox; the cause is the different segment mix, not the rates. `0.125, 0.14` is the plain average of the segment rates and ignores user counts. Under random assignment the mixes should match; a gap like this means assignment is broken."
+  }
+ },
+ {
+  "id": "st-bonferroni-vs-bh",
+  "topic": "multiple-testing",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "31-deney-tasarimi-ve-ab-testi/07-coklu-karsilastirma"
+  },
+  "ref": "31-deney-tasarimi-ve-ab-testi/07-coklu-karsilastirma",
+  "code": "p = [0.001, 0.008, 0.012, 0.03, 0.04, 0.2]\nm, alpha = len(p), 0.05\nbonf = sum(x <= alpha / m for x in p)\nk = 0\nfor i, x in enumerate(sorted(p), start=1):\n    if x <= i / m * alpha:\n        k = i\nprint(bonf, k)",
+  "text": {
+   "tr": "Altı metriğin p-değerleri, α = 0.05. Bu kod ne yazdırır?",
+   "en": "p-values of six metrics, α = 0.05. What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "2 5",
+    "2 4",
+    "5 5",
+    "1 5"
+   ],
+   "en": [
+    "2 5",
+    "2 4",
+    "5 5",
+    "1 5"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "Bonferroni her testi α / m = 0.05 / 6 ≈ 0.0083 ile karşılaştırır: yalnızca 0.001 ve 0.008 geçer, 2. Benjamini-Hochberg (yanlış keşif oranı, FDR) sıralı p-değerlerini i · α / m eşiğiyle karşılaştırır: 0.0083, 0.0167, 0.025, 0.0333, 0.0417, 0.05. Eşiğin altında kalan en büyük sıra k = 5'tir (0.04 ≤ 0.0417); 0.2 eşiği aşar. BH, k'ye kadar olan bütün testleri anlamlı sayar. \"2 4\" 0.04'ü 0.04'e karşı sıkı karşılaştırmaktır; \"5 5\" ise Bonferroni'yi düz 0.05 ile yapmaktır.",
+   "en": "Bonferroni compares every test with α / m = 0.05 / 6 ≈ 0.0083: only 0.001 and 0.008 pass, 2. Benjamini-Hochberg (false discovery rate, FDR) compares the sorted p-values with i · α / m: 0.0083, 0.0167, 0.025, 0.0333, 0.0417, 0.05. The largest rank still under its threshold is k = 5 (0.04 ≤ 0.0417); 0.2 is above. BH declares every test up to rank k significant. `2 4` mis-reads 0.04 against its threshold; `5 5` runs Bonferroni with a plain 0.05."
+  }
+ },
+ {
+  "id": "st-ratio-metric",
+  "topic": "ratio-metrics",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "31-deney-tasarimi-ve-ab-testi/09-oran-metrikleri"
+  },
+  "ref": "31-deney-tasarimi-ve-ab-testi/09-oran-metrikleri",
+  "code": "clicks = [1, 0, 30]\nviews = [2, 1, 100]\nrates = [c / v for c, v in zip(clicks, views)]\nper_user = sum(rates) / len(rates)\npooled = sum(clicks) / sum(views)\nprint(round(per_user, 3), round(pooled, 3))",
+  "text": {
+   "tr": "Üç kullanıcının tıklama ve görüntüleme sayıları. Bu kod ne yazdırır?",
+   "en": "Clicks and views of three users. What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "0.301 0.267",
+    "0.267 0.267",
+    "0.8 0.301",
+    "0.267 0.301"
+   ],
+   "en": [
+    "0.301 0.267",
+    "0.267 0.267",
+    "0.8 0.301",
+    "0.267 0.301"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "Kullanıcı başına tıklama oranları (CTR) 1/2 = 0.5, 0/1 = 0 ve 30/100 = 0.3; ortalamaları 0.8 / 3 ≈ 0.267. Toplamların oranı ise 31 / 103 ≈ 0.301. Birincisi her kullanıcıya eşit ağırlık verir, ikincisi her görüntülemeye; çok görüntülemesi olan kullanıcı ikincisini belirler. A/B testinde hangi tanımın kullanılacağı önceden yazılmalıdır; oranların oranı seçilirse varyansı delta yöntemiyle (delta method) hesaplanır, çünkü kullanıcı birimi bağımsız ama görüntülemeler değil. \"0.8\" bölmeyi unutmaktır.",
+   "en": "Per-user click-through rates are 1/2 = 0.5, 0/1 = 0 and 30/100 = 0.3; their mean is 0.8 / 3 ≈ 0.267. The ratio of totals is 31 / 103 ≈ 0.301. The first weights every user equally, the second every view; the heavy viewer dominates the second. In an A/B test the definition must be fixed in advance; if you use the ratio of totals, its variance needs the delta method, because users are independent but views are not. 0.8 forgets to divide."
+  }
+ },
+ {
+  "id": "st-exact-permutation",
+  "topic": "permutation-test",
+  "kind": "output",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "31-deney-tasarimi-ve-ab-testi/05-bootstrap-ve-permutasyon"
+  },
+  "ref": "31-deney-tasarimi-ve-ab-testi/05-bootstrap-ve-permutasyon",
+  "code": "from itertools import combinations\na, b = [7, 9, 8], [3, 4, 5]\ndata = a + b\nobs = sum(a) / 3 - sum(b) / 3\ncount = total = 0\nfor idx in combinations(range(6), 3):\n    g1 = [data[i] for i in idx]\n    g2 = [data[i] for i in range(6) if i not in idx]\n    total += 1\n    count += sum(g1) / 3 - sum(g2) / 3 >= obs\nprint(count, total, round(count / total, 3))",
+  "text": {
+   "tr": "Tam permütasyon testi (exact permutation test), tek yönlü. Bu kod ne yazdırır?",
+   "en": "An exact one-sided permutation test. What does this code print?"
+  },
+  "options": {
+   "tr": [
+    "2 20 0.1",
+    "1 20 0.05",
+    "1 6 0.167",
+    "1 720 0.001"
+   ],
+   "en": [
+    "2 20 0.1",
+    "1 20 0.05",
+    "1 6 0.167",
+    "1 720 0.001"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "Altı değer iki gruba üçer üçer C(6, 3) = 20 farklı biçimde bölünebilir; döngü her birini bir kez dener. Gözlenen fark 8 − 4 = 4'tür ve bu kadar büyük bir fark yalnızca en büyük üç değerin (7, 8, 9) birinci grupta olduğu tek bölmede çıkar. p = 1 / 20 = 0.05. Çift yönlü test istenseydi tam tersi bölme de sayılırdı (2 / 20 = 0.1). \"720\" sıraların hepsini (6!) saymaktır; grup içindeki sıra ortalamayı değiştirmediği için bölmeler yeterlidir.",
+   "en": "Six values can be split into two groups of three in C(6, 3) = 20 ways; the loop tries each once. The observed difference is 8 − 4 = 4, and only the single split with the three largest values (7, 8, 9) in group one reaches it. p = 1 / 20 = 0.05. A two-sided test would also count the mirror split (2 / 20 = 0.1). 720 counts all orderings (6!); the order within a group does not change the mean, so splits are enough."
+  }
+ },
+ {
+  "id": "st-bayes-screening",
+  "topic": "bayes",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "30-istatistiksel-cikarim/15-bayesci-bakis"
+  },
+  "ref": "30-istatistiksel-cikarim/15-bayesci-bakis",
+  "run": "prev, sens, spec = 0.01, 0.99, 0.95\ntp = prev * sens\nfp = (1 - prev) * (1 - spec)\nprint(f\"{tp / (tp + fp):.2f}\")",
+  "text": {
+   "tr": "Hastalık yaygınlığı %1. Test hastaların %99'unda pozitif (duyarlılık), sağlıklıların %95'inde negatif (özgüllük). Testi pozitif çıkan birinin hasta olma olasılığı kaçtır?",
+   "en": "Disease prevalence is 1%. The test is positive for 99% of patients (sensitivity) and negative for 95% of healthy people (specificity). What is the probability that someone who tests positive is ill?"
+  },
+  "options": {
+   "tr": [
+    "0,99",
+    "0,17",
+    "0,95",
+    "0,06"
+   ],
+   "en": [
+    "0.99",
+    "0.17",
+    "0.95",
+    "0.06"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "Bayes kuralı: P(hasta | +) = P(+ | hasta) · P(hasta) / P(+). Pay 0.99 · 0.01 = 0.0099. Yanlış pozitifler 0.05 · 0.99 = 0.0495. P(+) = 0.0594, oran 0.0099 / 0.0594 ≈ 0.17. Sağlıklılar o kadar çok ki %5'lik yanlış alarm oranı bile gerçek pozitiflerin beş katı kadar kişi üretir. \"0.99\" duyarlılığı P(hasta | +) sanmaktır (koşulu ters çevirme hatası); \"0.06\" ise testin pozitif çıkma olasılığıdır.",
+   "en": "Bayes' rule: P(ill | +) = P(+ | ill) · P(ill) / P(+). The numerator is 0.99 · 0.01 = 0.0099. False positives are 0.05 · 0.99 = 0.0495. P(+) = 0.0594, so the ratio is 0.0099 / 0.0594 ≈ 0.17. Healthy people are so numerous that even a 5% false-alarm rate produces five times as many positives as real cases. 0.99 mistakes sensitivity for P(ill | +) (inverting the condition); 0.06 is the probability of testing positive."
+  }
+ },
+ {
+  "id": "st-bayes-second-test",
+  "topic": "bayes",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "30-istatistiksel-cikarim/15-bayesci-bakis"
+  },
+  "ref": "30-istatistiksel-cikarim/15-bayesci-bakis",
+  "run": "prior, sens, spec = 0.01, 0.99, 0.95\nfor _ in range(2):\n    tp = prior * sens\n    prior = tp / (tp + (1 - prior) * (1 - spec))\nprint(f\"{prior:.2f}\")",
+  "text": {
+   "tr": "Aynı testte (yaygınlık %1, duyarlılık %99, özgüllük %95) kişi ikinci, bağımsız bir testten de pozitif çıkıyor. Hasta olma olasılığı şimdi kaçtır?",
+   "en": "With the same test (prevalence 1%, sensitivity 99%, specificity 95%) the person also tests positive on a second, independent test. What is the probability of illness now?"
+  },
+  "options": {
+   "tr": [
+    "0,99",
+    "0,33",
+    "0,17",
+    "0,80"
+   ],
+   "en": [
+    "0.99",
+    "0.33",
+    "0.17",
+    "0.80"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "Bayesçi güncellemede (Bayesian update) ilk testin sonucu yeni önsel olur: 1/6 ≈ 0.167. Pay 0.167 · 0.99 ≈ 0.165, yanlış pozitif tarafı 0.833 · 0.05 ≈ 0.042. Sonsal 0.165 / (0.165 + 0.042) ≈ 0.80. İkinci pozitif, olasılığı ikiye katlamaz: kanıt oranı (likelihood ratio, 0.99 / 0.05 ≈ 19.8) bahis oranını çarpar; bahis 1:5'ten yaklaşık 4:1'e çıkar. \"0.33\" olasılığı ikiyle çarpmaktır; \"0.99\" yine koşulu ters çevirmektir.",
+   "en": "In a Bayesian update the first result becomes the new prior: 1/6 ≈ 0.167. The numerator is 0.167 · 0.99 ≈ 0.165 and the false-positive side 0.833 · 0.05 ≈ 0.042. The posterior is 0.165 / (0.165 + 0.042) ≈ 0.80. A second positive does not double the probability: the likelihood ratio (0.99 / 0.05 ≈ 19.8) multiplies the odds, which go from 1:5 to about 4:1. 0.33 doubles the probability; 0.99 inverts the condition again."
+  }
+ },
+ {
+  "id": "st-expected-value-game",
+  "topic": "expected-value",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "30-istatistiksel-cikarim/02-olasilik-dagilimlari"
+  },
+  "ref": "30-istatistiksel-cikarim/02-olasilik-dagilimlari",
+  "run": "payout = 10 / 6 + 2 * 2 / 6\nprint(f\"{payout - 3:.2f}\")",
+  "text": {
+   "tr": "Oyuna girmek 3 lira. Zar atılıyor: 6 gelirse 10 lira, 4 ya da 5 gelirse 2 lira, diğerlerinde hiçbir şey kazanılmıyor. Oyun başına beklenen net kazanç kaçtır?",
+   "en": "Playing costs 3. A die is rolled: a 6 pays 10, a 4 or 5 pays 2, anything else pays nothing. What is the expected net gain per game?"
+  },
+  "options": {
+   "tr": [
+    "-0,67",
+    "2,33",
+    "0,67",
+    "-1,33"
+   ],
+   "en": [
+    "-0.67",
+    "2.33",
+    "0.67",
+    "-1.33"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "Beklenen değer (expected value) her sonucun olasılıkla ağırlıklı toplamıdır. Ödül tarafı (1/6) · 10 + (2/6) · 2 = 10/6 + 4/6 = 14/6 ≈ 2.33. Giriş ücreti her oyunda kesin ödendiği için net beklenti 2.33 − 3 ≈ −0.67'dir: uzun vadede oyun başına yaklaşık 0.67 kaybedilir. \"2.33\" ücreti düşmeyi unutmaktır; \"-1.33\" 4 ve 5'i tek sonuç sayıp ödülü 1/6 ile ağırlıklandırmaktır.",
+   "en": "The expected value is the probability-weighted sum of the outcomes. The payout side is (1/6) · 10 + (2/6) · 2 = 10/6 + 4/6 = 14/6 ≈ 2.33. The entry fee is paid every game, so the net expectation is 2.33 − 3 ≈ −0.67: in the long run you lose about 0.67 per game. 2.33 forgets to subtract the fee; −1.33 treats 4 and 5 as one outcome with weight 1/6."
+  }
+ },
+ {
+  "id": "st-family-wise-error",
+  "topic": "multiple-testing",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "31-deney-tasarimi-ve-ab-testi/07-coklu-karsilastirma"
+  },
+  "ref": "31-deney-tasarimi-ve-ab-testi/07-coklu-karsilastirma",
+  "run": "print(f\"{1 - 0.95 ** 20:.2f}\")",
+  "text": {
+   "tr": "Hiçbir gerçek etkisi olmayan bir deneyde 20 bağımsız metrik α = 0.05 ile sınanıyor. En az bir metriğin \"anlamlı\" çıkma olasılığı kaçtır?",
+   "en": "In an experiment with no real effect, 20 independent metrics are tested at α = 0.05. What is the probability that at least one comes out \"significant\"?"
+  },
+  "options": {
+   "tr": [
+    "0,05",
+    "1,00",
+    "0,64",
+    "0,36"
+   ],
+   "en": [
+    "0.05",
+    "1.00",
+    "0.64",
+    "0.36"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "Her test yanlışlıkla anlamlı çıkmaz olasılığı 0.95'tir; 20 bağımsız testin hiçbirinin anlamlı çıkmaması 0.95²⁰ ≈ 0.36. En az birinin çıkması bunun tümleyenidir: 1 − 0.36 ≈ 0.64. Bu ailede hata oranıdır (family-wise error rate); metrik sayısı arttıkça \"bir şey bulmak\" neredeyse kesinleşir. \"1.00\" olasılıkları toplamaktır (20 × 0.05), olasılık 1'i geçemeyeceği için yanlıştır. Çözüm, birincil metriği önceden seçmek ya da Bonferroni / Holm / BH düzeltmesi yapmaktır.",
+   "en": "Each test avoids a false positive with probability 0.95; none of 20 independent tests firing has probability 0.95²⁰ ≈ 0.36. At least one is the complement: 1 − 0.36 ≈ 0.64. This is the family-wise error rate; as metrics multiply, \"finding something\" becomes almost certain. 1.00 adds the probabilities (20 × 0.05), which cannot be right since a probability cannot exceed 1. The remedy is to pre-register a primary metric or apply a Bonferroni / Holm / BH correction."
+  }
+ },
+ {
+  "id": "st-srm-check",
+  "topic": "srm",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "31-deney-tasarimi-ve-ab-testi/03-aa-testi-ve-srm"
+  },
+  "ref": "31-deney-tasarimi-ve-ab-testi/03-aa-testi-ve-srm",
+  "run": "from scipy import stats\np = stats.chisquare([10200, 9800]).pvalue\nprint(f\"{p:.4f}\")",
+  "text": {
+   "tr": "Trafik 50/50 bölünecekti; A'ya 10 200, B'ye 9 800 kullanıcı düştü. Örneklem oranı uyumsuzluğu (SRM) için ki-kare testinin p-değeri kaçtır?",
+   "en": "Traffic was meant to split 50/50; A got 10,200 users and B 9,800. What is the p-value of the chi-square test for sample ratio mismatch (SRM)?"
+  },
+  "options": {
+   "tr": [
+    "0,0455",
+    "0,1573",
+    "0,4795",
+    "0,0047"
+   ],
+   "en": [
+    "0.0455",
+    "0.1573",
+    "0.4795",
+    "0.0047"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "Beklenen her kolda 10 000. Ki-kare istatistiği Σ(gözlenen − beklenen)² / beklenen = 200² / 10 000 + 200² / 10 000 = 8; serbestlik derecesi 1, p ≈ 0.0047. Yalnızca %2'lik bir sapma gibi görünse de bu büyüklükte örneklemde rastlantıyla açıklanamaz: atama ya da kayıt hattında bir sorun var ve deneyin sonucu güvenilir değildir. \"0.0455\" istatistiği 4 bulmak (tek kolu saymak), \"0.4795\" ise 0.5 bulmak gibi hesap hatalarından gelir.",
+   "en": "Each arm expects 10,000. The chi-square statistic is Σ(observed − expected)² / expected = 200² / 10,000 + 200² / 10,000 = 8; with 1 degree of freedom p ≈ 0.0047. It looks like a mere 2% deviation, but at this sample size chance cannot explain it: something is wrong in assignment or logging, and the experiment's result cannot be trusted. 0.0455 comes from a statistic of 4 (counting one arm only), 0.4795 from a statistic of 0.5."
+  }
+ },
+ {
+  "id": "st-two-proportion-z",
+  "topic": "proportion-test",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "30-istatistiksel-cikarim/09-oran-testi"
+  },
+  "ref": "30-istatistiksel-cikarim/09-oran-testi",
+  "run": "import math\nfrom scipy.stats import norm\npa, pb, n = 200 / 2000, 250 / 2000, 2000\npool = (200 + 250) / (2 * n)\nse = math.sqrt(pool * (1 - pool) * 2 / n)\nz = (pb - pa) / se\nprint(f\"{z:.2f} {2 * norm.sf(abs(z)):.3f}\")",
+  "text": {
+   "tr": "A: 2000 kullanıcıdan 200 dönüşüm, B: 2000 kullanıcıdan 250. İki oranlı z-testinin (birleştirilmiş oran) z değeri ve çift yönlü p-değeri nedir?",
+   "en": "A: 200 conversions out of 2000, B: 250 out of 2000. What are the z value and the two-sided p-value of a two-proportion z-test (pooled rate)?"
+  },
+  "options": {
+   "tr": [
+    "2,50 0,006",
+    "2,50 0,012",
+    "1,25 0,211",
+    "2,50 0,050"
+   ],
+   "en": [
+    "2.50 0.006",
+    "2.50 0.012",
+    "1.25 0.211",
+    "2.50 0.050"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "Oranlar 0.100 ve 0.125, fark 0.025. Birleştirilmiş oran 450 / 4000 = 0.1125; standart hata √(0.1125 · 0.8875 · (1/2000 + 1/2000)) ≈ 0.0100. z = 0.025 / 0.0100 ≈ 2.50. Çift yönlü p = 2 · P(Z > 2.50) ≈ 0.012. \"0.006\" tek yönlü p-değeridir; hipotez \"B farklı\" ise iki kuyruk birlikte sayılır. \"1.25\" standart hatayı iki katı büyük hesaplamaktan gelir.",
+   "en": "The rates are 0.100 and 0.125, a difference of 0.025. The pooled rate is 450 / 4000 = 0.1125; the standard error is √(0.1125 · 0.8875 · (1/2000 + 1/2000)) ≈ 0.0100. z = 0.025 / 0.0100 ≈ 2.50. The two-sided p = 2 · P(Z > 2.50) ≈ 0.012. 0.006 is the one-sided p-value; if the hypothesis is \"B differs\", both tails count. 1.25 comes from a standard error twice too large."
+  }
+ },
+ {
+  "id": "st-ci-halve-width",
+  "topic": "confidence-interval",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "30-istatistiksel-cikarim/05-guven-araligi"
+  },
+  "ref": "30-istatistiksel-cikarim/05-guven-araligi",
+  "run": "n, half, target = 400, 2, 1\nprint(round(n * (half / target) ** 2))",
+  "text": {
+   "tr": "400 kişilik örneklemde ortalamanın %95 güven aralığı ±2. Aralığı ±1'e indirmek için yaklaşık kaç kişi gerekir?",
+   "en": "With a sample of 400 the 95% confidence interval for the mean is ±2. About how many people are needed to shrink it to ±1?"
+  },
+  "options": {
+   "tr": [
+    "800",
+    "3200",
+    "1600",
+    "6400"
+   ],
+   "en": [
+    "800",
+    "3200",
+    "1600",
+    "6400"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "Aralığın yarı genişliği z · σ / √n'dir, yani √n ile ters orantılıdır. Genişliği yarıya indirmek için √n iki katına, n dört katına çıkmalıdır: 400 · 4 = 1600. \"800\" genişliğin n ile doğrusal küçüldüğünü sanmaktır. Bu kare kök ilişkisi, deneylerde küçük etkileri ölçmenin neden bu kadar pahalı olduğunu açıklar: kesinliği 2 kat artırmanın bedeli 4 kat veridir.",
+   "en": "The half-width is z · σ / √n, inversely proportional to √n. Halving the width needs √n to double, so n must quadruple: 400 · 4 = 1600. 800 assumes the width shrinks linearly with n. This square-root law is why measuring small effects in experiments is so expensive: twice the precision costs four times the data."
+  }
+ },
+ {
+  "id": "st-sample-size-ab",
+  "topic": "sample-size",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "31-deney-tasarimi-ve-ab-testi/02-orneklem-buyuklugu"
+  },
+  "ref": "31-deney-tasarimi-ve-ab-testi/02-orneklem-buyuklugu",
+  "run": "import math\nfrom scipy.stats import norm\np1, p2 = 0.10, 0.12\nz = norm.ppf(0.975) + norm.ppf(0.8)\nvar = p1 * (1 - p1) + p2 * (1 - p2)\nprint(math.ceil(z ** 2 * var / (p2 - p1) ** 2))",
+  "text": {
+   "tr": "Taban dönüşüm %10, en küçük önemli etki 2 puan (%10 → %12), α = 0.05 çift yönlü, güç 0.8. Normal yaklaşımla kol başına yaklaşık kaç kullanıcı gerekir?",
+   "en": "Baseline conversion is 10%, the minimum detectable effect 2 points (10% → 12%), α = 0.05 two-sided, power 0.8. Using the normal approximation, about how many users per arm?"
+  },
+  "options": {
+   "tr": [
+    "3839",
+    "3024",
+    "7678",
+    "1920"
+   ],
+   "en": [
+    "3839",
+    "3024",
+    "7678",
+    "1920"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "Formül n = (z₁₋α/₂ + z_güç)² · (p₁(1 − p₁) + p₂(1 − p₂)) / d². Burada z değerleri 1.96 ve 0.84, varyans toplamı 0.09 + 0.1056 = 0.1956, d = 0.02: n ≈ 7.85 · 0.1956 / 0.0004 ≈ 3839. Gereken örneklem etkinin karesiyle ters orantılıdır: etki iki katına çıksaydı sayı kabaca dörtte birine inerdi. \"3024\" tek yönlü testin z değerini (1.645) kullanmaktır; \"7678\" iki kolun toplamını, \"1920\" ise kol başı sayının yarısını vermektir.",
+   "en": "The formula is n = (z₁₋α/₂ + z_power)² · (p₁(1 − p₁) + p₂(1 − p₂)) / d². Here the z values are 1.96 and 0.84, the variance sum 0.09 + 0.1056 = 0.1956 and d = 0.02: n ≈ 7.85 · 0.1956 / 0.0004 ≈ 3839. The required sample scales with one over the effect squared: doubling the effect would cut it to roughly a quarter. 3024 uses the one-sided z value (1.645); 7678 is the total over both arms, and 1920 is half the per-arm number."
+  }
+ },
+ {
+  "id": "st-power-given-n",
+  "topic": "power",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "30-istatistiksel-cikarim/14-guc-analizi"
+  },
+  "ref": "30-istatistiksel-cikarim/14-guc-analizi",
+  "run": "import math\nfrom scipy.stats import norm\nd, n = 0.2, 500\nshift = d * math.sqrt(n / 2)\nprint(f\"{norm.cdf(shift - norm.ppf(0.975)):.2f}\")",
+  "text": {
+   "tr": "Kol başına 500 kişi, etki büyüklüğü Cohen d = 0.2, α = 0.05 çift yönlü. Normal yaklaşımla testin gücü (power) kaçtır?",
+   "en": "500 people per arm, effect size Cohen's d = 0.2, α = 0.05 two-sided. Using the normal approximation, what is the power of the test?"
+  },
+  "options": {
+   "tr": [
+    "0,89",
+    "0,80",
+    "0,50",
+    "0,05"
+   ],
+   "en": [
+    "0.89",
+    "0.80",
+    "0.50",
+    "0.05"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "İki bağımsız grupta standartlaştırılmış farkın beklenen z değeri d · √(n / 2) = 0.2 · √250 ≈ 3.16'dır. Testin reddetmesi için z > 1.96 gerekir; güç Φ(3.16 − 1.96) = Φ(1.20) ≈ 0.89 (karşı kuyruğun katkısı yok denecek kadar küçüktür). \"0.80\" gücün hep varsayılan hedefe eşit olduğunu sanmaktır; \"0.50\" beklenen z tam 1.96 olsaydı çıkardı; \"0.05\" ise α'yı, yani etki yokken reddetme olasılığını vermektir.",
+   "en": "With two independent groups the expected z of the standardised difference is d · √(n / 2) = 0.2 · √250 ≈ 3.16. The test rejects when z > 1.96, so the power is Φ(3.16 − 1.96) = Φ(1.20) ≈ 0.89 (the other tail adds almost nothing). 0.80 assumes power always equals the usual target; 0.50 is what you get if the expected z were exactly 1.96; 0.05 is α, the rejection rate when there is no effect."
+  }
+ },
+ {
+  "id": "st-cuped-variance",
+  "topic": "variance-reduction",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "31-deney-tasarimi-ve-ab-testi/08-varyans-azaltma"
+  },
+  "ref": "31-deney-tasarimi-ve-ab-testi/08-varyans-azaltma",
+  "run": "rho = 0.8\nprint(f\"{1 - rho ** 2:.2f}\")",
+  "text": {
+   "tr": "Deney öncesi metrik ile deney metriği arasındaki korelasyon 0.8. CUPED uygulanınca aynı gücü elde etmek için gereken örneklem eskisinin kaçta kaçına iner?",
+   "en": "The pre-experiment metric correlates 0.8 with the experiment metric. With CUPED, what fraction of the original sample size gives the same power?"
+  },
+  "options": {
+   "tr": [
+    "0,20",
+    "0,64",
+    "0,36",
+    "0,80"
+   ],
+   "en": [
+    "0.20",
+    "0.64",
+    "0.36",
+    "0.80"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "CUPED, metrikten deney öncesi değişkenin açıkladığı kısmı çıkarır; kalan varyans Var(Y) · (1 − ρ²)'dir. ρ = 0.8 için 1 − 0.64 = 0.36. Gereken örneklem varyansla doğru orantılı olduğu için aynı güç eskisinin %36'sıyla elde edilir. \"0.64\" kalan varyans yerine açıklanan payı (ρ²) vermektir; \"0.20\" ise korelasyonun karesini almayı unutmaktır (1 − ρ). Deney öncesi verisi olmayan yeni kullanıcılarda bu kazanç yoktur.",
+   "en": "CUPED removes the part of the metric explained by the pre-experiment covariate; the remaining variance is Var(Y) · (1 − ρ²). For ρ = 0.8 that is 1 − 0.64 = 0.36. The required sample is proportional to the variance, so the same power needs 36% of the original sample. 0.64 gives the explained share (ρ²) instead of what remains; 0.20 forgets to square the correlation (1 − ρ). New users with no pre-period data get no such gain."
+  }
+ },
+ {
+  "id": "st-p-value-meaning",
+  "topic": "p-value",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "30-istatistiksel-cikarim/07-p-degeri"
+  },
+  "ref": "30-istatistiksel-cikarim/07-p-degeri",
+  "text": {
+   "tr": "A/B testinde p = 0.03 bulundu. Hangi cümle doğru?",
+   "en": "An A/B test gives p = 0.03. Which statement is correct?"
+  },
+  "options": {
+   "tr": [
+    "Sıfır hipotezinin (fark yok) doğru olma olasılığı %3",
+    "Fark yokken bu kadar uç bir sonuç görme olasılığı %3",
+    "B'nin A'dan iyi olma olasılığı %97",
+    "Etki büyük ve iş açısından kesinlikle önemli"
+   ],
+   "en": [
+    "The probability that the null hypothesis (no difference) is true is 3%",
+    "With no true difference, a result this extreme has a 3% chance",
+    "The probability that B is better than A is 97%",
+    "The effect is large and matters for the business"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "p-değeri, sıfır hipotezi (gerçek fark yok) doğru varsayılarak hesaplanır: gözlenen kadar ya da daha uç bir sonucun olasılığıdır. Yani P(veri | H₀)'dır, P(H₀ | veri) değil; hipotezin olasılığını vermek için Bayesçi bir önsel gerekir. \"B'nin iyi olma olasılığı %97\" de aynı ters çevirme hatasıdır. p-değeri etkinin büyüklüğünü de söylemez: çok büyük örneklemde önemsiz bir fark da küçük p verir; bunun için etki büyüklüğü ve güven aralığına bakılır.",
+   "en": "A p-value is computed assuming the null hypothesis (no real difference) is true: it is the probability of a result at least as extreme as the one observed. It is P(data | H₀), not P(H₀ | data); the probability of a hypothesis needs a Bayesian prior. \"97% chance B is better\" makes the same inversion. Nor does a p-value tell you the size of the effect: with a huge sample a trivial difference also gives a small p; for that look at the effect size and the confidence interval."
+  }
+ },
+ {
+  "id": "st-ci-interpretation",
+  "topic": "confidence-interval",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "30-istatistiksel-cikarim/05-guven-araligi"
+  },
+  "ref": "30-istatistiksel-cikarim/05-guven-araligi",
+  "text": {
+   "tr": "Ortalama sepet tutarının %95 güven aralığı [48, 52]. Klasik (frekansçı) yorum hangisi?",
+   "en": "The 95% confidence interval for mean basket value is [48, 52]. Which is the classical (frequentist) reading?"
+  },
+  "options": {
+   "tr": [
+    "Müşterilerin %95'inin sepeti 48 ile 52 arasındadır",
+    "Yeni bir örneklemin ortalaması %95 olasılıkla buraya düşer",
+    "Örneklem ortalaması %95 olasılıkla 48 ile 52 arasındadır",
+    "Bu yöntemle kurulan aralıkların %95'i gerçek ortalamayı içerir"
+   ],
+   "en": [
+    "95% of customers have a basket between 48 and 52",
+    "A new sample's mean lands here with 95% probability",
+    "The sample mean lies between 48 and 52 with 95% probability",
+    "95% of intervals built this way contain the true mean"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "Frekansçı yaklaşımda gerçek ortalama sabittir; rastgele olan aralığın kendisidir. \"%95\" yöntemin uzun dönemdeki başarısını anlatır: aynı yöntemle tekrar tekrar örneklem alıp aralık kursan, bunların yaklaşık %95'i gerçek değeri yakalar. Aralık bireylerin dağılımını değil ortalamanın belirsizliğini anlatır, bu yüzden müşterilerin %95'i şıkkı yanlıştır. Örneklem ortalaması zaten aralığın ortasındadır (50), olasılığı yoktur. Yeni örneklemin ortalaması için tahmin aralığı ayrıca hesaplanır ve daha geniştir.",
+   "en": "In the frequentist view the true mean is fixed; the interval is what is random. \"95%\" describes the method's long-run success: if you repeated the sampling and built an interval each time, about 95% of them would capture the true value. The interval is about the uncertainty of the mean, not the spread of individuals, so the 95%-of-customers option is wrong. The sample mean is already at the centre (50); there is no probability about it. A new sample's mean needs a separately computed, wider prediction interval."
+  }
+ },
+ {
+  "id": "st-type-one-error",
+  "topic": "error-types",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "30-istatistiksel-cikarim/06-hipotez-testinin-mantigi"
+  },
+  "ref": "30-istatistiksel-cikarim/06-hipotez-testinin-mantigi",
+  "text": {
+   "tr": "Test \"anlamlı\" çıktı ve yeni tasarım yayına alındı. Aylar sonra yapılan büyük bir tekrar deneyi tasarımın hiçbir etkisi olmadığını gösterdi. İlk testte ne oldu?",
+   "en": "A test was \"significant\" and the new design shipped. A large replication months later showed the design had no effect at all. What happened in the first test?"
+  },
+  "options": {
+   "tr": [
+    "II. tür hata (yanlış negatif)",
+    "Gücü düşük bir test, yani β çok küçük",
+    "I. tür hata (yanlış pozitif)",
+    "Simpson paradoksu"
+   ],
+   "en": [
+    "A Type II error (false negative)",
+    "An underpowered test, i.e. a very small β",
+    "A Type I error (false positive)",
+    "Simpson's paradox"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "Gerçekte etki yokken sıfır hipotezini reddetmek I. tür hatadır; olasılığı α ile sınırlanır (çoğu zaman %5). II. tür hata bunun tersidir: gerçek bir etki varken onu kaçırmak, olasılığı β, güç 1 − β. Burada \"etki var\" dendi ama yoktu, yani yanlış pozitif. Düşük güç tek başına yanlış pozitif üretmez, ama düşük güçlü testte anlamlı çıkan sonuçların büyük kısmı abartılı ya da yanlıştır; \"β çok küçük\" ise yüksek güç demektir, yani şık kendi içinde çelişir.",
+   "en": "Rejecting the null hypothesis when there is truly no effect is a Type I error; its probability is capped by α (often 5%). A Type II error is the opposite: missing a real effect, with probability β and power 1 − β. Here \"there is an effect\" was claimed but there was none: a false positive. Low power alone does not create false positives, though in underpowered tests a large share of significant results are exaggerated or wrong; \"very small β\" actually means high power, so that option contradicts itself."
+  }
+ },
+ {
+  "id": "st-power-without-users",
+  "topic": "power",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "30-istatistiksel-cikarim/14-guc-analizi"
+  },
+  "ref": "30-istatistiksel-cikarim/14-guc-analizi",
+  "text": {
+   "tr": "Kullanıcı sayısını artıramıyorsun. Testin gücünü (power) hangisi artırır?",
+   "en": "You cannot get more users. Which change increases the power of the test?"
+  },
+  "options": {
+   "tr": [
+    "Daha düşük varyanslı bir metrik ya da CUPED kullanmak",
+    "Daha sıkı olsun diye α'yı 0.05'ten 0.01'e indirmek",
+    "Trafiği 50/50 yerine yeni tasarım lehine 90/10 bölmek",
+    "Tek yönlü yerine çift yönlü teste geçmek"
+   ],
+   "en": [
+    "Using a lower-variance metric or CUPED",
+    "Lowering α from 0.05 to 0.01 to be stricter",
+    "Splitting traffic 90/10 in favour of the new design",
+    "Switching from a one-sided to a two-sided test"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "Güç, beklenen etkinin standart hataya oranına bağlıdır. Varyansı düşürmek (daha az gürültülü metrik, aykırı değerleri kırpmak, CUPED gibi deney öncesi veriyle düzeltme) standart hatayı küçültür ve gücü artırır. α'yı düşürmek reddetmeyi zorlaştırır, gücü azaltır. Toplam sabitken 90/10 bölme standart hatayı büyütür; en verimli bölme eşittir. Çift yönlü test aynı α'yı iki kuyruğa paylaştırır ve tek yöndeki eşiği yükseltir, bu yüzden gücü de düşürür.",
+   "en": "Power depends on the expected effect relative to the standard error. Reducing variance (a less noisy metric, capping outliers, adjusting with pre-experiment data as in CUPED) shrinks the standard error and raises power. Lowering α makes rejection harder and reduces power. With a fixed total, a 90/10 split enlarges the standard error; an equal split is the most efficient. A two-sided test spreads the same α over two tails, raising the threshold in each direction, so it also lowers power."
+  }
+ },
+ {
+  "id": "st-peeking-stop-early",
+  "topic": "peeking",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "31-deney-tasarimi-ve-ab-testi/06-sirali-bakma"
+  },
+  "ref": "31-deney-tasarimi-ve-ab-testi/06-sirali-bakma",
+  "text": {
+   "tr": "Ekip A/B testine her gün bakıyor ve p ilk kez 0.05'in altına indiği gün testi durdurup kazananı ilan ediyor. Sorun ne, ne yapılmalı?",
+   "en": "The team checks an A/B test daily and stops the day p first drops below 0.05, declaring a winner. What is wrong, and what should be done?"
+  },
+  "options": {
+   "tr": [
+    "Sorun yok: her bakış ayrı bir %5'lik testtir, toplam hata yine %5 olarak kalır",
+    "Yalnızca güç düşer; testi birkaç gün daha uzun tutmak bu sorunu çözmeye yeter",
+    "p-değeri her gün yeniden hesaplandığı için zamanla daha güvenilir hâle gelir",
+    "Yanlış pozitif oranı %5'i aşar; süreyi önceden sabitle ya da sıralı test kullan"
+   ],
+   "en": [
+    "No problem: each look is its own 5% test, so the overall error stays at 5%",
+    "Only power drops; running the test a few more days is enough to fix it",
+    "Recomputing the p-value every day makes it more reliable over time",
+    "False positives far exceed 5%; fix the duration or use a sequential test"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "Etki yokken bile p-değeri zaman içinde rastgele dolaşır ve birçok kez bakıldığında bir noktada 0.05'in altına inme olasılığı yüksektir. İlk düşüşte durmak, o şanslı anı seçmek demektir; yanlış pozitif oranı bakış sayısıyla birlikte %5'in çok üstüne çıkar (bakma tuzağı, peeking). Çözüm: örneklem büyüklüğünü ve süreyi baştan belirleyip yalnızca sonda karar vermek, ya da ara bakışlara izin veren sıralı yöntemler (α harcama fonksiyonu, her an geçerli p-değerleri) kullanmak. \"Her bakış ayrı %5\" çoklu karşılaştırmayı görmezden gelir.",
+   "en": "Even with no effect the p-value wanders randomly over time, and with many looks it is likely to dip below 0.05 at some point. Stopping at the first dip selects that lucky moment; the false positive rate climbs far above 5% as the number of looks grows (the peeking trap). The fix: fix the sample size and duration up front and decide only at the end, or use sequential methods that allow interim looks (alpha spending, always-valid p-values). \"Each look is its own 5% test\" ignores the multiple comparisons."
+  }
+ },
+ {
+  "id": "st-regression-to-mean",
+  "topic": "regression-to-mean",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "31-deney-tasarimi-ve-ab-testi/01-rastgele-atama"
+  },
+  "ref": "31-deney-tasarimi-ve-ab-testi/01-rastgele-atama",
+  "text": {
+   "tr": "Geçen ay en kötü 10 mağazaya koçluk verildi; bu ay satışları ortalama %15 arttı. Yönetim \"koçluk işe yarıyor\" diyor. En önemli itiraz hangisi?",
+   "en": "Last month's 10 worst stores got coaching; this month their sales rose 15% on average. Management says \"coaching works\". What is the key objection?"
+  },
+  "options": {
+   "tr": [
+    "Örneklem küçük; 10 yerine 30 mağaza seçilseydi sonuç kesin olarak doğrulanırdı",
+    "Ortalamaya dönüş: en kötüler koçluksuz da kısmen düzelirdi; kontrol grubu gerek",
+    "%15 artış istatistiksel olarak anlamlı çıkmadıkça herhangi bir etkiden söz edilemez",
+    "Mevsimsellik yok sayıldı; geçen yılın aynı ayıyla kıyaslamak tek başına yeterli"
+   ],
+   "en": [
+    "The sample is small; picking 30 stores instead of 10 would settle the question",
+    "Regression to the mean: the worst recover partly anyway; a control group is needed",
+    "No effect can be claimed unless the 15% rise turns out statistically significant",
+    "Seasonality was ignored; comparing with the same month last year is all it takes"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "Mağazalar en kötü ay sonuçlarına göre seçildi; o ay kötü olmalarında kalıcı bir sebep kadar şanssızlık da payı vardı. Bir sonraki ölçümde şans payı ortadan kalkınca hiçbir şey yapılmasa da değerler ortalamaya doğru döner (ortalamaya dönüş, regression to the mean). Etkiyi ayırmanın yolu, en kötü mağazaları rastgele iki gruba bölüp yalnızca birine koçluk vermek ve iki grubun değişimini karşılaştırmaktır. Daha çok mağaza ya da anlamlılık testi aynı yanlılığı taşır; mevsimsellik ayrı bir sorundur ve ortalamaya dönüşü gidermez.",
+   "en": "The stores were chosen for their worst month; their poor result reflected bad luck as much as any lasting cause. At the next measurement the luck component disappears and values drift back toward the mean even if nothing is done (regression to the mean). To isolate the effect, randomly split the worst stores into two groups, coach only one, and compare the change in both. More stores or a significance test carry the same bias; seasonality is a separate issue and does not remove regression to the mean."
+  }
+ },
+ {
+  "id": "st-correlation-causation",
+  "topic": "causality",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "31-deney-tasarimi-ve-ab-testi/01-rastgele-atama"
+  },
+  "ref": "31-deney-tasarimi-ve-ab-testi/01-rastgele-atama",
+  "text": {
+   "tr": "Kayıt verisi: \"Kaydetme\" özelliğini kullananların 90 günlük kalma oranı kullanmayanların iki katı. Ekip özelliği herkese zorla açmak istiyor. En doğru değerlendirme?",
+   "en": "Log data: users of the \"save\" feature have twice the 90-day retention of non-users. The team wants to force the feature on everyone. What is the best assessment?"
+  },
+  "options": {
+   "tr": [
+    "Fark iki kat olduğu için nedensellik açık; özelliği hemen bütün kullanıcılara aç",
+    "Bağlı kullanıcılar özelliği kendisi seçiyor olabilir; etkiyi rastgele deneyle ölç",
+    "Korelasyon katsayısı 0.5'in üstündeyse nedensellik güvenle kabul edilebilir",
+    "Özelliği kullanmayanları veriden çıkarıp oranlara yeniden bakmak yeterli olur"
+   ],
+   "en": [
+    "A twofold gap makes causation clear; turn the feature on for everyone now",
+    "Engaged users may self-select into it; measure it with a randomised test",
+    "Causation can safely be accepted whenever the correlation is above 0.5",
+    "Dropping non-users from the data and computing the rates again is enough"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "Özelliği kullananlar zaten daha bağlı (engaged) kullanıcılar olabilir: hem özelliği keşfeder hem de kalırlar. Bu karıştırıcı değişken (confounder) iki şeyi birlikte açıklar; özellik kalmayı hiç etkilemiyor olabilir. Farkın büyüklüğü ya da korelasyonun gücü nedenselliği kanıtlamaz. Doğru yol, özelliğin gösterimini kullanıcılara rastgele atayan bir deneydir; rastgele atama karıştırıcıları iki kola eşit dağıtır. Kullanmayanları veriden atmak karşılaştırmayı tamamen yok eder.",
+   "en": "Users of the feature may already be the more engaged ones: they both discover the feature and stay. That confounder explains both at once; the feature might not affect retention at all. The size of the gap or the strength of the correlation does not prove causation. The right approach is an experiment that randomly assigns exposure to the feature; random assignment spreads confounders equally across arms. Dropping non-users destroys the comparison entirely."
+  }
+ },
+ {
+  "id": "st-non-significant-result",
+  "topic": "p-value",
+  "kind": "choice",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "30-istatistiksel-cikarim/14-guc-analizi"
+  },
+  "ref": "30-istatistiksel-cikarim/14-guc-analizi",
+  "text": {
+   "tr": "Gücü 0.3 olan bir testte p = 0.40 çıktı; fark için %95 güven aralığı [−4%, +9%]. Hangi sonuç doğru?",
+   "en": "A test with power 0.3 gives p = 0.40; the 95% confidence interval for the difference is [−4%, +9%]. Which conclusion is right?"
+  },
+  "options": {
+   "tr": [
+    "İki tasarım eşdeğer; aralarında fark olmadığı kanıtlandı",
+    "p büyük olduğu için B'nin A'dan kötü olduğu gösterildi",
+    "Aralık 0'ı içerdiği için gerçek etki kesinlikle 0",
+    "Sonuç belirsiz: aralık hem zararı hem büyük kazancı içeriyor"
+   ],
+   "en": [
+    "The designs are equivalent; it is proven that no difference exists",
+    "Since p is large, B has been shown to be worse than A",
+    "The interval contains 0, so the true effect is exactly 0",
+    "Inconclusive: the interval includes both harm and a large gain"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "Anlamsız bir sonuç \"etki yok\" demek değildir; kanıtın yokluğu, yokluğun kanıtı değildir. Güç 0.3 olduğu için gerçek bir etki olsa bile testin onu yakalama şansı düşüktü. Güven aralığı −%4 ile +%9 arasındaki bütün değerlerle uyumlu: küçük bir zarar da, büyük bir kazanç da mümkün. Eşdeğerlik iddiası için aralığın önceden belirlenmiş dar bir bölgenin (ör. ±%1) içinde kalması gerekir. p'nin büyük olması B'nin kötü olduğunu da göstermez.",
+   "en": "A non-significant result does not mean \"no effect\"; absence of evidence is not evidence of absence. With power 0.3 the test had little chance of detecting even a real effect. The confidence interval is compatible with every value from −4% to +9%: a small loss and a large gain are both possible. Claiming equivalence requires the interval to sit inside a pre-set narrow band (e.g. ±1%). A large p does not show that B is worse either."
+  }
+ },
+ {
+  "id": "st-paired-vs-independent",
+  "topic": "t-test",
+  "kind": "bug",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "30-istatistiksel-cikarim/08-t-testi"
+  },
+  "ref": "30-istatistiksel-cikarim/08-t-testi",
+  "code": "from scipy import stats\ncontrol = [12, 15, 11, 14, 13, 16]\nvariant = [14, 18, 12, 17, 15, 19]\nt, p = stats.ttest_rel(control, variant)\nprint(round(p, 4))",
+  "text": {
+   "tr": "İki gruptaki kullanıcılar birbirinden farklı kişiler. Bu analizdeki hata ne?",
+   "en": "The users in the two groups are different people. What is wrong with this analysis?"
+  },
+  "options": {
+   "tr": [
+    "ttest_rel eşleştirilmiş veri içindir; bağımsız gruplarda ttest_ind kullan",
+    "Örneklem 30'dan küçük olduğu için burada hiçbir t-testi kullanılamaz",
+    "p-değeri iki ile çarpılmalı; ttest_rel tek yönlü sonuç döndürür",
+    "Listelerin sırası önemli; önce iki listeyi de küçükten büyüğe sırala"
+   ],
+   "en": [
+    "ttest_rel is for paired data; use ttest_ind for independent groups",
+    "No t-test can be used because the sample is smaller than 30",
+    "The p-value must be doubled; ttest_rel returns a one-sided result",
+    "Order matters; sort both lists in ascending order first"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "`ttest_rel` her kontrol değerini aynı sıradaki varyant değeriyle eşleştirip farkları sınar; bu yalnızca aynı kişinin önce/sonra ölçümü gibi eşleştirilmiş veride anlamlıdır. Burada gruplar bağımsız, sıradaki eşleşme rastlantısaldır ve farkların varyansı yapay biçimde küçük çıkabilir, p-değeri yanıltır. Doğrusu `ttest_ind` (varyanslar eşit değilse `equal_var=False`, Welch testi). Listeleri sıralamak yanlış eşleşmeyi daha da kötüleştirir. `ttest_rel` varsayılan olarak çift yönlüdür; t-testi küçük örneklemler için tasarlanmıştır.",
+   "en": "`ttest_rel` pairs each control value with the variant value at the same position and tests the differences; that only makes sense for paired data such as before/after measurements of the same person. Here the groups are independent, the positional pairing is arbitrary, and the variance of the differences can come out artificially small, so the p-value misleads. Use `ttest_ind` (with `equal_var=False` for unequal variances, Welch's test). Sorting the lists makes the false pairing worse. `ttest_rel` is two-sided by default, and the t-test was designed for small samples."
+  }
+ },
+ {
+  "id": "st-one-sided-p",
+  "topic": "p-value",
+  "kind": "bug",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "30-istatistiksel-cikarim/09-oran-testi"
+  },
+  "ref": "30-istatistiksel-cikarim/09-oran-testi",
+  "code": "import math\nfrom scipy.stats import norm\npa, pb, n = 0.100, 0.115, 4000\npool = (pa + pb) / 2\nse = math.sqrt(pool * (1 - pool) * 2 / n)\nz = (pb - pa) / se\np_value = norm.sf(z)\nprint(p_value < 0.05)",
+  "text": {
+   "tr": "Hipotez \"B, A'dan farklı\" (çift yönlü). Bu koddaki hata ne?",
+   "en": "The hypothesis is \"B differs from A\" (two-sided). What is the bug in this code?"
+  },
+  "options": {
+   "tr": [
+    "se havuzlanmış oranla değil, A'nın oranıyla hesaplanmalı",
+    "z'nin işareti ters; (pa - pb) / se yazılmalı",
+    "sf(z) tek kuyruk verir; 2 * norm.sf(abs(z)) olmalı",
+    "norm yerine t dağılımı kullanılmalı, çünkü n büyük"
+   ],
+   "en": [
+    "se should use A's rate, not the pooled rate",
+    "The sign of z is reversed; it should be (pa - pb) / se",
+    "sf(z) gives one tail; it should be 2 * norm.sf(abs(z))",
+    "Use the t distribution instead of norm because n is large"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "`norm.sf(z)` yalnızca sağ kuyruğu, yani P(Z > z)'yi verir. Çift yönlü hipotezde her iki yöndeki uç sonuçlar sayılır: p = 2 · P(Z > |z|). B daha iyiyken bu kod çift yönlü p-değerinin yarısını verir ve gereğinden kolay reddeder; B daha kötüyse (z < 0) p 1'e yaklaşır ve gerçek bir kötüleşme hiç yakalanmaz. Havuzlanmış standart hata sıfır hipotezi altında doğrudur; büyük örneklemde normal yaklaşım t dağılımıyla neredeyse aynıdır.",
+   "en": "`norm.sf(z)` gives only the right tail, P(Z > z). A two-sided hypothesis counts extreme results in both directions: p = 2 · P(Z > |z|). When B is better this code returns half the two-sided p-value and rejects too easily; if B is worse (z < 0), p approaches 1 and a real decline is never caught. The pooled standard error is correct under the null hypothesis, and for large samples the normal approximation is practically the same as t."
+  }
+ },
+ {
+  "id": "st-permutation-count",
+  "topic": "permutation-test",
+  "kind": "complexity",
+  "lang": "python",
+  "tracks": [
+   "statistics"
+  ],
+  "needs": {
+   "statistics": "31-deney-tasarimi-ve-ab-testi/05-bootstrap-ve-permutasyon"
+  },
+  "ref": "31-deney-tasarimi-ve-ab-testi/05-bootstrap-ve-permutasyon",
+  "code": "from itertools import combinations\ndef exact_p(a, b):\n    data = a + b\n    n = len(a)\n    obs = sum(a) / n - sum(b) / n\n    hits = total = 0\n    for idx in combinations(range(2 * n), n):\n        g1 = sum(data[i] for i in idx)\n        diff = g1 / n - (sum(data) - g1) / n\n        hits += diff >= obs\n        total += 1\n    return hits / total",
+  "run": "import math\nprint(math.comb(20, 10))",
+  "text": {
+   "tr": "Her grupta n = 10 kişi var. Tam permütasyon testinin döngüsü kaç bölme dener?",
+   "en": "Each group has n = 10 people. How many splits does the loop of this exact permutation test try?"
+  },
+  "options": {
+   "tr": [
+    "3628800",
+    "1024",
+    "400",
+    "184756"
+   ],
+   "en": [
+    "3628800",
+    "1024",
+    "400",
+    "184756"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "Döngü 2n = 20 değerden birinci gruba girecek n = 10'u seçmenin bütün yollarını dener: C(20, 10) = 184 756. Her bölmede ortalamaları hesaplamak O(n) olduğu için toplam iş O(C(2n, n) · n)'dir ve C(2n, n) kabaca 4ⁿ hızında büyür: n = 20'de 137 milyarı aşar. Bu yüzden pratikte bütün bölmeler yerine birkaç bin rastgele permütasyon (Monte Carlo) kullanılır. \"3628800\" 10!'dir (sıraları saymak), \"1024\" ise 2¹⁰ (her kişiyi ayrı ayrı iki gruptan birine atamak, grup boylarını eşit tutmadan).",
+   "en": "The loop tries every way to choose the n = 10 members of group one from 2n = 20 values: C(20, 10) = 184,756. Computing the means is O(n) per split, so the total work is O(C(2n, n) · n), and C(2n, n) grows roughly like 4ⁿ: at n = 20 it exceeds 137 billion. That is why practice uses a few thousand random permutations (Monte Carlo) instead of all splits. 3628800 is 10! (counting orderings), and 1024 is 2¹⁰ (assigning each person to one of two groups without keeping the sizes equal)."
+  }
+ }
+]

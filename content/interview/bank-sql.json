@@ -1,0 +1,1702 @@
+[
+ {
+  "id": "sql-second-highest-salary",
+  "topic": "subquery",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/07-alt-sorgular"
+  },
+  "ref": "03-sql/07-alt-sorgular",
+  "code": "-- emp(name, salary)\n-- Ada 90 | Bob 70 | Cem 90 | Dan 50\nSELECT MAX(salary) AS second_highest\nFROM emp\nWHERE salary < (SELECT MAX(salary) FROM emp);",
+  "setup": "CREATE TABLE emp(name TEXT, salary INT);INSERT INTO emp VALUES ('Ada',90),('Bob',70),('Cem',90),('Dan',50);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "70",
+    "90",
+    "50",
+    "NULL"
+   ],
+   "en": [
+    "70",
+    "90",
+    "50",
+    "NULL"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "İç sorgu (subquery) en yüksek maaşı bulur: 90. Dış sorgu yalnızca 90'dan küçük maaşları bırakır (70 ve 50) ve onların en büyüğünü alır: 70. Ada ile Cem'in eşit 90'ı bu yöntemi bozmaz; ikisi de elenir. `90` cevabı, maaşları sıralayıp ikinci satırı almayı düşünenin hatasıdır: eşitlik varsa ikinci satır yine 90 olur. Bu yüzden \"ikinci en yüksek\" sorusunda ya bu kalıp ya da `DENSE_RANK` kullanılır.",
+   "en": "The subquery finds the highest salary: 90. The outer query keeps only salaries below 90 (70 and 50) and takes the largest: 70. The tie between Ada and Cem at 90 does not break this approach; both are filtered out. `90` is what you get if you sort and take the second row: with a tie, the second row is still 90. That is why the \"second highest\" question uses this pattern or `DENSE_RANK`."
+  }
+ },
+ {
+  "id": "sql-rank-third-with-ties",
+  "topic": "window-rank",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/11-pencere-fonksiyonlari"
+  },
+  "ref": "03-sql/11-pencere-fonksiyonlari",
+  "code": "-- emp(name, salary)\n-- Ada 90 | Bob 90 | Cem 80 | Dan 80 | Eve 70\nSELECT name\nFROM (SELECT name,\n             RANK() OVER (ORDER BY salary DESC) AS rk\n      FROM emp) t\nWHERE rk = 3\nORDER BY name;",
+  "setup": "CREATE TABLE emp(name TEXT, salary INT);INSERT INTO emp VALUES ('Ada',90),('Bob',90),('Cem',80),('Dan',80),('Eve',70);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "Eve",
+    "Cem",
+    "Cem | Dan",
+    "Dan | Eve"
+   ],
+   "en": [
+    "Eve",
+    "Cem",
+    "Cem | Dan",
+    "Dan | Eve"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "`RANK` eşit değerlere aynı sırayı verir ve sonra boşluk bırakır. Ada ile Bob 1. olur; iki kişi 1. sırayı kapladığı için sıradaki değer 3'tür, yani Cem ile Dan 3. olur; Eve 5. olur. `rk = 3` bu yüzden Cem ve Dan'ı döndürür. `Eve` cevabı `DENSE_RANK` düşünenin cevabıdır: o boşluk bırakmaz (1, 1, 2, 2, 3). `Cem` ise `ROW_NUMBER` gibi her satıra ayrı numara verildiğini sanmaktan gelir.",
+   "en": "`RANK` gives tied values the same rank and then leaves a gap. Ada and Bob are 1; since two rows take rank 1, the next value is 3, so Cem and Dan are 3 and Eve is 5. That is why `rk = 3` returns Cem and Dan. `Eve` is the answer for `DENSE_RANK`, which leaves no gap (1, 1, 2, 2, 3). `Cem` comes from assuming every row gets its own number, as with `ROW_NUMBER`."
+  }
+ },
+ {
+  "id": "sql-top-two-per-group",
+  "topic": "top-n-per-group",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/11-pencere-fonksiyonlari"
+  },
+  "ref": "03-sql/11-pencere-fonksiyonlari",
+  "code": "-- emp(name, dept, salary)\n-- A: Ada 50, Bob 70, Cem 60\n-- B: Dan 40, Eve 40, Fay 30\nSELECT dept, name\nFROM (SELECT dept, name,\n             ROW_NUMBER() OVER (PARTITION BY dept\n                 ORDER BY salary DESC, name) AS rn\n      FROM emp) t\nWHERE rn <= 2\nORDER BY dept, rn;",
+  "setup": "CREATE TABLE emp(name TEXT, dept TEXT, salary INT);INSERT INTO emp VALUES ('Ada','A',50),('Bob','A',70),('Cem','A',60),('Dan','B',40),('Eve','B',40),('Fay','B',30);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "A, Bob | A, Cem | B, Dan",
+    "A, Bob | A, Cem | B, Dan | B, Eve",
+    "A, Ada | A, Cem | B, Fay | B, Dan",
+    "A, Bob | A, Cem | B, Eve | B, Dan"
+   ],
+   "en": [
+    "A, Bob | A, Cem | B, Dan",
+    "A, Bob | A, Cem | B, Dan | B, Eve",
+    "A, Ada | A, Cem | B, Fay | B, Dan",
+    "A, Bob | A, Cem | B, Eve | B, Dan"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "`PARTITION BY dept` numaralamayı her bölümde (partition) baştan başlatır. A'da maaşa göre azalan sıra Bob (70), Cem (60), Ada (50); ilk ikisi Bob ve Cem. B'de Dan ile Eve 40'ta eşit; eşitliği ikinci sıralama ölçütü `name` bozar, Dan 1, Eve 2 olur. `ROW_NUMBER` eşitlerde de farklı numara verdiği için iki kişi de listeye girer ama Fay girmez. `B, Eve | B, Dan` sırası ikinci ölçütü unutmaktan, `Ada`lı şık ise `DESC` yazıldığını gözden kaçırmaktan gelir.",
+   "en": "`PARTITION BY dept` restarts the numbering in each department. In A the descending order is Bob (70), Cem (60), Ada (50); the first two are Bob and Cem. In B, Dan and Eve tie at 40; the second sort key `name` breaks the tie, so Dan is 1 and Eve is 2. `ROW_NUMBER` gives distinct numbers even to ties, so both make the list and Fay does not. The `B, Eve | B, Dan` order comes from ignoring the second key; the option with Ada comes from missing the `DESC`."
+  }
+ },
+ {
+  "id": "sql-left-join-null-amount",
+  "topic": "left-join",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/06-tablolari-birlestirmek"
+  },
+  "ref": "03-sql/06-tablolari-birlestirmek",
+  "code": "-- customers(id, name): 1 Ada, 2 Bob, 3 Cem, 4 Dan\n-- orders(id, cust_id, amount):\n--   (1, 1, 30), (2, 2, NULL), (3, 1, 10)\nSELECT c.name\nFROM customers c\nLEFT JOIN orders o ON o.cust_id = c.id\nWHERE o.amount IS NULL\nORDER BY c.name;",
+  "setup": "CREATE TABLE customers(id INT, name TEXT);INSERT INTO customers VALUES (1,'Ada'),(2,'Bob'),(3,'Cem'),(4,'Dan');CREATE TABLE orders(id INT, cust_id INT, amount INT);INSERT INTO orders VALUES (1,1,30),(2,2,NULL),(3,1,10);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "Bob | Cem | Dan",
+    "Cem | Dan",
+    "Bob",
+    "Ada | Cem | Dan"
+   ],
+   "en": [
+    "Bob | Cem | Dan",
+    "Cem | Dan",
+    "Bob",
+    "Ada | Cem | Dan"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "`LEFT JOIN` eşleşmeyen müşteriler için siparişin bütün sütunlarını NULL ile doldurur: Cem ve Dan'ın `o.amount` değeri NULL olur. Ama Bob'un gerçek bir siparişi var ve o siparişin tutarı zaten NULL; o satır da süzgeçten geçer. Bu yüzden sonuç Bob, Cem, Dan. `Cem | Dan` \"siparişi olmayanlar\" sorusunun beklenen cevabıdır; onu almak için NULL olamayan bir sütuna, örneğin `o.id IS NULL` koşuluna bakılır.",
+   "en": "`LEFT JOIN` fills every order column with NULL for unmatched customers, so Cem's and Dan's `o.amount` is NULL. But Bob has a real order whose amount is already NULL, and that row passes the filter too. So the result is Bob, Cem, Dan. `Cem | Dan` is the intended answer to \"customers without orders\"; to get it, test a column that can never be NULL in a real match, such as `o.id IS NULL`."
+  }
+ },
+ {
+  "id": "sql-not-in-vs-not-exists",
+  "topic": "null-not-in",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/07-alt-sorgular"
+  },
+  "ref": "03-sql/07-alt-sorgular",
+  "code": "-- customers(id, name): 1 Ada, 2 Bob, 3 Cem\n-- orders(id, cust_id): (1, 1), (2, NULL)\nSELECT\n    (SELECT COUNT(*) FROM customers\n     WHERE id NOT IN (SELECT cust_id FROM orders)) AS a,\n    (SELECT COUNT(*) FROM customers c\n     WHERE NOT EXISTS (SELECT 1 FROM orders o\n                       WHERE o.cust_id = c.id)) AS b;",
+  "setup": "CREATE TABLE customers(id INT, name TEXT);INSERT INTO customers VALUES (1,'Ada'),(2,'Bob'),(3,'Cem');CREATE TABLE orders(id INT, cust_id INT);INSERT INTO orders VALUES (1,1),(2,NULL);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "2, 2",
+    "2, 0",
+    "0, 2",
+    "1, 2"
+   ],
+   "en": [
+    "2, 2",
+    "2, 0",
+    "0, 2",
+    "1, 2"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "`id NOT IN (1, NULL)` aslında `id <> 1 AND id <> NULL` demektir. `id <> NULL` hiçbir zaman doğru olmaz, sonucu bilinmez (UNKNOWN) olur; bu yüzden koşul hiçbir müşteri için doğru çıkmaz ve `a` 0 olur. `NOT EXISTS` ise satır satır \"bu müşteriye ait sipariş var mı\" diye sorar; NULL'lu sipariş hiçbir müşteriyle eşleşmez, Bob ve Cem sayılır: `b` 2. `2, 2` cevabı NULL'un `NOT IN` içinde yok sayıldığını sanmaktan gelir. Alt sorguda NULL olabilecekse `NOT EXISTS` güvenlidir.",
+   "en": "`id NOT IN (1, NULL)` really means `id <> 1 AND id <> NULL`. `id <> NULL` is never true; it is UNKNOWN, so the condition is true for no customer and `a` is 0. `NOT EXISTS` asks row by row whether this customer has an order; the NULL order matches nobody, so Bob and Cem are counted: `b` is 2. `2, 2` comes from assuming `NOT IN` ignores the NULL. When the subquery may contain NULL, `NOT EXISTS` is the safe choice."
+  }
+ },
+ {
+  "id": "sql-count-variants",
+  "topic": "aggregates-null",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/05-gruplama"
+  },
+  "ref": "03-sql/05-gruplama",
+  "code": "-- t(x): 1, 1, NULL, 2, NULL\nSELECT COUNT(*),\n       COUNT(x),\n       COUNT(DISTINCT x),\n       SUM(x)\nFROM t;",
+  "setup": "CREATE TABLE t(x INT);INSERT INTO t VALUES (1),(1),(NULL),(2),(NULL);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "5, 3, 3, 4",
+    "5, 5, 2, 4",
+    "5, 3, 2, NULL",
+    "5, 3, 2, 4"
+   ],
+   "en": [
+    "5, 3, 3, 4",
+    "5, 5, 2, 4",
+    "5, 3, 2, NULL",
+    "5, 3, 2, 4"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "`COUNT(*)` satırları sayar, değerlere bakmaz: 5. `COUNT(x)` yalnızca NULL olmayan değerleri sayar: 1, 1, 2 → 3. `COUNT(DISTINCT x)` önce tekrarları atar, NULL'u yine saymaz: {1, 2} → 2. `SUM(x)` da NULL'ları atlar: 1 + 1 + 2 = 4; NULL'lar toplamı NULL yapmaz. `5, 3, 3, 4` cevabı NULL'u ayrı bir farklı değer saymaktan gelir; `SUM` sonucunun NULL olacağını sanmak ise satır içi aritmetikle toplama fonksiyonunu (aggregate) karıştırmaktır.",
+   "en": "`COUNT(*)` counts rows and ignores values: 5. `COUNT(x)` counts only non-NULL values: 1, 1, 2 → 3. `COUNT(DISTINCT x)` removes duplicates and still skips NULL: {1, 2} → 2. `SUM(x)` also skips NULLs: 1 + 1 + 2 = 4; the NULLs do not turn the total into NULL. `5, 3, 3, 4` comes from counting NULL as one more distinct value; expecting a NULL sum mixes up row arithmetic with aggregate functions."
+  }
+ },
+ {
+  "id": "sql-aggregate-empty-set",
+  "topic": "aggregates-null",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/05-gruplama"
+  },
+  "ref": "03-sql/05-gruplama",
+  "code": "-- orders(id, amount): (1, 10), (2, 20), (3, 30)\nSELECT COUNT(*),\n       SUM(amount),\n       MAX(amount)\nFROM orders\nWHERE amount > 100;",
+  "setup": "CREATE TABLE orders(id INT, amount INT);INSERT INTO orders VALUES (1,10),(2,20),(3,30);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "0, 0, NULL",
+    "0, 0, 0",
+    "NULL, NULL, NULL",
+    "0, NULL, NULL"
+   ],
+   "en": [
+    "0, 0, NULL",
+    "0, 0, 0",
+    "NULL, NULL, NULL",
+    "0, NULL, NULL"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "`WHERE` hiçbir satırı geçirmez, toplama fonksiyonları boş bir kümeye uygulanır. `GROUP BY` olmadığı için sorgu yine tek satır döndürür. Boş kümede `COUNT(*)` 0 verir, çünkü sayılacak satır yoktur. `SUM` ve `MAX` ise toplayacak değer bulamaz ve NULL döndürür; `SUM` 0 vermez. `0, 0, NULL` en sık yapılan hatadır: raporda 0 görmek istiyorsan `COALESCE(SUM(amount), 0)` yazman gerekir.",
+   "en": "`WHERE` keeps no rows, so the aggregate functions run on an empty set. Without `GROUP BY` the query still returns one row. On an empty set `COUNT(*)` is 0 because there are no rows to count. `SUM` and `MAX` find no values and return NULL; `SUM` does not return 0. `0, 0, NULL` is the most common mistake: if a report needs 0, write `COALESCE(SUM(amount), 0)`."
+  }
+ },
+ {
+  "id": "sql-left-join-count-star",
+  "topic": "left-join-count",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/06-tablolari-birlestirmek"
+  },
+  "ref": "03-sql/06-tablolari-birlestirmek",
+  "code": "-- customers(id, name): 1 Ada, 2 Bob, 3 Cem\n-- orders(id, cust_id): (10, 1), (11, 1), (12, 3)\nSELECT c.name,\n       COUNT(*) AS a,\n       COUNT(o.id) AS b\nFROM customers c\nLEFT JOIN orders o ON o.cust_id = c.id\nGROUP BY c.name\nORDER BY c.name;",
+  "setup": "CREATE TABLE customers(id INT, name TEXT);INSERT INTO customers VALUES (1,'Ada'),(2,'Bob'),(3,'Cem');CREATE TABLE orders(id INT, cust_id INT);INSERT INTO orders VALUES (10,1),(11,1),(12,3);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "Ada, 2, 2 | Bob, 0, 0 | Cem, 1, 1",
+    "Ada, 2, 2 | Bob, 1, 0 | Cem, 1, 1",
+    "Ada, 2, 2 | Bob, 1, 1 | Cem, 1, 1",
+    "Ada, 2, 2 | Cem, 1, 1"
+   ],
+   "en": [
+    "Ada, 2, 2 | Bob, 0, 0 | Cem, 1, 1",
+    "Ada, 2, 2 | Bob, 1, 0 | Cem, 1, 1",
+    "Ada, 2, 2 | Bob, 1, 1 | Cem, 1, 1",
+    "Ada, 2, 2 | Cem, 1, 1"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "`LEFT JOIN` siparişi olmayan Bob için de bir satır üretir; o satırda siparişin sütunları NULL'dur. `COUNT(*)` satır saydığı için Bob'un bu tek satırını 1 sayar. `COUNT(o.id)` ise yalnızca dolu değerleri sayar, Bob için 0 verir. Ada'nın iki, Cem'in bir siparişi var; orada iki sayım aynıdır. `Bob, 0, 0` cevabı `COUNT(*)`'un NULL'lu satırı atlayacağını sanmaktan gelir. \"Müşteri başına sipariş sayısı\" raporunda doğru olan `COUNT(o.id)`'dir.",
+   "en": "`LEFT JOIN` produces a row for Bob too, even though he has no orders; in that row the order columns are NULL. `COUNT(*)` counts rows, so it counts Bob's single row as 1. `COUNT(o.id)` counts only non-NULL values and gives 0 for Bob. Ada has two orders and Cem one, so both counts agree there. `Bob, 0, 0` comes from assuming `COUNT(*)` skips the NULL row. For \"orders per customer\", `COUNT(o.id)` is correct."
+  }
+ },
+ {
+  "id": "sql-left-join-on-filter",
+  "topic": "left-join",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/06-tablolari-birlestirmek"
+  },
+  "ref": "03-sql/06-tablolari-birlestirmek",
+  "code": "-- customers(id, name): 1 Ada, 2 Bob, 3 Cem\n-- orders(id, cust_id, amount):\n--   (1, 1, 20), (2, 1, 5), (3, 2, 8)\nSELECT c.name, o.amount\nFROM customers c\nLEFT JOIN orders o\n    ON o.cust_id = c.id AND o.amount > 10\nORDER BY c.name;",
+  "setup": "CREATE TABLE customers(id INT, name TEXT);INSERT INTO customers VALUES (1,'Ada'),(2,'Bob'),(3,'Cem');CREATE TABLE orders(id INT, cust_id INT, amount INT);INSERT INTO orders VALUES (1,1,20),(2,1,5),(3,2,8);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "Ada, 20 | Bob, NULL | Cem, NULL",
+    "Ada, 20",
+    "Ada, 20 | Bob, 8 | Cem, NULL",
+    "Ada, 20 | Ada, NULL | Bob, NULL | Cem, NULL"
+   ],
+   "en": [
+    "Ada, 20 | Bob, NULL | Cem, NULL",
+    "Ada, 20",
+    "Ada, 20 | Bob, 8 | Cem, NULL",
+    "Ada, 20 | Ada, NULL | Bob, NULL | Cem, NULL"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "`ON` içindeki koşul eşleşmenin bir parçasıdır: bir sipariş ancak müşteriye ait ve 10'dan büyükse eşleşir. Ada'nın yalnızca 20'lik siparişi eşleşir; 5'lik sipariş elenir ama Ada için ayrıca NULL'lu satır oluşmaz, çünkü Ada'nın bir eşleşmesi var. Bob'un 8'lik siparişi eşleşmez, Cem'in hiç siparişi yok; `LEFT JOIN` ikisini de NULL ile korur. Aynı koşul `WHERE`'e yazılsaydı NULL'lu satırlar elenir ve sonuç yalnızca `Ada, 20` olurdu: `ON` ile `WHERE` arasındaki fark tam olarak budur.",
+   "en": "A condition inside `ON` is part of the match: an order matches only if it belongs to the customer and is above 10. Only Ada's 20 matches; her 5 is dropped, but no extra NULL row appears for Ada because she has a match. Bob's 8 does not match and Cem has no orders, so `LEFT JOIN` keeps both with NULL. Had the condition been in `WHERE`, the NULL rows would be removed and only `Ada, 20` would remain: that is the whole difference between `ON` and `WHERE`."
+  }
+ },
+ {
+  "id": "sql-self-join-manager",
+  "topic": "self-join",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/06-tablolari-birlestirmek"
+  },
+  "ref": "03-sql/06-tablolari-birlestirmek",
+  "code": "-- emp(id, name, mgr)\n-- (1, Ada, NULL) (2, Bob, 1) (3, Cem, 1) (4, Dan, 2)\nSELECT e.name, m.name\nFROM emp e\nJOIN emp m ON e.mgr = m.id\nORDER BY e.name;",
+  "setup": "CREATE TABLE emp(id INT, name TEXT, mgr INT);INSERT INTO emp VALUES (1,'Ada',NULL),(2,'Bob',1),(3,'Cem',1),(4,'Dan',2);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "Ada, NULL | Bob, Ada | Cem, Ada | Dan, Bob",
+    "Bob, Ada | Cem, Ada | Dan, Bob",
+    "Ada, Bob | Ada, Cem | Bob, Dan",
+    "Bob, Ada | Cem, Ada | Dan, Ada"
+   ],
+   "en": [
+    "Ada, NULL | Bob, Ada | Cem, Ada | Dan, Bob",
+    "Bob, Ada | Cem, Ada | Dan, Bob",
+    "Ada, Bob | Ada, Cem | Bob, Dan",
+    "Bob, Ada | Cem, Ada | Dan, Ada"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "Kendine birleştirmede (self join) aynı tablo iki rol alır: `e` çalışan, `m` yöneticisi. `e.mgr = m.id` her çalışanı yöneticisinin satırına bağlar: Bob ve Cem'in yöneticisi Ada, Dan'ınki Bob. Ada'nın `mgr` değeri NULL; NULL hiçbir `id` ile eşit olmadığı ve bu bir iç birleştirme (inner join) olduğu için Ada sonuçta yoktur. Ada'yı NULL yöneticiyle görmek için `LEFT JOIN` gerekirdi. `Ada, Bob | ...` şıkkı koşulu ters kurmaktan (`e.id = m.mgr`), `Dan, Ada` ise en üst yöneticiyi aramaktan gelir.",
+   "en": "In a self join the same table plays two roles: `e` is the employee, `m` the manager. `e.mgr = m.id` links each employee to the manager's row: Bob's and Cem's manager is Ada, Dan's is Bob. Ada's `mgr` is NULL; NULL equals no `id` and this is an inner join, so Ada is missing from the result. Seeing Ada with a NULL manager would need `LEFT JOIN`. The `Ada, Bob | ...` option comes from reversing the condition (`e.id = m.mgr`), and `Dan, Ada` from looking for the top manager."
+  }
+ },
+ {
+  "id": "sql-earns-more-than-manager",
+  "topic": "self-join",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/06-tablolari-birlestirmek"
+  },
+  "ref": "03-sql/06-tablolari-birlestirmek",
+  "code": "-- emp(id, name, salary, mgr)\n-- (1, Ada, 100, NULL) (2, Bob, 120, 1)\n-- (3, Cem, 90, 1)     (4, Dan, 130, 2)\n-- (5, Eve, 110, 2)\nSELECT e.name\nFROM emp e\nJOIN emp m ON e.mgr = m.id\nWHERE e.salary > m.salary\nORDER BY e.name;",
+  "setup": "CREATE TABLE emp(id INT, name TEXT, salary INT, mgr INT);INSERT INTO emp VALUES (1,'Ada',100,NULL),(2,'Bob',120,1),(3,'Cem',90,1),(4,'Dan',130,2),(5,'Eve',110,2);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "Bob | Dan",
+    "Bob | Dan | Eve",
+    "Ada | Bob",
+    "Dan"
+   ],
+   "en": [
+    "Bob | Dan",
+    "Bob | Dan | Eve",
+    "Ada | Bob",
+    "Dan"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "Her çalışan kendi doğrudan yöneticisiyle karşılaştırılır. Bob 120, yöneticisi Ada 100: geçer. Cem 90 < 100: geçmez. Dan 130, yöneticisi Bob 120: geçer. Eve 110 ama yöneticisi Ada değil Bob (120): geçmez. Sonuç Bob ve Dan. `Bob | Dan | Eve` cevabı herkesi en üstteki Ada ile karşılaştırmaktan gelir; `Dan` ise Bob'un da bir yöneticisi olduğunu unutmaktan.",
+   "en": "Each employee is compared with their direct manager. Bob earns 120 and his manager Ada 100: he qualifies. Cem 90 < 100: no. Dan earns 130 and his manager Bob 120: yes. Eve earns 110, but her manager is Bob (120), not Ada: no. The result is Bob and Dan. `Bob | Dan | Eve` comes from comparing everyone with Ada at the top; `Dan` alone comes from forgetting that Bob has a manager too."
+  }
+ },
+ {
+  "id": "sql-running-total-ties",
+  "topic": "running-total",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/11-pencere-fonksiyonlari"
+  },
+  "ref": "03-sql/11-pencere-fonksiyonlari",
+  "code": "-- sales(day, amount): (1, 10) (2, 5) (2, 20) (3, 5)\nSELECT day, amount,\n       SUM(amount) OVER (ORDER BY day) AS total\nFROM sales\nORDER BY day, amount;",
+  "setup": "CREATE TABLE sales(day INT, amount INT);INSERT INTO sales VALUES (1,10),(2,5),(2,20),(3,5);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "1, 10, 10 | 2, 5, 15 | 2, 20, 35 | 3, 5, 40",
+    "1, 10, 40 | 2, 5, 40 | 2, 20, 40 | 3, 5, 40",
+    "1, 10, 10 | 2, 5, 35 | 2, 20, 35 | 3, 5, 40",
+    "1, 10, 10 | 2, 5, 25 | 2, 20, 25 | 3, 5, 5"
+   ],
+   "en": [
+    "1, 10, 10 | 2, 5, 15 | 2, 20, 35 | 3, 5, 40",
+    "1, 10, 40 | 2, 5, 40 | 2, 20, 40 | 3, 5, 40",
+    "1, 10, 10 | 2, 5, 35 | 2, 20, 35 | 3, 5, 40",
+    "1, 10, 10 | 2, 5, 25 | 2, 20, 25 | 3, 5, 5"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "Pencerede `ORDER BY` yazılıp çerçeve (frame) yazılmazsa varsayılan çerçeve `RANGE UNBOUNDED PRECEDING`'dir: baştan bu satıra kadar, sıralama değeri bu satırla eşit olan bütün satırlar dahil. 2. günün iki satırı eşit olduğu için ikisi de 10 + 5 + 20 = 35 görür; 3. gün 40. `15, 35` şıkkı `ROWS UNBOUNDED PRECEDING`'in sonucudur: satır satır sayar. Eşitlerin her biri ayrı birikimli toplam alsın istiyorsan `ROWS` yazmalı ve sıralamaya eşitliği bozan bir sütun eklemelisin.",
+   "en": "When a window has `ORDER BY` but no frame, the default frame is `RANGE UNBOUNDED PRECEDING`: from the start up to this row, including every row with the same sort value. The two rows of day 2 are peers, so both see 10 + 5 + 20 = 35; day 3 sees 40. The `15, 35` option is the result of `ROWS UNBOUNDED PRECEDING`, which counts row by row. If each tied row needs its own running total, write `ROWS` and add a tie-breaking column to the ordering."
+  }
+ },
+ {
+  "id": "sql-running-total-threshold",
+  "topic": "running-total",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/11-pencere-fonksiyonlari"
+  },
+  "ref": "03-sql/11-pencere-fonksiyonlari",
+  "code": "-- orders(cust, day, amount)\n-- A: (1, 10) (2, 10) (3, 10) (4, 5)\n-- B: (1, 30) (2, 1)    C: (1, 5) (2, 5)\nSELECT cust, MIN(day) AS reached_on\nFROM (SELECT cust, day,\n             SUM(amount) OVER (PARTITION BY cust\n                 ORDER BY day ROWS UNBOUNDED PRECEDING)\n                 AS total\n      FROM orders) t\nWHERE total >= 25\nGROUP BY cust\nORDER BY cust;",
+  "setup": "CREATE TABLE orders(cust TEXT, day INT, amount INT);INSERT INTO orders VALUES ('A',1,10),('A',2,10),('A',3,10),('A',4,5),('B',1,30),('B',2,1),('C',1,5),('C',2,5);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "A, 3 | B, 1",
+    "A, 3 | B, 1 | C, NULL",
+    "A, 2 | B, 1",
+    "A, 4 | B, 2"
+   ],
+   "en": [
+    "A, 3 | B, 1",
+    "A, 3 | B, 1 | C, NULL",
+    "A, 2 | B, 1",
+    "A, 4 | B, 2"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "İç sorgu her müşteri için ayrı birikimli toplam (running total) hesaplar: A için 10, 20, 30, 35; B için 30, 31; C için 5, 10. Dış sorgu 25'e ulaşılan satırları bırakır ve müşteri başına en erken günü alır: A 3. gün, B ilk gün. C hiç 25'e ulaşmadığı için `WHERE`'den hiçbir satırı geçmez ve gruplamada hiç görünmez; NULL satır üretilmez. `A, 4 | B, 2` `MIN` yerine son günü almaktan, `A, 2` ise toplamı eşiği geçmeden önceki günde saymaktan gelir.",
+   "en": "The inner query computes a separate running total per customer: A gets 10, 20, 30, 35; B gets 30, 31; C gets 5, 10. The outer query keeps rows where 25 is reached and takes each customer's earliest day: A on day 3, B on day 1. C never reaches 25, so none of its rows pass `WHERE` and it never appears in the grouping; no NULL row is produced. `A, 4 | B, 2` comes from taking the last day instead of `MIN`, and `A, 2` from counting the day before the threshold is crossed."
+  }
+ },
+ {
+  "id": "sql-lag-difference",
+  "topic": "lag-lead",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/11-pencere-fonksiyonlari"
+  },
+  "ref": "03-sql/11-pencere-fonksiyonlari",
+  "code": "-- prices(day, price): (1, 10) (2, 15) (3, 12) (4, 20)\nSELECT day,\n       price - LAG(price) OVER (ORDER BY day) AS change\nFROM prices\nORDER BY day;",
+  "setup": "CREATE TABLE prices(day INT, price INT);INSERT INTO prices VALUES (1,10),(2,15),(3,12),(4,20);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "1, -5 | 2, 3 | 3, -8 | 4, NULL",
+    "1, NULL | 2, 5 | 3, -3 | 4, 8",
+    "1, 0 | 2, 5 | 3, -3 | 4, 8",
+    "1, 10 | 2, 5 | 3, -3 | 4, 8"
+   ],
+   "en": [
+    "1, -5 | 2, 3 | 3, -8 | 4, NULL",
+    "1, NULL | 2, 5 | 3, -3 | 4, 8",
+    "1, 0 | 2, 5 | 3, -3 | 4, 8",
+    "1, 10 | 2, 5 | 3, -3 | 4, 8"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "`LAG(price)` bir önceki satırın fiyatını getirir. İlk günün öncesi yoktur, `LAG` NULL döndürür; `10 - NULL` de NULL olur, 0 ya da 10 değil. Sonraki günler: 15 - 10 = 5, 12 - 15 = -3, 20 - 12 = 8. `1, -5 | ... | 4, NULL` şıkkı `LEAD` (sonraki satır) ile karıştırmaktan gelir. İlk satırda 0 görmek istersen `LAG(price, 1, price)` gibi bir varsayılan değer verebilirsin.",
+   "en": "`LAG(price)` returns the previous row's price. The first day has no previous row, so `LAG` returns NULL, and `10 - NULL` is NULL, not 0 or 10. The other days: 15 - 10 = 5, 12 - 15 = -3, 20 - 12 = 8. The `1, -5 | ... | 4, NULL` option comes from confusing it with `LEAD` (next row). To show 0 on the first row you can pass a default, such as `LAG(price, 1, price)`."
+  }
+ },
+ {
+  "id": "sql-islands-consecutive-days",
+  "topic": "gaps-and-islands",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/11-pencere-fonksiyonlari"
+  },
+  "ref": "03-sql/11-pencere-fonksiyonlari",
+  "code": "-- logins(day): 1, 2, 3, 5, 6, 9\nSELECT MIN(day), MAX(day), COUNT(*)\nFROM (SELECT day,\n             day - ROW_NUMBER() OVER (ORDER BY day)\n                 AS grp\n      FROM logins) t\nGROUP BY grp\nORDER BY MIN(day);",
+  "setup": "CREATE TABLE logins(day INT);INSERT INTO logins VALUES (1),(2),(3),(5),(6),(9);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "1, 3, 3 | 5, 6, 2",
+    "1, 3, 2 | 5, 6, 1 | 9, 9, 0",
+    "1, 3, 3 | 5, 9, 3",
+    "1, 3, 3 | 5, 6, 2 | 9, 9, 1"
+   ],
+   "en": [
+    "1, 3, 3 | 5, 6, 2",
+    "1, 3, 2 | 5, 6, 1 | 9, 9, 0",
+    "1, 3, 3 | 5, 9, 3",
+    "1, 3, 3 | 5, 6, 2 | 9, 9, 1"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "Bu, adaları bulma (gaps and islands) kalıbıdır. Ardışık günlerde hem `day` hem `ROW_NUMBER` birer artar, farkları sabit kalır: 1-1, 2-2, 3-3 → 0. Bir boşluk gelince `day` sıçrar ama numara sıçramaz, fark değişir: 5-4 ve 6-5 → 1, 9-6 → 3. Her farklı `grp` bir seri olur ve gruplama başını, sonunu ve uzunluğunu verir. Tek günlük seri (9) de bir adadır; `1, 3, 3 | 5, 6, 2` şıkkı onu unutmaktan gelir.",
+   "en": "This is the gaps-and-islands pattern. On consecutive days both `day` and `ROW_NUMBER` grow by one, so their difference stays the same: 1-1, 2-2, 3-3 → 0. After a gap `day` jumps but the row number does not, so the difference changes: 5-4 and 6-5 → 1, 9-6 → 3. Each distinct `grp` is one streak, and grouping gives its start, end and length. A one-day streak (9) is also an island; the `1, 3, 3 | 5, 6, 2` option forgets it."
+  }
+ },
+ {
+  "id": "sql-gaps-with-lead",
+  "topic": "gaps-and-islands",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/11-pencere-fonksiyonlari"
+  },
+  "ref": "03-sql/11-pencere-fonksiyonlari",
+  "code": "-- t(id): 1, 2, 4, 7, 8\nSELECT id + 1 AS gap_start, nxt - 1 AS gap_end\nFROM (SELECT id,\n             LEAD(id) OVER (ORDER BY id) AS nxt\n      FROM t) x\nWHERE nxt - id > 1\nORDER BY id;",
+  "setup": "CREATE TABLE t(id INT);INSERT INTO t VALUES (1),(2),(4),(7),(8);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "3, 3 | 5, 6 | 9, NULL",
+    "2, 4 | 4, 7",
+    "3, 4 | 5, 7",
+    "3, 3 | 5, 6"
+   ],
+   "en": [
+    "3, 3 | 5, 6 | 9, NULL",
+    "2, 4 | 4, 7",
+    "3, 4 | 5, 7",
+    "3, 3 | 5, 6"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "`LEAD(id)` her satıra bir sonraki kimliği getirir: 1→2, 2→4, 4→7, 7→8, 8→NULL. Fark 1'den büyükse arada eksik kimlik vardır: 2→4 arasında 3, 4→7 arasında 5 ve 6. Boşluk bir fazlasından başlar, bir eksiğinde biter: (3, 3) ve (5, 6). Son satırda `nxt` NULL olduğu için `NULL - 8 > 1` bilinmez (UNKNOWN) olur ve satır elenir; `9, NULL` görünmez. `2, 4 | 4, 7` şıkkı sınırları düzeltmeden yazmaktır.",
+   "en": "`LEAD(id)` brings the next id to each row: 1→2, 2→4, 4→7, 7→8, 8→NULL. A difference above 1 means missing ids: 3 between 2 and 4, then 5 and 6 between 4 and 7. A gap starts one above and ends one below: (3, 3) and (5, 6). On the last row `nxt` is NULL, so `NULL - 8 > 1` is UNKNOWN and the row is dropped; `9, NULL` does not appear. `2, 4 | 4, 7` reports the neighbours instead of the gap."
+  }
+ },
+ {
+  "id": "sql-duplicate-groups-null",
+  "topic": "duplicates",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/07-alt-sorgular"
+  },
+  "ref": "03-sql/05-gruplama",
+  "code": "-- users(id, email)\n-- (1, a@x) (2, b@x) (3, a@x)\n-- (4, NULL) (5, NULL) (6, c@x)\nSELECT COUNT(*) AS groups, SUM(n) AS rows_in\nFROM (SELECT email, COUNT(*) AS n\n      FROM users\n      GROUP BY email\n      HAVING COUNT(*) > 1) d;",
+  "setup": "CREATE TABLE users(id INT, email TEXT);INSERT INTO users VALUES (1,'a@x'),(2,'b@x'),(3,'a@x'),(4,NULL),(5,NULL),(6,'c@x');",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "1, 2",
+    "2, 4",
+    "1, 4",
+    "2, 2"
+   ],
+   "en": [
+    "1, 2",
+    "2, 4",
+    "1, 4",
+    "2, 2"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "`GROUP BY` NULL'ları tek bir grupta toplar: `=` ile karşılaştırıldıklarında eşit çıkmasalar da gruplamada aynı grup sayılırlar. Gruplar: a@x (2), b@x (1), NULL (2), c@x (1). `HAVING COUNT(*) > 1` a@x ve NULL'u bırakır: 2 grup, 2 + 2 = 4 satır. `1, 2` cevabı NULL'ların gruplanmayacağını sanmaktan gelir. Gerçek tekrarları ararken boş e-postaları saymak istemiyorsan `WHERE email IS NOT NULL` eklemelisin.",
+   "en": "`GROUP BY` puts NULLs into a single group: they do not compare equal with `=`, but grouping treats them as one group. The groups are a@x (2), b@x (1), NULL (2), c@x (1). `HAVING COUNT(*) > 1` keeps a@x and NULL: 2 groups, 2 + 2 = 4 rows. `1, 2` comes from assuming NULLs are not grouped. If missing emails should not count as duplicates, add `WHERE email IS NOT NULL`."
+  }
+ },
+ {
+  "id": "sql-dedupe-keep-lowest-id",
+  "topic": "duplicates",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/11-pencere-fonksiyonlari"
+  },
+  "ref": "03-sql/11-pencere-fonksiyonlari",
+  "code": "-- users(id, email)\n-- (1, a) (2, b) (3, a) (4, c) (5, b) (6, a)\n-- ids to delete, keeping the lowest id per email\nSELECT id\nFROM (SELECT id,\n             ROW_NUMBER() OVER (PARTITION BY email\n                                ORDER BY id) AS rn\n      FROM users) t\nWHERE rn > 1\nORDER BY id;",
+  "setup": "CREATE TABLE users(id INT, email TEXT);INSERT INTO users VALUES (1,'a'),(2,'b'),(3,'a'),(4,'c'),(5,'b'),(6,'a');",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "3 | 5 | 6",
+    "3 | 6",
+    "1 | 2 | 4",
+    "3 | 5"
+   ],
+   "en": [
+    "3 | 5 | 6",
+    "3 | 6",
+    "1 | 2 | 4",
+    "3 | 5"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "Her e-posta kendi bölümünde (partition) kimliğe göre numaralanır: a için 1→1, 3→2, 6→3; b için 2→1, 5→2; c için 4→1. `rn > 1` her grubun ilk satırı dışındakileri, yani silinecek kopyaları seçer: 3, 5, 6. a üç kez geçtiği için iki kopyası silinir; `3 | 5` şıkkı her gruptan yalnızca bir kopya silindiğini sanmaktan gelir. `1 | 2 | 4` korunacak satırlardır, yani `rn = 1`.",
+   "en": "Each email is numbered by id within its own partition: for a, 1→1, 3→2, 6→3; for b, 2→1, 5→2; for c, 4→1. `rn > 1` picks everything except the first row of each group, which are the copies to delete: 3, 5, 6. a appears three times, so two copies go; the `3 | 5` option assumes only one copy per group is removed. `1 | 2 | 4` are the rows to keep, that is `rn = 1`."
+  }
+ },
+ {
+  "id": "sql-except-null-distinct",
+  "topic": "set-operators",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/15-genel-tekrar"
+  },
+  "ref": "03-sql/07-alt-sorgular",
+  "code": "-- a(x): 1, 1, 3, NULL, 2\n-- b(x): 2, NULL\nSELECT x FROM a\nEXCEPT\nSELECT x FROM b\nORDER BY x;",
+  "setup": "CREATE TABLE a(x INT);INSERT INTO a VALUES (1),(1),(3),(NULL),(2);CREATE TABLE b(x INT);INSERT INTO b VALUES (2),(NULL);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "1 | 3",
+    "1 | 1 | 3",
+    "NULL | 1 | 3",
+    "1"
+   ],
+   "en": [
+    "1 | 3",
+    "1 | 1 | 3",
+    "NULL | 1 | 3",
+    "1"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "`EXCEPT` küme farkıdır (set difference) ve iki şey yapar: sonuçtaki tekrarları atar ve satırları karşılaştırırken NULL'ları eşit sayar. a'daki NULL, b'deki NULL ile eşleşip düşer; 2 de b'de olduğu için düşer; iki 1 tek 1'e iner. Sonuç 1 ve 3. `1 | 1 | 3` şıkkı tekrarların korunduğunu, `NULL | 1 | 3` ise NULL'un `NOT IN` gibi hiçbir şeyle eşleşmediğini sanmaktan gelir. `NOT IN`'in aksine `EXCEPT` NULL'a takılmaz.",
+   "en": "`EXCEPT` is a set difference and does two things: it removes duplicates from the result, and it treats NULLs as equal when comparing rows. The NULL in a matches the NULL in b and is dropped; 2 is in b and is dropped; the two 1s collapse into one. The result is 1 and 3. `1 | 1 | 3` assumes duplicates are kept, and `NULL | 1 | 3` assumes NULL matches nothing, as in `NOT IN`. Unlike `NOT IN`, `EXCEPT` does not trip over NULL."
+  }
+ },
+ {
+  "id": "sql-case-ratio-null-status",
+  "topic": "conditional-aggregation",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/15-genel-tekrar"
+  },
+  "ref": "03-sql/15-genel-tekrar",
+  "code": "-- tasks(id, status)\n-- (1, done) (2, open) (3, done) (4, NULL) (5, open)\nSELECT\n    SUM(CASE WHEN status = 'done' THEN 1 ELSE 0 END)\n        * 100 / COUNT(*) AS pct_all,\n    SUM(CASE WHEN status = 'done' THEN 1 ELSE 0 END)\n        * 100 / COUNT(status) AS pct_known\nFROM tasks;",
+  "setup": "CREATE TABLE tasks(id INT, status TEXT);INSERT INTO tasks VALUES (1,'done'),(2,'open'),(3,'done'),(4,NULL),(5,'open');",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "50, 40",
+    "40, 40",
+    "40, 50",
+    "50, 50"
+   ],
+   "en": [
+    "50, 40",
+    "40, 40",
+    "40, 50",
+    "50, 50"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "`CASE` her bitmiş görev için 1, ötekiler için 0 üretir; toplam 2'dir. `COUNT(*)` beş satırın hepsini sayar: 2 * 100 / 5 = 40. `COUNT(status)` NULL durumu saymaz, dört satır kalır: 2 * 100 / 4 = 50. Çarpma bölmeden önce yapıldığı için tam sayı bölmesi (integer division) burada sonucu sıfırlamaz; `2 / 5 * 100` yazılsaydı 0 çıkardı. `40, 40` şıkkı `COUNT(sütun)`'un NULL'u atladığını unutmaktan gelir.",
+   "en": "`CASE` yields 1 for each finished task and 0 for the rest; the sum is 2. `COUNT(*)` counts all five rows: 2 * 100 / 5 = 40. `COUNT(status)` skips the NULL status, leaving four rows: 2 * 100 / 4 = 50. The multiplication happens before the division, so integer division does not zero the result here; `2 / 5 * 100` would give 0. `40, 40` comes from forgetting that `COUNT(column)` skips NULL."
+  }
+ },
+ {
+  "id": "sql-null-equality-count",
+  "topic": "null-semantics",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/03-filtreleme-desenleri"
+  },
+  "ref": "03-sql/03-filtreleme-desenleri",
+  "code": "-- pairs(a, b): (1, 1) (1, 2) (NULL, NULL) (3, NULL)\nSELECT\n    (SELECT COUNT(*) FROM pairs\n     WHERE a = b) AS same,\n    (SELECT COUNT(*) FROM pairs\n     WHERE NOT (a = b)) AS different;",
+  "setup": "CREATE TABLE pairs(a INT, b INT);INSERT INTO pairs VALUES (1,1),(1,2),(NULL,NULL),(3,NULL);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "2, 2",
+    "1, 3",
+    "1, 1",
+    "2, 1"
+   ],
+   "en": [
+    "2, 2",
+    "1, 3",
+    "1, 1",
+    "2, 1"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "SQL üç değerli mantık (three-valued logic) kullanır: NULL ile yapılan her karşılaştırma doğru ya da yanlış değil, bilinmez (UNKNOWN) olur. `NULL = NULL` de UNKNOWN'dır, bu yüzden (NULL, NULL) satırı `a = b`'den geçmez; yalnızca (1, 1) geçer. `NOT UNKNOWN` yine UNKNOWN'dır; `NOT (a = b)` yalnızca (1, 2)'yi bırakır. İki NULL'lu satır hiçbir sayımda yoktur. `1, 3` şıkkı \"eşit değilse farklıdır\" diye düşünmekten gelir; NULL'u yakalamak için `IS NULL` gerekir.",
+   "en": "SQL uses three-valued logic: any comparison with NULL is neither true nor false but UNKNOWN. `NULL = NULL` is UNKNOWN too, so the (NULL, NULL) row fails `a = b`; only (1, 1) passes. `NOT UNKNOWN` is still UNKNOWN, so `NOT (a = b)` keeps only (1, 2). The two rows with NULL appear in neither count. `1, 3` comes from reasoning \"if it is not equal, it must be different\"; catching NULL needs `IS NULL`."
+  }
+ },
+ {
+  "id": "sql-null-row-vs-aggregate",
+  "topic": "null-semantics",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/12-with-ve-ozyineleme"
+  },
+  "ref": "03-sql/04-hesaplanan-sutunlar",
+  "code": "-- orders(price, shipping): (10, 2) (20, NULL) (5, 1)\nSELECT SUM(price + shipping) AS a,\n       SUM(price) + SUM(shipping) AS b,\n       SUM(price + COALESCE(shipping, 0)) AS c\nFROM orders;",
+  "setup": "CREATE TABLE orders(price INT, shipping INT);INSERT INTO orders VALUES (10,2),(20,NULL),(5,1);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "38, 38, 38",
+    "18, 38, 38",
+    "18, 18, 38",
+    "NULL, 38, 38"
+   ],
+   "en": [
+    "38, 38, 38",
+    "18, 38, 38",
+    "18, 18, 38",
+    "NULL, 38, 38"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "`a`'da toplama önce satır içinde yapılır: 10 + 2 = 12, 20 + NULL = NULL, 5 + 1 = 6. `SUM` NULL'u atlar ve 12 + 6 = 18 verir; 20'lik sipariş tamamen kaybolur. `b`'de her sütun ayrı toplanır: 35 ve 3, toplam 38. `c`'de `COALESCE` NULL kargoyu 0 yapar, sipariş korunur: 38. `38, 38, 38` şıkkı satır içindeki NULL'un bulaşıcı olduğunu unutmaktan, `NULL, ...` ise `SUM`'un NULL'u atladığını unutmaktan gelir.",
+   "en": "In `a` the addition happens inside each row first: 10 + 2 = 12, 20 + NULL = NULL, 5 + 1 = 6. `SUM` skips the NULL and gives 12 + 6 = 18; the 20 order is lost entirely. In `b` each column is summed separately: 35 and 3, total 38. In `c`, `COALESCE` turns the NULL shipping into 0 and the order survives: 38. `38, 38, 38` forgets that NULL spreads through row arithmetic; `NULL, ...` forgets that `SUM` skips NULL."
+  }
+ },
+ {
+  "id": "sql-correlated-max-per-dept",
+  "topic": "correlated-subquery",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/07-alt-sorgular"
+  },
+  "ref": "03-sql/07-alt-sorgular",
+  "code": "-- emp(name, dept, salary)\n-- A: Ada 70, Bob 90, Cem 90\n-- B: Dan 60, Eve 50\nSELECT name\nFROM emp e\nWHERE salary = (SELECT MAX(salary)\n                FROM emp e2\n                WHERE e2.dept = e.dept)\nORDER BY name;",
+  "setup": "CREATE TABLE emp(name TEXT, dept TEXT, salary INT);INSERT INTO emp VALUES ('Ada','A',70),('Bob','A',90),('Cem','A',90),('Dan','B',60),('Eve','B',50);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "Bob | Dan",
+    "Bob | Cem",
+    "Cem | Dan",
+    "Bob | Cem | Dan"
+   ],
+   "en": [
+    "Bob | Dan",
+    "Bob | Cem",
+    "Cem | Dan",
+    "Bob | Cem | Dan"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "İlişkili alt sorgu (correlated subquery) dıştaki her satır için yeniden hesaplanır ve `e.dept` o satırın bölümüdür. A bölümündeki satırlar için en yüksek maaş 90'dır; Bob ve Cem eşit olduğu için ikisi de geçer. B için en yüksek 60, Dan geçer. `Bob | Dan` şıkkı eşitlerden yalnızca birinin seçildiğini sanmaktan gelir (bu `ROW_NUMBER`'ın davranışıdır). `Bob | Cem` ise alt sorgudaki `e2.dept = e.dept` koşulu yokmuş gibi, şirket genelindeki en yüksek maaşa bakmaktır.",
+   "en": "A correlated subquery is evaluated again for each outer row, and `e.dept` is that row's department. For rows in A the maximum is 90; Bob and Cem tie, so both pass. For B the maximum is 60, so Dan passes. `Bob | Dan` assumes only one of the tied rows is chosen (that is what `ROW_NUMBER` does). `Bob | Cem` compares with the company-wide maximum, as if the `e2.dept = e.dept` condition were missing."
+  }
+ },
+ {
+  "id": "sql-not-exists-vacuous",
+  "topic": "exists",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/07-alt-sorgular"
+  },
+  "ref": "03-sql/07-alt-sorgular",
+  "code": "-- customers(id, name): 1 Ada, 2 Bob, 3 Cem, 4 Dan\n-- orders(id, cust_id, amount): (1, 1, 20) (2, 1, 15)\n--   (3, 2, 30) (4, 2, 5) (5, 3, 8)\n-- \"customers whose every order is at least 10\"\nSELECT c.name\nFROM customers c\nWHERE NOT EXISTS (SELECT 1 FROM orders o\n                  WHERE o.cust_id = c.id\n                    AND o.amount < 10)\nORDER BY c.name;",
+  "setup": "CREATE TABLE customers(id INT, name TEXT);INSERT INTO customers VALUES (1,'Ada'),(2,'Bob'),(3,'Cem'),(4,'Dan');CREATE TABLE orders(id INT, cust_id INT, amount INT);INSERT INTO orders VALUES (1,1,20),(2,1,15),(3,2,30),(4,2,5),(5,3,8);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "Ada",
+    "Ada | Bob",
+    "Ada | Dan",
+    "Bob | Cem"
+   ],
+   "en": [
+    "Ada",
+    "Ada | Bob",
+    "Ada | Dan",
+    "Bob | Cem"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "`NOT EXISTS` \"10'dan küçük siparişi olmayan müşteri\" demektir. Ada'nın siparişleri 20 ve 15: geçer. Bob'un 5'lik siparişi, Cem'in 8'lik siparişi var: ikisi de elenir. Dan'ın hiç siparişi yok, yani 10'dan küçük siparişi de yok; alt sorgu boş döner ve Dan geçer. Buna boş yere doğruluk (vacuous truth) denir: \"her siparişi en az 10\" hiç siparişi olmayan için de doğrudur. `Ada` şıkkı bunu kaçırır; Dan istenmiyorsa ayrıca `EXISTS (... sipariş var)` koşulu eklenmelidir.",
+   "en": "`NOT EXISTS` reads as \"customers with no order below 10\". Ada's orders are 20 and 15: she passes. Bob has a 5 and Cem an 8: both are excluded. Dan has no orders at all, so he has no order below 10 either; the subquery is empty and Dan passes. This is vacuous truth: \"every order is at least 10\" holds for someone with no orders. The `Ada` option misses this; if Dan is unwanted, add a separate `EXISTS` condition requiring at least one order."
+  }
+ },
+ {
+  "id": "sql-where-vs-having",
+  "topic": "group-by-having",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/05-gruplama"
+  },
+  "ref": "03-sql/05-gruplama",
+  "code": "-- orders(cust, amount)\n-- A: 50, 5, 30   B: 40, 8   C: 100\nSELECT cust, COUNT(*), SUM(amount)\nFROM orders\nWHERE amount > 10\nGROUP BY cust\nHAVING COUNT(*) >= 2\nORDER BY cust;",
+  "setup": "CREATE TABLE orders(cust TEXT, amount INT);INSERT INTO orders VALUES ('A',50),('A',5),('A',30),('B',40),('B',8),('C',100);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "A, 2, 80",
+    "A, 3, 85",
+    "A, 2, 80 | B, 1, 40",
+    "A, 2, 85"
+   ],
+   "en": [
+    "A, 2, 80",
+    "A, 3, 85",
+    "A, 2, 80 | B, 1, 40",
+    "A, 2, 85"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "Sıra şöyledir: önce `WHERE` satırları süzer, sonra `GROUP BY` gruplar, en son `HAVING` grupları süzer. `amount > 10` 5'i ve 8'i atar; geriye A: 50, 30; B: 40; C: 100 kalır. Yalnızca A'nın iki satırı var, `HAVING` B'yi ve C'yi eler. A için sayım 2, toplam 80'dir. `A, 3, 85` şıkkı `HAVING`'in süzülmemiş satırları saydığını, `A, 2, 85` ise toplamın süzgeçten önce alındığını sanmaktan gelir.",
+   "en": "The order is: `WHERE` filters rows first, then `GROUP BY` groups them, and `HAVING` filters groups last. `amount > 10` drops 5 and 8, leaving A: 50, 30; B: 40; C: 100. Only A has two rows, so `HAVING` removes B and C. For A the count is 2 and the sum 80. `A, 3, 85` assumes `HAVING` counts the unfiltered rows, and `A, 2, 85` assumes the sum is taken before the filter."
+  }
+ },
+ {
+  "id": "sql-recursive-org-levels",
+  "topic": "recursive-cte",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/12-with-ve-ozyineleme"
+  },
+  "ref": "03-sql/12-with-ve-ozyineleme",
+  "code": "-- emp(id, name, mgr): (1, Ada, NULL) (2, Bob, 1)\n--   (3, Cem, 2) (4, Dan, 1) (5, Eve, 3)\nWITH tree (id, lvl) AS (\n    SELECT id, 0 FROM emp WHERE mgr IS NULL\n    UNION ALL\n    SELECT e.id, t.lvl + 1\n    FROM emp e\n    JOIN tree t ON e.mgr = t.id\n)\nSELECT lvl, COUNT(*)\nFROM tree\nGROUP BY lvl\nORDER BY lvl;",
+  "setup": "CREATE TABLE emp(id INT, name TEXT, mgr INT);INSERT INTO emp VALUES (1,'Ada',NULL),(2,'Bob',1),(3,'Cem',2),(4,'Dan',1),(5,'Eve',3);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "0, 1 | 1, 2 | 2, 2",
+    "0, 1 | 1, 2 | 2, 1 | 3, 1",
+    "1, 1 | 2, 2 | 3, 1 | 4, 1",
+    "0, 1 | 1, 3 | 2, 1"
+   ],
+   "en": [
+    "0, 1 | 1, 2 | 2, 2",
+    "0, 1 | 1, 2 | 2, 1 | 3, 1",
+    "1, 1 | 2, 2 | 3, 1 | 4, 1",
+    "0, 1 | 1, 3 | 2, 1"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "Özyinelemeli CTE (recursive CTE) önce başlangıç (anchor) satırını üretir: yöneticisi olmayan Ada, seviye 0. Sonra her turda bir önceki turda bulunanların astlarını ekler: Ada'nın astları Bob ve Dan (seviye 1), Bob'un astı Cem (2), Cem'in astı Eve (3). Dan'ın astı olmadığı için o dal biter; yeni satır gelmeyince özyineleme durur. Seviyeler: 0'da 1, 1'de 2, 2'de 1, 3'te 1 kişi. `1, 1 | ...` şıkkı başlangıç seviyesini 1 saymaktan, `2, 2` ise Eve'i Cem'le aynı seviyeye koymaktan gelir.",
+   "en": "A recursive CTE first produces the anchor row: Ada, who has no manager, at level 0. Each round then adds the reports of the rows found in the previous round: Ada's reports Bob and Dan (level 1), Bob's report Cem (2), Cem's report Eve (3). Dan has no reports, so that branch ends; when a round adds nothing, recursion stops. Levels: one person at 0, two at 1, one at 2, one at 3. `1, 1 | ...` counts the anchor as level 1, and `2, 2` puts Eve on Cem's level."
+  }
+ },
+ {
+  "id": "sql-recursive-doubling-stop",
+  "topic": "recursive-cte",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/12-with-ve-ozyineleme"
+  },
+  "ref": "03-sql/12-with-ve-ozyineleme",
+  "code": "WITH r (n) AS (\n    SELECT 1\n    UNION ALL\n    SELECT n * 2 FROM r WHERE n < 50\n)\nSELECT COUNT(*), MAX(n)\nFROM r;",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "6, 32",
+    "7, 64",
+    "7, 32",
+    "6, 64"
+   ],
+   "en": [
+    "6, 32",
+    "7, 64",
+    "7, 32",
+    "6, 64"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "Başlangıç satırı 1'dir. Her turda koşul **önceki** satıra uygulanır: n < 50 ise n * 2 eklenir. 1 → 2 → 4 → 8 → 16 → 32 üretilir; 32 < 50 olduğu için 64 de eklenir. Sonra 64 < 50 yanlış olur ve yeni satır gelmez. Toplam 7 satır, en büyüğü 64. `6, 32` şıkkı koşulun üretilen yeni değere uygulandığını sanmaktan gelir; koşul sınırı aşan değeri bir kez içeri alır, bu tipik bir bir-fazla (off-by-one) tuzağıdır.",
+   "en": "The anchor row is 1. Each round the condition is applied to the **previous** row: if n < 50, n * 2 is added. That gives 1 → 2 → 4 → 8 → 16 → 32; since 32 < 50, 64 is added too. Then 64 < 50 is false and no new row comes. That is 7 rows with maximum 64. `6, 32` assumes the condition is checked on the newly produced value; the condition lets one value past the limit in, a classic off-by-one trap."
+  }
+ },
+ {
+  "id": "sql-join-fan-out-sum",
+  "topic": "join-fan-out",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/06-tablolari-birlestirmek"
+  },
+  "ref": "03-sql/06-tablolari-birlestirmek",
+  "code": "-- customers(id, name): 1 Ada, 2 Bob\n-- orders(cust_id, amount): (1, 10) (1, 20) (2, 5)\n-- payments(cust_id, paid): (1, 5) (1, 20) (2, 5)\nSELECT c.name, SUM(o.amount), SUM(p.paid)\nFROM customers c\nJOIN orders o ON o.cust_id = c.id\nJOIN payments p ON p.cust_id = c.id\nGROUP BY c.name\nORDER BY c.name;",
+  "setup": "CREATE TABLE customers(id INT, name TEXT);INSERT INTO customers VALUES (1,'Ada'),(2,'Bob');CREATE TABLE orders(cust_id INT, amount INT);INSERT INTO orders VALUES (1,10),(1,20),(2,5);CREATE TABLE payments(cust_id INT, paid INT);INSERT INTO payments VALUES (1,5),(1,20),(2,5);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "Ada, 30, 25 | Bob, 5, 5",
+    "Ada, 60, 25 | Bob, 5, 5",
+    "Ada, 60, 50 | Bob, 5, 5",
+    "Ada, 30, 50 | Bob, 5, 5"
+   ],
+   "en": [
+    "Ada, 30, 25 | Bob, 5, 5",
+    "Ada, 60, 25 | Bob, 5, 5",
+    "Ada, 60, 50 | Bob, 5, 5",
+    "Ada, 30, 50 | Bob, 5, 5"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "İki ayrı bire-çok (one-to-many) birleştirme yan yana konunca satırlar çoğalır (fan-out): Ada'nın 2 siparişi ve 2 ödemesi 2 × 2 = 4 satır üretir. Her sipariş iki kez görünür: (10 + 20) × 2 = 60; her ödeme de iki kez: (5 + 20) × 2 = 50. Bob'un birer satırı olduğu için çoğalma olmaz. `Ada, 30, 25` gerçek toplamlardır; onları almak için siparişleri ve ödemeleri önce ayrı alt sorgularda müşteri başına toplayıp sonra birleştirmek gerekir.",
+   "en": "Putting two separate one-to-many joins side by side multiplies the rows (fan-out): Ada's 2 orders and 2 payments produce 2 × 2 = 4 rows. Each order appears twice: (10 + 20) × 2 = 60; each payment twice too: (5 + 20) × 2 = 50. Bob has one row of each, so nothing is multiplied. `Ada, 30, 25` are the true totals; to get them, sum orders and payments per customer in separate subqueries first, then join."
+  }
+ },
+ {
+  "id": "sql-distinct-null-rows",
+  "topic": "null-semantics",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/07-alt-sorgular"
+  },
+  "ref": "03-sql/05-gruplama",
+  "code": "-- t(a, b): (1, NULL) (1, NULL) (NULL, NULL)\n--          (NULL, NULL) (1, 2)\nSELECT\n    (SELECT COUNT(*)\n     FROM (SELECT DISTINCT a, b FROM t) d) AS rows_left,\n    (SELECT COUNT(DISTINCT a) FROM t) AS a_values;",
+  "setup": "CREATE TABLE t(a INT, b INT);INSERT INTO t VALUES (1,NULL),(1,NULL),(NULL,NULL),(NULL,NULL),(1,2);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "5, 1",
+    "3, 1",
+    "3, 2",
+    "1, 1"
+   ],
+   "en": [
+    "5, 1",
+    "3, 1",
+    "3, 2",
+    "1, 1"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "`DISTINCT` tekrar eden satırları atarken NULL'ları birbirine eşit sayar (`=` karşılaştırmasının aksine). (1, NULL) iki kez, (NULL, NULL) iki kez geçer, her biri bire iner; (1, 2) zaten tek. Geriye 3 satır kalır. `COUNT(DISTINCT a)` ise NULL'u hiç saymaz: a'nın farklı dolu değeri yalnızca 1'dir. `5, 1` şıkkı NULL'lu satırların hiçbir zaman eşit olmadığını, `3, 2` ise NULL'un ayrı bir değer sayıldığını sanmaktan gelir.",
+   "en": "When `DISTINCT` removes duplicate rows it treats NULLs as equal to each other (unlike the `=` comparison). (1, NULL) appears twice and (NULL, NULL) twice; each collapses to one, and (1, 2) is already unique. Three rows remain. `COUNT(DISTINCT a)` does not count NULL at all: a has only one distinct non-NULL value, 1. `5, 1` assumes rows with NULL are never equal, and `3, 2` counts NULL as a separate value."
+  }
+ },
+ {
+  "id": "sql-last-value-default-frame",
+  "topic": "window-frame",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/11-pencere-fonksiyonlari"
+  },
+  "ref": "03-sql/11-pencere-fonksiyonlari",
+  "code": "-- scores(day, pts): (1, 10) (2, 30) (3, 20)\nSELECT day,\n       FIRST_VALUE(pts) OVER (ORDER BY day) AS f,\n       LAST_VALUE(pts) OVER (ORDER BY day) AS l\nFROM scores\nORDER BY day;",
+  "setup": "CREATE TABLE scores(day INT, pts INT);INSERT INTO scores VALUES (1,10),(2,30),(3,20);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "1, 10, 10 | 2, 10, 30 | 3, 10, 20",
+    "1, 10, 20 | 2, 10, 20 | 3, 10, 20",
+    "1, 10, 10 | 2, 30, 30 | 3, 20, 20",
+    "1, 10, 30 | 2, 10, 30 | 3, 10, 30"
+   ],
+   "en": [
+    "1, 10, 10 | 2, 10, 30 | 3, 10, 20",
+    "1, 10, 20 | 2, 10, 20 | 3, 10, 20",
+    "1, 10, 10 | 2, 30, 30 | 3, 20, 20",
+    "1, 10, 30 | 2, 10, 30 | 3, 10, 30"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "Çerçeve yazılmadığı için varsayılan çerçeve \"baştan bu satıra kadar\"dır. `FIRST_VALUE` çerçevenin ilk satırını alır, o hep 1. gündür: 10. `LAST_VALUE` ise çerçevenin son satırını alır ve o satır her zaman şu anki satırın kendisidir; bu yüzden her satırda kendi puanını verir: 10, 30, 20. `20, 20, 20` şıkkı `LAST_VALUE`'nun bölümün sonuna baktığını sanmaktan gelir; bunu istiyorsan `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING` yazman gerekir.",
+   "en": "With no frame given, the default frame is \"from the start up to this row\". `FIRST_VALUE` takes the first row of the frame, always day 1: 10. `LAST_VALUE` takes the last row of the frame, which is always the current row itself, so each row gets its own score: 10, 30, 20. `20, 20, 20` assumes `LAST_VALUE` looks at the end of the partition; for that you must write `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`."
+  }
+ },
+ {
+  "id": "sql-percent-of-group-total",
+  "topic": "window-aggregate",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/11-pencere-fonksiyonlari"
+  },
+  "ref": "03-sql/11-pencere-fonksiyonlari",
+  "code": "-- sales(rep, region, amount)\n-- N: Ada 30, Bob 10   S: Cem 20, Dan 30\nSELECT rep,\n       amount * 100\n           / SUM(amount) OVER (PARTITION BY region)\n           AS pct\nFROM sales\nORDER BY rep;",
+  "setup": "CREATE TABLE sales(rep TEXT, region TEXT, amount INT);INSERT INTO sales VALUES ('Ada','N',30),('Bob','N',10),('Cem','S',20),('Dan','S',30);",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "Ada, 75 | Bob, 25 | Cem, 40 | Dan, 60",
+    "Ada, 33 | Bob, 11 | Cem, 22 | Dan, 33",
+    "Ada, 75 | Bob, 25 | Cem, 60 | Dan, 40",
+    "Ada, 100 | Bob, 100 | Cem, 100 | Dan, 100"
+   ],
+   "en": [
+    "Ada, 75 | Bob, 25 | Cem, 40 | Dan, 60",
+    "Ada, 33 | Bob, 11 | Cem, 22 | Dan, 33",
+    "Ada, 75 | Bob, 25 | Cem, 60 | Dan, 40",
+    "Ada, 100 | Bob, 100 | Cem, 100 | Dan, 100"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "`SUM(amount) OVER (PARTITION BY region)` satırları gruplamadan her satıra kendi bölgesinin toplamını yazar: N için 40, S için 50. Pencerede `ORDER BY` olmadığı için çerçeve bölümün tamamıdır. Ada 30 * 100 / 40 = 75, Bob 25; Cem 20 * 100 / 50 = 40, Dan 60. `33, 11, 22, 33` şıkkı genel toplamı (90) ve tam sayı bölmesini kullanır, yani `PARTITION BY` yokmuş gibi hesaplar. `100`'lü şık pencerenin yalnızca o satırı gördüğünü sanmaktan gelir.",
+   "en": "`SUM(amount) OVER (PARTITION BY region)` writes each row's regional total without collapsing rows: 40 for N, 50 for S. There is no `ORDER BY` in the window, so the frame is the whole partition. Ada 30 * 100 / 40 = 75, Bob 25; Cem 20 * 100 / 50 = 40, Dan 60. The `33, 11, 22, 33` option uses the grand total (90) with integer division, as if there were no `PARTITION BY`. The all-`100` option assumes the window sees only its own row."
+  }
+ },
+ {
+  "id": "sql-bought-both-products",
+  "topic": "group-by-having",
+  "kind": "output",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/05-gruplama"
+  },
+  "ref": "03-sql/05-gruplama",
+  "code": "-- purchases(cust, product)\n-- Ada: A, B   Bob: A, A   Cem: B, C   Dan: B, A\nSELECT cust\nFROM purchases\nWHERE product IN ('A', 'B')\nGROUP BY cust\nHAVING COUNT(DISTINCT product) = 2\nORDER BY cust;",
+  "setup": "CREATE TABLE purchases(cust TEXT, product TEXT);INSERT INTO purchases VALUES ('Ada','A'),('Ada','B'),('Bob','A'),('Bob','A'),('Cem','B'),('Cem','C'),('Dan','B'),('Dan','A');",
+  "text": {
+   "tr": "Bu sorgu ne döndürür?",
+   "en": "What does this query return?"
+  },
+  "options": {
+   "tr": [
+    "Ada | Bob | Dan",
+    "Ada | Dan",
+    "Ada",
+    "Ada | Cem | Dan"
+   ],
+   "en": [
+    "Ada | Bob | Dan",
+    "Ada | Dan",
+    "Ada",
+    "Ada | Cem | Dan"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "`WHERE` yalnızca A ve B satırlarını bırakır: Cem'in C'si düşer. Gruplar: Ada {A, B}, Bob {A, A}, Cem {B}, Dan {B, A}. `COUNT(DISTINCT product) = 2` iki farklı ürünü de almış olanları seçer: Ada ve Dan. Bob iki satıra sahip ama ikisi de A; `COUNT(*) = 2` yazılsaydı Bob da yanlışlıkla gelirdi (`Ada | Bob | Dan`). Satırların sırası (Dan'da B önce) sonucu etkilemez.",
+   "en": "`WHERE` keeps only the A and B rows, so Cem's C is dropped. The groups are Ada {A, B}, Bob {A, A}, Cem {B}, Dan {B, A}. `COUNT(DISTINCT product) = 2` picks customers who bought both products: Ada and Dan. Bob has two rows, but both are A; with `COUNT(*) = 2` Bob would wrongly appear (`Ada | Bob | Dan`). The row order (B first for Dan) does not matter."
+  }
+ },
+ {
+  "id": "sql-composite-index-second-column",
+  "topic": "indexes",
+  "kind": "complexity",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/13-dizinler"
+  },
+  "ref": "03-sql/13-dizinler",
+  "code": "-- orders: n rows\n-- the only index: ix ON orders(customer_id, order_day)\nSELECT id, amount\nFROM orders\nWHERE order_day = 7;",
+  "text": {
+   "tr": "Koşulu sağlayan satır sayısı k. Bu sorgu en kötü durumda kaç satıra (ya da dizin girdisine) bakmak zorunda kalır?",
+   "en": "k rows satisfy the condition. In the worst case, how many rows (or index entries) must this query examine?"
+  },
+  "options": {
+   "tr": [
+    "O(log n + k): dizinde order_day ile aranır",
+    "O(k): yalnızca eşleşen satırlar okunur",
+    "O(log n): tek bir dizin araması yeter",
+    "O(n): dizin ikinci sütuna göre aranamaz, taranır"
+   ],
+   "en": [
+    "O(log n + k): the index seeks on order_day",
+    "O(k): only matching rows are read",
+    "O(log n): a single index lookup is enough",
+    "O(n): the index cannot seek on its second column"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "Bileşik dizin (composite index) önce `customer_id`'ye, eşitlerde `order_day`'e göre sıralıdır; telefon rehberinin önce soyada, sonra ada göre sıralı olması gibi. `order_day = 7` olan girdiler rehberin her yerine dağılmıştır, bu yüzden aranarak (seek) bulunamaz. Motor ya tabloyu ya da dizinin tamamını taramak zorundadır: O(n). `O(log n + k)` ancak koşul dizinin ilk sütununu da içerseydi mümkün olurdu, örneğin `customer_id = 3 AND order_day = 7`. Bu sorgu sık çalışıyorsa `order_day` ile başlayan bir dizin gerekir.",
+   "en": "A composite index is sorted by `customer_id` first and by `order_day` only within equal customers, like a phone book sorted by surname, then first name. Entries with `order_day = 7` are scattered across the whole index, so they cannot be found with a seek. The engine must scan the table or the whole index: O(n). `O(log n + k)` would only be possible if the condition also fixed the leading column, for example `customer_id = 3 AND order_day = 7`. If this query is frequent, it needs an index that starts with `order_day`."
+  }
+ },
+ {
+  "id": "sql-sargable-expression",
+  "topic": "indexes",
+  "kind": "complexity",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/13-dizinler"
+  },
+  "ref": "03-sql/13-dizinler",
+  "code": "-- orders: n rows, index on orders(amount)\n-- query A\nSELECT id FROM orders WHERE amount * 2 > 100;\n-- query B\nSELECT id FROM orders WHERE amount > 50;",
+  "text": {
+   "tr": "A ile B aynı k satırı döndürür ve k, n'den çok küçük. amount üzerindeki dizini kullanabilen en iyi planda iki sorgunun maliyeti nedir?",
+   "en": "A and B return the same k rows, and k is much smaller than n. With the best plan that can use the index on amount, what do the two queries cost?"
+  },
+  "options": {
+   "tr": [
+    "A: O(n), B: O(log n + k)",
+    "A: O(log n + k), B: O(log n + k)",
+    "A: O(n), B: O(n)",
+    "A: O(log n + k), B: O(n)"
+   ],
+   "en": [
+    "A: O(n), B: O(log n + k)",
+    "A: O(log n + k), B: O(log n + k)",
+    "A: O(n), B: O(n)",
+    "A: O(log n + k), B: O(n)"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "Dizin `amount` değerlerinin sıralı bir kopyasıdır; motor `amount > 50` için doğru yere ikili aramayla iner (O(log n)) ve oradan k girdiyi sırayla okur. A'da sütun bir ifadenin içine sarılmıştır: dizin `amount * 2`'ye göre değil `amount`'a göre sıralıdır, motor genel kural olarak her satırda ifadeyi hesaplayıp karşılaştırmak zorunda kalır: O(n). Koşulu sütun yalnız kalacak biçimde yazmak (sargable) dizini kullanılabilir kılar. \"İkisi de aynı satırları döndürüyor, aynı hızdadır\" düşüncesi en sık yapılan hatadır.",
+   "en": "The index is a sorted copy of the `amount` values; for `amount > 50` the engine descends to the right place with a binary search (O(log n)) and reads the k entries in order. In A the column is wrapped in an expression: the index is sorted by `amount`, not `amount * 2`, so as a rule the engine has to compute the expression on every row and compare: O(n). Writing the condition with the column alone (sargable) makes the index usable. \"They return the same rows, so they cost the same\" is the most common mistake."
+  }
+ },
+ {
+  "id": "sql-nested-loop-exists-index",
+  "topic": "indexes",
+  "kind": "complexity",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/13-dizinler"
+  },
+  "ref": "03-sql/13-dizinler",
+  "code": "-- customers: n rows, orders: m rows\n-- B-tree index on orders(customer_id)\nSELECT c.name\nFROM customers c\nWHERE EXISTS (SELECT 1 FROM orders o\n              WHERE o.customer_id = c.id);",
+  "text": {
+   "tr": "Motor iç içe döngü (nested loop) kullanıyor: her müşteri için alt sorguyu bir kez çalıştırıp dizinde arıyor, ilk eşleşmede duruyor. Toplam maliyet nedir?",
+   "en": "The engine uses a nested loop: for each customer it runs the subquery once, seeks in the index and stops at the first match. What is the total cost?"
+  },
+  "options": {
+   "tr": [
+    "O(n · m)",
+    "O(m log n)",
+    "O(log n + log m)",
+    "O(n log m)"
+   ],
+   "en": [
+    "O(n · m)",
+    "O(m log n)",
+    "O(log n + log m)",
+    "O(n log m)"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "Dış döngü n müşterinin her birini bir kez gezer. Her müşteri için alt sorgu, m siparişlik dizinde `customer_id` ile bir arama (seek) yapar: O(log m). `EXISTS` ilk eşleşmeyi bulunca durduğu için müşterinin kaç siparişi olduğu maliyete eklenmez. Toplam n × O(log m) = O(n log m). `O(n · m)` dizin olmasaydı geçerli olurdu: her müşteri için bütün siparişler taranırdı. `O(m log n)` döngüyü ve aranan tabloyu yer değiştirir.",
+   "en": "The outer loop visits each of the n customers once. For each customer the subquery does one seek by `customer_id` in the index over m orders: O(log m). `EXISTS` stops at the first match, so the number of orders per customer does not add to the cost. Total n × O(log m) = O(n log m). `O(n · m)` would hold without the index: every customer would scan all orders. `O(m log n)` swaps the loop and the searched table."
+  }
+ },
+ {
+  "id": "sql-bug-not-in-null",
+  "topic": "null-not-in",
+  "kind": "bug",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/07-alt-sorgular"
+  },
+  "ref": "03-sql/07-alt-sorgular",
+  "code": "-- customers(id, name): 1 Ada, 2 Bob, 3 Cem\n-- orders(id, cust_id): (1, 1), (2, NULL)\nSELECT name\nFROM customers\nWHERE id NOT IN (SELECT cust_id FROM orders)\nORDER BY name;",
+  "text": {
+   "tr": "Amaç sipariş vermemiş müşterileri (Bob ve Cem) listelemek, ama sorgu hiç satır döndürmüyor. Neden?",
+   "en": "The goal is to list customers without orders (Bob and Cem), but the query returns no rows. Why?"
+  },
+  "options": {
+   "tr": [
+    "NOT IN alt sorguyla değil yalnızca sabit listeyle çalışır",
+    "ORDER BY, NOT IN'den önce çalıştığı için satırları siler",
+    "Alt sorguda NULL var; bu yüzden NOT IN hiçbir satırda doğru çıkmaz",
+    "Alt sorgu her müşteri için ayrı çalışmadığından boş döner"
+   ],
+   "en": [
+    "NOT IN works only with a constant list, not a subquery",
+    "ORDER BY runs before NOT IN and removes the rows",
+    "The subquery contains NULL, so NOT IN is true for no row",
+    "The subquery is not run per customer, so it returns nothing"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "`id NOT IN (1, NULL)` şu demektir: `id <> 1 AND id <> NULL`. `id <> NULL` her zaman bilinmez (UNKNOWN) olur; `AND` ile bağlanınca bütün koşul en iyi ihtimalle UNKNOWN kalır ve `WHERE` yalnızca doğru (TRUE) satırları geçirir. Sonuç: hiç satır yok. Düzeltme `NOT EXISTS (SELECT 1 FROM orders o WHERE o.cust_id = c.id)` ya da alt sorguya `WHERE cust_id IS NOT NULL` eklemektir. `NOT IN` alt sorguyla da çalışır; sorun sözdiziminde değil NULL'dadır.",
+   "en": "`id NOT IN (1, NULL)` means `id <> 1 AND id <> NULL`. `id <> NULL` is always UNKNOWN; combined with `AND`, the whole condition is at best UNKNOWN, and `WHERE` only keeps rows that are TRUE. Result: no rows. The fix is `NOT EXISTS (SELECT 1 FROM orders o WHERE o.cust_id = c.id)`, or adding `WHERE cust_id IS NOT NULL` to the subquery. `NOT IN` does work with subqueries; the problem is the NULL, not the syntax."
+  }
+ },
+ {
+  "id": "sql-bug-left-join-where",
+  "topic": "left-join",
+  "kind": "bug",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/06-tablolari-birlestirmek"
+  },
+  "ref": "03-sql/06-tablolari-birlestirmek",
+  "code": "-- every customer with their 2025 order total;\n-- customers with no 2025 orders should show NULL\nSELECT c.name, SUM(o.amount) AS total\nFROM customers c\nLEFT JOIN orders o ON o.cust_id = c.id\nWHERE o.year = 2025\nGROUP BY c.name\nORDER BY c.name;",
+  "text": {
+   "tr": "2025'te siparişi olmayan müşteriler rapordan tamamen kayboluyor. Hangi düzeltme doğru?",
+   "en": "Customers with no 2025 orders disappear from the report entirely. Which fix is correct?"
+  },
+  "options": {
+   "tr": [
+    "LEFT JOIN yerine RIGHT JOIN yazmak",
+    "WHERE yerine HAVING o.year = 2025 yazmak",
+    "SUM(o.amount) yerine COUNT(*) kullanmak",
+    "o.year = 2025 koşulunu ON cümlesine taşımak"
+   ],
+   "en": [
+    "Use RIGHT JOIN instead of LEFT JOIN",
+    "Replace WHERE with HAVING o.year = 2025",
+    "Use COUNT(*) instead of SUM(o.amount)",
+    "Move o.year = 2025 into the ON clause"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "`LEFT JOIN` 2025 siparişi olmayan müşteriyi de korur ama o satırda `o.year` NULL'dur (ya da başka bir yıldır). `WHERE o.year = 2025` birleştirmeden sonra çalışır ve bu satırları eler; sol birleştirme pratikte iç birleştirmeye döner. Koşul `ON o.cust_id = c.id AND o.year = 2025` olunca yalnızca hangi siparişin eşleşeceğini belirler, müşteriyi elemez; eşleşmeyen müşteri NULL toplamla kalır. `HAVING o.year` geçersizdir, çünkü `o.year` gruplanmamış bir sütundur; `RIGHT JOIN` ise korunacak tarafı siparişlere çevirir.",
+   "en": "`LEFT JOIN` keeps customers without 2025 orders, but in those rows `o.year` is NULL (or another year). `WHERE o.year = 2025` runs after the join and removes them; the left join effectively becomes an inner join. With `ON o.cust_id = c.id AND o.year = 2025`, the condition only decides which orders match and does not drop the customer; an unmatched customer stays with a NULL total. `HAVING o.year` is invalid because `o.year` is not grouped, and `RIGHT JOIN` switches the preserved side to orders."
+  }
+ },
+ {
+  "id": "sql-bug-self-join-pairs",
+  "topic": "self-join",
+  "kind": "bug",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/06-tablolari-birlestirmek"
+  },
+  "ref": "03-sql/06-tablolari-birlestirmek",
+  "code": "-- emp(id, name, dept)\n-- every pair of colleagues in the same department,\n-- each pair listed once\nSELECT e1.name, e2.name\nFROM emp e1\nJOIN emp e2\n    ON e1.dept = e2.dept\n   AND e1.id <> e2.id\nORDER BY e1.name, e2.name;",
+  "text": {
+   "tr": "Bir bölümde 3 kişi varsa bu sorgu o bölüm için 3 yerine 6 satır döndürüyor. Hangi değişiklik her çifti bir kez verir?",
+   "en": "For a department with 3 people this query returns 6 rows instead of 3. Which change lists each pair once?"
+  },
+  "options": {
+   "tr": [
+    "e1.id <> e2.id yerine e1.id < e2.id yazmak",
+    "SELECT yerine SELECT DISTINCT yazmak",
+    "e1.id <> e2.id koşulunu silmek",
+    "JOIN yerine LEFT JOIN yazmak"
+   ],
+   "en": [
+    "Write e1.id < e2.id instead of e1.id <> e2.id",
+    "Write SELECT DISTINCT instead of SELECT",
+    "Remove the e1.id <> e2.id condition",
+    "Write LEFT JOIN instead of JOIN"
+   ]
+  },
+  "answer": 0,
+  "explanation": {
+   "tr": "`<>` kişiyi kendisiyle eşleştirmeyi engeller ama (Ada, Bob) ile (Bob, Ada)'yı iki ayrı satır olarak bırakır: 3 kişide 3 × 2 = 6 sıralı çift çıkar. `e1.id < e2.id` her çiftin yalnızca bir yönünü tutar ve 3 çift kalır. `DISTINCT` işe yaramaz, çünkü (Ada, Bob) ile (Bob, Ada) farklı satırlardır. Koşulu silmek kişiyi kendisiyle de eşleştirip 9 satır verir; `LEFT JOIN` ise satır sayısını azaltmaz.",
+   "en": "`<>` stops a person from pairing with themselves but keeps (Ada, Bob) and (Bob, Ada) as two rows: 3 people give 3 × 2 = 6 ordered pairs. `e1.id < e2.id` keeps only one direction of each pair, leaving 3. `DISTINCT` does not help, because (Ada, Bob) and (Bob, Ada) are different rows. Removing the condition also pairs each person with themselves, giving 9 rows; `LEFT JOIN` does not reduce the row count."
+  }
+ },
+ {
+  "id": "sql-bug-not-equal-null",
+  "topic": "null-semantics",
+  "kind": "bug",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/03-filtreleme-desenleri"
+  },
+  "ref": "03-sql/03-filtreleme-desenleri",
+  "code": "-- tasks(id, status)\n-- (1, done) (2, open) (3, NULL) (4, done) (5, open)\n-- expected: 3 (a task with no status is not done)\nSELECT COUNT(*) AS not_done\nFROM tasks\nWHERE status <> 'done';",
+  "text": {
+   "tr": "Sorgu 3 yerine 2 döndürüyor. Hangi WHERE koşulu 3 verir?",
+   "en": "The query returns 2 instead of 3. Which WHERE condition gives 3?"
+  },
+  "options": {
+   "tr": [
+    "NOT (status = 'done')",
+    "status <> 'done' OR status IS NULL",
+    "status <> 'done' OR status = NULL",
+    "status NOT IN ('done', NULL)"
+   ],
+   "en": [
+    "NOT (status = 'done')",
+    "status <> 'done' OR status IS NULL",
+    "status <> 'done' OR status = NULL",
+    "status NOT IN ('done', NULL)"
+   ]
+  },
+  "answer": 1,
+  "explanation": {
+   "tr": "Durumu NULL olan 3 numaralı görevde `NULL <> 'done'` bilinmez (UNKNOWN) olur ve `WHERE` onu geçirmez; bu yüzden yalnızca iki `open` sayılır. `OR status IS NULL` o satırı açıkça ekler: 3. `NOT (status = 'done')` aynı sorunu taşır, `NOT UNKNOWN` yine UNKNOWN'dır: 2. `status = NULL` hiçbir zaman doğru olmaz: yine 2. `NOT IN ('done', NULL)` ise her satırda UNKNOWN verir ve 0 döndürür.",
+   "en": "For task 3, whose status is NULL, `NULL <> 'done'` is UNKNOWN and `WHERE` drops it, so only the two `open` tasks are counted. `OR status IS NULL` adds that row explicitly: 3. `NOT (status = 'done')` has the same problem, since `NOT UNKNOWN` is still UNKNOWN: 2. `status = NULL` is never true: still 2. `NOT IN ('done', NULL)` is UNKNOWN on every row and returns 0."
+  }
+ },
+ {
+  "id": "sql-bug-window-in-where",
+  "topic": "window-rank",
+  "kind": "bug",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/11-pencere-fonksiyonlari"
+  },
+  "ref": "03-sql/11-pencere-fonksiyonlari",
+  "code": "-- the highest paid employee of each department\nSELECT dept, name, salary\nFROM emp\nWHERE ROW_NUMBER() OVER (PARTITION BY dept\n                         ORDER BY salary DESC) = 1;",
+  "text": {
+   "tr": "Bu sorgu çalışmıyor, hata veriyor. Sebep ve düzeltme hangisi?",
+   "en": "This query fails with an error. Which is the cause and the fix?"
+  },
+  "options": {
+   "tr": [
+    "PARTITION BY ile ORDER BY birlikte yazılamaz; birini kaldır",
+    "ROW_NUMBER yalnızca GROUP BY ile çalışır; GROUP BY dept ekle",
+    "Pencere yalnızca HAVING'de süzülür; WHERE'i HAVING yap",
+    "Pencere WHERE'den sonra hesaplanır; alt sorguda hesaplayıp dışta süz"
+   ],
+   "en": [
+    "PARTITION BY and ORDER BY cannot be combined; drop one",
+    "ROW_NUMBER needs GROUP BY; add GROUP BY dept",
+    "Windows can only be filtered in HAVING; use HAVING",
+    "Windows run after WHERE; compute it in a subquery, filter outside"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "Sorgunun mantıksal sırası `FROM` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `ORDER BY`'dır. Pencere fonksiyonları (window functions) `SELECT` aşamasında, satırlar süzülüp gruplandıktan sonra hesaplanır; bu yüzden `WHERE`'de ve `HAVING`'de kullanılamaz. Doğrusu numarayı alt sorguda ya da CTE'de `rn` diye hesaplamak ve dışarıda `WHERE rn = 1` yazmaktır. `PARTITION BY` ile `ORDER BY`'ın birlikte kullanımı tamamen geçerlidir; `GROUP BY` eklemek ise satırları çökertir ve sorunu çözmez.",
+   "en": "The logical order of a query is `FROM` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `ORDER BY`. Window functions are computed in the `SELECT` step, after rows are filtered and grouped, so they cannot appear in `WHERE` or `HAVING`. The fix is to compute the number as `rn` in a subquery or CTE and write `WHERE rn = 1` outside. Combining `PARTITION BY` and `ORDER BY` is perfectly valid; adding `GROUP BY` collapses the rows and does not solve the problem."
+  }
+ },
+ {
+  "id": "sql-bug-row-number-ties",
+  "topic": "top-n-per-group",
+  "kind": "bug",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/11-pencere-fonksiyonlari"
+  },
+  "ref": "03-sql/11-pencere-fonksiyonlari",
+  "code": "-- the top earner(s) of each department\nSELECT dept, name\nFROM (SELECT dept, name,\n             ROW_NUMBER() OVER (PARTITION BY dept\n                 ORDER BY salary DESC) AS rn\n      FROM emp) t\nWHERE rn = 1\nORDER BY dept;",
+  "text": {
+   "tr": "Sorgu her bölümün en yüksek maaşlı çalışanlarının hepsini listelemeli. Hangi veride yanlış sonuç verir?",
+   "en": "The query should list every top earner of each department. On which data does it give a wrong result?"
+  },
+  "options": {
+   "tr": [
+    "Bir bölümde yalnızca tek çalışan varsa",
+    "İki farklı bölümde aynı maaş varsa",
+    "Bir bölümde en yüksek maaşı iki kişi paylaşıyorsa",
+    "Bölümler veride alfabetik sırada değilse"
+   ],
+   "en": [
+    "A department has only one employee",
+    "Two departments contain the same salary",
+    "Two people share the top salary in a department",
+    "Departments are not stored in alphabetical order"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "`ROW_NUMBER` eşit değerlere bile farklı numara verir: aynı bölümde iki kişi 90 alıyorsa biri 1, öteki 2 olur ve hangisinin 1 olacağı belirsizdir. `rn = 1` bu yüzden eşitlerden yalnızca birini getirir. Eşitleri birlikte istiyorsan `RANK` ya da `DENSE_RANK` kullanmalısın; ikisi de eşitlere 1 verir. Tek çalışanlı bölümde o kişi zaten 1'dir; `PARTITION BY` her bölümü ayrı numaraladığı için başka bölümdeki aynı maaş ve tablonun saklanma sırası sonucu etkilemez.",
+   "en": "`ROW_NUMBER` gives different numbers even to equal values: if two people in a department earn 90, one gets 1 and the other 2, and which one gets 1 is not defined. So `rn = 1` returns only one of the tied rows. To keep ties together, use `RANK` or `DENSE_RANK`; both give 1 to every tied row. In a one-person department that person is already 1, and since `PARTITION BY` numbers each department separately, equal salaries elsewhere and the storage order do not matter."
+  }
+ },
+ {
+  "id": "sql-left-join-row-count",
+  "topic": "join-cardinality",
+  "kind": "choice",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/06-tablolari-birlestirmek"
+  },
+  "ref": "03-sql/06-tablolari-birlestirmek",
+  "code": "-- a(k): 1, 1, 2, NULL\n-- b(k): 1, 1, 1, NULL, NULL, 3\nSELECT COUNT(*)\nFROM a\nLEFT JOIN b ON a.k = b.k;",
+  "setup": "CREATE TABLE a(k INT);INSERT INTO a VALUES (1),(1),(2),(NULL);CREATE TABLE b(k INT);INSERT INTO b VALUES (1),(1),(1),(NULL),(NULL),(3);",
+  "run": "SELECT COUNT(*) FROM a LEFT JOIN b ON a.k = b.k",
+  "text": {
+   "tr": "Bu birleştirme kaç satır üretir?",
+   "en": "How many rows does this join produce?"
+  },
+  "options": {
+   "tr": [
+    "6",
+    "10",
+    "4",
+    "8"
+   ],
+   "en": [
+    "6",
+    "10",
+    "4",
+    "8"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "a'daki iki 1'in her biri b'deki üç 1 ile eşleşir: 2 × 3 = 6 satır. a'daki 2'nin b'de eşi yok; `LEFT JOIN` onu NULL'larla bir kez korur: 1 satır. a'daki NULL hiçbir şeyle eşleşmez, b'deki NULL'larla da (`NULL = NULL` UNKNOWN'dır); o da bir kez korunur: 1 satır. Toplam 8. `6` iç birleştirmenin (inner join) sonucudur; `10` NULL'un b'deki iki NULL ile eşleştiğini sanmaktan gelir.",
+   "en": "Each of the two 1s in a matches the three 1s in b: 2 × 3 = 6 rows. The 2 in a has no partner in b, so `LEFT JOIN` keeps it once with NULLs: 1 row. The NULL in a matches nothing, not even the NULLs in b (`NULL = NULL` is UNKNOWN); it is also kept once: 1 row. Total 8. `6` is the inner join result; `10` comes from assuming the NULL matches the two NULLs in b."
+  }
+ },
+ {
+  "id": "sql-union-vs-union-all-count",
+  "topic": "set-operators",
+  "kind": "choice",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/12-with-ve-ozyineleme"
+  },
+  "ref": "03-sql/12-with-ve-ozyineleme",
+  "code": "-- a(x): 1, 2, 2, NULL\n-- b(x): 2, 3, NULL\nSELECT\n    (SELECT COUNT(*) FROM (SELECT x FROM a\n        UNION SELECT x FROM b) u) AS with_union,\n    (SELECT COUNT(*) FROM (SELECT x FROM a\n        UNION ALL SELECT x FROM b) v) AS with_all;",
+  "setup": "CREATE TABLE a(x INT);INSERT INTO a VALUES (1),(2),(2),(NULL);CREATE TABLE b(x INT);INSERT INTO b VALUES (2),(3),(NULL);",
+  "run": "SELECT (SELECT COUNT(*) FROM (SELECT x FROM a UNION SELECT x FROM b) u), (SELECT COUNT(*) FROM (SELECT x FROM a UNION ALL SELECT x FROM b) v)",
+  "text": {
+   "tr": "Sorgunun döndürdüğü iki sayı nedir?",
+   "en": "Which two numbers does the query return?"
+  },
+  "options": {
+   "tr": [
+    "3, 7",
+    "4, 5",
+    "4, 7",
+    "5, 7"
+   ],
+   "en": [
+    "3, 7",
+    "4, 5",
+    "4, 7",
+    "5, 7"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "`UNION ALL` iki sonucu olduğu gibi alt alta koyar: 4 + 3 = 7 satır. `UNION` ise sonuçtaki tekrarları atar ve bunu yaparken iki NULL'u aynı değer sayar (tıpkı `DISTINCT` gibi). Farklı değerler 1, 2, 3 ve NULL: 4 satır. `3, 7` şıkkı NULL'un atıldığını, `5, 7` ise iki NULL'un ayrı sayıldığını sanmaktan gelir. Tekrar beklemiyorsan `UNION ALL` ayrıca daha ucuzdur, çünkü tekrar arama işi yapmaz.",
+   "en": "`UNION ALL` stacks both results as they are: 4 + 3 = 7 rows. `UNION` removes duplicates from the result and, while doing so, treats the two NULLs as the same value (just like `DISTINCT`). The distinct values are 1, 2, 3 and NULL: 4 rows. `3, 7` assumes NULL is dropped, and `5, 7` counts the two NULLs separately. When no duplicates are expected, `UNION ALL` is also cheaper because it skips the duplicate search."
+  }
+ },
+ {
+  "id": "sql-choose-dense-rank",
+  "topic": "window-rank",
+  "kind": "choice",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/11-pencere-fonksiyonlari"
+  },
+  "ref": "03-sql/11-pencere-fonksiyonlari",
+  "code": "SELECT dept, name, salary\nFROM (SELECT dept, name, salary,\n             ??? AS r\n      FROM emp) t\nWHERE r <= 2\nORDER BY dept, salary DESC;",
+  "text": {
+   "tr": "Her bölümde en yüksek iki farklı maaş düzeyindeki herkesi (eşitler dahil) istiyorsun; örneğin 90, 90, 80, 70 için 90, 90 ve 80. ??? yerine hangisi yazılmalı?",
+   "en": "You want everyone at the two highest distinct salary levels of each department, ties included; for 90, 90, 80, 70 that is 90, 90 and 80. What replaces ???"
+  },
+  "options": {
+   "tr": [
+    "RANK() OVER (PARTITION BY dept ORDER BY salary DESC)",
+    "ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC)",
+    "DENSE_RANK() OVER (ORDER BY salary DESC)",
+    "DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC)"
+   ],
+   "en": [
+    "RANK() OVER (PARTITION BY dept ORDER BY salary DESC)",
+    "ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC)",
+    "DENSE_RANK() OVER (ORDER BY salary DESC)",
+    "DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC)"
+   ]
+  },
+  "answer": 3,
+  "explanation": {
+   "tr": "90, 90, 80, 70 için `DENSE_RANK` 1, 1, 2, 3 verir; `r <= 2` iki 90'ı ve 80'i getirir. `RANK` boşluk bırakır: 1, 1, 3, 4; 80 3. sırada kalır ve kaybolur. `ROW_NUMBER` eşitlere bile ayrı numara verir: 1, 2, 3, 4; yalnızca iki 90 gelir. `PARTITION BY` olmayan `DENSE_RANK` ise maaşları bütün şirkette sıralar; bir bölümün en iyileri başka bölümün yüksek maaşları yüzünden dışarıda kalabilir.",
+   "en": "For 90, 90, 80, 70, `DENSE_RANK` gives 1, 1, 2, 3, so `r <= 2` returns both 90s and the 80. `RANK` leaves a gap: 1, 1, 3, 4; the 80 lands at 3 and is lost. `ROW_NUMBER` numbers even ties separately: 1, 2, 3, 4; only the two 90s come back. `DENSE_RANK` without `PARTITION BY` ranks salaries across the whole company, so a department's best can be pushed out by higher salaries elsewhere."
+  }
+ },
+ {
+  "id": "sql-relational-division",
+  "topic": "relational-division",
+  "kind": "choice",
+  "lang": "sql",
+  "tracks": [
+   "sql"
+  ],
+  "needs": {
+   "sql": "03-sql/07-alt-sorgular"
+  },
+  "ref": "03-sql/05-gruplama",
+  "code": "-- products(id): 3 rows\n-- purchases(cust, product): product refers to\n--   products.id; the same product may repeat\n-- customers who bought every product\nSELECT cust\nFROM purchases\nGROUP BY cust\nHAVING ???\nORDER BY cust;",
+  "text": {
+   "tr": "??? yerine hangi koşul yazılmalı?",
+   "en": "Which condition replaces ???"
+  },
+  "options": {
+   "tr": [
+    "COUNT(*) = (SELECT COUNT(*) FROM products)",
+    "COUNT(product) >= (SELECT COUNT(*) FROM products)",
+    "COUNT(DISTINCT product) = (SELECT COUNT(*) FROM products)",
+    "MAX(product) = (SELECT MAX(id) FROM products)"
+   ],
+   "en": [
+    "COUNT(*) = (SELECT COUNT(*) FROM products)",
+    "COUNT(product) >= (SELECT COUNT(*) FROM products)",
+    "COUNT(DISTINCT product) = (SELECT COUNT(*) FROM products)",
+    "MAX(product) = (SELECT MAX(id) FROM products)"
+   ]
+  },
+  "answer": 2,
+  "explanation": {
+   "tr": "Bu soruya ilişkisel bölme (relational division) denir: \"bütün ürünleri almış olanlar\". Her müşterinin farklı ürün sayısı toplam ürün sayısına eşitse, ürünler products'a bağlı olduğu için hepsini almıştır. `COUNT(*)` tekrarları da sayar: aynı ürünü üç kez alan biri hiç başka ürün almadan 3'e ulaşır. `COUNT(product) >= 3` de aynı hatayı yapar. `MAX` yalnızca en büyük kimlikli ürünü alıp almadığına bakar.",
+   "en": "This is relational division: \"customers who bought every product\". If a customer's number of distinct products equals the total number of products, and every product refers to the products table, the customer bought them all. `COUNT(*)` also counts repeats: someone who bought the same product three times reaches 3 without any other product. `COUNT(product) >= 3` makes the same mistake. `MAX` only checks whether the product with the largest id was bought."
+  }
+ }
+]

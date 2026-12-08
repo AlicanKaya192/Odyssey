@@ -25,12 +25,15 @@ düzeltildiğinde uygulamanın tamamı yeniden indirilmiyor.
 
 ### Eklendi
 - **Mülakat Provası.** Sol şeritte yeni ekran: seçtiğiniz patikalardan süreli
-  bir teknik prova (çoktan seçmeli, doğru/yanlış ve terim eşleştirme),
-  istenirse İngilizce. Her provada, önceki provalarda görmediğiniz sorular
-  gelir; cevaplar sonda gösterilir. Sonuçta en çok üç tavsiye çıkar (hangi
-  konuya dönmeli, emin olup yanlış bildikleriniz), provalar biriktikçe
-  netleşir. Yanlışlar tekrar kutusuna girer. Kod, davranışsal ve İngilizce
-  ifade provaları sonraki sürümlerde.
+  provalar, istenirse İngilizce. Teknik provada giriş konuları sorulmaz;
+  sorular mülakat düzeyinde: kodu zihinde çalıştırma, karmaşıklık, hatayı
+  bulma, SQL, veri ve makine öğrenmesi hesapları. Kod provası yalnızca kod
+  okutur, Karma ikisini birleştirir. Davranışsal provada en güçlü cevabı
+  seçer, her cevabın neyi eksik bıraktığını görürsünüz; İngilizce ifade
+  provası mülakatta geçen cümleleri sorar; sesli provada cevabı yüksek sesle
+  söyleyip kendinizi değerlendirirsiniz. Her provada önceki provalarda
+  görmediğiniz sorular gelir. Sonuçta en çok üç tavsiye çıkar (hangi konuya
+  dönmeli, emin olup yanlış bildikleriniz). Yanlışlar tekrar kutusuna girer.
 
 ### Değişti
 - **Daha küçük kurulum.** Programın hiç kullanmadığı Qt dosyaları artık

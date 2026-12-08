@@ -35,6 +35,10 @@ def grade(item, answer: dict | None, finished: bool = True) -> list[dict]:
                 dogru = 0 <= secilen < len(tanimlar) and tanimlar[secilen]["term"] == term["id"]
             sonuc.append({"correct": dogru, "chosen": secilen, "ms": sure})
         return sonuc
+    if item.type == "voice":
+        # Sesli prova puanlanmıyor: kişinin işaretledikleri saklanıyor.
+        return [{"correct": None, "checks": list(answer.get("checks") or []),
+                 "model_seen": bool(answer.get("model_seen")), "ms": sure}]
     secilen = answer.get("chosen")
     if secilen is None:
         dogru = False if finished else None
@@ -50,7 +54,13 @@ def summarize(items, results: list[list[dict]]) -> dict:
     tur: dict[str, list[int]] = {}
     guven = {"sure_right": 0, "sure_wrong": 0, "guess_right": 0, "guess_wrong": 0}
     puan = toplam = 0
+    oz = [0, 0]  # sesli prova: işaretlenen / toplam (öz değerlendirme)
     for item, sonuclar in zip(items, results):
+        if item.type == "voice":
+            for s in sonuclar:
+                oz[0] += sum(bool(x) for x in s.get("checks") or [])
+                oz[1] += len(s.get("checks") or [])
+            continue
         sayac = tur.setdefault(item.type, [0, 0])
         for s in sonuclar:
             if s.get("correct") is None:
@@ -64,4 +74,4 @@ def summarize(items, results: list[list[dict]]) -> dict:
                 anahtar = s["confidence"] + ("_right" if s["correct"] else "_wrong")
                 guven[anahtar] += 1
     return {"points": puan, "total": toplam, "by_type": tur, "confidence": guven,
-            "score": round(100 * puan / toplam) if toplam else None}
+            "score": round(100 * puan / toplam) if toplam else None, "self": oz}

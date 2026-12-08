@@ -41,20 +41,23 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..core import glossary, interview_advice, interview_grade, interview_pool, quiz_spots, review_box
+from ..core import (glossary, interview_advice, interview_bank, interview_grade, interview_pool,
+                    interview_soft, interview_trace, quiz_spots, review_box)
 from ..core import interview_select as select
 from ..core.completion import is_completed
 from ..core.language import LanguageManager
 from ..core.placement import sections_for
+from ..paths import content_dir
 from ..resources.theme.tokens import PALETTES, SPACING
 from ..widgets.common import Card, SegmentedControl
 from ..widgets.toggle_switch import ToggleSwitch
 from .attempt_history import when
-from .interview_session import MATCH_LETTERS, PinnedLanguage, SessionPage
+from .interview_session import MATCH_LETTERS, PinnedLanguage, SessionPage, VoiceCard
 from .quiz_view import StatTile
 
 PAGE_WIDTH = 860
 TRACK_COLUMNS = 5
+SOFT_KINDS = ("behavioral", "english", "voice")
 LANGUAGES = ("tr", "en")
 SPOT_LINK = "interview-spot/"
 
@@ -77,6 +80,7 @@ class InterviewView(QWidget):
         self._language = language
         self._store = store
         self._mode = "light"
+        self._session_kind = "technical"
         self._concept_cache: dict[tuple[str, str, str], list] = {}
         self._track_buttons: dict[str, QPushButton] = {}
         self._advice: list = []
@@ -140,6 +144,8 @@ class InterviewView(QWidget):
         self._intro = self._label("muted", wrap=True)
         d.addWidget(self._intro)
 
+        kayitli_tur = self._store.setting("interview_kind", "")
+        self._kind = kayitli_tur if kayitli_tur in select.KINDS else "technical"
         kart = Card(padding=SPACING["lg"])
         self._setup_card = kart
         b = kart.body
@@ -158,8 +164,9 @@ class InterviewView(QWidget):
                 soluk = QGraphicsOpacityEffect(dugme)
                 soluk.setOpacity(0.45)
                 dugme.setGraphicsEffect(soluk)
-            dugme.setChecked(tur == "technical")
+            dugme.setChecked(tur == self._kind)
             dugme.setCursor(Qt.CursorShape.PointingHandCursor)
+            dugme.clicked.connect(lambda _c=False, k=tur: self._pick_kind(k))
             self._kind_buttons[tur] = dugme
             turler.addWidget(dugme)
         self._soon_label = self._label("muted")
@@ -268,14 +275,44 @@ class InterviewView(QWidget):
                                               self._unfinished.is_checked(), self._prova_language())
 
     def _concepts(self, sections) -> list:
+        """Seçimin bütün kavramları: mülakat bankası, sınav soruları ve kod
+        izleme; türe göre ayıklamayı seçici yapıyor (`select.usable`)."""
         dil = self._prova_language()
-        sonuc = []
+        secilen = set(self._selected_tracks())
+        sonuc = interview_bank.concepts_for(
+            content_dir(), secilen, interview_pool.done_paths(self._catalog, self._store, secilen),
+            self._unfinished.is_checked(), dil)
         for s in sections:
             anahtar = (s.chapter_id, s.id, dil)
             if anahtar not in self._concept_cache:
-                self._concept_cache[anahtar] = interview_pool.concepts_for([s], dil)
+                self._concept_cache[anahtar] = (interview_pool.concepts_for([s], dil)
+                                                + interview_trace.concepts_for(content_dir(), [s], dil))
             sonuc += self._concept_cache[anahtar]
+        for tur in ("behavioral", "english"):
+            sonuc += interview_soft.concepts_for(content_dir(), tur, dil)
         return sonuc
+
+    def _pick_kind(self, kind: str) -> None:
+        self._kind = kind
+        self._store.set_setting("interview_kind", kind)
+        for tur, d in self._kind_buttons.items():
+            d.setChecked(tur == kind)
+        self._render_kind()
+        self._render_pool()
+
+    def _render_kind(self) -> None:
+        t = self._language.t
+        dakika = select.KINDS[self._kind]["minutes"]
+        self._kind_desc.setText(t(f"interview.kind_{self._kind}_desc", minutes=dakika))
+        self._start_button.setText(t("interview.start", minutes=dakika))
+        # Davranışsal ve İngilizce ifade patikaya bağlı değil: seçim soluk.
+        teknik = self._kind not in SOFT_KINDS
+        for d in self._track_buttons.values():
+            d.setEnabled(teknik)
+        self._unfinished.setEnabled(teknik)
+        self._unfinished_label.setEnabled(teknik)
+        self._tracks_title.setText(self._language.t(
+            "interview.tracks_title" if teknik else "interview.tracks_all"))
 
     def _history(self) -> select.History:
         return select.History.from_rows(self._store.interview_items(),
@@ -284,13 +321,15 @@ class InterviewView(QWidget):
     def _render_pool(self) -> None:
         t = self._language.t
         kavramlar = self._concepts(self._sections())
-        istatistik = select.pool_stats(kavramlar, self._history(), "technical")
+        istatistik = select.pool_stats(kavramlar, self._history(), self._kind)
         self._pool_stats = istatistik
-        if not kavramlar:
+        if self._kind not in SOFT_KINDS and not self._selected_tracks():
             self._pool_label.setText(t("interview.pool_empty"))
+        elif not istatistik.total:
+            self._pool_label.setText(t(f"interview.pool_empty_{self._kind}"))
         elif not istatistik.can_start:
             self._pool_label.setText(t("interview.pool_small", sessions=istatistik.capacity,
-                                       need=select.MIN_SESSIONS))
+                                       need=istatistik.need))
         elif istatistik.sessions_left == 0:
             self._pool_label.setText(t("interview.pool_spent"))
         elif istatistik.sessions_left >= select.SIMULATE_UNDER:
@@ -301,7 +340,7 @@ class InterviewView(QWidget):
         else:
             self._pool_label.setText(t("interview.pool", unseen=istatistik.unseen,
                                        sessions=istatistik.sessions_left))
-        self._start_button.setEnabled(bool(kavramlar) and istatistik.can_start)
+        self._start_button.setEnabled(bool(istatistik.total) and istatistik.can_start)
 
     def _render_history(self) -> None:
         t = self._language.t
@@ -318,6 +357,8 @@ class InterviewView(QWidget):
                 durum = t("interview.history_abandoned")
             else:
                 durum = f"%{int(s['score'])}" if self._language.language == "tr" else f"{int(s['score'])}%"
+                if s["kind"] == "voice":
+                    durum = t("interview.history_self", score=durum)
             satir = QLabel(f"{zaman}  ·  {tur}  ·  {s['language'].upper()}  ·  {durum}")
             satir.setProperty("role", "muted")
             self._history_rows.addWidget(satir)
@@ -334,6 +375,7 @@ class InterviewView(QWidget):
             self._concept_cache.clear()
         self._loaded = True
         self._render_tracks()
+        self._render_kind()
         self._render_pool()
         self._render_history()
 
@@ -344,6 +386,7 @@ class InterviewView(QWidget):
     def _on_unfinished(self, value: bool) -> None:
         self._store.set_setting("interview_unfinished", "1" if value else "")
         self._render_tracks()
+        self._render_kind()
         self._render_pool()
 
     def _on_language_pick(self, index: int) -> None:
@@ -365,10 +408,11 @@ class InterviewView(QWidget):
         terimler = interview_pool.terms_for(bolumler, dil)
         # Geçmiş yeni oturumdan önce okunuyor: boş oturum "son 5 prova"ya girmesin.
         gecmis = self._history()
+        tur = self._kind
         kimlik = self._store.start_interview(
-            "technical", dil, json.dumps({"tracks": self._selected_tracks(),
+            tur, dil, json.dumps({"tracks": self._selected_tracks(),
                                           "unfinished": self._unfinished.is_checked()}))
-        maddeler = select.build(kavramlar, terimler, gecmis, "technical",
+        maddeler = select.build(kavramlar, terimler, gecmis, tur,
                                 random.Random(f"interview-{kimlik}"),
                                 self._store.last_quiz_times())
         if not any(m.type != "match" for m in maddeler):
@@ -380,7 +424,8 @@ class InterviewView(QWidget):
              if not is_completed(self._store, s, self._store.active_sections())}
             if self._unfinished.is_checked() else set())
         self._session.set_mode(self._mode)
-        self._session.start(kimlik, maddeler, "technical", dil, select.KINDS["technical"]["minutes"])
+        self._session_kind = tur
+        self._session.start(kimlik, maddeler, tur, dil, select.KINDS[tur]["minutes"])
         self._stack.setCurrentWidget(self._session)
         self.running_changed.emit(True)
 
@@ -395,7 +440,7 @@ class InterviewView(QWidget):
         sonuclar = self._session.results(not abandoned)
         ozet = interview_grade.summarize(maddeler, sonuclar)
         ozet["seconds"] = self._session.elapsed
-        ozet["minutes"] = select.KINDS["technical"]["minutes"]
+        ozet["minutes"] = select.KINDS[self._session_kind]["minutes"]
         bugun = self._today or date.today()
         # Yanlışlar tekrar kutusuna (K6): soru kavramları ve sözlük terimleri.
         eklenen = 0
@@ -405,6 +450,11 @@ class InterviewView(QWidget):
                     continue
                 if kavram.startswith("term:"):
                     review_box.add_term(self._store, kavram[5:], bugun)
+                elif not kavram.startswith("q:"):
+                    # Banka, kod izleme, davranışsal ve İngilizce sorular bir
+                    # bölüm sınavında değil; tekrar kutusu sınav sorusunu
+                    # yerinden okuyor.
+                    continue
                 else:
                     self._store.add_review_items(yer["chapter"], yer["section"],
                                                  [(yer["index"], kavram.rsplit("/", 1)[1])],
@@ -420,12 +470,18 @@ class InterviewView(QWidget):
             self.refresh()
             self.review_changed.emit()
             return
+        if self._session_kind == "voice" and ozet["self"][1]:
+            # Sesli provanın "puanı" öz değerlendirme (geçmişte öyle yazılıyor).
+            ozet["score"] = round(100 * ozet["self"][0] / ozet["self"][1])
         # Puan önce yazılıyor: R9 ("son üç prova") bu provayı da görsün.
         self._store.finish_interview(oturum, ozet["score"], json.dumps(ozet))
         satirlar = self._store.interview_items()
-        self._advice = interview_advice.advise(
+        # Tavsiye teknik provaların kanıtından; davranışsal ve İngilizce
+        # provada bölüm yok (cevaplarda her şıkkın eksiği yazıyor).
+        teknik = [s for s in self._store.interview_sessions() if s["kind"] not in SOFT_KINDS]
+        self._advice = [] if self._session_kind in SOFT_KINDS else interview_advice.advise(
             [r for r in satirlar if r["session_id"] == oturum], satirlar,
-            self._store.interview_sessions(), self._store.first_quiz_answers(),
+            teknik, self._store.first_quiz_answers(),
             getattr(self, "_unfinished_sections", set()))
         ozet["advice"] = [a.rule for a in self._advice]
         self._store.finish_interview(oturum, ozet["score"], json.dumps(ozet))
@@ -509,10 +565,37 @@ class InterviewView(QWidget):
         g = ozet["confidence"]
         self._confidence.setText(t("interview.confidence_line", sr=g["sure_right"], sw=g["sure_wrong"],
                                    gr=g["guess_right"], gw=g["guess_wrong"]))
+        # Davranışsal, İngilizce ve sesli provada bölüm yok: tavsiye kartı yok.
+        self._advice_card.setVisible(self._session_kind not in SOFT_KINDS)
+        if self._session_kind == "voice":
+            self._render_voice_result(ozet, dk, sn)
+            return
         self._render_advice()
         eklenen = ozet.get("review_added", 0)
         self._review_note.setText(t("interview.review_added", count=eklenen) if eklenen
                                   else t("interview.review_none"))
+
+    def _render_voice_result(self, ozet: dict, dk: int, sn: int) -> None:
+        """Sesli prova: puan yok; işaretlenenler ve en az işaretlenen madde."""
+        t = self._language.t
+        isaretli, toplam = ozet.get("self") or (0, 0)
+        sorular = sum(1 for m in self._session.shown_items if m.type == "voice")
+        self._result_line.setText(t("interview.voice_result_line", count=sorular, minutes=dk,
+                                    seconds=sn, checked=isaretli, total=toplam))
+        oz = round(100 * isaretli / toplam) if toplam else None
+        self._tiles["score"].set_values(
+            (f"%{oz}" if self._language.language == "tr" else f"{oz}%") if oz is not None else "–",
+            t("interview.tile_self"), "accent")
+        for tur in ("mc", "tf", "match"):
+            self._tiles[tur].setVisible(False)
+        sayac = [0] * VoiceCard.CHECKS
+        for sonuc in self._session.results(True):
+            for s in sonuc:
+                for i, isaret in enumerate(s.get("checks") or []):
+                    sayac[i] += bool(isaret)
+        en_az = min(range(len(sayac)), key=lambda i: sayac[i])
+        self._confidence.setText(html.escape(t("interview.voice_advice",
+                                               check=t(f"interview.voice_check_{en_az + 1}"))))
 
     def _section_title(self, chapter: str, section: str) -> str:
         s = self._catalog.section(chapter, section)
@@ -655,6 +738,9 @@ class InterviewView(QWidget):
         dil = PinnedLanguage(self._language, self._session._code)  # noqa: SLF001
         parcalar = []
         for n, (item, sonuc) in enumerate(zip(maddeler, sonuclar), start=1):
+            if item.type == "voice":
+                parcalar.append(self._voice_markdown(n, item, sonuc[0], dil))
+                continue
             if item.type == "match":
                 isaret = f"{sum(1 for s in sonuc if s['correct'])}/{len(sonuc)}"
             else:
@@ -702,12 +788,28 @@ class InterviewView(QWidget):
             aciklama = dil.pick(soru.get("explanation"), "")
             if aciklama:
                 parcalar.append("\n".join(f"> {s}" for s in aciklama.splitlines()))
-            if not sonuc[0]["correct"]:
+            if not sonuc[0]["correct"] and item.places[0].get("chapter"):
                 yer = item.places[0]
                 baslik = html.escape(self._section_title(yer["chapter"], yer["section"]))
                 parcalar.append(f'<a class="spot" href="app:{SPOT_LINK}{n - 1}">'
                                 f'{t("interview.answer_go", title=baslik)}</a>')
         return "\n\n".join(parcalar)
+
+    def _voice_markdown(self, n: int, item, sonuc: dict, dil) -> str:
+        """Sesli prova maddesi: soru, işaretlenenler, örnek güçlü cevap."""
+        t = self._language.t
+        soru = item.payload["question"]
+        isaretler = sonuc.get("checks") or []
+        satirlar = [f"### {n}. {t('interview.type_voice')} {sum(map(bool, isaretler))}/{len(isaretler)}",
+                    dil.pick(soru.get("text"), ""), ""]
+        for i, isaret in enumerate(isaretler):
+            satirlar.append(f"- {'✓' if isaret else '○'} {t(f'interview.voice_check_{i + 1}')}")
+        secenekler = dil.pick(soru.get("options"), []) or []
+        dogru = int(soru.get("answer", -1))
+        if 0 <= dogru < len(secenekler):
+            satirlar += ["", f"**{t('interview.voice_model_title').capitalize()}**", "",
+                         f"> {secenekler[dogru]}"]
+        return "\n".join(satirlar)
 
     def _on_answers_action(self, action: str) -> None:
         if not action.startswith(SPOT_LINK):
@@ -744,13 +846,10 @@ class InterviewView(QWidget):
             d.setText(t(f"interview.kind_{tur}"))
             d.setToolTip("" if tur in select.KINDS else t("interview.soon"))
         self._soon_label.setText("← " + t("interview.soon"))
-        self._kind_desc.setText(t("interview.kind_technical_desc",
-                                  minutes=select.KINDS["technical"]["minutes"]))
-        self._tracks_title.setText(t("interview.tracks_title"))
         self._no_tracks.setText(t("interview.no_tracks"))
         self._unfinished_label.setText(t("interview.unfinished"))
         self._lang_title.setText(t("interview.prova_language"))
-        self._start_button.setText(t("interview.start", minutes=select.KINDS["technical"]["minutes"]))
+        self._render_kind()
         self._history_title.setText(t("interview.history_title"))
         self._answers_button.setText(t("interview.answers"))
         self._home_button.setText(t("interview.home"))

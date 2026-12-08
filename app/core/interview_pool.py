@@ -90,6 +90,14 @@ class Concept:
     language: str
     mc_ok: bool
     statements: list[Statement] = field(default_factory=list)
+    # Mülakat soru bankasından (`interview_bank`) ya da kod izleme maddesi
+    # (`interview_trace`): ÇS yuvalarına önce bunlar.
+    bank: bool = False
+    # Kodu okumayı isteyen soru (kod turunun yuvaları); kod izleme maddesi.
+    code: bool = False
+    trace: bool = False
+    # Davranışsal ya da İngilizce ifade sorusu (`interview_soft`); boşsa teknik.
+    soft: str = ""
 
     @property
     def true_statement(self) -> Statement | None:
@@ -141,9 +149,35 @@ def concept_from(chapter_id: str, section_id: str, index: int, question: dict,
     return kavram
 
 
+# Mülakatta giriş seviyesi sorulmaz (Alican, 8 Aralık: "Python seçti diye
+# ekrana yazdırma sorusu sormuşsun, mülakatta bu çıkmaz"). Ders sınavından
+# yalnızca orta ve ileri bölümlerin soruları geliyor; seviyesi yazılmamış
+# modüllerde mülakatta sorulan bölümler elle seçildi.
+INTERVIEW_LEVELS = {"intermediate", "advanced", "calculus", "linear_algebra", "probability"}
+INTERVIEW_SECTIONS = {
+    "00-python-temelleri": {"05-fonksiyonlar", "06-listeler", "07-sozlukler", "09-hata-yakalama",
+                            "10-tip-belirtimleri", "12-oop", "16-kavrama-ifadeleri"},
+    "01-veri-bilimi": {"01-numpy", "02-pandas-serisi", "03-dataframe", "04-secim-filtreleme",
+                       "05-gruplama", "06-veri-temizleme", "08-kesifci-analiz"},
+    "02-makine-ogrenmesi": {"02-regresyon-metrikleri", "03-siniflandirma", "04-veri-hazirlama",
+                            "05-dogrulama", "06-knn", "07-karar-agaclari", "08-topluluk-yontemleri",
+                            "09-dengesiz-veri", "10-denetimsiz-ogrenme",
+                            "11-pipeline-ve-model-kaydetme"},
+}
+
+
+def interview_level(section) -> bool:
+    """Bölümün sınav soruları mülakat düzeyinde mi."""
+    elle = INTERVIEW_SECTIONS.get(section.chapter_id)
+    if elle is not None:
+        return section.id in elle
+    return section.level in INTERVIEW_LEVELS
+
+
 def chosen_sections(catalog, store, track_ids, include_unfinished: bool,
                     language: str) -> list:
-    """Seçilen patikalarda prova sorulacak bölümler (sınavı olan, genel tekrar hariç).
+    """Seçilen patikalarda prova sorulacak bölümler (sınavı olan, genel tekrar
+    hariç, mülakat düzeyinde).
 
     Varsayılan yalnızca bitirilenler (karar K4); anahtar açıksa hepsi.
     """
@@ -154,9 +188,24 @@ def chosen_sections(catalog, store, track_ids, include_unfinished: bool,
             continue
         for chapter in track.chapters:
             for section in sections_for(chapter, language):
-                if include_unfinished or is_completed(store, section, active):
+                if interview_level(section) and (include_unfinished
+                                                 or is_completed(store, section, active)):
                     bolumler.append(section)
     return bolumler
+
+
+def done_paths(catalog, store, track_ids) -> set[str]:
+    """Seçilen patikalarda bitirilmiş bölümler, `modül/bölüm` (banka şartı)."""
+    active = store.active_sections()
+    bitti = set()
+    for track in catalog.tracks:
+        if track.id not in track_ids:
+            continue
+        for chapter in track.chapters:
+            for section in chapter.sections:
+                if is_completed(store, section, active):
+                    bitti.add(f"{section.chapter_id}/{section.id}")
+    return bitti
 
 
 def concepts_for(sections, language: str) -> list[Concept]:

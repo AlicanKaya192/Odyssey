@@ -110,10 +110,11 @@ def weak_probability(evidence: list[Evidence]) -> float:
 
 
 def from_items(rows: list[dict]) -> list[Evidence]:
-    """`store.interview_items()` satırlarından kanıt (yalnızca soru kavramları)."""
+    """`store.interview_items()` satırlarından kanıt (sınav, banka ve kod izleme
+    soruları; terim, davranışsal ve İngilizce yok)."""
     kanit = []
     for row in rows:
-        if not row["concept_key"].startswith("q:"):
+        if not row["concept_key"].startswith(("q:", "bank:", "mut:")):
             continue
         try:
             sonuc = json.loads(row.get("result") or "{}")

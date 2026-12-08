@@ -26,14 +26,18 @@ lecture note does not mean downloading the whole application again.
 ## [1.9.0] — Unreleased
 
 ### Added
-- **Interview Practice.** A new screen in the left rail: a timed technical
-  round from the tracks you choose (multiple choice, true/false and term
-  matching), in English if you like. Each round brings questions you
-  haven't seen in a round before; answers are shown at the end. The result
-  gives up to three pieces of advice (which topic to go back to, what you
-  were sure of but got wrong), and they get sharper as rounds add up. Wrong
-  answers go into the review box. Code, behavioural and English phrasing
-  rounds come in later versions.
+- **Interview Practice.** A new screen in the left rail: timed rounds from
+  the tracks you choose, in English if you like. The technical round skips
+  introductory topics; questions are at interview level: running code in
+  your head, complexity, finding the bug, SQL, data and machine learning
+  calculations. The code round only asks you to read code, and the mixed
+  round combines both. In the behavioural round you pick the strongest
+  answer and see what each answer leaves out; the English phrasing round
+  asks sentences you need in an interview; in the spoken round you answer
+  out loud and assess yourself. Each round brings questions you haven't
+  seen before. The result gives up to three pieces of advice (which topic to
+  go back to, what you were sure of but got wrong). Wrong answers go into
+  the review box.
 
 ### Changed
 - **Smaller download.** Qt files the program never uses are no longer
