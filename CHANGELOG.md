@@ -21,7 +21,7 @@ düzeltildiğinde uygulamanın tamamı yeniden indirilmiyor.
 
 ---
 
-## [1.8.2] — Yayınlanmadı
+## [1.9.0] — Yayınlanmadı
 
 ### Değişti
 - **Daha küçük kurulum.** Programın hiç kullanmadığı Qt dosyaları artık
