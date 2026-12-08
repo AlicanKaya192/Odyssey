@@ -21,7 +21,7 @@ düzeltildiğinde uygulamanın tamamı yeniden indirilmiyor.
 
 ---
 
-## [1.9.0] — Yayınlanmadı
+## [1.9.0] — 8 Aralık 2026
 
 ### Eklendi
 - **Mülakat Provası.** Sol şeritte yeni ekran: seçtiğiniz patikalardan süreli

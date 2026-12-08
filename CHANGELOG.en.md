@@ -23,7 +23,7 @@ lecture note does not mean downloading the whole application again.
 
 ---
 
-## [1.9.0] — Unreleased
+## [1.9.0] — 8 December 2026
 
 ### Added
 - **Interview Practice.** A new screen in the left rail: timed rounds from
