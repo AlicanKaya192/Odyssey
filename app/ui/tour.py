@@ -548,6 +548,8 @@ def steps_for(win) -> list[Step]:  # noqa: C901 — adım listesi uzun ama düz
         Step("tour.s_activity_title", "tour.s_activity_text", targets=lambda: [profile._activity_card]),
         Step("tour.s_roadmap_title", "tour.s_roadmap_text", prepare=nav("roadmap"), wait=700,
              targets=lambda: [win._roadmap]),
+        Step("tour.s_interview_title", "tour.s_interview_text", prepare=nav("interview"), wait=450,
+             targets=lambda: [rail._buttons.get("interview"), win._interview]),
         Step("tour.s_notes_title", "tour.s_notes_text", prepare=nav("notes"), wait=700,
              targets=lambda: [win._notebook]),
         Step("tour.s_search_title", "tour.s_search_text", prepare=nav("journey"), wait=450,

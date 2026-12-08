@@ -281,6 +281,35 @@ MIGRATIONS: list[str] = [
         created_at  TEXT NOT NULL
     );
     """,
+    # 14 — mülakat provası (1.9.0; `core/interview_select.py`). Her prova bir
+    # oturum; gösterilen her madde bir satır (yarıda bırakılanda da), cevabı
+    # `result` JSON'unda. Tekrar önleme ayrı bir "görüldü" tablosu tutmuyor,
+    # kavram anahtarından (`concept_key`) türetiliyor.
+    """
+    CREATE TABLE IF NOT EXISTS interview_sessions (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind         TEXT NOT NULL,
+        language     TEXT NOT NULL,
+        tracks       TEXT NOT NULL DEFAULT '{}',
+        started_at   TEXT NOT NULL,
+        finished_at  TEXT,
+        abandoned    INTEGER NOT NULL DEFAULT 0,
+        score        REAL,
+        summary      TEXT NOT NULL DEFAULT '{}'
+    );
+    CREATE TABLE IF NOT EXISTS interview_items (
+        session_id   INTEGER NOT NULL,
+        position     INTEGER NOT NULL,
+        item_key     TEXT NOT NULL,
+        concept_key  TEXT NOT NULL,
+        item_type    TEXT NOT NULL,
+        place        TEXT NOT NULL DEFAULT '{}',
+        shown        INTEGER NOT NULL DEFAULT 1,
+        result       TEXT NOT NULL DEFAULT '{}',
+        PRIMARY KEY (session_id, position)
+    );
+    CREATE INDEX IF NOT EXISTS idx_interview_items_concept ON interview_items (concept_key);
+    """,
 ]
 
 # Bir alıştırma için saklanan en fazla deneme; eskiler siliniyor.
@@ -1237,6 +1266,71 @@ class ProgressStore:
             "SELECT AVG(quiz_score) AS a FROM section_progress WHERE quiz_score IS NOT NULL"
         ).fetchone()
         return round(row["a"]) if row["a"] is not None else None
+
+    # --- Mülakat provası (`core/interview_select.py`) -----------------------
+
+    def start_interview(self, kind: str, language: str, tracks: str) -> int:
+        """Yeni prova oturumu; kimliği (seçimin tohumu da bu)."""
+        with self._write() as connection:
+            cursor = connection.execute(
+                "INSERT INTO interview_sessions (kind, language, tracks, started_at) "
+                "VALUES (?, ?, ?, ?)", (kind, language, tracks, _now()))
+        return int(cursor.lastrowid)
+
+    def save_interview_item(self, session_id: int, position: int, item_key: str,
+                            concept_key: str, item_type: str, place: str, result: str) -> None:
+        """Gösterilen maddeyi yazar; aynı yer yeniden yazılırsa cevabı günceller."""
+        with self._write() as connection:
+            connection.execute(
+                "INSERT INTO interview_items (session_id, position, item_key, concept_key, "
+                "item_type, place, shown, result) VALUES (?, ?, ?, ?, ?, ?, 1, ?) "
+                "ON CONFLICT (session_id, position) DO UPDATE SET result = excluded.result",
+                (session_id, position, item_key, concept_key, item_type, place, result))
+
+    def finish_interview(self, session_id: int, score: float | None, summary: str,
+                         abandoned: bool = False) -> None:
+        with self._write() as connection:
+            connection.execute(
+                "UPDATE interview_sessions SET finished_at = ?, score = ?, summary = ?, "
+                "abandoned = ? WHERE id = ?",
+                (_now(), score, summary, int(bool(abandoned)), session_id))
+
+    def interview_sessions(self, limit: int = 0) -> list[dict]:
+        """Prova oturumları, en yenisi başta (`limit` 0 = hepsi)."""
+        sorgu = ("SELECT id, kind, language, tracks, started_at, finished_at, abandoned, score, "
+                 "summary FROM interview_sessions ORDER BY id DESC")
+        if limit:
+            sorgu += f" LIMIT {int(limit)}"
+        return [dict(row) | {"abandoned": bool(row["abandoned"])}
+                for row in self._connection.execute(sorgu)]
+
+    def interview_items(self, session_id: int | None = None) -> list[dict]:
+        """Gösterilen maddeler (oturum ve sıraya göre); oturumun dili ve türüyle."""
+        sorgu = ("SELECT i.session_id, i.position, i.item_key, i.concept_key, i.item_type, "
+                 "i.place, i.result, s.language, s.kind FROM interview_items i "
+                 "JOIN interview_sessions s ON s.id = i.session_id WHERE i.shown = 1")
+        parametre: tuple = ()
+        if session_id is not None:
+            sorgu += " AND i.session_id = ?"
+            parametre = (session_id,)
+        sorgu += " ORDER BY i.session_id, i.position"
+        return [dict(row) for row in self._connection.execute(sorgu, parametre)]
+
+    def first_quiz_answers(self) -> list[tuple[str, str, str]]:
+        """Her bölümün ilk bitmiş sınav denemesinin cevapları (mülakat tavsiyesi)."""
+        rows = self._connection.execute(
+            "SELECT chapter_id, section_id, answers FROM quiz_attempts q WHERE abandoned = 0 "
+            "AND id = (SELECT MIN(id) FROM quiz_attempts WHERE chapter_id = q.chapter_id "
+            "AND section_id = q.section_id AND abandoned = 0)"
+        ).fetchall()
+        return [(row["chapter_id"], row["section_id"], row["answers"]) for row in rows]
+
+    def last_quiz_times(self) -> dict[tuple[str, str], str]:
+        """Bölüm → son sınav denemesinin zamanı (en uzun süredir görülmeyen önce)."""
+        rows = self._connection.execute(
+            "SELECT chapter_id, section_id, MAX(created_at) AS son FROM quiz_attempts "
+            "GROUP BY chapter_id, section_id")
+        return {(row["chapter_id"], row["section_id"]): row["son"] for row in rows}
 
     def last_visited(self) -> tuple[str, str] | None:
         """En son işlem yapılan alt bölüm — "kaldığın yerden devam" için."""

@@ -1,0 +1,760 @@
+"""Mülakat Provası ekranı (1.9.0; plan `Plan/mulakat-plan.md`).
+
+Alican 19 Kasım'da istedi, 8 Aralık'ta iki şart koydu: kişi her seferinde
+**farklı sorularla** karşılaşsın ve **cevaplarına göre tavsiye** alsın.
+Gerçek bir mülakatçı yok; değerlendirme kural ve kontrolle (yapay zekâ
+yok). Bu yüzden adı "Prova" (karar K1).
+
+Dört sayfa:
+
+1. **Ana ekran:** tür (aşama 2–3 türleri soluk "yakında", K9), patikalar
+   (bitirilmiş bölümü olanlar), "bitirmediğim bölümleri de kat" anahtarı
+   (varsayılan kapalı, K4), prova dili, havuz göstergesi, son provalar.
+   Havuz 10 provaya yetmiyorsa başlat düğmesi kapalı ve nedeni yazılı.
+2. **Oturum** (`interview_session.SessionPage`).
+3. **Sonuç:** puan, türe göre kırılım, güven tablosu, en çok 3 tavsiye.
+   Yanlışlar tekrar kutusuna kendiliğinden giriyor (K6). XP ve rozet yok,
+   çalışma günü sayılıyor (K7).
+4. **Cevaplarım:** soru soru döküm (belge görünümü, kayabilir).
+
+Seçimler ayarlarda: `interview_tracks`, `interview_unfinished`,
+`interview_language`.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import random
+from datetime import date, timedelta
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import (
+    QFrame,
+    QGraphicsOpacityEffect,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ..core import glossary, interview_advice, interview_grade, interview_pool, quiz_spots, review_box
+from ..core import interview_select as select
+from ..core.completion import is_completed
+from ..core.language import LanguageManager
+from ..core.placement import sections_for
+from ..resources.theme.tokens import PALETTES, SPACING
+from ..widgets.common import Card, SegmentedControl
+from ..widgets.toggle_switch import ToggleSwitch
+from .attempt_history import when
+from .interview_session import MATCH_LETTERS, PinnedLanguage, SessionPage
+from .quiz_view import StatTile
+
+PAGE_WIDTH = 860
+TRACK_COLUMNS = 5
+LANGUAGES = ("tr", "en")
+SPOT_LINK = "interview-spot/"
+
+
+class InterviewView(QWidget):
+    """Mülakat Provası: ana ekran, oturum, sonuç, cevaplarım."""
+
+    # Arama sonucu biçiminde hedef (`MainWindow._on_search`): ders başlığı.
+    spot_requested = Signal(dict)
+    # Tekrar kutusu değişti (karşılama kartındaki sayı).
+    review_changed = Signal()
+    # Oturum başladı / bitti (çıkış onayı, Esc).
+    running_changed = Signal(bool)
+
+    def __init__(self, catalog, language: LanguageManager, store,
+                 parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setProperty("role", "bare")
+        self._catalog = catalog
+        self._language = language
+        self._store = store
+        self._mode = "light"
+        self._concept_cache: dict[tuple[str, str, str], list] = {}
+        self._track_buttons: dict[str, QPushButton] = {}
+        self._advice: list = []
+        self._result_summary: dict = {}
+        self._answers_view = None
+        self._today = None  # testler için
+        # Havuz ilk `refresh`'te hesaplanıyor (yüzlerce sınav dosyası okunuyor).
+        self._loaded = False
+
+        kok = QVBoxLayout(self)
+        kok.setContentsMargins(0, 0, 0, 0)
+        self._stack = QStackedWidget()
+        self._stack.setProperty("role", "bare")
+        kok.addWidget(self._stack)
+        self._home = self._build_home()
+        self._session = SessionPage(language, store)
+        self._session.finished.connect(self._on_finished)
+        self._result = self._build_result()
+        self._answers = self._build_answers()
+        for sayfa in (self._home, self._session, self._result, self._answers):
+            self._stack.addWidget(sayfa)
+        self.retranslate()
+
+    # --- yardımcılar -----------------------------------------------------------
+
+    def _centered(self, inner: QWidget) -> QWidget:
+        sayfa = QWidget()
+        sayfa.setProperty("role", "bare")
+        dis = QHBoxLayout(sayfa)
+        dis.setContentsMargins(SPACING["xl"], SPACING["lg"], SPACING["xl"], SPACING["lg"])
+        dis.addStretch(1)
+        inner.setMaximumWidth(PAGE_WIDTH)
+        dis.addWidget(inner, 100)
+        dis.addStretch(1)
+        return sayfa
+
+    @staticmethod
+    def _button(variant: str, slot) -> QPushButton:
+        d = QPushButton()
+        d.setProperty("variant", variant)
+        d.setCursor(Qt.CursorShape.PointingHandCursor)
+        d.clicked.connect(slot)
+        return d
+
+    @staticmethod
+    def _label(role: str, wrap: bool = False) -> QLabel:
+        e = QLabel()
+        e.setProperty("role", role)
+        e.setWordWrap(wrap)
+        return e
+
+    # --- ana ekran -------------------------------------------------------------
+
+    def _build_home(self) -> QWidget:
+        ic = QWidget()
+        ic.setProperty("role", "bare")
+        d = QVBoxLayout(ic)
+        d.setContentsMargins(0, 0, 0, 0)
+        d.setSpacing(SPACING["md"])
+        self._intro = self._label("muted", wrap=True)
+        d.addWidget(self._intro)
+
+        kart = Card(padding=SPACING["lg"])
+        self._setup_card = kart
+        b = kart.body
+        b.setSpacing(SPACING["sm"])
+        self._kind_title = self._label("eyebrow")
+        b.addWidget(self._kind_title)
+        turler = QHBoxLayout()
+        turler.setSpacing(SPACING["sm"])
+        self._kind_buttons: dict[str, QPushButton] = {}
+        for tur in list(select.KINDS) + list(select.SOON):
+            dugme = QPushButton()
+            dugme.setProperty("variant", "timer-preset")
+            dugme.setCheckable(True)
+            dugme.setEnabled(tur in select.KINDS)
+            if tur not in select.KINDS:  # aşama 2–3: soluk, tıklanmaz (K9)
+                soluk = QGraphicsOpacityEffect(dugme)
+                soluk.setOpacity(0.45)
+                dugme.setGraphicsEffect(soluk)
+            dugme.setChecked(tur == "technical")
+            dugme.setCursor(Qt.CursorShape.PointingHandCursor)
+            self._kind_buttons[tur] = dugme
+            turler.addWidget(dugme)
+        self._soon_label = self._label("muted")
+        turler.addWidget(self._soon_label)
+        turler.addStretch(1)
+        b.addLayout(turler)
+        self._kind_desc = self._label("muted", wrap=True)
+        b.addWidget(self._kind_desc)
+
+        b.addSpacing(SPACING["xs"])
+        self._tracks_title = self._label("eyebrow")
+        b.addWidget(self._tracks_title)
+        self._tracks_grid = QGridLayout()
+        self._tracks_grid.setColumnStretch(TRACK_COLUMNS, 1)  # düğmeler doğal genişlikte
+        self._tracks_grid.setHorizontalSpacing(SPACING["xs"])
+        self._tracks_grid.setVerticalSpacing(SPACING["xs"])
+        b.addLayout(self._tracks_grid)
+        self._no_tracks = self._label("muted", wrap=True)
+        b.addWidget(self._no_tracks)
+
+        satir = QHBoxLayout()
+        satir.setSpacing(SPACING["sm"])
+        self._unfinished = ToggleSwitch()
+        self._unfinished.set_checked(self._store.setting("interview_unfinished", "") == "1", animate=False)
+        self._unfinished.toggled.connect(self._on_unfinished)
+        satir.addWidget(self._unfinished)
+        self._unfinished_label = QLabel()
+        satir.addWidget(self._unfinished_label)
+        satir.addStretch(1)
+        self._lang_title = self._label("muted")
+        satir.addWidget(self._lang_title)
+        self._lang_segments = SegmentedControl()
+        self._lang_segments.set_items(["Türkçe", "English"])
+        kayitli = self._store.setting("interview_language", "") or self._language.language
+        self._lang_segments.set_current(LANGUAGES.index(kayitli) if kayitli in LANGUAGES else 0,
+                                        notify=False)
+        self._lang_segments.changed.connect(self._on_language_pick)
+        satir.addWidget(self._lang_segments)
+        b.addLayout(satir)
+
+        alt = QHBoxLayout()
+        alt.setSpacing(SPACING["md"])
+        self._pool_label = self._label("subtitle", wrap=True)
+        alt.addWidget(self._pool_label, 1)
+        self._start_button = self._button("primary", self.start)
+        alt.addWidget(self._start_button, 0, Qt.AlignmentFlag.AlignVCenter)
+        b.addLayout(alt)
+        d.addWidget(kart)
+
+        gecmis = Card(padding=SPACING["lg"])
+        self._history_card = gecmis
+        self._history_title = self._label("eyebrow")
+        gecmis.body.addWidget(self._history_title)
+        self._history_rows = QVBoxLayout()
+        self._history_rows.setSpacing(4)
+        gecmis.body.addLayout(self._history_rows)
+        d.addWidget(gecmis)
+        d.addStretch(1)
+        return self._centered(ic)
+
+    def _offered_tracks(self) -> list:
+        """Patika seçicide görünenler: bitirilmiş bölümü olanlar (anahtar açıksa
+        içeriği olan bütün patikalar)."""
+        active = self._store.active_sections()
+        hepsi = self._unfinished.is_checked()
+        sonuc = []
+        for track in self._catalog.tracks:
+            if track.locked or not track.chapters:
+                continue
+            bolumler = [s for ch in track.chapters for s in sections_for(ch, "tr")]
+            biten = sum(1 for s in bolumler if is_completed(self._store, s, active))
+            if biten or (hepsi and bolumler):
+                sonuc.append((track, biten))
+        return sonuc
+
+    def _selected_tracks(self) -> list[str]:
+        return [tid for tid, d in self._track_buttons.items() if d.isChecked()]
+
+    def _render_tracks(self) -> None:
+        while self._tracks_grid.count():
+            oge = self._tracks_grid.takeAt(0)
+            if oge.widget() is not None:
+                oge.widget().deleteLater()
+        self._track_buttons = {}
+        teklif = self._offered_tracks()
+        try:
+            kayitli = json.loads(self._store.setting("interview_tracks", "") or "null")
+        except ValueError:
+            kayitli = None
+        for i, (track, _biten) in enumerate(teklif):
+            dugme = QPushButton(self._language.pick(track.title))
+            dugme.setProperty("variant", "toggle-chip")
+            dugme.setCheckable(True)
+            dugme.setCursor(Qt.CursorShape.PointingHandCursor)
+            dugme.setChecked(kayitli is None or track.id in kayitli)
+            dugme.toggled.connect(self._on_tracks_changed)
+            self._track_buttons[track.id] = dugme
+            self._tracks_grid.addWidget(dugme, i // TRACK_COLUMNS, i % TRACK_COLUMNS)
+        self._no_tracks.setVisible(not teklif)
+
+    def _prova_language(self) -> str:
+        return LANGUAGES[self._lang_segments.current]
+
+    def _sections(self) -> list:
+        return interview_pool.chosen_sections(self._catalog, self._store, set(self._selected_tracks()),
+                                              self._unfinished.is_checked(), self._prova_language())
+
+    def _concepts(self, sections) -> list:
+        dil = self._prova_language()
+        sonuc = []
+        for s in sections:
+            anahtar = (s.chapter_id, s.id, dil)
+            if anahtar not in self._concept_cache:
+                self._concept_cache[anahtar] = interview_pool.concepts_for([s], dil)
+            sonuc += self._concept_cache[anahtar]
+        return sonuc
+
+    def _history(self) -> select.History:
+        return select.History.from_rows(self._store.interview_items(),
+                                        [s["id"] for s in self._store.interview_sessions()])
+
+    def _render_pool(self) -> None:
+        t = self._language.t
+        kavramlar = self._concepts(self._sections())
+        istatistik = select.pool_stats(kavramlar, self._history(), "technical")
+        self._pool_stats = istatistik
+        if not kavramlar:
+            self._pool_label.setText(t("interview.pool_empty"))
+        elif not istatistik.can_start:
+            self._pool_label.setText(t("interview.pool_small", sessions=istatistik.capacity,
+                                       need=select.MIN_SESSIONS))
+        elif istatistik.sessions_left == 0:
+            self._pool_label.setText(t("interview.pool_spent"))
+        else:
+            self._pool_label.setText(t("interview.pool", unseen=istatistik.unseen,
+                                       sessions=istatistik.sessions_left))
+        self._start_button.setEnabled(bool(kavramlar) and istatistik.can_start)
+
+    def _render_history(self) -> None:
+        t = self._language.t
+        while self._history_rows.count():
+            oge = self._history_rows.takeAt(0)
+            if oge.widget() is not None:
+                oge.widget().deleteLater()
+        oturumlar = self._store.interview_sessions(10)
+        self._history_card.setVisible(bool(oturumlar))
+        for s in oturumlar:
+            zaman = when(self._language, s["started_at"])
+            tur = t(f"interview.kind_{s['kind']}")
+            if s["abandoned"] or s["score"] is None:
+                durum = t("interview.history_abandoned")
+            else:
+                durum = f"%{int(s['score'])}" if self._language.language == "tr" else f"{int(s['score'])}%"
+            satir = QLabel(f"{zaman}  ·  {tur}  ·  {s['language'].upper()}  ·  {durum}")
+            satir.setProperty("role", "muted")
+            self._history_rows.addWidget(satir)
+
+    def refresh(self) -> None:
+        """Ekrana her gelişte: patikalar, havuz ve geçmiş yeniden."""
+        if self._session.running:
+            return
+        self._concept_cache.clear()  # bölüm bitmiş, soru değişmiş olabilir
+        self._loaded = True
+        self._render_tracks()
+        self._render_pool()
+        self._render_history()
+
+    def _on_tracks_changed(self) -> None:
+        self._store.set_setting("interview_tracks", json.dumps(self._selected_tracks()))
+        self._render_pool()
+
+    def _on_unfinished(self, value: bool) -> None:
+        self._store.set_setting("interview_unfinished", "1" if value else "")
+        self._render_tracks()
+        self._render_pool()
+
+    def _on_language_pick(self, index: int) -> None:
+        self._store.set_setting("interview_language", LANGUAGES[index])
+        self._render_pool()
+
+    # --- oturum ----------------------------------------------------------------
+
+    @property
+    def running(self) -> bool:
+        return self._session.running
+
+    def start(self) -> None:
+        bolumler = self._sections()
+        kavramlar = self._concepts(bolumler)
+        if not kavramlar:
+            return
+        dil = self._prova_language()
+        terimler = interview_pool.terms_for(bolumler, dil)
+        kimlik = self._store.start_interview(
+            "technical", dil, json.dumps({"tracks": self._selected_tracks(),
+                                          "unfinished": self._unfinished.is_checked()}))
+        maddeler = select.build(kavramlar, terimler, self._history(), "technical",
+                                random.Random(f"interview-{kimlik}"),
+                                self._store.last_quiz_times())
+        self._unfinished_sections = (
+            {(s.chapter_id, s.id) for s in bolumler
+             if not is_completed(self._store, s, self._store.active_sections())}
+            if self._unfinished.is_checked() else set())
+        self._session.set_mode(self._mode)
+        self._session.start(kimlik, maddeler, "technical", dil, select.KINDS["technical"]["minutes"])
+        self._stack.setCurrentWidget(self._session)
+        self.running_changed.emit(True)
+
+    def abandon(self) -> None:
+        """Ekrandan çıkılıyor (çıkış onaylandı)."""
+        self._session.abandon()
+
+    def _on_finished(self, abandoned: bool) -> None:
+        self.running_changed.emit(False)
+        oturum = self._session.session_id
+        maddeler = self._session.items
+        sonuclar = self._session.results(not abandoned)
+        ozet = interview_grade.summarize(maddeler, sonuclar)
+        ozet["seconds"] = self._session.elapsed
+        ozet["minutes"] = select.KINDS["technical"]["minutes"]
+        bugun = self._today or date.today()
+        # Yanlışlar tekrar kutusuna (K6): soru kavramları ve sözlük terimleri.
+        eklenen = 0
+        for item, sonuc in zip(maddeler, sonuclar):
+            for kavram, yer, s in zip(item.concepts, item.places, sonuc):
+                if s.get("correct") is not False:
+                    continue
+                if kavram.startswith("term:"):
+                    review_box.add_term(self._store, kavram[5:], bugun)
+                else:
+                    self._store.add_review_items(yer["chapter"], yer["section"],
+                                                 [(yer["index"], kavram.rsplit("/", 1)[1])],
+                                                 bugun + timedelta(days=1))
+                eklenen += 1
+        ozet["review_added"] = eklenen
+        if any(s.get("correct") is not None for sonuc in sonuclar for s in sonuc):
+            self._store.mark_study_day()
+            self._store.record_activity("interview", ref_id=str(oturum))
+        if abandoned:
+            self._store.finish_interview(oturum, None, json.dumps(ozet), abandoned=True)
+            self._stack.setCurrentWidget(self._home)
+            self.refresh()
+            self.review_changed.emit()
+            return
+        satirlar = self._store.interview_items()
+        self._advice = interview_advice.advise(
+            [r for r in satirlar if r["session_id"] == oturum], satirlar,
+            self._store.interview_sessions(), self._store.first_quiz_answers(),
+            getattr(self, "_unfinished_sections", set()))
+        ozet["advice"] = [a.rule for a in self._advice]
+        self._store.finish_interview(oturum, ozet["score"], json.dumps(ozet))
+        self._result_summary = ozet
+        self._render_result()
+        self._stack.setCurrentWidget(self._result)
+        self.review_changed.emit()
+
+    # --- sonuç -----------------------------------------------------------------
+
+    def _build_result(self) -> QWidget:
+        ic = QWidget()
+        ic.setProperty("role", "bare")
+        d = QVBoxLayout(ic)
+        d.setContentsMargins(0, 0, 0, 0)
+        d.setSpacing(SPACING["md"])
+        kart = Card(padding=SPACING["lg"])
+        self._result_card = kart
+        b = kart.body
+        b.setSpacing(SPACING["sm"])
+        self._result_title = self._label("modal-title", wrap=True)
+        b.addWidget(self._result_title)
+        self._result_line = self._label("muted", wrap=True)
+        b.addWidget(self._result_line)
+        tiles = QHBoxLayout()
+        tiles.setSpacing(SPACING["sm"])
+        self._tiles = {k: StatTile() for k in ("score", "mc", "tf", "match")}
+        for tile in self._tiles.values():
+            tiles.addWidget(tile)
+        b.addLayout(tiles)
+        self._confidence = self._label("muted", wrap=True)
+        self._confidence.setTextFormat(Qt.TextFormat.RichText)
+        b.addWidget(self._confidence)
+        d.addWidget(kart)
+
+        tavsiye = Card(padding=SPACING["lg"])
+        self._advice_card = tavsiye
+        self._advice_title = self._label("eyebrow")
+        tavsiye.body.addWidget(self._advice_title)
+        self._advice_rows = QVBoxLayout()
+        self._advice_rows.setSpacing(SPACING["sm"])
+        tavsiye.body.addLayout(self._advice_rows)
+        self._review_note = self._label("muted", wrap=True)
+        tavsiye.body.addWidget(self._review_note)
+        d.addWidget(tavsiye)
+
+        alt = QHBoxLayout()
+        alt.setSpacing(SPACING["sm"])
+        self._answers_button = self._button("ghost", self._open_answers)
+        alt.addWidget(self._answers_button)
+        alt.addStretch(1)
+        self._home_button = self._button("ghost", self._go_home)
+        alt.addWidget(self._home_button)
+        self._again_button = self._button("primary", self._again)
+        alt.addWidget(self._again_button)
+        d.addLayout(alt)
+        d.addStretch(1)
+        return self._centered(ic)
+
+    def _render_result(self) -> None:
+        t = self._language.t
+        ozet = self._result_summary
+        if not ozet:
+            return
+        dogru, toplam = ozet["points"], ozet["total"]
+        self._result_title.setText(t("interview.result_title"))
+        dk, sn = divmod(int(ozet.get("seconds", 0)), 60)
+        satir = t("interview.result_line", correct=dogru, total=toplam, minutes=dk, seconds=sn)
+        asim = int(ozet.get("seconds", 0)) - 60 * int(ozet.get("minutes", 0))
+        if asim > 0:
+            satir += " " + t("interview.result_over", minutes=max(1, round(asim / 60)))
+        self._result_line.setText(satir)
+        puan = ozet.get("score")
+        self._tiles["score"].set_values(
+            (f"%{puan}" if self._language.language == "tr" else f"{puan}%") if puan is not None else "–",
+            t("interview.tile_score"), "accent")
+        for tur in ("mc", "tf", "match"):
+            d, n = ozet["by_type"].get(tur, [0, 0])
+            self._tiles[tur].set_values(f"{d}/{n}" if n else "–", t(f"interview.tile_{tur}"))
+            self._tiles[tur].setVisible(bool(n))
+        g = ozet["confidence"]
+        self._confidence.setText(t("interview.confidence_line", sr=g["sure_right"], sw=g["sure_wrong"],
+                                   gr=g["guess_right"], gw=g["guess_wrong"]))
+        self._render_advice()
+        eklenen = ozet.get("review_added", 0)
+        self._review_note.setText(t("interview.review_added", count=eklenen) if eklenen
+                                  else t("interview.review_none"))
+
+    def _section_title(self, chapter: str, section: str) -> str:
+        s = self._catalog.section(chapter, section)
+        return self._language.pick(s.title) if s is not None else section
+
+    def _render_advice(self) -> None:
+        t = self._language.t
+        while self._advice_rows.count():
+            oge = self._advice_rows.takeAt(0)
+            if oge.widget() is not None:
+                oge.widget().deleteLater()
+            elif oge.layout() is not None:
+                _clear_layout(oge.layout())
+        self._advice_title.setText(t("interview.advice_title"))
+        if not self._advice:
+            self._advice_rows.addWidget(self._label("muted"))
+            self._advice_rows.itemAt(0).widget().setText(t("interview.advice_none"))
+            return
+        for sira, oneri in enumerate(self._advice):
+            satir = QFrame()
+            satir.setProperty("role", "option-row")
+            yatay = QHBoxLayout(satir)
+            yatay.setContentsMargins(SPACING["md"], 10, SPACING["md"], 10)
+            yatay.setSpacing(SPACING["sm"])
+            eylem = oneri.action
+            parametre = dict(oneri.params)
+            if eylem.get("section"):
+                parametre["section"] = self._section_title(eylem["chapter"], eylem["section"])
+            if eylem.get("type") == "terms" or eylem.get("module"):
+                ch = self._catalog.chapter(eylem.get("module") or eylem["chapter"])
+                parametre["module"] = self._language.pick(ch.title) if ch else eylem["chapter"]
+            metin = QLabel(t(oneri.text_key, **parametre))
+            metin.setWordWrap(True)
+            yatay.addWidget(metin, 1)
+            dugme_metni = {"lesson": "interview.go_lesson", "section": "interview.go_section",
+                           "review": "interview.add_review", "terms": "interview.add_terms"}
+            if eylem.get("type") in dugme_metni:
+                d = self._button("primary" if sira == 0 else "ghost",
+                                 lambda _c=False, a=oneri: self._run_advice(a))
+                d.setText(t(dugme_metni[eylem["type"]]))
+                yatay.addWidget(d, 0, Qt.AlignmentFlag.AlignVCenter)
+                oneri.button = d
+            self._advice_rows.addWidget(satir)
+
+    def _spot_target(self, chapter: str, section_id: str, index: int) -> dict:
+        """Sorunun ders (ya da not) başlığı; bulunamazsa bölümün başı."""
+        hedef = {"type": "lesson", "chapter": chapter, "section": section_id, "anchor": ""}
+        section = self._catalog.section(chapter, section_id)
+        if section is None or index < 0:
+            return hedef
+        dil = self._language.language
+        sorular = review_box.load_questions(section, dil)
+        if not 0 <= index < len(sorular):
+            return hedef
+        yer = quiz_spots.for_section(section, dil).spot(index, sorular[index])
+        if yer is None:
+            return hedef
+        if yer.in_notes:
+            return {"type": "course_note", "chapter": chapter, "section": section_id,
+                    "document": yer.note, "anchor": yer.anchor}
+        hedef["anchor"] = yer.anchor
+        return hedef
+
+    def _run_advice(self, oneri) -> None:
+        eylem = oneri.action
+        tur = eylem.get("type")
+        if tur == "lesson":
+            self.spot_requested.emit(self._spot_target(eylem["chapter"], eylem["section"],
+                                                       eylem.get("index", -1)))
+        elif tur == "section":
+            self.spot_requested.emit({"type": "lesson", "chapter": eylem["chapter"],
+                                      "section": eylem["section"], "anchor": ""})
+        elif tur == "review":
+            yarin = (self._today or date.today()) + timedelta(days=1)
+            for chapter, section_id, index in eylem["items"]:
+                section = self._catalog.section(chapter, section_id)
+                sorular = review_box.load_questions(section, "tr") if section else []
+                if 0 <= index < len(sorular):
+                    self._store.add_review_items(chapter, section_id,
+                                                 [(index, review_box.question_key(sorular[index]))], yarin)
+            self._mark_done(oneri)
+        elif tur == "terms":
+            mevcut = review_box.term_ids(self._store)
+            for term in glossary.load():
+                if eylem["chapter"] in glossary.chapters_of(term) and term["id"] not in mevcut:
+                    review_box.add_term(self._store, term["id"], self._today)
+            self._mark_done(oneri)
+
+    def _mark_done(self, oneri) -> None:
+        d = getattr(oneri, "button", None)
+        if d is not None:
+            d.setText(self._language.t("interview.added"))
+            d.setEnabled(False)
+        self.review_changed.emit()
+
+    def _go_home(self) -> None:
+        self._stack.setCurrentWidget(self._home)
+        self.refresh()
+
+    def _again(self) -> None:
+        self._go_home()
+        if self._start_button.isEnabled():
+            self.start()
+
+    # --- cevaplarım --------------------------------------------------------------
+
+    def _build_answers(self) -> QWidget:
+        sayfa = QWidget()
+        sayfa.setProperty("role", "bare")
+        d = QVBoxLayout(sayfa)
+        d.setContentsMargins(SPACING["lg"], SPACING["md"], SPACING["lg"], 0)
+        d.setSpacing(SPACING["sm"])
+        ust = QHBoxLayout()
+        self._answers_back = self._button("ghost", lambda: self._stack.setCurrentWidget(self._result))
+        ust.addWidget(self._answers_back)
+        self._answers_title = self._label("qcard-title")
+        ust.addWidget(self._answers_title)
+        ust.addStretch(1)
+        d.addLayout(ust)
+        self._answers_holder = QVBoxLayout()
+        d.addLayout(self._answers_holder, 1)
+        return sayfa
+
+    def _open_answers(self) -> None:
+        if self._answers_view is None:
+            from .lesson_view import LessonView
+
+            self._answers_view = LessonView(self._language, compact=False)
+            self._answers_view.action.connect(self._on_answers_action)
+            self._answers_view.set_mode(self._mode)
+            self._answers_holder.addWidget(self._answers_view)
+        self._answers_view.show_text(self.answers_markdown())
+        self._stack.setCurrentWidget(self._answers)
+
+    def answers_markdown(self) -> str:
+        """Son provanın soru soru dökümü (madde metni prova dilinde)."""
+        t = self._language.t
+        maddeler = self._session.items
+        sonuclar = self._session.results(True)
+        dil = PinnedLanguage(self._language, self._session._code)  # noqa: SLF001
+        parcalar = []
+        for n, (item, sonuc) in enumerate(zip(maddeler, sonuclar), start=1):
+            if item.type == "match":
+                isaret = f"{sum(1 for s in sonuc if s['correct'])}/{len(sonuc)}"
+            else:
+                isaret = "✓" if sonuc[0]["correct"] else "✕"
+            parcalar.append(f"### {n}. {t(f'interview.type_{item.type}')} {isaret}")
+            if item.type == "match":
+                tanimlar = item.payload["definitions"]
+                satirlar = []
+                for term, s in zip(item.payload["terms"], sonuc):
+                    dogru = next(i for i, d in enumerate(tanimlar) if d["term"] == term["id"])
+                    secilen = s.get("chosen")
+                    yazi = MATCH_LETTERS[secilen] if secilen is not None else "–"
+                    satirlar.append(f"- {'✓' if s['correct'] else '✕'} **{term['title']}**: "
+                                    f"{t('interview.answer_yours')} {yazi} · {t('interview.answer_right')} "
+                                    f"{MATCH_LETTERS[dogru]}. {tanimlar[dogru]['text']}")
+                parcalar.append("\n".join(satirlar))
+                continue
+            soru = item.payload["question"]
+            parcalar.append(dil.pick(soru.get("text"), ""))
+            secilen = sonuc[0].get("chosen")
+            if item.type == "mc":
+                secenekler = dil.pick(soru.get("options"), []) or []
+                dogru = int(soru.get("answer", -1))
+                satirlar = []
+                if secilen is None:
+                    satirlar.append(f"- {t('interview.answer_blank')}")
+                elif not sonuc[0]["correct"] and 0 <= secilen < len(secenekler):
+                    satirlar.append(f"- ✕ **{t('interview.answer_yours')}** {secenekler[secilen]}")
+                if 0 <= dogru < len(secenekler):
+                    satirlar.append(f"- ✓ **{t('interview.answer_right')}** {secenekler[dogru]}")
+            else:
+                karar = {True: t("interview.true"), False: t("interview.false")}
+                satirlar = [f"- **{t('interview.proposed')}** {item.payload['statement']}",
+                            f"- **{t('interview.answer_yours')}** "
+                            + (karar[bool(secilen)] if secilen is not None else t("interview.answer_blank")),
+                            f"- **{t('interview.answer_right')}** {karar[bool(item.payload['true'])]}"]
+                if not item.payload["true"]:
+                    secenekler = dil.pick(soru.get("options"), []) or []
+                    dogru = int(soru.get("answer", -1))
+                    if 0 <= dogru < len(secenekler):
+                        satirlar.append(f"- ✓ **{t('interview.answer_correct_option')}** {secenekler[dogru]}")
+            if sonuc[0].get("confidence") == interview_grade.GUESS:
+                satirlar.append(f"- *{t('interview.answer_guess')}*")
+            parcalar.append("\n".join(satirlar))
+            aciklama = dil.pick(soru.get("explanation"), "")
+            if aciklama:
+                parcalar.append("\n".join(f"> {s}" for s in aciklama.splitlines()))
+            if not sonuc[0]["correct"]:
+                yer = item.places[0]
+                baslik = html.escape(self._section_title(yer["chapter"], yer["section"]))
+                parcalar.append(f'<a class="spot" href="app:{SPOT_LINK}{n - 1}">'
+                                f'{t("interview.answer_go", title=baslik)}</a>')
+        return "\n\n".join(parcalar)
+
+    def _on_answers_action(self, action: str) -> None:
+        if not action.startswith(SPOT_LINK):
+            return
+        try:
+            item = self._session.items[int(action[len(SPOT_LINK):])]
+        except (ValueError, IndexError):
+            return
+        yer = item.places[0]
+        self.spot_requested.emit(self._spot_target(yer["chapter"], yer["section"], yer["index"]))
+
+    # --- tema ve dil ----------------------------------------------------------------
+
+    def set_mode(self, mode: str) -> None:
+        self._mode = mode
+        for kart in (self._setup_card, self._history_card, self._result_card, self._advice_card):
+            kart.set_mode(mode)
+        renk = PALETTES.get(mode, PALETTES["light"])
+        # Ayarlar penceresindeki anahtarlarla aynı renkler (`settings_dialog`).
+        self._unfinished.set_colors(renk["border"], renk["accent"],
+                                    renk["surface"] if mode == "dark" else "#FFFFFF",
+                                    renk["border_strong"])
+        for tile in self._tiles.values():
+            tile.apply_palette()
+        self._session.set_mode(mode)
+        if self._answers_view is not None:
+            self._answers_view.set_mode(mode)
+
+    def retranslate(self) -> None:
+        t = self._language.t
+        self._intro.setText(t("interview.intro"))
+        self._kind_title.setText(t("interview.kind_title"))
+        for tur, d in self._kind_buttons.items():
+            d.setText(t(f"interview.kind_{tur}"))
+            d.setToolTip("" if tur in select.KINDS else t("interview.soon"))
+        self._soon_label.setText("← " + t("interview.soon"))
+        self._kind_desc.setText(t("interview.kind_technical_desc",
+                                  minutes=select.KINDS["technical"]["minutes"]))
+        self._tracks_title.setText(t("interview.tracks_title"))
+        self._no_tracks.setText(t("interview.no_tracks"))
+        self._unfinished_label.setText(t("interview.unfinished"))
+        self._lang_title.setText(t("interview.prova_language"))
+        self._start_button.setText(t("interview.start", minutes=select.KINDS["technical"]["minutes"]))
+        self._history_title.setText(t("interview.history_title"))
+        self._answers_button.setText(t("interview.answers"))
+        self._home_button.setText(t("interview.home"))
+        self._again_button.setText(t("interview.again"))
+        self._answers_back.setText("←  " + t("interview.back_result"))
+        self._answers_title.setText(t("interview.answers"))
+        self._session.retranslate()
+        for tid, d in self._track_buttons.items():
+            track = next((tr for tr in self._catalog.tracks if tr.id == tid), None)
+            if track is not None:
+                d.setText(self._language.pick(track.title))
+        if not self._session.running and self._loaded:
+            if self._stack.currentWidget() is self._home:
+                self._render_pool()
+                self._render_history()
+            elif self._stack.currentWidget() is self._result:
+                self._render_result()
+            elif self._stack.currentWidget() is self._answers and self._answers_view is not None:
+                self._answers_view.show_text(self.answers_markdown())
+
+
+def _clear_layout(layout) -> None:
+    while layout.count():
+        oge = layout.takeAt(0)
+        if oge.widget() is not None:
+            oge.widget().deleteLater()

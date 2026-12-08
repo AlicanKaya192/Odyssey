@@ -1,0 +1,519 @@
+"""Mülakat provasının oturum sayfası ve madde kartları (plan §3, §7).
+
+Sorular tek tek; cevaplar oturum sonuna kadar gösterilmiyor. Üstte tür,
+`3 / 12`, süre ve **Bitir**. Süre yumuşak (karar K8): dolunca prova
+kesilmiyor, sayaç uyarı renginde artı yönde saymaya devam ediyor ve sonuçta
+yazılıyor.
+
+Her madde gösterildiği an kaydediliyor (`interview_items`, cevapsız):
+yarıda bırakılan provada gösterilen madde görülmüş sayılıyor, kişi oturumu
+kapatıp açarak istediği soruyu seçemiyor. Cevap, sonraki maddeye geçerken
+yazılıyor.
+
+Madde metni oturum dilinde kalıyor (İngilizce prova Türkçe arayüzde de
+İngilizce), düğmeler arayüz dilinde. Arayüz dili oturum ortasında değişirse
+yalnızca düğmeler çevriliyor, cevaplar kaybolmuyor.
+
+Klavye: ÇS'de 1–4 / A–D; D/Y'de D / Y (İngilizce arayüzde T / F) ya da 1 / 2;
+eşleştirmede ↑ ↓ ile terim, A–F ile tanım; Boşluk "tahmin ediyorum"; Enter
+sonraki.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+
+from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ..core import interview_grade
+from ..core.language import LanguageManager
+from ..resources.theme.tokens import PALETTES, SPACING
+from ..widgets import richtext
+from ..widgets.timer_ring import format_clock
+from .quiz_view import OptionTile, QuestionCard
+
+MATCH_LETTERS = "ABCDEF"
+
+
+class PinnedLanguage:
+    """İçerik metnini oturum dilinde, arayüz metnini uygulamanın dilinde veren
+    sarmalayıcı (`QuestionCard` `pick` ve `t` kullanıyor)."""
+
+    def __init__(self, language: LanguageManager, code: str) -> None:
+        self._language = language
+        self.language = code
+
+    def t(self, key: str, **kwargs) -> str:
+        return self._language.t(key, **kwargs)
+
+    def pick(self, values, default=""):
+        if not values:
+            return default
+        return values.get(self.language) or values.get("tr") or default
+
+
+class TfCard(QFrame):
+    """Doğru/yanlış maddesi: soru kökü, önerilen cevap, iki düğme."""
+
+    picked = Signal()
+
+    def __init__(self, number: int, item, language: LanguageManager, code: str, mode: str) -> None:
+        super().__init__()
+        self.setProperty("role", "bare")
+        self._item = item
+        self._language = language
+        self._pinned = PinnedLanguage(language, code)
+        self._mode = mode
+        self._number = number
+        self.selected: bool | None = None
+        duzen = QVBoxLayout(self)
+        duzen.setContentsMargins(0, 0, 0, 0)
+        duzen.setSpacing(SPACING["sm"] + 1)
+        self._text = QLabel()
+        self._text.setWordWrap(True)
+        self._text.setTextFormat(Qt.TextFormat.RichText)
+        self._text.setProperty("role", "question")
+        duzen.addWidget(self._text)
+        kutu = QFrame()
+        kutu.setProperty("role", "qwhy")
+        ic = QVBoxLayout(kutu)
+        ic.setContentsMargins(SPACING["md"], 10, SPACING["md"], 12)
+        ic.setSpacing(4)
+        self._proposed_label = QLabel()
+        self._proposed_label.setProperty("role", "eyebrow")
+        ic.addWidget(self._proposed_label)
+        self._statement = QLabel()
+        self._statement.setWordWrap(True)
+        self._statement.setTextFormat(Qt.TextFormat.RichText)
+        self._statement.setProperty("role", "qwhy-text")
+        ic.addWidget(self._statement)
+        duzen.addWidget(kutu)
+        self._tiles = []
+        for deger in (True, False):
+            tile = OptionTile(0 if deger else 1)
+            tile.picked.connect(lambda _i, d=deger: self.pick(d))
+            self._tiles.append(tile)
+            duzen.addWidget(tile)
+        self.retranslate()
+
+    def pick(self, value: bool) -> None:
+        self.selected = value
+        self._tiles[0].set_selected(value is True)
+        self._tiles[1].set_selected(value is False)
+        self.picked.emit()
+
+    def retranslate(self) -> None:
+        t = self._language.t
+        soru = self._pinned.pick(self._item.payload["question"].get("text"))
+        self._text.setText(f"{self._number}. " + richtext.render(soru, self._mode))
+        self._proposed_label.setText(t("interview.proposed"))
+        self._statement.setText(richtext.render(self._item.payload["statement"], self._mode))
+        harfler = t("interview.tf_keys")  # "DY" ya da "TF"
+        for tile, anahtar, harf in zip(self._tiles, ("interview.true", "interview.false"), harfler):
+            tile.letter = harf
+            tile.label.setText(t(anahtar))
+            tile.update()
+
+    def set_mode(self, mode: str) -> None:
+        self._mode = mode
+        self.retranslate()
+
+
+class MatchBoard(QFrame):
+    """Terim eşleştirme: solda harfli tanımlar, altta her terim için A–F."""
+
+    picked = Signal()
+
+    def __init__(self, number: int, item, language: LanguageManager, mode: str) -> None:
+        super().__init__()
+        self.setProperty("role", "bare")
+        self._item = item
+        self._language = language
+        self._mode = mode
+        self._number = number
+        self.pairs: dict[str, int] = {}
+        self.active = 0
+        duzen = QVBoxLayout(self)
+        duzen.setContentsMargins(0, 0, 0, 0)
+        duzen.setSpacing(SPACING["sm"])
+        self._title = QLabel()
+        self._title.setWordWrap(True)
+        self._title.setProperty("role", "question")
+        duzen.addWidget(self._title)
+        self._definitions = []
+        for i, tanim in enumerate(item.payload["definitions"]):
+            etiket = QLabel()
+            etiket.setWordWrap(True)
+            etiket.setTextFormat(Qt.TextFormat.RichText)
+            etiket.setProperty("role", "muted")
+            etiket.setText(f"<b>{MATCH_LETTERS[i]}.</b> " + richtext.render(tanim["text"], mode))
+            self._definitions.append(etiket)
+            duzen.addWidget(etiket)
+        duzen.addSpacing(SPACING["xs"])
+        self._rows: list[tuple[QFrame, QLabel, list[QPushButton]]] = []
+        for r, term in enumerate(item.payload["terms"]):
+            satir = QFrame()
+            satir.setProperty("role", "option-row")
+            yatay = QHBoxLayout(satir)
+            yatay.setContentsMargins(SPACING["sm"], 6, SPACING["sm"], 6)
+            yatay.setSpacing(6)
+            ad = QLabel(term["title"])
+            ad.setProperty("role", "subtitle")
+            yatay.addWidget(ad, 1)
+            dugmeler = []
+            for i in range(len(item.payload["definitions"])):
+                d = QPushButton(MATCH_LETTERS[i])
+                d.setCheckable(True)
+                d.setProperty("variant", "toggle-chip")
+                d.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+                d.setCursor(Qt.CursorShape.PointingHandCursor)
+                d.setFixedWidth(40)
+                d.clicked.connect(lambda _c=False, rr=r, ii=i: self.assign(rr, ii))
+                dugmeler.append(d)
+                yatay.addWidget(d)
+            satir.mousePressEvent = lambda _e, rr=r: self.set_active(rr)
+            self._rows.append((satir, ad, dugmeler))
+            duzen.addWidget(satir)
+        self.retranslate()
+        self.set_active(0)
+
+    def set_active(self, row: int) -> None:
+        self.active = max(0, min(row, len(self._rows) - 1))
+        for r, (_satir, ad, _d) in enumerate(self._rows):
+            ad.setText(("▸ " if r == self.active else "   ") + self._item.payload["terms"][r]["title"])
+
+    def assign(self, row: int, index: int) -> None:
+        term = self._item.payload["terms"][row]["id"]
+        self.pairs[term] = index
+        for i, d in enumerate(self._rows[row][2]):
+            d.setChecked(i == index)
+        self.set_active(row + 1 if row + 1 < len(self._rows) else row)
+        self.picked.emit()
+
+    @property
+    def complete(self) -> bool:
+        return len(self.pairs) == len(self._rows)
+
+    def retranslate(self) -> None:
+        self._title.setText(f"{self._number}. " + self._language.t("interview.match_prompt"))
+
+    def set_mode(self, mode: str) -> None:
+        self._mode = mode
+        for etiket, tanim, i in zip(self._definitions, self._item.payload["definitions"],
+                                    range(len(self._definitions))):
+            etiket.setText(f"<b>{MATCH_LETTERS[i]}.</b> " + richtext.render(tanim["text"], mode))
+
+
+class SessionPage(QWidget):
+    """Bir provanın maddeleri, sırayla."""
+
+    # Prova bitti: yarıda bırakıldı mı.
+    finished = Signal(bool)
+
+    def __init__(self, language: LanguageManager, store, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setProperty("role", "bare")
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self._language = language
+        self._store = store
+        self._mode = "light"
+        self._items = []
+        self._answers: dict[int, dict] = {}
+        self._index = 0
+        self._session_id = 0
+        self._code = "tr"
+        self._minutes = 0
+        self._kind = ""
+        self._started = 0.0
+        self._shown_at = 0.0
+        self._card = None
+        self._running = False
+
+        kok = QVBoxLayout(self)
+        kok.setContentsMargins(SPACING["xl"], SPACING["lg"], SPACING["xl"], SPACING["lg"])
+        kok.setSpacing(SPACING["sm"])
+        ust = QHBoxLayout()
+        ust.setSpacing(SPACING["md"])
+        self._kind_label = QLabel()
+        self._kind_label.setProperty("role", "qcard-title")
+        ust.addWidget(self._kind_label)
+        self._progress = QLabel()
+        self._progress.setProperty("role", "muted")
+        ust.addWidget(self._progress)
+        self._repeat = QLabel()
+        self._repeat.setProperty("role", "chip")
+        self._repeat.hide()
+        ust.addWidget(self._repeat)
+        ust.addStretch(1)
+        self._clock = QLabel()
+        self._clock.setProperty("role", "qtime")
+        ust.addWidget(self._clock)
+        self._finish_button = QPushButton()
+        self._finish_button.setProperty("variant", "ghost")
+        self._finish_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._finish_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._finish_button.clicked.connect(self.request_finish)
+        ust.addWidget(self._finish_button)
+        kok.addLayout(ust)
+
+        self._scroll = QScrollArea()
+        self._scroll.setWidgetResizable(True)
+        self._scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        self._scroll.setProperty("role", "bare")
+        kok.addWidget(self._scroll, 1)
+
+        alt = QHBoxLayout()
+        self._guess = QPushButton()
+        self._guess.setCheckable(True)
+        self._guess.setProperty("variant", "toggle-chip")
+        self._guess.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._guess.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        alt.addWidget(self._guess)
+        self._hint = QLabel()
+        self._hint.setProperty("role", "muted")
+        alt.addWidget(self._hint)
+        alt.addStretch(1)
+        self._next_button = QPushButton()
+        self._next_button.setProperty("variant", "primary")
+        self._next_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._next_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._next_button.clicked.connect(self.advance)
+        alt.addWidget(self._next_button)
+        kok.addLayout(alt)
+
+        self._tick = QTimer(self)
+        self._tick.setInterval(500)
+        self._tick.timeout.connect(self._render_clock)
+        self.retranslate()
+
+    # --- durum ---------------------------------------------------------------
+
+    @property
+    def running(self) -> bool:
+        return self._running
+
+    @property
+    def items(self) -> list:
+        return self._items
+
+    @property
+    def session_id(self) -> int:
+        return self._session_id
+
+    @property
+    def elapsed(self) -> int:
+        return int(time.monotonic() - self._started) if self._started else 0
+
+    def results(self, finished: bool) -> list[list[dict]]:
+        return [interview_grade.grade(item, self._answers.get(i), finished)
+                for i, item in enumerate(self._items)]
+
+    # --- akış ----------------------------------------------------------------
+
+    def start(self, session_id: int, items: list, kind: str, code: str, minutes: int) -> None:
+        self._session_id = session_id
+        self._items = items
+        self._kind = kind
+        self._code = code
+        self._minutes = minutes
+        self._answers = {}
+        self._index = 0
+        self._started = time.monotonic()
+        self._running = True
+        self._tick.start()
+        self._show()
+
+    def _positions(self, index: int) -> int:
+        return sum(len(item.keys) for item in self._items[:index])
+
+    def _save(self, index: int, finished: bool = False) -> None:
+        """Maddenin satırlarını yazar (gösterildiğinde cevapsız, sonra cevabıyla)."""
+        item = self._items[index]
+        sonuclar = interview_grade.grade(item, self._answers.get(index), finished)
+        bas = self._positions(index)
+        for k, (anahtar, kavram, yer, sonuc) in enumerate(
+                zip(item.keys, item.concepts, item.places, sonuclar)):
+            self._store.save_interview_item(
+                self._session_id, bas + k, anahtar, kavram, item.type,
+                json.dumps(yer, ensure_ascii=False), json.dumps(sonuc, ensure_ascii=False))
+
+    def _show(self) -> None:
+        item = self._items[self._index]
+        self._shown_at = time.monotonic()
+        self._save(self._index)
+        numara = self._index + 1
+        if item.type == "mc":
+            kart = QuestionCard(self._index, item.payload["question"],
+                                PinnedLanguage(self._language, self._code), self._mode)
+            kart.picked.connect(self._sync)
+        elif item.type == "tf":
+            kart = TfCard(numara, item, self._language, self._code, self._mode)
+            kart.picked.connect(self._sync)
+        else:
+            kart = MatchBoard(numara, item, self._language, self._mode)
+            kart.picked.connect(self._sync)
+        self._card = kart
+        tasiyici = QWidget()
+        tasiyici.setProperty("role", "bare")
+        yer = QVBoxLayout(tasiyici)
+        yer.setContentsMargins(0, 0, 8, 0)
+        yer.addWidget(kart)
+        yer.addStretch(1)
+        eski = self._scroll.takeWidget()
+        if eski is not None:
+            eski.deleteLater()
+        self._scroll.setWidget(tasiyici)
+        self._guess.setChecked(False)
+        self._guess.setVisible(item.type != "match")
+        self._repeat.setVisible(item.repeat)
+        self.retranslate()
+        self.setFocus()
+
+    def _answer_now(self) -> dict:
+        kart, item = self._card, self._items[self._index]
+        cevap: dict = {"ms": int(1000 * (time.monotonic() - self._shown_at)),
+                       "confidence": (interview_grade.GUESS if self._guess.isChecked()
+                                      else interview_grade.SURE)}
+        if item.type == "match":
+            cevap["pairs"] = dict(kart.pairs)
+        else:
+            cevap["chosen"] = kart.selected
+        return cevap
+
+    def advance(self) -> None:
+        if not self._running or self._card is None:
+            return
+        self._answers[self._index] = self._answer_now()
+        self._save(self._index)
+        if self._index + 1 >= len(self._items):
+            self._end(False)
+            return
+        self._index += 1
+        self._show()
+
+    def request_finish(self) -> None:
+        """"Bitir": kalan maddeler cevapsız kalır, prova bitmiş sayılır."""
+        if not self._running:
+            return
+        self._answers[self._index] = self._answer_now()
+        self._save(self._index)
+        self._end(False)
+
+    def abandon(self) -> None:
+        """Ekrandan çıkılıyor: gösterilenler kayıtlı, prova yarıda bırakıldı."""
+        if not self._running:
+            return
+        if self._card is not None:
+            self._answers[self._index] = self._answer_now()
+            self._save(self._index)
+        self._end(True)
+
+    def _end(self, abandoned: bool) -> None:
+        self._running = False
+        self._tick.stop()
+        if not abandoned:
+            for i in range(self._index + 1):
+                self._save(i, finished=True)
+        self.finished.emit(abandoned)
+
+    def _sync(self) -> None:
+        self._render_hint()
+
+    # --- görünüm -------------------------------------------------------------
+
+    def _render_clock(self) -> None:
+        kalan = self._minutes * 60 - self.elapsed
+        renk = PALETTES.get(self._mode, PALETTES["light"])
+        if kalan >= 0:
+            self._clock.setText(format_clock(kalan))
+            self._clock.setStyleSheet("")
+        else:
+            self._clock.setText("+" + format_clock(-kalan))
+            self._clock.setStyleSheet(f"color: {renk['warning']};")
+
+    def _render_hint(self) -> None:
+        t = self._language.t
+        if not self._items:
+            return
+        item = self._items[self._index]
+        anahtar = {"mc": "interview.keys_mc", "tf": "interview.keys_tf",
+                   "match": "interview.keys_match"}[item.type]
+        self._hint.setText(t(anahtar))
+
+    def retranslate(self) -> None:
+        t = self._language.t
+        self._finish_button.setText(t("interview.finish"))
+        self._guess.setText(t("interview.guess"))
+        self._repeat.setText(t("interview.repeat_tag"))
+        if self._items:
+            self._kind_label.setText(t(f"interview.kind_{self._kind}"))
+            self._progress.setText(t("interview.progress", n=self._index + 1, total=len(self._items)))
+            son = self._index + 1 >= len(self._items)
+            self._next_button.setText(t("interview.done") if son else t("interview.next"))
+            if self._card is not None:
+                self._card.retranslate()
+            self._render_hint()
+            self._render_clock()
+
+    def set_mode(self, mode: str) -> None:
+        self._mode = mode
+        if self._card is not None:
+            self._card.set_mode(mode)
+        self._render_clock()
+
+    # --- klavye --------------------------------------------------------------
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802
+        if not self._running or self._card is None:
+            super().keyPressEvent(event)
+            return
+        tus = event.key()
+        harf = event.text().upper()
+        item = self._items[self._index]
+        if tus in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self.advance()
+            return
+        if tus == Qt.Key.Key_Space and item.type != "match":
+            self._guess.toggle()
+            return
+        if item.type == "mc":
+            secenek = None
+            if Qt.Key.Key_1 <= tus <= Qt.Key.Key_9:
+                secenek = tus - Qt.Key.Key_1
+            elif len(harf) == 1 and "A" <= harf <= "H":
+                secenek = ord(harf) - ord("A")
+            if secenek is not None and secenek < len(self._card._tiles):  # noqa: SLF001
+                self._card._pick(secenek)  # noqa: SLF001
+                return
+        elif item.type == "tf":
+            dogru, yanlis = self._language.t("interview.tf_keys")
+            if harf == dogru or tus == Qt.Key.Key_1:
+                self._card.pick(True)
+                return
+            if harf == yanlis or tus == Qt.Key.Key_2:
+                self._card.pick(False)
+                return
+        else:
+            if tus == Qt.Key.Key_Up:
+                self._card.set_active(self._card.active - 1)
+                return
+            if tus == Qt.Key.Key_Down:
+                self._card.set_active(self._card.active + 1)
+                return
+            if len(harf) == 1 and harf in MATCH_LETTERS[:len(self._item_definitions())]:
+                self._card.assign(self._card.active, MATCH_LETTERS.index(harf))
+                return
+        super().keyPressEvent(event)
+
+    def _item_definitions(self) -> list:
+        return self._items[self._index].payload.get("definitions", [])

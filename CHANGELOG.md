@@ -23,6 +23,15 @@ düzeltildiğinde uygulamanın tamamı yeniden indirilmiyor.
 
 ## [1.9.0] — Yayınlanmadı
 
+### Eklendi
+- **Mülakat Provası.** Sol şeritte yeni ekran: seçtiğiniz patikalardan süreli
+  bir teknik prova (çoktan seçmeli, doğru/yanlış ve terim eşleştirme),
+  istenirse İngilizce. Her provada daha önce provada görmediğiniz sorular
+  gelir; cevaplar sonda gösterilir. Sonuçta en çok üç tavsiye çıkar (hangi
+  konuya dönmeli, emin olup yanlış bildikleriniz), provalar biriktikçe
+  netleşir. Yanlışlar tekrar kutusuna girer. Kod, davranışsal ve İngilizce
+  ifade provaları sonraki sürümlerde.
+
 ### Değişti
 - **Daha küçük kurulum.** Programın hiç kullanmadığı Qt dosyaları artık
   pakete girmiyor: Windows kurulum programı yaklaşık 35 MB küçüldü, kurulu

@@ -25,6 +25,16 @@ lecture note does not mean downloading the whole application again.
 
 ## [1.9.0] — Unreleased
 
+### Added
+- **Interview Practice.** A new screen in the left rail: a timed technical
+  round from the tracks you choose (multiple choice, true/false and term
+  matching), in English if you like. Each round brings questions you
+  haven't seen in a round before; answers are shown at the end. The result
+  gives up to three pieces of advice (which topic to go back to, what you
+  were sure of but got wrong), and they get sharper as rounds add up. Wrong
+  answers go into the review box. Code, behavioural and English phrasing
+  rounds come in later versions.
+
 ### Changed
 - **Smaller download.** Qt files the program never uses are no longer
   packaged: the Windows installer is about 35 MB smaller, and the installed

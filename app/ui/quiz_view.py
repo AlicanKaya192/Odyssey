@@ -66,6 +66,8 @@ class OptionTile(QFrame):
     def __init__(self, index: int, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._index = index
+        # Rozetteki harf; boşsa sıradan (A, B, ...). Mülakat provasında D/Y.
+        self.letter = ""
         self._selected = False
         self._result = ""        # "", "right", "wrong"
         self._pop = 1.0          # harf rozetinin esnemesi
@@ -187,7 +189,8 @@ class OptionTile(QFrame):
         f.setWeight(QFont.Weight.Bold)
         g.setFont(f)
         g.setPen(yazi)
-        g.drawText(QRectF(-13, -13, 26, 26), Qt.AlignmentFlag.AlignCenter, LETTERS[self._index])
+        g.drawText(QRectF(-13, -13, 26, 26), Qt.AlignmentFlag.AlignCenter,
+                   self.letter or LETTERS[self._index])
         g.restore()
 
 

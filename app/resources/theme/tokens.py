@@ -279,6 +279,7 @@ RAIL_COLORS = {
     "light": {
         "journey": "#4F46E5",
         "roadmap": "#2563EB",
+        "interview": "#C2410C",
         "notes": "#047857",
         "search": "#7C3AED",
         "profile": "#0E7490",
@@ -289,6 +290,7 @@ RAIL_COLORS = {
     "dark": {
         "journey": "#8B84FF",
         "roadmap": "#60A5FA",
+        "interview": "#FB923C",
         "notes": "#34D399",
         "search": "#C4B5FD",
         "profile": "#22D3EE",

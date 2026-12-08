@@ -63,6 +63,8 @@ TOP_DESTINATIONS = [
     ("profile", "user", "nav.profile"),
     ("journey", "compass", "nav.path"),
     ("roadmap", "route", "nav.roadmap"),
+    # Mülakat Provası (1.9.0): Rotalar ile Notlarım arasında (plan §3).
+    ("interview", "briefcase", "nav.interview"),
     ("notes", "notebook", "nav.notes"),
 ]
 

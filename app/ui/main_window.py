@@ -123,6 +123,7 @@ class _Slot(QWidget):
 # `nav.<anahtar>`). Rotalar'ın alt satırı seçili rotadan üretiliyor.
 SCREEN_PRESENCE = {
     "roadmap": "presence.route",
+    "interview": "presence.interview",
     "notes": "presence.notes",
     "profile": "presence.profile",
     "about": "presence.about",
@@ -400,7 +401,7 @@ class MainWindow(QMainWindow):
         # Ekranın kurulduğu an (`time.monotonic`), açılış günlüğü için.
         self._built_at: dict[str, float] = {}
         self._engine_prefetch = None
-        self._slots = {key: _Slot() for key in ("roadmap", "notes", "about", "releases")}
+        self._slots = {key: _Slot() for key in ("roadmap", "interview", "notes", "about", "releases")}
         self._roadmap_header = ScreenHeader(self._language)
         self._roadmap_segments = SegmentedControl()
         # Rota değişince Discord'daki "Rota: ..." satırı da.
@@ -408,6 +409,11 @@ class MainWindow(QMainWindow):
         self._roadmap_screen = Screen(
             self._roadmap_header, self._slots["roadmap"], _subbar(self._roadmap_segments)
         )
+
+        # Mülakat Provası (1.9.0). Belge alanı yok; görünüm ilk girişte
+        # kuruluyor (soru havuzu yüzlerce sınav dosyası okuyor).
+        self._interview_header = ScreenHeader(self._language)
+        self._interview_screen = Screen(self._interview_header, self._slots["interview"])
 
         # Notlarım
         self._notebook_header = ScreenHeader(self._language)
@@ -428,6 +434,7 @@ class MainWindow(QMainWindow):
         for widget in (
             self._journey_screen,
             self._roadmap_screen,
+            self._interview_screen,
             self._notebook_screen,
             self._profile_screen,
             self._about_screen,
@@ -472,6 +479,10 @@ class MainWindow(QMainWindow):
         return topic
 
     @property
+    def _interview(self):
+        return self._view("interview")
+
+    @property
     def _roadmap(self) -> RoadmapView:
         return self._view("roadmap")
 
@@ -498,6 +509,7 @@ class MainWindow(QMainWindow):
         if view is None:
             builders = {
                 "roadmap": self._build_roadmap,
+                "interview": self._build_interview,
                 "notes": self._build_notebook,
                 "about": self._build_about,
                 "releases": lambda: ReleaseView(self._language),
@@ -518,6 +530,14 @@ class MainWindow(QMainWindow):
         self._roadmap_segments.set_current(roadmap.route_index, notify=False)
         self._roadmap_segments.changed.connect(roadmap.show_index)
         return roadmap
+
+    def _build_interview(self):
+        from .interview_view import InterviewView
+
+        interview = InterviewView(self._catalog, self._language, self._store)
+        interview.spot_requested.connect(self._on_search)
+        interview.review_changed.connect(self._journey.refresh)
+        return interview
 
     def _build_notebook(self) -> NotebookView:
         notebook = NotebookView(self._catalog, self._language, self._store)
@@ -1182,6 +1202,7 @@ class MainWindow(QMainWindow):
         for key, simge, anahtar in (
             ("journey", "compass", "nav.path"),
             ("roadmap", "route", "nav.roadmap"),
+            ("interview", "briefcase", "nav.interview"),
             ("notes", "notebook", "nav.notes"),
             ("profile", "user", "nav.profile"),
             ("releases", "scroll-text", "nav.releases"),
@@ -1361,6 +1382,8 @@ class MainWindow(QMainWindow):
         sayfa = self._practice_page()
         if sayfa is not None:
             sayfa.reject()
+        if self._stack.currentWidget() is self._interview_screen:
+            return self._confirm_leave_interview()
         if self._stack.currentWidget() is not self._topic_view:
             return True
         tamam = self._topic.confirm_leave_quiz()
@@ -1368,6 +1391,25 @@ class MainWindow(QMainWindow):
         if tamam and getattr(self, "_focus_state", None) is not None:
             self.toggle_focus_mode()
         return tamam
+
+    def _confirm_leave_interview(self) -> bool:
+        """Prova sürüyorsa sorar; çıkılacaksa provayı yarıda bırakıp True döner."""
+        view = self._views.get("interview")
+        if view is None or not view.running:
+            return True
+        from .confirm_dialog import ConfirmDialog
+
+        t = self._language.t
+        perde = Backdrop(self)
+        perde.show()
+        dialog = ConfirmDialog(t("interview.leave_title"), t("interview.leave_message"),
+                               t("interview.leave_confirm"), t("interview.leave_cancel"), self)
+        titlebar.apply(dialog, self._theme.effective_mode)
+        kabul = dialog.exec() == ConfirmDialog.DialogCode.Accepted
+        perde.deleteLater()
+        if kabul:
+            view.abandon()
+        return kabul
 
     def _navigate(self, key: str) -> None:
         if key == "settings":
@@ -1386,6 +1428,9 @@ class MainWindow(QMainWindow):
             # İlerleme bölümlerde değişiyor; rota her gelişte yeniden çiziliyor.
             self._roadmap.refresh(keep_scroll=True, animate=True)
             self._slide_screen(self._roadmap_screen)
+        elif key == "interview":
+            self._interview.refresh()
+            self._stack.slide_to(self._interview_screen)
         elif key == "notes":
             self._notebook.refresh()
             self._slide_screen(self._notebook_screen)
@@ -1564,6 +1609,8 @@ class MainWindow(QMainWindow):
             return
         if current is self._topic_view:
             self._topic_back()
+        elif current is self._interview_screen:
+            self._confirm_leave_interview()
         elif current is self._journey_screen and not self._journey.showing_tracks:
             self._journey_back()
 
@@ -1618,6 +1665,9 @@ class MainWindow(QMainWindow):
         )
         self._roadmap_header.set_titles(
             self._language.t("nav.roadmap"), self._language.t("app.title")
+        )
+        self._interview_header.set_titles(
+            self._language.t("nav.interview"), self._language.t("app.title")
         )
         if "roadmap" in self._views:
             self._roadmap_segments.set_labels(self._roadmap.route_labels())
@@ -1715,6 +1765,7 @@ class MainWindow(QMainWindow):
         for key, header in (
             ("journey", self._journey_header),
             ("roadmap", self._roadmap_header),
+            ("interview", self._interview_header),
             ("notes", self._notebook_header),
             ("profile", self._profile_header),
             ("releases", self._releases_header),
@@ -1743,6 +1794,7 @@ class MainWindow(QMainWindow):
         for view in self._views.values():
             view.set_mode(mode)
         self._roadmap_header.set_mode(mode)
+        self._interview_header.set_mode(mode)
         self._notebook_header.set_mode(mode)
         self._profile.set_mode(mode)
         self._profile_header.set_mode(mode)
@@ -1985,6 +2037,8 @@ class MainWindow(QMainWindow):
         # bölümdeki not paneli).
         if "notes" in self._views:
             self._notebook.flush()
+        if "interview" in self._views and self._views["interview"].running:
+            self._views["interview"].abandon()
         if self._topic_view is not None:
             self._topic_view.flush_note()
             # Sınavın ortasında kapatıldıysa o ana kadarki cevaplar geçmişe.

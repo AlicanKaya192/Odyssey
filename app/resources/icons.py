@@ -443,6 +443,10 @@ MODERN: dict[str, tuple[str, str]] = {
     "route": ('<circle cx="6" cy="18.5" r="2.8"/><circle cx="18" cy="5.5" r="2.8"/>',
               '<circle cx="6" cy="18.5" r="2.8"/><circle cx="18" cy="5.5" r="2.8"/>'
               '<path d="M8.8 18.5h7.7a3.25 3.25 0 0 0 0-6.5h-9a3.25 3.25 0 0 1 0-6.5h7.7"/>'),
+    # Mülakat Provası: evrak çantası.
+    "briefcase": ('<rect x="3" y="7" width="18" height="13" rx="2.5"/>',
+                  '<rect x="3" y="7" width="18" height="13" rx="2.5"/>'
+                  '<path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7M3 12.5h18M10.5 12.5v1.5h3v-1.5"/>'),
     # Sürüm notları: parşömen tomarı (megafon bildirim gibi okunuyordu).
     "scroll-text": ('<path d="M7 5.5A2.5 2.5 0 0 0 4.5 3H16a2.5 2.5 0 0 1 2.5 2.5V16H9.5v2.5a2.5 2.5 0 0 1-2.5 2.5z"/>',
                     '<path d="M18.5 16V5.5A2.5 2.5 0 0 0 16 3H4.5A2.5 2.5 0 0 1 7 5.5v13A2.5 2.5 0 0 0 9.5 21H19a1.5 1.5 0 0 0 1.5-1.5V17a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v1.5"/>'
