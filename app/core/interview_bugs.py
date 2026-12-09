@@ -59,6 +59,9 @@ EXPLAIN = {
 SHOWN = (ast.Import, ast.ImportFrom, ast.FunctionDef, ast.ClassDef, ast.Assign, ast.AnnAssign)
 # Kendini ele veren mutant: `i + 0`, `x * 1` gibi kimsenin yazmayacağı ifade.
 ODD = re.compile(r"(?<![\w.])([+-] 0|[*/%] 1|// 1)(?![\w.])")
+# `mid + 1` → `mid + 2`: kanonik kodda nadir; 169 maddenin 28'inde ±2 yalnızca
+# doğru şıktaydı ve tek başına %37 tutuyordu (kapanış kurulu, ölçüldü).
+PLUS_TWO = re.compile(r"[+-]=? ?2(?![\w.])")
 
 
 def display_code(tree: ast.Module) -> str:
@@ -87,8 +90,10 @@ def body_lines(code: str) -> set[int]:
     return satirlar
 
 
-def odd(line: str) -> bool:
-    return bool(ODD.search(line))
+def odd(line: str, original: str = "") -> bool:
+    """Kendini ele veren mutant satırı: kimsenin yazmayacağı ifade ya da
+    özgün satırda olmayan bir ±2 adımı."""
+    return bool(ODD.search(line)) or (bool(PLUS_TWO.search(line)) and not PLUS_TWO.search(original))
 
 
 def concept_key(entry: dict) -> str:

@@ -33,7 +33,8 @@ lecture note does not mean downloading the whole application again.
   or wrong. Cases unlock when you finish the relevant sections of the
   Machine Learning track. The code and mixed rounds get a new question
   type: you are given broken code and the wrong result it produces, and you
-  find the line with the bug.
+  find the line with the bug (from tracks with algorithmic code, such as
+  Algorithms).
 
 ### Fixed
 - Interview Practice's result could say "No wrong answers" when there were

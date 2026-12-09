@@ -346,8 +346,8 @@ class InterviewView(QWidget):
         elif not istatistik.total:
             self._pool_label.setText(t(f"interview.pool_empty_{self._kind}"))
         elif not istatistik.can_start:
-            self._pool_label.setText(t("interview.pool_small", sessions=istatistik.capacity,
-                                       need=istatistik.need))
+            anahtar = "interview.pool_small_case" if self._kind == "case" else "interview.pool_small"
+            self._pool_label.setText(t(anahtar, sessions=istatistik.capacity, need=istatistik.need))
         elif istatistik.sessions_left == 0:
             self._pool_label.setText(t("interview.pool_spent"))
         elif istatistik.sessions_left >= select.SIMULATE_UNDER:

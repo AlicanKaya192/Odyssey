@@ -90,7 +90,9 @@ def concepts_for(content_dir: Path, track_ids: set[str], done: set[str],
             continue
         for i, adim in enumerate(case["steps"]):
             chapter, section = adim["ref"].split("/", 1)
-            kavramlar.append(Concept(concept_key(case["id"], i + 1), chapter, section, i,
+            # Yer sırası -1: tavsiye ve tekrar kutusu `index`'i bölüm sınavındaki
+            # soru sırası sayıyor; adımın sırası ilgisiz bir soruyu gösterirdi.
+            kavramlar.append(Concept(concept_key(case["id"], i + 1), chapter, section, -1,
                                      question(case, i), language, mc_ok=True, bank=True,
                                      soft=PREFIX, group=case["id"]))
     return kavramlar

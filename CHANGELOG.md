@@ -30,7 +30,8 @@ düzeltildiğinde uygulamanın tamamı yeniden indirilmiyor.
   ölçeklenmeli. 24 vaka; sonda her şıkkın neden doğru ya da yanlış olduğunu
   görürsünüz. Vakalar Makine Öğrenmesi patikasının ilgili bölümleri bitince
   açılır. Kod ve Karma provalarında yeni soru türü: bozuk kod ve gözlenen
-  yanlış sonuç verilir, hatanın hangi satırda olduğunu bulursunuz.
+  yanlış sonuç verilir, hatanın hangi satırda olduğunu bulursunuz (sorular
+  Algoritmalar gibi algoritma içerikli patikalardan gelir).
 
 ### Düzeltildi
 - Mülakat Provası'nın sonucunda yanlış cevaplar varken "Yanlışın yok"

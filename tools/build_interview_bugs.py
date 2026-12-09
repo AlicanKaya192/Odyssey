@@ -148,7 +148,7 @@ def exercise_items(job: tuple[str, str, str]) -> list[dict]:
         agac = it.mutate(ex.source, *mutant)
         yeni = ib.display_code(agac).splitlines()[satir - 1]
         if ((NEGATIVE_ZERO.search(yeni) and not NEGATIVE_ZERO.search(ex.lines[satir - 1]))
-                or ib.odd(yeni)):
+                or ib.odd(yeni, ex.lines[satir - 1])):
             continue
         sonuc = _run(ex.folder, ast.unparse(agac), ex.cases)
         if sonuc is None:
