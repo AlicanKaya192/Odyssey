@@ -227,7 +227,9 @@ def advise(session_rows: list[dict], all_rows: list[dict], sessions: list[dict],
         yanlislar = [e for e in hepsi if (e.chapter, e.section) == anahtar and not e.correct]
         index = yanlislar[-1].index if yanlislar else -1
         if h[0] == "weak":
-            oneriler.append(Advice("R1", {}, _spot(anahtar, index)))
+            # Bitmemiş bölüme "Dersine dön" denmez; orayı R8 söylüyor.
+            if anahtar not in unfinished:
+                oneriler.append(Advice("R1", {}, _spot(anahtar, index)))
         elif anahtar[0] not in moduller:  # modül başına bir tavsiye
             moduller.add(anahtar[0])
             oneriler.append(Advice("R1M", {}, _spot(anahtar, index) | {"module": anahtar[0]}))

@@ -472,15 +472,26 @@ class InterviewView(QWidget):
             self._store.finish_interview(kimlik, None, "{}", abandoned=True)
             self.refresh()
             return
-        self._unfinished_sections = (
-            {(s.chapter_id, s.id) for s in bolumler
-             if not is_completed(self._store, s, self._store.active_sections())}
-            if self._unfinished.is_checked() else set())
+        self._unfinished_sections = self._unfinished_places(maddeler)
         self._session.set_mode(self._mode)
         self._session_kind = tur
         self._session.start(kimlik, maddeler, tur, dil, select.KINDS[tur]["minutes"])
         self._stack.setCurrentWidget(self._session)
         self.running_changed.emit(True)
+
+    def _unfinished_places(self, items: list) -> set[tuple[str, str]]:
+        """Provada sorulan maddelerin bitmemiş bölümleri.
+
+        Anahtar kapalıyken de: vaka adımı ve banka sorusu başka bir patikanın
+        bölümüne bağlanabiliyor; tavsiye orayı "Dersine dön" diye göstermesin.
+        """
+        etkin = self._store.active_sections()
+        sonuc = set()
+        for yer in {(p["chapter"], p["section"]) for m in items for p in m.places if p}:
+            bolum = self._catalog.section(*yer)
+            if bolum is not None and not is_completed(self._store, bolum, etkin):
+                sonuc.add(yer)
+        return sonuc
 
     def abandon(self) -> None:
         """Ekrandan çıkılıyor (çıkış onaylandı)."""

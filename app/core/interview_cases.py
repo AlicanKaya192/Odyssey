@@ -18,6 +18,7 @@ Dosyalar `content/interview/cases-*.json`, denetim
 from __future__ import annotations
 
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -25,6 +26,9 @@ from .interview_pool import Concept
 
 PREFIX = "case"
 STEP_LABEL = {"tr": "Adım {n} / {total}", "en": "Step {n} of {total}"}
+CASE_LABEL = {"tr": "Vaka {n} / {total}", "en": "Case {n} of {total}"}
+# Adım etiketinin başı ("**Adım 2 / 4."); vaka sırası onun önüne yazılıyor.
+STEP_MARK = re.compile(r"\*\*(?=(?:Adım|Step) \d)")
 NOTES_TITLE = {"tr": "Şıklar:", "en": "The options:"}
 # Şıkkın açıklamada anılan başı (kelime sınırında).
 HEAD_CHARS = 48
@@ -73,6 +77,20 @@ def question(case: dict, step: int) -> dict:
         aciklama[dil] = govde
     return {"id": f"{case['id']}#{step + 1}", "text": metin, "options": adim["options"],
             "answer": adim["answer"], "explanation": aciklama, "split": True}
+
+
+def numbered(question: dict, n: int, total: int) -> dict:
+    """Sorunun kopyası, adım etiketinin önünde provadaki vaka sırası
+    ("Vaka 2 / 3 · Adım 1 / 4.").
+
+    Sıra provaya göre değiştiği için seçimde ekleniyor, kavramın sorusuna
+    yazılmıyor.
+    """
+    kopya = dict(question)
+    kopya["text"] = {dil: STEP_MARK.sub(lambda m: f"{m[0]}{CASE_LABEL[dil].format(n=n, total=total)} · ",
+                                        metin, count=1)
+                     for dil, metin in question["text"].items()}
+    return kopya
 
 
 def concepts_for(content_dir: Path, track_ids: set[str], done: set[str],
