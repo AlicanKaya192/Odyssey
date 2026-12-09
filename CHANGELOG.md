@@ -21,6 +21,23 @@ düzeltildiğinde uygulamanın tamamı yeniden indirilmiyor.
 
 ---
 
+## [1.10.0] — Yayınlanmadı
+
+### Eklendi
+- **Mülakat Provası: Vaka ve "Hatalı satırı bul".** Vaka provasında bir
+  makine öğrenmesi ya da veri sistemi senaryosunda adım adım karar
+  verirsiniz: hangi ölçü, veri nasıl bölünmeli, sızıntı nerede, sistem nasıl
+  ölçeklenmeli. 24 vaka; sonda her şıkkın neden doğru ya da yanlış olduğunu
+  görürsünüz. Vakalar Makine Öğrenmesi patikasının ilgili bölümleri bitince
+  açılır. Kod ve Karma provalarında yeni soru türü: bozuk kod ve gözlenen
+  yanlış sonuç verilir, hatanın hangi satırda olduğunu bulursunuz.
+
+### Düzeltildi
+- Mülakat Provası'nın sonucunda yanlış cevaplar varken "Yanlışın yok"
+  yazabiliyordu (yanlışlar tekrar kutusuna girmeyen sorulardaysa).
+
+---
+
 ## [1.9.0] — 8 Aralık 2026
 
 ### Eklendi

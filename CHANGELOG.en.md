@@ -23,6 +23,24 @@ lecture note does not mean downloading the whole application again.
 
 ---
 
+## [1.10.0] — Unreleased
+
+### Added
+- **Interview Practice: Case and "Find the bug".** In the case round you
+  make decisions step by step in a machine learning or data system
+  scenario: which measure, how to split the data, where the leak is, how to
+  scale the system. 24 cases; at the end you see why each option is right
+  or wrong. Cases unlock when you finish the relevant sections of the
+  Machine Learning track. The code and mixed rounds get a new question
+  type: you are given broken code and the wrong result it produces, and you
+  find the line with the bug.
+
+### Fixed
+- Interview Practice's result could say "No wrong answers" when there were
+  wrong answers (if they were questions that do not go into the review box).
+
+---
+
 ## [1.9.0] — 8 December 2026
 
 ### Added
