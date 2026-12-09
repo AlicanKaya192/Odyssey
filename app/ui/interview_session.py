@@ -67,7 +67,8 @@ def has_code(question: dict) -> bool:
 
 
 class SplitQuestionCard(QuestionCard):
-    """Kodlu çoktan seçmeli soru: metin ve kod solda, şıklar sağda.
+    """Kodlu çoktan seçmeli soru ve vaka adımı: metin, kod ya da senaryo
+    solda, şıklar sağda.
 
     Tek sütunda 18 satırlık kodun altına dört şık gelince kart 1280×800'de
     ~300 piksel taşıyordu (ölçüldü); yan yana kod ve şıklar birlikte görünüyor.
@@ -100,11 +101,15 @@ class SplitQuestionCard(QuestionCard):
 
     def retranslate(self, total: int = 0) -> None:
         super().retranslate(total)
-        # Metinle kod arasındaki iki boş satır yan sütunda boşa yer kaplıyordu.
-        # Kod editör boyunda: soru metninin büyük yazısıyla 20 satırlık kod
-        # 1280×800'de sığmıyordu (ölçüldü).
-        self._text.setText(self._text.text().replace("<br><br><table", "<br><table")
-                           .replace("<pre style=\"", f"<pre style=\"font-size:{CODE_FONT_PX}px; "))
+        self._text.setText(_compact_code(self._text.text()))
+
+
+def _compact_code(html: str) -> str:
+    """Yan sütundaki kodlu soru metni: metinle kod arasındaki iki boş satır
+    boşa yer kaplıyordu; kod editör boyunda (soru metninin büyük yazısıyla 20
+    satırlık kod 1280×800'de sığmıyordu, ölçüldü)."""
+    return (html.replace("<br><br><table", "<br><table")
+            .replace("<pre style=\"", f"<pre style=\"font-size:{CODE_FONT_PX}px; "))
 
 
 class PinnedLanguage:
@@ -125,7 +130,12 @@ class PinnedLanguage:
 
 
 class TfCard(QFrame):
-    """Doğru/yanlış maddesi: soru kökü, önerilen cevap, iki düğme."""
+    """Doğru/yanlış maddesi: soru kökü, önerilen cevap, iki düğme.
+
+    Soruda kod varsa iki sütun: kod solda, önerilen cevap ve düğmeler sağda
+    (`SplitQuestionCard` gibi). Tek sütunda kodlu ders sorusu 1280×800'de
+    kaydırma çubuğu çıkarıyordu (ölçüldü).
+    """
 
     picked = Signal()
 
@@ -138,14 +148,29 @@ class TfCard(QFrame):
         self._mode = mode
         self._number = number
         self.selected: bool | None = None
-        duzen = QVBoxLayout(self)
-        duzen.setContentsMargins(0, 0, 0, 0)
-        duzen.setSpacing(SPACING["sm"] + 1)
+        self.split = has_code(item.payload["question"])
+        dis = QHBoxLayout(self) if self.split else QVBoxLayout(self)
+        dis.setContentsMargins(0, 0, 0, 0)
+        dis.setSpacing(SPACING["lg"] if self.split else SPACING["sm"] + 1)
         self._text = QLabel()
         self._text.setWordWrap(True)
         self._text.setTextFormat(Qt.TextFormat.RichText)
         self._text.setProperty("role", "question")
-        duzen.addWidget(self._text)
+        if self.split:
+            sol = QVBoxLayout()
+            sol.addWidget(self._text)
+            sol.addStretch(1)
+            dis.addLayout(sol, 1)
+            sag = QWidget()
+            sag.setProperty("role", "bare")
+            sag.setFixedWidth(OPTIONS_WIDTH)
+            duzen = QVBoxLayout(sag)
+            duzen.setContentsMargins(0, 0, 0, 0)
+            duzen.setSpacing(SPACING["sm"] + 1)
+            dis.addWidget(sag)
+        else:
+            duzen = dis
+            duzen.addWidget(self._text)
         kutu = QFrame()
         kutu.setProperty("role", "qwhy")
         ic = QVBoxLayout(kutu)
@@ -166,6 +191,8 @@ class TfCard(QFrame):
             tile.picked.connect(lambda _i, d=deger: self.pick(d))
             self._tiles.append(tile)
             duzen.addWidget(tile)
+        if self.split:
+            duzen.addStretch(1)
         self.retranslate()
 
     def pick(self, value: bool) -> None:
@@ -177,7 +204,10 @@ class TfCard(QFrame):
     def retranslate(self) -> None:
         t = self._language.t
         soru = self._pinned.pick(self._item.payload["question"].get("text"))
-        self._text.setText(f"{self._number}. " + richtext.render(soru, self._mode))
+        metin = f"{self._number}. " + richtext.render(soru, self._mode)
+        if self.split:
+            metin = _compact_code(metin)
+        self._text.setText(metin)
         self._proposed_label.setText(t("interview.proposed"))
         self._statement.setText(richtext.render(self._item.payload["statement"], self._mode))
         harfler = t("interview.tf_keys")  # "DY" ya da "TF"
@@ -632,16 +662,20 @@ class SessionPage(QWidget):
         genislik = CARD_WIDTH
         if item.type == "mc":
             soru = item.payload["question"]
-            sinif = SplitQuestionCard if has_code(soru) else QuestionCard
+            # Kodlu soruda kod, vaka adımında senaryo solda; şıklar sağda.
+            iki_sutun = has_code(soru) or bool(soru.get("split"))
+            sinif = SplitQuestionCard if iki_sutun else QuestionCard
             kart = sinif(self._index, soru, PinnedLanguage(self._language, self._code), self._mode)
             kart.picked.connect(self._sync)
-            if has_code(soru):
+            if iki_sutun:
                 genislik = CARD_WIDTH_CODE
             elif self._kind in ("behavioral", "english"):
                 genislik = CARD_WIDTH_LONG
         elif item.type == "tf":
             kart = TfCard(numara, item, self._language, self._code, self._mode)
             kart.picked.connect(self._sync)
+            if kart.split:
+                genislik = CARD_WIDTH_CODE
         elif item.type == "voice":
             kart = VoiceCard(numara, item, self._language, self._code, self._mode)
             kart.picked.connect(self._sync)

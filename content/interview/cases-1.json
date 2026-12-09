@@ -1,0 +1,180 @@
+[
+ {
+  "id": "card-fraud",
+  "tracks": ["machine-learning", "system-design"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/09-dengesiz-veri",
+   "system-design": "24-mlops/07-model-sunma"
+  },
+  "scenario": {
+   "tr": "Bir ödeme şirketinde kart işlemlerindeki dolandırıcılığı yakalayacak bir model kuruyorsun. Elinde 18 aylık 40 milyon işlem var; bunların %0,2'si sonradan dolandırıcılık diye işaretlenmiş. İşaret, inceleme ekibi şikâyeti kapatınca, ortalama 30 gün sonra geliyor. Model her işlemi onaydan önce en çok 50 milisaniyede puanlamalı. İnceleme ekibi günde en çok 2 000 işleme bakabiliyor.",
+   "en": "You are building a model to catch card fraud at a payments company. You have 18 months of data, 40 million transactions; 0.2% of them were later marked as fraud. The mark arrives when the review team closes the complaint, on average 30 days later. The model must score each transaction before approval, within 50 milliseconds. The review team can check at most 2,000 transactions a day."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "02-makine-ogrenmesi/09-dengesiz-veri",
+    "text": {
+     "tr": "Aday modelleri karşılaştırırken hangi ölçüyü raporlarsın?",
+     "en": "Which measure do you report when comparing candidate models?"
+    },
+    "options": {
+     "tr": [
+      "Doğruluk (accuracy): en az işlemi yanlış sınıflayan model en iyisidir",
+      "Günün en riskli 2 000 işleminde yakalanan dolandırıcılık oranı",
+      "ROC eğrisinin altındaki alan (ROC AUC), bütün eşikler üzerinden",
+      "0,5 eşiğindeki F1 puanı: kesinlik ve duyarlılığın dengesi"
+     ],
+     "en": [
+      "Accuracy: the model that misclassifies the fewest transactions wins",
+      "Fraud recall within the 2,000 riskiest transactions per day",
+      "Area under the ROC curve (ROC AUC), across all thresholds",
+      "F1 score at a 0.5 threshold: the balance of precision and recall"
+     ]
+    },
+    "answer": 1,
+    "explanation": {
+     "tr": "Ekip günde 2 000 işleme bakabiliyor; modelin işi bu 2 000'in içine olabildiğince çok dolandırıcılığı koymak. Bu yüzden ölçü, iş kısıtına bağlı duyarlılıktır (en yüksek puanlı 2 000 işlemde yakalanan oran, \"recall at k\"). Pozitifler %0,2 olduğu için her şeye \"temiz\" diyen model %99,8 doğruluk alır; ROC AUC da çok sayıdaki negatif yüzünden iyimser görünür ve bütçenin denk geldiği eşiği söylemez.",
+     "en": "The team can look at 2,000 transactions a day; the model's job is to put as much fraud as possible into those 2,000. So the measure is recall tied to the business constraint (share caught among the 2,000 highest-scored, \"recall at k\"). With 0.2% positives, a model that calls everything \"clean\" scores 99.8% accuracy; ROC AUC also looks optimistic because of the many negatives and does not tell you the threshold the budget implies."
+    },
+    "notes": {
+     "tr": [
+      "Her işleme \"temiz\" diyen model %99,8 alır; dengesiz veride bir şey söylemez.",
+      "Doğru: ölçü ekibin bakabileceği sayıya bağlı.",
+      "Negatifler çok olunca iyimser görünür ve bütçenin eşiğini vermez.",
+      "0,5 eşiği keyfi; günlük 2 000 sınırıyla ilgisi yok."
+     ],
+     "en": [
+      "Calling everything \"clean\" scores 99.8%; on imbalanced data it says nothing.",
+      "Correct: the measure is tied to how many the team can review.",
+      "Looks optimistic with many negatives and does not give the budget's threshold.",
+      "The 0.5 threshold is arbitrary; it ignores the 2,000-a-day limit."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "02-makine-ogrenmesi/05-dogrulama",
+    "text": {
+     "tr": "18 aylık veriyi eğitim ve test olarak nasıl bölersin?",
+     "en": "How do you split the 18 months into training and test data?"
+    },
+    "options": {
+     "tr": [
+      "İşlemleri karıştırıp rastgele %80 eğitim, %20 test",
+      "Kart numarasına göre: kartların %20'si test, kalanı eğitim",
+      "İlk 15 ay eğitim, sonraki 2 ay test; son ayı etiketleri kapanmadığı için dışarıda bırak",
+      "Dolandırıcılık örneklerini çoğaltıp dengeledikten sonra rastgele böl"
+     ],
+     "en": [
+      "Shuffle the transactions and split randomly, 80% training and 20% test",
+      "By card number: 20% of the cards in test, the rest in training",
+      "First 15 months to train, next 2 to test; leave out the last month, its labels are not closed yet",
+      "Duplicate the fraud examples to balance the data, then split randomly"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "Model yarın gelecek işlemleri puanlayacak; test de modelin hiç görmediği bir dönem olmalı. Dolandırıcılık kalıpları zamanla değiştiği için rastgele bölme, geleceği görmüş bir model gibi iyimser sonuç verir. Etiketler ortalama 30 gün geç geldiği için son ayda dolandırıcılıkların çoğu henüz \"temiz\" görünüyor; o ay test edilirse model haksız yere kötü ölçülür.",
+     "en": "The model will score tomorrow's transactions, so the test set should be a period the model has never seen. Fraud patterns change over time, so a random split gives an optimistic result, like a model that has seen the future. Labels arrive about 30 days late, so in the last month most fraud still looks \"clean\"; testing on it would measure the model unfairly low."
+    },
+    "notes": {
+     "tr": [
+      "Gelecekteki işlemler eğitime karışır; sonuç iyimser çıkar.",
+      "Aynı kartın sızmasını önler ama zamanı karıştırır.",
+      "Doğru: zamana göre ve etiket gecikmesi hesaba katılmış.",
+      "Çoğaltılan örneklerin kopyası teste düşer; ölçüm şişer."
+     ],
+     "en": [
+      "Future transactions mix into training; the result is optimistic.",
+      "Stops the same card leaking but still mixes time periods.",
+      "Correct: split by time, with the label delay taken into account.",
+      "Copies of duplicated examples land in test; the score is inflated."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "24-mlops/08-egitim-sunma-farki",
+    "text": {
+     "tr": "Veri ekibinin hazırladığı tabloda şu özellikler var. Hangisi modele girerse puanlama anında bilinemeyecek bilgiyi sızdırır?",
+     "en": "The data team's table has these features. Which one leaks information that is not available at scoring time?"
+    },
+    "options": {
+     "tr": [
+      "Kartın bu işlemden önceki 7 gündeki ortalama işlem tutarı",
+      "İşlemin yapıldığı saat ve satıcının ülkesi",
+      "Satıcının iki ay önce kapanmış şikâyetlerdeki dolandırıcılık oranı",
+      "Gece toplu işle hesaplanan, kartın o günkü toplam işlem sayısı"
+     ],
+     "en": [
+      "The card's average amount over the 7 days before this transaction",
+      "The hour of the transaction and the merchant's country",
+      "The merchant's fraud rate in complaints closed two months ago",
+      "The card's total transaction count for that day, from the nightly batch job"
+     ]
+    },
+    "answer": 3,
+    "explanation": {
+     "tr": "Günlük toplam, gün bitince hesaplanıyor; öğlen yapılan bir işlem puanlanırken o günün akşamki işlemleri henüz yok. Dolandırıcılar kartı kısa sürede çok kez kullandığı için bu sayı eğitimde çok güçlü görünür, canlıda ise hiç böyle hesaplanamaz. Özellikler her işlemin kendi anına göre (o ana kadar olanlarla) hesaplanmalı.",
+     "en": "The daily total is computed when the day ends; when a midday transaction is scored, that evening's transactions do not exist yet. Fraudsters use a card many times in a short span, so this count looks very strong in training but can never be computed that way in production. Features must be computed as of each transaction's own moment, from what happened up to then."
+    },
+    "notes": {
+     "tr": [
+      "İşlemden önceki günlere bakıyor; o anda bilinir.",
+      "İşlemle birlikte gelen bilgi; sızıntı yok.",
+      "Kapanmış, eski etiketlerden; puanlama anında bilinir.",
+      "Doğru: günün geri kalanını, yani geleceği içeriyor."
+     ],
+     "en": [
+      "Looks at days before the transaction; known at that moment.",
+      "Arrives with the transaction itself; no leak.",
+      "Built from old, closed labels; known at scoring time.",
+      "Correct: it contains the rest of the day, i.e. the future."
+     ]
+    }
+   },
+   {
+    "topic": "scale",
+    "ref": "24-mlops/07-model-sunma",
+    "text": {
+     "tr": "Puanlama 50 milisaniyeyi geçmemeli. Hangi kurgu bu sınırı en güvenli biçimde tutar?",
+     "en": "Scoring must stay under 50 milliseconds. Which setup keeps that limit most reliably?"
+    },
+    "options": {
+     "tr": [
+      "Her işlemde kartın 18 aylık geçmişini ambardan sorgulayıp özellikleri o an hesaplamak",
+      "Kart özelliklerini akışla güncel tutup hızlı bir depodan okumak; işlemde yalnızca modeli çalıştırmak",
+      "Modeli her gece bütün kartlar için çalıştırıp ertesi gün o skorları kullanmak",
+      "İşlemleri 10'ar 10'ar biriktirip toplu puanlamak"
+     ],
+     "en": [
+      "Query the card's 18-month history from the warehouse and compute features for each transaction",
+      "Keep card features up to date with a stream, read them from a fast store; only run the model per transaction",
+      "Run the model nightly for every card and use those scores the next day",
+      "Collect transactions in groups of 10 and score them in batches"
+     ]
+    },
+    "answer": 1,
+    "explanation": {
+     "tr": "50 milisaniyede büyük bir geçmişi sorgulamak sığmaz; ağır hesap işlemden önceye taşınır. Kartın özellikleri her işlemde akışla güncellenip hızlı bir anahtar-değer deposunda (çevrim içi özellik deposu) tutulur, puanlama anında yalnızca okunur ve model çalıştırılır. Gece hesaplanan skor, işlemin kendi bilgisini (tutar, satıcı) hiç görmez; toplu puanlama da ilk işlemi diğerlerini beklettiği için gecikme ekler.",
+     "en": "Querying a long history does not fit in 50 milliseconds; the heavy work moves before the transaction. Card features are updated by a stream on every transaction and kept in a fast key-value store (an online feature store); at scoring time they are only read and the model runs. A score computed overnight never sees the transaction's own details (amount, merchant), and batching adds delay because the first transaction waits for the others."
+    },
+    "notes": {
+     "tr": [
+      "Büyük sorgu her işlemde: 50 ms'ye sığmaz.",
+      "Doğru: ağır hesap önceden, işlemde yalnızca okuma.",
+      "İşlemin kendi bilgisini görmez; bir gün eski.",
+      "Bekleme ekler; ilk işlem dokuz işlemi bekler."
+     ],
+     "en": [
+      "A big query per transaction: does not fit in 50 ms.",
+      "Correct: heavy work done ahead, only a read per transaction.",
+      "Never sees the transaction itself; a day out of date.",
+      "Adds waiting; the first transaction waits for nine others."
+     ]
+    }
+   }
+  ]
+ }
+]

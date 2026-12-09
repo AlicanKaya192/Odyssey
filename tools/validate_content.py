@@ -220,12 +220,15 @@ def collect(catalog: Catalog) -> tuple[list[Coverage], list[str]]:
 
 
 def _check_interview(catalog: Catalog) -> list[str]:
-    """Mülakat provasının içeriği: soru bankasının yapısı (çalıştırarak
-    denetim `tools/check_interview_bank.py`), elle seçilen mülakat bölümleri
-    ve bayat kod izleme maddeleri (alıştırmanın çözümü değişmiş)."""
-    from app.core import interview_pool, interview_trace
+    """Mülakat provasının içeriği: soru bankasının ve vakaların yapısı
+    (çalıştırarak denetim `tools/check_interview_bank.py`,
+    `tools/check_interview_cases.py`), elle seçilen mülakat bölümleri, bayat
+    kod izleme ve "hatalı satırı bul" maddeleri (alıştırmanın çözümü
+    değişmiş) ve iki dosyanın aynı mutantı kullanması."""
+    from app.core import interview_bugs, interview_pool, interview_trace
 
     import check_interview_bank as banka
+    import check_interview_cases as vaka
 
     sorunlar = []
     gorulen: set[str] = set()
@@ -233,12 +236,33 @@ def _check_interview(catalog: Catalog) -> list[str]:
     for dosya in sorted((content_dir() / "interview").glob("bank-*.json")):
         _n, _c, raporlar = banka.check_file(dosya, patikalar, gorulen, execute=False)
         sorunlar += [f"mülakat bankası {r}" for r in raporlar]
+    vaka_patikalari = vaka._track_chapters()
+    for dosya in sorted((content_dir() / "interview").glob("cases-*.json")):
+        _n, _a, raporlar = vaka.check_file(dosya, vaka_patikalari, gorulen, execute=False)
+        sorunlar += [f"mülakat vakası {r}" for r in raporlar]
     for modul, bolumler in interview_pool.INTERVIEW_SECTIONS.items():
         for bolum in bolumler:
             if catalog.section(modul, bolum) is None:
                 sorunlar.append(f"mülakat: elle seçilen bölüm yok: {modul}/{bolum}")
+    izleme = interview_trace._load(str(content_dir() / interview_trace.TRACES_FILE))
+    bul = interview_bugs._load(str(content_dir() / interview_bugs.BUGS_FILE))
+    for maddeler, ad, arac in ((izleme, "kod izleme", "build_interview_traces.py"),
+                               (bul, "hatalı satırı bul", "build_interview_bugs.py")):
+        for modul in sorted(_stale_modules(maddeler)):
+            sorunlar.append(f"mülakat: {modul} {ad} maddeleri bayat (çözüm değişmiş): "
+                            f"python tools/{arac} {modul}")
+    ortak = {interview_trace.concept_key(e)[4:] for e in izleme} & {interview_bugs.concept_key(e)[4:] for e in bul}
+    for anahtar in sorted(ortak):
+        sorunlar.append(f"mülakat: mutant hem kod izlemede hem \"bul\"da: {anahtar}")
+    return sorunlar
+
+
+def _stale_modules(items) -> set[str]:
+    """Çözümü değişmiş (özeti tutmayan) maddelerin modülleri."""
+    from app.core import interview_trace
+
     bayat = set()
-    for e in interview_trace._load(str(content_dir() / interview_trace.TRACES_FILE)):
+    for e in items:
         yol = content_dir() / e["chapter"] / e["section"] / "exercises" / e["exercise"] / "solution.py"
         try:
             sha = interview_trace.solution_sha(yol.read_text(encoding="utf-8"))
@@ -246,10 +270,7 @@ def _check_interview(catalog: Catalog) -> list[str]:
             sha = ""
         if sha != e["solution_sha"]:
             bayat.add(e["chapter"])
-    for modul in sorted(bayat):
-        sorunlar.append(f"mülakat: {modul} kod izleme maddeleri bayat (çözüm değişmiş): "
-                        f"python tools/build_interview_traces.py {modul}")
-    return sorunlar
+    return bayat
 
 
 def _check_level_order(chapter) -> list[str]:

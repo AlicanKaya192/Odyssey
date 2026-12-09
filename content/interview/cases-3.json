@@ -1,0 +1,927 @@
+[
+ {
+  "id": "checkout-ab-test",
+  "tracks": ["machine-learning", "statistics"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/05-dogrulama",
+   "statistics": "31-deney-tasarimi-ve-ab-testi/04-ilk-ab-testi"
+  },
+  "scenario": {
+   "tr": "Bir e-ticaret sitesi ödeme sayfasını yeniden tasarladı ve sen A/B testini kuruyorsun. Bugün ödeme sayfasına gelen kullanıcıların %40'ı satın almayı tamamlıyor; ekip en az 2 puanlık artışı (%40 → %42) önemsiyor. Ödeme sayfasına günde yaklaşık 3 000 farklı kullanıcı geliyor ve bir kullanıcı sayfayı gün içinde ortalama 1,8 kez açıyor. Ürün yöneticisi sonuçları her sabah görmek istiyor; satışlar hafta sonları belirgin biçimde artıyor.",
+   "en": "An online shop has redesigned its checkout page and you are setting up the A/B test. Today 40% of users who reach checkout complete a purchase; the team cares about a lift of at least 2 points (40% → 42%). About 3,000 distinct users reach checkout each day, and a user opens the page 1.8 times a day on average. The product manager wants to see the results every morning; sales rise clearly at weekends."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "31-deney-tasarimi-ve-ab-testi/09-oran-metrikleri",
+    "text": {
+     "tr": "Testin ana metriği ne olsun?",
+     "en": "What should the test's primary metric be?"
+    },
+    "options": {
+     "tr": [
+      "Sipariş sayısının ödeme sayfası gösterim sayısına oranı (gösterim başına dönüşüm)",
+      "Her gruptaki toplam sipariş tutarı",
+      "Ödeme sayfasına gelen kullanıcılardan satın alanların oranı",
+      "Yeni tasarımdaki Öde düğmesine tıklama oranı"
+     ],
+     "en": [
+      "Orders divided by checkout page views (conversion per page view)",
+      "Total order value in each group",
+      "Share of users reaching checkout who complete a purchase",
+      "Click-through rate on the new design's Pay button"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "Ekibin önemsediği şey, satın alan kullanıcıların oranındaki 2 puanlık artış; metrik de bunu doğrudan ölçmeli. Gösterim başına oranda aynı kullanıcının birkaç gösterimi birbirinden bağımsız değildir: varyans olduğundan küçük hesaplanır ve sayfayı sık açan kullanıcılar oranı kaydırır. Toplam tutar birkaç büyük siparişe bağlı ve çok gürültülüdür; düğmeye tıklamak da satın almanın tamamlandığını göstermez.",
+     "en": "What the team cares about is a 2-point lift in the share of users who buy, so the metric should measure exactly that. In a per-page-view ratio, one user's several views are not independent: the variance comes out too small and users who open the page often skew the ratio. Total order value depends on a few large orders and is very noisy; a button click does not show the purchase was completed."
+    },
+    "notes": {
+     "tr": [
+      "Gösterimler bağımsız değil; sayfayı sık açanlar oranı bozar.",
+      "Birkaç büyük sipariş sonucu belirler; çok gürültülü.",
+      "Doğru: ekibin önemsediği oranı kullanıcı düzeyinde ölçüyor.",
+      "Tıklama, satın almanın tamamlandığını göstermez."
+     ],
+     "en": [
+      "Page views are not independent; frequent reloaders skew the ratio.",
+      "A few large orders drive the result; very noisy.",
+      "Correct: measures the rate the team cares about, per user.",
+      "A click does not show the purchase was completed."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "31-deney-tasarimi-ve-ab-testi/01-rastgele-atama",
+    "text": {
+     "tr": "Ziyaretleri iki tasarıma nasıl dağıtırsın?",
+     "en": "How do you assign traffic to the two designs?"
+    },
+    "options": {
+     "tr": [
+      "Kullanıcı kimliğine göre bir kez ata; kişi test boyunca hep aynı tasarımı görsün",
+      "Her sayfa gösteriminde yazı tura at; trafik iki tarafa eşit dağılsın",
+      "Her oturumun başında rastgele ata; oturum içinde tasarım değişmesin",
+      "Günleri dönüşümlü kullan: tek günler eski, çift günler yeni tasarım"
+     ],
+     "en": [
+      "Assign once by user ID, so each person always sees the same design",
+      "Flip a coin on every page view, so traffic is split evenly",
+      "Assign at random at the start of each session; keep the design fixed within it",
+      "Alternate days: old design on odd days, new design on even days"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "Metrik kullanıcı düzeyinde ölçüldüğü için atama birimi de kullanıcı olmalı. Gösterim ya da oturum başına atamada aynı kişi iki tasarımı da görür: etkiler birbirine karışır ve aynı kişinin gözlemleri bağımsız sayılıp güven aralığı olduğundan dar hesaplanır. Günleri dönüşümlü kullanmak da hafta sonu etkisini tasarımın etkisiyle karıştırır.",
+     "en": "The metric is measured per user, so the unit of assignment should also be the user. With per-view or per-session assignment the same person sees both designs: the effects blend together, and that person's observations are treated as independent, so the confidence interval comes out too narrow. Alternating days mixes the weekend effect into the design effect."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: aynı kişi tek tasarım görür; birim metrikle aynı.",
+      "Aynı kişi iki tasarımı da görür; gözlemler bağımsız değil.",
+      "Kullanıcı ertesi gün öbür tasarıma düşebilir.",
+      "Hafta sonu etkisi tasarımın etkisine karışır."
+     ],
+     "en": [
+      "Correct: one person sees one design; the unit matches the metric.",
+      "The same person sees both designs; observations are not independent.",
+      "A user can land in the other design the next day.",
+      "The weekend effect blends into the design effect."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "31-deney-tasarimi-ve-ab-testi/06-sirali-bakma",
+    "text": {
+     "tr": "Ürün yöneticisi her sabah p değerine bakıp p < 0,05 olduğu ilk gün testi bitirmek istiyor. Ne önerirsin?",
+     "en": "The product manager wants to check the p-value every morning and stop the test on the first day it drops below 0.05. What do you suggest?"
+    },
+    "options": {
+     "tr": [
+      "Kabul: p < 0,05 görüldüğü an fark anlamlıdır, beklemek zaman kaybı",
+      "p değeri iki sabah üst üste 0,05'in altında kalırsa durdurmak",
+      "Her sabah bakılacağı için eşiği 0,04'e çekip öyle durdurmak",
+      "Örneklem ve süreyi tam haftalarla sabitleyip bir kez bakmak"
+     ],
+     "en": [
+      "Agree: once p < 0.05 appears the difference is significant, waiting wastes time",
+      "Stop if the p-value stays below 0.05 on two mornings in a row",
+      "Since it is checked daily, lower the threshold to 0.04 and stop then",
+      "Fix sample size and duration in full weeks, then look once"
+     ]
+    },
+    "answer": 3,
+    "explanation": {
+     "tr": "Her gün bakıp ilk anlamlı günde durmak, gerçekte fark yokken de \"anlamlı\" sonuç bulma olasılığını %5'in belirgin biçimde üstüne çıkarır: p değeri rastgele dalgalanır ve sınırı bir gün geçmesi kolaydır. İki sabah üst üste ya da elle seçilmiş 0,04 bu oranı yalnızca biraz azaltır, denetlemez. Doğrusu süreyi baştan sabitlemek (hafta sonu etkisi için tam haftalar) ya da her bakışı hesaba katan sıralı bir test kullanmak.",
+     "en": "Checking daily and stopping on the first significant day pushes the chance of a \"significant\" result when there is no real difference well above 5%: the p-value fluctuates at random and easily crosses the line on some day. Two mornings in a row or a hand-picked 0.04 only reduce that rate a little; they do not control it. The fix is to fix the duration up front (full weeks, for the weekend effect) or to use a sequential test that accounts for every look."
+    },
+    "notes": {
+     "tr": [
+      "Her gün bakınca yanlış alarm olasılığı %5'i aşar.",
+      "Yanlış alarmı biraz azaltır ama denetlemez.",
+      "Elle seçilmiş eşik; kaç kez bakıldığını hesaba katmaz.",
+      "Doğru: tek bakış %5'i korur; hafta etkisi dengelenir."
+     ],
+     "en": [
+      "Looking every day pushes the false alarm rate above 5%.",
+      "Reduces false alarms a little but does not control them.",
+      "A hand-picked threshold; ignores how many looks were taken.",
+      "Correct: one look keeps the 5%; the weekly cycle is balanced."
+     ]
+    }
+   },
+   {
+    "topic": "scale",
+    "ref": "31-deney-tasarimi-ve-ab-testi/02-orneklem-buyuklugu",
+    "text": {
+     "tr": "%40'tan %42'ye çıkışı iki yönlü α = 0,05 (z = 1,96) ve %80 güçle (z = 0,84) yakalamak için her grupta en az kaç kullanıcı gerekir? İki oranın varyansını ayrı ayrı topla.",
+     "en": "How many users does each group need, at minimum, to detect 40% → 42% with two-sided α = 0.05 (z = 1.96) and 80% power (z = 0.84)? Add the two proportions' variances separately."
+    },
+    "options": {
+     "tr": ["4645", "9479", "7466", "18958"],
+     "en": ["4645", "9479", "7466", "18958"]
+    },
+    "answer": 1,
+    "run": "from math import ceil\np1, p2 = 0.40, 0.42\nz_alpha, z_power = 1.96, 0.84\nvariance = p1 * (1 - p1) + p2 * (1 - p2)\nn = (z_alpha + z_power) ** 2 * variance / (p2 - p1) ** 2\nprint(ceil(n))",
+    "explanation": {
+     "tr": "Her grup için n = (1,96 + 0,84)² × (0,40 × 0,60 + 0,42 × 0,58) / 0,02² = 7,84 × 0,4836 / 0,0004 ≈ 9 478,6; yukarı yuvarlanınca 9 479. Güç terimini unutan 4 645 bulur; o testin gücü %50'dir, gerçek artışı yarı yarıya kaçırır. Tek yönlü z = 1,645 kullanan 7 466 bulur ama soru iki yönlü; 18 958 ise iki grubun toplamı.",
+     "en": "Per group, n = (1.96 + 0.84)² × (0.40 × 0.60 + 0.42 × 0.58) / 0.02² = 7.84 × 0.4836 / 0.0004 ≈ 9,478.6; rounding up gives 9,479. Leaving out the power term gives 4,645: that test has only 50% power and misses a real lift half the time. Using the one-sided z = 1.645 gives 7,466, but the question is two-sided; 18,958 is the total for both groups."
+    },
+    "notes": {
+     "tr": [
+      "Güç terimi unutulmuş; gerçek artışın yarısı kaçar.",
+      "Doğru: iki yönlü α ve %80 güçle grup başına.",
+      "Tek yönlü z = 1,645 kullanılmış; soru iki yönlü.",
+      "İki grubun toplamı; soru grup başına."
+     ],
+     "en": [
+      "The power term is missing; half of real lifts are missed.",
+      "Correct: per group, with two-sided α and 80% power.",
+      "Uses the one-sided z = 1.645; the question is two-sided.",
+      "The total of both groups; the question asks per group."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "feed-recommendation",
+  "tracks": ["machine-learning"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/05-dogrulama"
+  },
+  "scenario": {
+   "tr": "Bir içerik uygulamasında ana sayfadaki 20 öğelik öneri listesini yeniden kuruyorsun. Katalogda 8 milyon öğe (video ve yazı) var ve her gün 50 000 yenisi ekleniyor. Elinde 6 aylık etkileşim kaydı var: 30 milyon kullanıcının tıklamaları ve izleme süreleri. Kayıtlar yalnızca eski sistemin gösterdiği öğelere verilen tepkileri içeriyor. Liste, uygulama açıldıktan sonra en çok 100 milisaniyede hazır olmalı.",
+   "en": "You are rebuilding the 20-item recommendation list on the home screen of a content app. The catalogue has 8 million items (videos and articles), and 50,000 new ones are added every day. You have 6 months of interaction logs: clicks and watch time from 30 million users. The logs only contain reactions to items the old system chose to show. The list must be ready within 100 milliseconds of opening the app."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "02-makine-ogrenmesi/03-siniflandirma",
+    "text": {
+     "tr": "Yeni model, ayrılmış etkileşimlerde recall@20'yi 0,18'den 0,21'e çıkardı. Yayına almadan önce ne yaparsın?",
+     "en": "The new model raised recall@20 on held-out interactions from 0.18 to 0.21. What do you do before launching it?"
+    },
+    "options": {
+     "tr": [
+      "Doğrudan yayına almak; çevrimdışı ölçüdeki %17'lik artış yeterince büyük",
+      "İzleme süresi ve geri dönüş üzerinden A/B testiyle doğrulamak",
+      "Ölçüyü recall@100'e genişletip artışın orada da sürdüğüne bakmak",
+      "Ayrılmış veride tıklama doğruluğunu (accuracy) hesaplayıp onu raporlamak"
+     ],
+     "en": [
+      "Launch it directly; a 17% gain on the offline measure is large enough",
+      "Confirm with an A/B test on watch time and return visits",
+      "Extend the measure to recall@100 and check the gain holds there too",
+      "Compute click accuracy on the held-out data and report that instead"
+     ]
+    },
+    "answer": 1,
+    "explanation": {
+     "tr": "Kayıtlar yalnızca eski sistemin gösterdiği öğelere verilen tepkileri içeriyor: eski sistemin hiç göstermediği iyi bir öğeyi öneren model çevrimdışında ödüllendirilmez, eski sisteme benzeyen model ise ödüllendirilir. Bu yüzden çevrimdışı artış bir eleme adımıdır; asıl karar, kullanıcıların gerçekten daha çok izleyip geri dönüp dönmediğini ölçen bir A/B testiyle verilir. recall@100 aynı kayıtlardan geldiği için aynı yanlılığı taşır.",
+     "en": "The logs only contain reactions to items the old system showed: a model that recommends a good item the old system never showed gets no credit offline, while a model that mimics the old system does. So an offline gain is a screening step; the real decision comes from an A/B test that measures whether users actually watch more and come back. recall@100 comes from the same logs and carries the same bias."
+    },
+    "notes": {
+     "tr": [
+      "Çevrimdışı ölçü eski sistemin gösterdiklerine bağlı; çevrimiçini garanti etmez.",
+      "Doğru: kararı gerçek kullanıcı davranışı verir.",
+      "Aynı kayıtlardan gelir; aynı yanlılığı taşır.",
+      "Tıklanmayanlar çoğunlukta; her şeye 'tıklanmaz' demek yüksek alır."
+     ],
+     "en": [
+      "The offline measure depends on what the old system showed; no online guarantee.",
+      "Correct: real user behaviour makes the decision.",
+      "Comes from the same logs; carries the same bias.",
+      "Non-clicks dominate; predicting 'no click' everywhere scores high."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "02-makine-ogrenmesi/05-dogrulama",
+    "text": {
+     "tr": "Çevrimdışı test kümesini nasıl kurarsın?",
+     "en": "How do you build the offline test set?"
+    },
+    "options": {
+     "tr": [
+      "Bütün etkileşimleri karıştırıp rastgele %20'sini teste ayırmak",
+      "Kullanıcıların rastgele %20'sini bütün geçmişleriyle teste ayırmak",
+      "Her kullanıcıdan rastgele seçilmiş bir etkileşimi teste ayırmak",
+      "Bir kesim tarihi seçmek: öncesi eğitim, sonraki iki hafta test"
+     ],
+     "en": [
+      "Shuffle all interactions and put a random 20% in test",
+      "Put a random 20% of users, with their full history, in test",
+      "Hold out one randomly chosen interaction per user for test",
+      "Pick a cut-off date: before it is training, the two weeks after it are test"
+     ]
+    },
+    "answer": 3,
+    "explanation": {
+     "tr": "Model, kullanıcının geçmişine bakıp bundan sonra ne izleyeceğini tahmin edecek; test de bunu taklit etmeli. Kesim tarihinden önceki her şeyle eğitip sonraki etkileşimleri tahmin ettirmek canlıdaki durumu kurar. Rastgele bölmede model, bir kullanıcının test etkileşiminden sonraki tıklamalarını ve o dönemde popüler olan öğeleri eğitimde görür; sonuç iyimser çıkar. Kullanıcıları ayırmak da zamanı karıştırır ve başka bir soruyu (yeni kullanıcı) ölçer.",
+     "en": "The model will look at a user's history and predict what they watch next; the test should mimic that. Training on everything before a cut-off date and predicting the interactions after it recreates the live situation. With a random split, the model sees in training the clicks that came after a user's test interaction and the items that were popular in that period; the result is optimistic. Splitting by user still mixes time and measures a different question (new users)."
+    },
+    "notes": {
+     "tr": [
+      "Gelecekteki tıklamalar eğitime karışır; iyimser.",
+      "Zaman yine karışık; yeni kullanıcı sorusunu ölçer.",
+      "Seçilen etkileşimden sonrası eğitimde kalır.",
+      "Doğru: canlıdaki gibi geçmişten geleceği tahmin."
+     ],
+     "en": [
+      "Future clicks mix into training; optimistic.",
+      "Time is still mixed; it measures the new-user question.",
+      "What came after the chosen interaction stays in training.",
+      "Correct: predicts the future from the past, as in production."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "02-makine-ogrenmesi/04-veri-hazirlama",
+    "text": {
+     "tr": "Öğenin popülerliği özelliği, 6 ayın bütün tıklamaları sayılarak bir kez hesaplanmış. Çevrimdışında en güçlü özellik bu, canlıda ise katkısı yok gibi. En olası neden ne?",
+     "en": "The item popularity feature was computed once by counting all clicks over the 6 months. Offline it is the strongest feature; in production it seems to add nothing. What is the most likely cause?"
+    },
+    "options": {
+     "tr": [
+      "Sayım test dönemindeki tıklamaları da içeriyor; özellik geleceği görüyor",
+      "Sayılar çok çarpık; logaritması alınmadığı için model onu kullanamıyor",
+      "Popüler öğeler zaten listede olduğu için özellik yeni bilgi taşımıyor",
+      "Özellik haftada bir yenilenmediği için canlıda biraz eskimiş kalıyor"
+     ],
+     "en": [
+      "The count includes clicks from the test period; the feature sees the future",
+      "The counts are very skewed; without a log transform the model cannot use it",
+      "Popular items are already in the list, so the feature adds no new information",
+      "The feature is not refreshed weekly, so in production it is slightly stale"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "Sayım bütün 6 ayı kapsadığı için test dönemindeki bir öğenin değeri, o öğenin test sırasında aldığı tıklamaları da içeriyor; model test tıklamalarını önceden biliyor gibi görünüyor. Canlıda ise öğenin yalnızca o ana kadarki tıklamaları bilinir. Özellik her etkileşimin anına göre, yalnızca geçmiş tıklamalardan hesaplanmalı. Haftalık yenileme eksikliği küçük bir eskime yaratır ama çevrimdışı ile canlı arasındaki bu kadar büyük farkı açıklamaz.",
+     "en": "Because the count covers all 6 months, an item's value in the test period includes the clicks it received during the test; the model looks as if it knew the test clicks in advance. In production only the clicks up to that moment are known. The feature must be computed as of each interaction's moment, from past clicks only. Missing weekly refreshes cause a little staleness but cannot explain such a large gap between offline and production."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: test tıklamaları özelliğin içinde.",
+      "Çarpıklık modeli zayıflatabilir ama çevrimdışı gücü açıklamaz.",
+      "Öyle olsaydı çevrimdışında da güçlü görünmezdi.",
+      "Biraz eskime olur ama bu kadar büyük farkı açıklamaz."
+     ],
+     "en": [
+      "Correct: the test clicks are inside the feature.",
+      "Skew can weaken a model but does not explain the offline strength.",
+      "If so, it would not look strong offline either.",
+      "Some staleness, but it cannot explain such a large gap."
+     ]
+    }
+   },
+   {
+    "topic": "scale",
+    "ref": "02-makine-ogrenmesi/06-knn",
+    "text": {
+     "tr": "Liste 100 milisaniyede hazır olmalı ve katalog her gün büyüyor. Hangi kurgu bu sınırı tutar?",
+     "en": "The list must be ready in 100 milliseconds and the catalogue grows every day. Which setup stays within that limit?"
+    },
+    "options": {
+     "tr": [
+      "Her açılışta sıralama modeliyle 8 milyon öğenin hepsini puanlamak",
+      "Kullanıcı vektörüne en yakın öğeleri her istekte bütün katalogda tam olarak aramak",
+      "Yaklaşık en yakın komşu indeksiyle birkaç yüz aday bulup yalnızca onları sıralamak",
+      "Her gece her kullanıcı için 20 öğelik listeyi hazırlayıp ertesi gün göstermek"
+     ],
+     "en": [
+      "Score all 8 million items with the ranking model each time the app opens",
+      "Search the whole catalogue exactly for the items nearest the user vector, per request",
+      "Use an approximate nearest-neighbour index to fetch a few hundred candidates, then rank only those",
+      "Build each user's 20-item list every night and show it the next day"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "8 milyon öğeyi her istekte ağır bir modelle ya da tam aramayla taramak 100 milisaniyeye sığmaz. Yaygın kurgu iki aşamalıdır: öğe vektörleri yaklaşık en yakın komşu indeksinde tutulur, birkaç milisaniyede birkaç yüz aday bulunur ve ağır sıralama modeli yalnızca onlara uygulanır. Gece hazırlanan liste hızlıdır ama gün içinde eklenen 50 000 yeni öğeyi ve kullanıcının o oturumdaki davranışını hiç görmez.",
+     "en": "Scanning 8 million items per request with a heavy model or an exact search does not fit in 100 milliseconds. The common setup has two stages: item vectors live in an approximate nearest-neighbour index, a few hundred candidates come back in a few milliseconds, and the heavy ranking model runs only on those. A list built overnight is fast but never sees the 50,000 items added during the day or what the user does in that session."
+    },
+    "notes": {
+     "tr": [
+      "Milyonlarca model çağrısı 100 ms'ye sığmaz.",
+      "Tam arama doğru sonuç verir ama katalog büyüdükçe çok yavaş.",
+      "Doğru: hızlı aday bulma, ağır model az sayıda öğede.",
+      "Hızlı ama yeni öğeleri ve oturumu görmez."
+     ],
+     "en": [
+      "Millions of model calls do not fit in 100 ms.",
+      "Exact search is accurate but far too slow as the catalogue grows.",
+      "Correct: fast candidate retrieval, heavy model on few items.",
+      "Fast, but blind to new items and the current session."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "sensor-anomaly",
+  "tracks": ["machine-learning", "time-series"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/09-dengesiz-veri",
+   "time-series": "06-zaman-serileri/21-anomali-ve-degisim-noktasi"
+  },
+  "scenario": {
+   "tr": "Bir fabrikada 300 makinenin titreşim, sıcaklık ve akım sensörleri dakikada bir ölçüm gönderiyor. Elinde 2 yıllık veri ve bu sürede yaşanmış 120 arıza var; arızaların zamanı bakım kayıtlarından biliniyor. Amaç, arızayı en az 24 saat önceden haber vermek. Bakım ekibi günde en çok 10 uyarıya bakabiliyor; gereksiz uyarılar çoğalırsa ekip uyarıları ciddiye almayı bırakıyor. Yakında hatta 40 yeni makine eklenecek.",
+   "en": "In a factory, vibration, temperature and current sensors on 300 machines send one reading per minute. You have 2 years of data and the 120 failures that happened in that time; failure times are known from maintenance records. The goal is to warn at least 24 hours before a failure. The maintenance team can check at most 10 alerts a day; if false alerts pile up, the team stops taking them seriously. 40 new machines will soon join the line."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "02-makine-ogrenmesi/09-dengesiz-veri",
+    "text": {
+     "tr": "Modelleri hangi ölçüyle karşılaştırırsın?",
+     "en": "Which measure do you use to compare models?"
+    },
+    "options": {
+     "tr": [
+      "Günde en çok 10 uyarıyla 24 saat önce yakalanan arızalar",
+      "Dakika düzeyinde doğruluk: her ölçümün doğru sınıflanma oranı",
+      "Dakika düzeyinde ROC AUC: bütün eşikler üzerinden sıralama başarısı",
+      "Arıza sınıfının 0,5 eşiğindeki kesinliği: uyarıların ne kadarı gerçek"
+     ],
+     "en": [
+      "Failures caught 24h ahead at no more than 10 alerts a day",
+      "Minute-level accuracy: share of readings classified correctly",
+      "Minute-level ROC AUC: ranking quality across all thresholds",
+      "Precision of the failure class at a 0.5 threshold: how many alerts are real"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "Ekibin kapasitesi günde 10 uyarı; doğru soru, bu bütçeyle kaç arızanın zamanında (24 saat önce) haber verildiği. Arıza öncesi pencereler bütün dakikaların çok küçük bir kısmı olduğu için doğruluk anlamsızdır; ROC AUC da çok sayıdaki normal dakika yüzünden iyimser görünür ve bütçeye denk gelen eşiği söylemez. 0,5 eşiği keyfidir; günde kaç uyarı çıkacağını belirlemez.",
+     "en": "The team's capacity is 10 alerts a day; the right question is how many failures are flagged in time (24 hours ahead) within that budget. Pre-failure windows are a tiny share of all minutes, so accuracy is meaningless; ROC AUC also looks optimistic because of the many normal minutes and does not tell you the threshold the budget implies. The 0.5 threshold is arbitrary and does not set how many alerts a day you get."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: ölçü uyarı bütçesine ve 24 saatlik süreye bağlı.",
+      "Normal dakikalar ezici çoğunlukta; her şeye 'normal' demek kazanır.",
+      "Normal dakikalar yüzünden iyimser; bütçenin eşiğini vermez.",
+      "Eşik keyfi; günde kaç uyarı çıkacağını söylemez."
+     ],
+     "en": [
+      "Correct: the measure is tied to the alert budget and the 24-hour lead.",
+      "Normal minutes dominate; calling everything 'normal' wins.",
+      "Optimistic because of normal minutes; gives no budget threshold.",
+      "The threshold is arbitrary; it says nothing about alerts per day."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "06-zaman-serileri/15-tahmini-dogrulamak",
+    "text": {
+     "tr": "Modelin canlıdaki başarısını tahmin etmek için veriyi nasıl bölersin?",
+     "en": "How do you split the data to estimate how the model will do in production?"
+    },
+    "options": {
+     "tr": [
+      "Dakikaları karıştırıp rastgele %80 eğitim, %20 test",
+      "Arıza oranını her katta koruyan 5 katlı rastgele çapraz doğrulama",
+      "İlk 18 ay eğitim, son 6 ay test; ayrıca birkaç makineyi tümüyle teste ayırmak",
+      "Makineleri rastgele ayırmak: 240'ı eğitim, 60'ı test, 2 yılın tamamıyla"
+     ],
+     "en": [
+      "Shuffle the minutes and split randomly, 80% training and 20% test",
+      "5-fold random cross-validation that keeps the failure rate in each fold",
+      "First 18 months to train, last 6 to test; also hold out a few machines entirely",
+      "Split the machines at random: 240 to train, 60 to test, over the full 2 years"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "Komşu dakikalar neredeyse aynı olduğu için rastgele bölmede aynı arızanın öncesi hem eğitime hem teste düşer ve model o arızayı ezberler. Zamana göre bölmek modelin hiç görmediği bir döneme bakar; bazı makineleri tümüyle dışarıda tutmak da yakında gelecek 40 yeni makinede ne olacağını gösterir. Yalnızca makineye göre bölmek, aynı dönemin koşullarını (mevsim, üretim temposu) iki tarafa da koyar.",
+     "en": "Neighbouring minutes are nearly identical, so a random split puts the run-up to the same failure in both training and test, and the model memorises that failure. Splitting by time looks at a period the model has never seen; holding out some machines entirely also shows what will happen on the 40 new machines. Splitting by machine alone puts the same period's conditions (season, production pace) on both sides."
+    },
+    "notes": {
+     "tr": [
+      "Komşu dakikalar iki tarafa düşer; sonuç şişer.",
+      "Katmanlı olsa da rastgele; aynı arıza iki tarafa düşer.",
+      "Doğru: geleceğe ve yeni makinelere genelleme ölçülür.",
+      "Makineler ayrı ama dönem aynı; zaman sızar."
+     ],
+     "en": [
+      "Neighbouring minutes land on both sides; the score is inflated.",
+      "Stratified but still random; one failure lands on both sides.",
+      "Correct: measures generalisation to the future and to new machines.",
+      "Machines are separate but the period is shared; time leaks."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "02-makine-ogrenmesi/04-veri-hazirlama",
+    "text": {
+     "tr": "Bakım kayıtlarından ve sensörlerden türetilen özellikler var. Hangisi tahmin anında bilinemeyecek bilgiyi sızdırır?",
+     "en": "Some features come from the maintenance records and the sensors. Which one leaks information that is not known at prediction time?"
+    },
+    "options": {
+     "tr": [
+      "Makinenin son planlı bakımından bu yana geçen gün sayısı",
+      "O güne ait bakım kaydındaki değiştirilen parça alanı",
+      "Makinenin geçen yıl yaşadığı arıza sayısı",
+      "Son 6 saatteki titreşim ortalamasının geçen haftanın ortalamasına oranı"
+     ],
+     "en": [
+      "Days since the machine's last planned maintenance",
+      "The part-replaced field from that day's maintenance record",
+      "The number of failures the machine had last year",
+      "Ratio of the last 6 hours' mean vibration to last week's mean"
+     ]
+    },
+    "answer": 1,
+    "explanation": {
+     "tr": "Parça, arıza olduktan sonra onarım sırasında değiştirilir ve teknisyen bunu kayda sonradan, o günün tarihiyle girer. Eğitimde bu alan arızadan önceki saatlerle aynı güne düştüğü için çok güçlü görünür; canlıda ise uyarı verilmesi gereken anda henüz boştur. Son planlı bakım tarihi, geçen yılın arıza sayısı ve geçmiş sensör ölçümleri tahmin anında bilinir.",
+     "en": "The part is replaced during the repair after the failure, and the technician enters it later under that day's date. In training this field falls on the same day as the hours before the failure, so it looks very strong; in production it is still empty at the moment an alert is needed. The last planned maintenance date, last year's failure count and past sensor readings are all known at prediction time."
+    },
+    "notes": {
+     "tr": [
+      "Geçmişteki bakım tarihinden; o anda bilinir.",
+      "Doğru: arızadan sonra girilen bilgi.",
+      "Geçmiş yılın sayısı; tahmin anında bilinir.",
+      "Sensörün geçmiş ölçümlerinden; sızıntı yok."
+     ],
+     "en": [
+      "From a past maintenance date; known at that moment.",
+      "Correct: information entered after the failure.",
+      "Last year's count; known at prediction time.",
+      "From past sensor readings; no leak."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "defect-images",
+  "tracks": ["machine-learning", "deep-learning"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/09-dengesiz-veri",
+   "deep-learning": "37-bilgisayarli-goru/05-siniflandirmayi-degerlendirmek"
+  },
+  "scenario": {
+   "tr": "Bir üretim hattında kamera her ürünün 5 ardışık karesini çekiyor ve sen kusurlu ürünleri ayıracak bir görüntü sınıflandırıcı kuruyorsun. Elinde 40 üretim partisinden 50 000 etiketli ürün (250 000 kare) var; ürünlerin %1,5'i kusurlu. Kusurlu bir ürünün müşteriye gitmesi, sağlam bir ürünü yanlışlıkla elle kontrole ayırmaktan yaklaşık 200 kat pahalı. Model her yeni üretim partisinde çalışacak.",
+   "en": "On a production line, a camera takes 5 consecutive frames of each product, and you are building an image classifier to pull out defective products. You have 50,000 labelled products (250,000 frames) from 40 production batches; 1.5% of the products are defective. A defective product reaching a customer costs about 200 times more than wrongly sending a good product to a manual check. The model will run on every new production batch."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "37-bilgisayarli-goru/05-siniflandirmayi-degerlendirmek",
+    "text": {
+     "tr": "Modeli nasıl değerlendirir, eşiğini nasıl seçersin?",
+     "en": "How do you evaluate the model and choose its threshold?"
+    },
+    "options": {
+     "tr": [
+      "Doğruluk: en çok ürünü doğru sınıflayan eşik en iyisidir",
+      "0,5 eşiğinde F1 puanı: kesinlik ve duyarlılığın dengesi",
+      "Kusur sınıfının kesinliği: ayrılan ürünlerin ne kadarı gerçekten kusurlu",
+      "Toplam maliyeti en aza indiren eşik: kaçan kusur 200, gereksiz kontrol 1 birim"
+     ],
+     "en": [
+      "Accuracy: the threshold that classifies the most products correctly wins",
+      "F1 score at a 0.5 threshold: the balance of precision and recall",
+      "Precision of the defect class: how many rejected products are really defective",
+      "The threshold that minimises total cost: a missed defect 200, an extra check 1 unit"
+     ]
+    },
+    "answer": 3,
+    "explanation": {
+     "tr": "İki hatanın bedeli çok farklı: bir kusuru kaçırmak, sağlam bir ürünü kontrole ayırmaktan yaklaşık 200 kat pahalı. Bu yüzden eşik, iki hata türünün sayısı bu ağırlıklarla çarpılıp toplam maliyeti en küçük yapan yerde seçilir; bu genellikle 0,5'ten çok daha düşük bir eşiktir ve duyarlılığı yükseltir. Kesinlik yalnızca gereksiz kontrolleri sayar ve pahalı olan kaçan kusurları görmez; %1,5 kusur oranında doğruluk da her şeye \"sağlam\" diyen modeli %98,5'le ödüllendirir.",
+     "en": "The two errors cost very different amounts: missing a defect is about 200 times more expensive than sending a good product to a check. So the threshold is set where the counts of the two error types, multiplied by these weights, give the smallest total cost; this is usually well below 0.5 and raises recall. Precision only counts unnecessary checks and ignores the expensive missed defects; with a 1.5% defect rate, accuracy rewards a model that calls everything \"good\" with 98.5%."
+    },
+    "notes": {
+     "tr": [
+      "Her şeye 'sağlam' demek %98,5 alır.",
+      "İki hatayı eşit sayar ve eşik keyfi.",
+      "Ucuz hatayı ölçer; pahalı olan kaçan kusuru görmez.",
+      "Doğru: eşik iki hatanın gerçek bedeline göre."
+     ],
+     "en": [
+      "Calling everything 'good' scores 98.5%.",
+      "Weighs both errors equally, and the threshold is arbitrary.",
+      "Measures the cheap error; blind to the costly missed defect.",
+      "Correct: the threshold follows the real cost of each error."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "37-bilgisayarli-goru/06-goruntu-veri-setleri",
+    "text": {
+     "tr": "Doğrulama kümesini nasıl ayırırsın?",
+     "en": "How do you split off the validation set?"
+    },
+    "options": {
+     "tr": [
+      "250 000 kareyi karıştırıp rastgele %20'sini ayırmak",
+      "Partilere göre: bazı partilerin bütün kareleri yalnızca doğrulamada",
+      "Ürünlere göre: bir ürünün 5 karesi aynı tarafta, partiler karışık",
+      "Kusur türlerinin oranını koruyarak karelerden katmanlı rastgele örneklem almak"
+     ],
+     "en": [
+      "Shuffle the 250,000 frames and set aside a random 20%",
+      "By batch: all frames of some batches go to validation only",
+      "By product: a product's 5 frames stay together, batches are mixed",
+      "Take a stratified random sample of frames that keeps the defect-type mix"
+     ]
+    },
+    "answer": 1,
+    "explanation": {
+     "tr": "Aynı ürünün 5 karesi neredeyse aynı görüntüdür; karelere göre rastgele bölmede model doğrulamadaki ürünü eğitimde görmüş olur. Ürüne göre bölmek bunu önler ama aynı partinin ışığı, malzemesi ve kusur biçimi iki tarafta da kalır. Model her yeni partide çalışacağı için doğrulama da hiç görülmemiş partilerden kurulmalı.",
+     "en": "A product's 5 frames are nearly the same image; with a random split by frame, the model has already seen the validation product in training. Splitting by product prevents that, but the same batch's lighting, material and defect style stay on both sides. The model will run on every new batch, so validation should be built from batches it has never seen."
+    },
+    "notes": {
+     "tr": [
+      "Aynı ürünün kareleri iki tarafa düşer; sonuç şişer.",
+      "Doğru: canlıdaki gibi hiç görülmemiş partiler.",
+      "Ürün sızmaz ama parti koşulları iki tarafta da var.",
+      "Katmanlı ama yine karelere göre; aynı ürün iki tarafta."
+     ],
+     "en": [
+      "Frames of the same product land on both sides; the score is inflated.",
+      "Correct: unseen batches, as in production.",
+      "No product leaks, but batch conditions sit on both sides.",
+      "Stratified, but still by frame; one product on both sides."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "37-bilgisayarli-goru/14-modeli-aciklamak",
+    "text": {
+     "tr": "Model doğrulamada %99,9 başarı gösteriyor; bu fazla iyi görünüyor. Veri toplama sürecini incelediğinde şunları buluyorsun. Hangisi bu sonucu en olası biçimde açıklar?",
+     "en": "The model scores 99.9% on validation, which looks too good. You look into how the data was collected and find the following. Which one most likely explains the result?"
+    },
+    "options": {
+     "tr": [
+      "Kusurlu kareler ayrı bir oturumda, farklı ışık altında çekilmiş",
+      "Eğitimde döndürme ve çevirme ile güçlü veri artırma kullanılmış",
+      "Genel görüntülerle önceden eğitilmiş büyük bir ağ ince ayarlanmış",
+      "Kusurlu örnekler yalnızca eğitim kümesinde çoğaltılarak dengelenmiş"
+     ],
+     "en": [
+      "Defective frames were shot in a separate session under different light",
+      "Strong augmentation with rotations and flips was used in training",
+      "A large network pretrained on general images was fine-tuned",
+      "Defective examples were duplicated to balance the classes, in training only"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "Kusurlu kareler farklı ışıkta ve ayrı bir oturumda çekildiyse model kusuru değil ışığı ve arka planı öğrenebilir; etiket, görüntünün çekiliş biçiminde saklıdır. Doğrulama da aynı yoldan toplandığı için bu kısayol orada da işe yarar, hatta gerçek kusuru görmekten kolaydır. Modelin görüntünün neresine baktığı bir ısı haritasıyla incelenmeli ve kusurlu örnekler hattın kendi kamerasından toplanmalı. Veri artırma, önceden eğitilmiş ağ ve yalnızca eğitimde yapılan dengeleme doğrulama puanını şişirmez.",
+     "en": "If the defective frames were shot under different light in a separate session, the model can learn the lighting and background rather than the defect; the label is hidden in how the image was taken. Validation was collected the same way, so the shortcut works there too, and it is easier than spotting the real defect. Check where the model looks with a heat map and collect defective examples from the line's own camera. Augmentation, a pretrained network and balancing in training only do not inflate the validation score."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: etiket ışıkta ve çekiliş biçiminde saklı.",
+      "Yalnızca eğitimi etkiler; doğrulama puanını şişirmez.",
+      "Yaygın ve doğru bir yöntem; kısayol yaratmaz.",
+      "Doğrulamaya dokunmadığı için sızıntı değil."
+     ],
+     "en": [
+      "Correct: the label is hidden in the lighting and how frames were shot.",
+      "Affects training only; does not inflate the validation score.",
+      "A common, sound method; it creates no shortcut.",
+      "It does not touch validation, so it is not a leak."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "ticket-routing",
+  "tracks": ["machine-learning", "nlp"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/03-siniflandirma",
+   "nlp": "19-nlp-temelleri/09-dogrusal-modeller-ve-degerlendirme"
+  },
+  "scenario": {
+   "tr": "Bir yazılım şirketinin destek taleplerini 5 ekibe otomatik yönlendirecek bir metin sınıflandırıcı kuruyorsun. Elinde 2 yıldan 60 000 etiketli talep var; ekiplerin payları: faturalama %45, teknik %30, hesap %15, kargo %7, hukuk %3. Yanlış ekibe giden talep ortalama bir gün gecikiyor ve hukuk talepleri yasal süreye bağlı. Taleplerin %35'i hazır form şablonlarından geliyor ve birbirine çok benziyor. Her ay yeni ürün özellikleri çıkıyor ve yeni konular doğuyor.",
+   "en": "You are building a text classifier that routes a software company's support tickets to 5 teams. You have 60,000 labelled tickets from 2 years; the teams' shares are billing 45%, technical 30%, account 15%, shipping 7%, legal 3%. A ticket sent to the wrong team is delayed by about a day, and legal tickets have statutory deadlines. 35% of tickets come from ready-made form templates and look very alike. New product features ship every month and bring new topics."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "19-nlp-temelleri/09-dogrusal-modeller-ve-degerlendirme",
+    "text": {
+     "tr": "Hangi ölçü, modellerden hangisinin talepleri daha iyi yönlendirdiğini en doğru söyler?",
+     "en": "Which measure best tells you which model routes tickets better?"
+    },
+    "options": {
+     "tr": [
+      "Doğruluk: doğru ekibe giden taleplerin oranı",
+      "Ağırlıklı F1: her ekibin puanı talep sayısıyla ağırlıklandırılır",
+      "Makro F1: beş ekibin F1 puanlarının ağırlıksız ortalaması",
+      "Mikro F1: bütün taleplerin doğru ve yanlışları tek havuzda"
+     ],
+     "en": [
+      "Accuracy: share of tickets sent to the right team",
+      "Weighted F1: each team's score weighted by its ticket count",
+      "Macro F1: the unweighted average of the five teams' F1 scores",
+      "Micro F1: all tickets' hits and misses pooled together"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "Faturalama ve teknik ekipler taleplerin %75'ini alıyor; doğruluk, mikro F1 (tek etiketli sınıflamada doğrulukla aynı) ve ağırlıklı F1, hukuk taleplerinin çoğunu kaçırsa bile bu iki ekipte iyi olan modeli ödüllendirir. Makro F1 her ekibe eşit ağırlık verir; küçük ama yasal süreye bağlı hukuk ekibindeki düşüş puana doğrudan yansır. Yanında ekip ekip duyarlılık da raporlanır.",
+     "en": "Billing and technical get 75% of the tickets; accuracy, micro F1 (the same as accuracy in single-label classification) and weighted F1 reward a model that does well on those two teams even if it misses most legal tickets. Macro F1 gives every team equal weight, so a drop on the small but deadline-bound legal team shows up directly. Per-team recall is reported alongside it."
+    },
+    "notes": {
+     "tr": [
+      "Büyük iki ekip puanı taşır; hukuk kaçsa da yüksek kalır.",
+      "Büyük ekiplerin ağırlığı fazla; küçükler görünmez.",
+      "Doğru: her ekip eşit sayılır, küçük ekipteki düşüş görünür.",
+      "Tek etiketli sınıflamada doğrulukla aynı sayıdır."
+     ],
+     "en": [
+      "The two big teams carry the score; it stays high even if legal is missed.",
+      "Big teams weigh too much; small ones disappear.",
+      "Correct: every team counts equally, so a drop on a small team shows.",
+      "In single-label classification it equals accuracy."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "19-nlp-temelleri/13-kumeleme-ve-yakin-kopya",
+    "text": {
+     "tr": "Test kümesini nasıl ayırırsın?",
+     "en": "How do you set aside the test set?"
+    },
+    "options": {
+     "tr": [
+      "Son 3 ay test; aynı şablondan yakın kopyalar tek tarafta",
+      "Ekip oranlarını koruyarak 60 000 talebi katmanlı rastgele bölmek",
+      "Birebir aynı metinleri silip kalanı rastgele %80 eğitim, %20 test bölmek",
+      "Müşterilere göre bölmek: bir müşterinin bütün talepleri aynı tarafta, dönemler karışık"
+     ],
+     "en": [
+      "Last 3 months as test; near-duplicates from one template on one side",
+      "Split the 60,000 tickets with stratified random sampling, keeping the team shares",
+      "Remove exact duplicates, then split the rest randomly, 80% training and 20% test",
+      "Split by customer: all of a customer's tickets on one side, time periods mixed"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "Şablonlardan gelen talepler neredeyse aynı metinlerdir; rastgele bölmede aynı şablonun kopyaları iki tarafa düşer ve test, modelin ezberlediğini ölçer. Yalnızca birebir aynı metinleri silmek yetmez, çünkü tarih ya da sipariş numarası gibi küçük farklar kopyayı farklı gösterir. Her ay yeni konular çıktığı için test de en son dönem olmalı; böylece model hiç görmediği konularla karşılaşınca ne olacağı ölçülür.",
+     "en": "Template tickets are near-identical texts; with a random split, copies of the same template land on both sides and the test measures what the model memorised. Removing exact duplicates is not enough, because small differences such as a date or an order number make a copy look different. New topics appear every month, so the test should be the most recent period; that measures what happens when the model meets topics it has never seen."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: zaman ve yakın kopyalar birlikte ele alınıyor.",
+      "Şablon kopyaları iki tarafa düşer; zaman karışık.",
+      "Küçük farklı yakın kopyalar yine iki tarafa düşer.",
+      "Dönemler karışık; şablonlar müşteriler arasında ortak."
+     ],
+     "en": [
+      "Correct: handles time and near-duplicates together.",
+      "Template copies land on both sides; time is mixed.",
+      "Near-copies with small differences still land on both sides.",
+      "Periods are mixed; templates are shared across customers."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "19-nlp-temelleri/15-destek-talebi-siniflandirici",
+    "text": {
+     "tr": "Talep kaydında şu alanlar var. Hangisini modele vermek, yönlendirme anında bilinemeyecek bilgiyi sızdırır?",
+     "en": "The ticket record has these fields. Which one leaks information that is not available when the ticket is routed?"
+    },
+    "options": {
+     "tr": [
+      "Talebin konu satırı ve ilk mesajın metni",
+      "Müşterinin abonelik paketi ve hesabının yaşı",
+      "Talebin geldiği kanal: form, e-posta ya da sohbet",
+      "Kapanışta yazılan çözüm notu"
+     ],
+     "en": [
+      "The ticket's subject line and the text of the first message",
+      "The customer's subscription plan and account age",
+      "The channel the ticket came from: form, email or chat",
+      "The resolution note written at closing"
+     ]
+    },
+    "answer": 3,
+    "explanation": {
+     "tr": "Çözüm notu talep kapandıktan sonra yazılır; içinde çoğu zaman ekibin adı ya da yapılan işlem (iade, şifre sıfırlama) geçer, bu yüzden eğitimde çok güçlü görünür. Yönlendirme ise talep açılır açılmaz yapılır ve o anda not henüz yoktur. Konu satırı, ilk mesaj, abonelik paketi ve kanal talep geldiğinde bilinir.",
+     "en": "The resolution note is written after the ticket closes; it often names the team or the action taken (a refund, a password reset), so it looks very strong in training. Routing happens as soon as the ticket is opened, and at that moment the note does not exist yet. The subject line, the first message, the subscription plan and the channel are all known when the ticket arrives."
+    },
+    "notes": {
+     "tr": [
+      "Talep geldiğinde bilinir; asıl girdi bu.",
+      "Hesaptan gelir; talep anında bilinir.",
+      "Talep geldiğinde bilinir; sızıntı yok.",
+      "Doğru: talep kapandıktan sonra yazılıyor."
+     ],
+     "en": [
+      "Known when the ticket arrives; this is the main input.",
+      "Comes from the account; known when the ticket arrives.",
+      "Known on arrival; no leak.",
+      "Correct: it is written after the ticket closes."
+     ]
+    }
+   },
+   {
+    "topic": "scale",
+    "ref": "02-makine-ogrenmesi/11-pipeline-ve-model-kaydetme",
+    "text": {
+     "tr": "Model yayında. Doğru ekip ancak talep kapanınca kesinleşiyor. Modeli ne zaman yeniden eğiteceğine nasıl karar verirsin?",
+     "en": "The model is live. The correct team is only confirmed when a ticket closes. How do you decide when to retrain?"
+    },
+    "options": {
+     "tr": [
+      "Gelen her talepten sonra modeli, o talep için tahmin ettiği ekiple hemen güncellemek",
+      "Kapanan taleplerde başarıyı haftalık izleyip aylık yenilemek; düşüşte daha erken",
+      "Yılda bir kez, o yılın bütün kapanmış talepleriyle baştan eğitmek",
+      "İlk ayın makro F1'i hedefin üstündeyse modele hiç dokunmamak"
+     ],
+     "en": [
+      "Update the model after every incoming ticket, using the team it predicted",
+      "Track performance weekly on closed tickets, retrain monthly, sooner if it drops",
+      "Retrain from scratch once a year on all of that year's closed tickets",
+      "Never touch the model if its first-month macro F1 is above target"
+     ]
+    },
+    "answer": 1,
+    "explanation": {
+     "tr": "Her ay yeni konular çıktığı için model zamanla eskir, ama doğru ekip ancak talep kapanınca belli olur. Bu yüzden kapanan taleplerde başarı ve gelen metinlerin dağılımı (yeni kelimeler, ekip payları) haftalık izlenir, model düzenli aralıklarla son verilerle yenilenir ve belirgin bir düşüşte takvim beklenmez. Modeli kendi tahminleriyle güncellemek hatalarını pekiştirir (geri besleme döngüsü); yılda bir yenileme ise aylarca süren kaymayı kaçırır.",
+     "en": "New topics appear every month, so the model goes stale over time, but the correct team is only known once a ticket closes. So performance on closed tickets and the distribution of incoming text (new words, team shares) are tracked weekly, the model is refreshed on recent data at regular intervals, and a clear drop does not wait for the schedule. Updating the model with its own predictions reinforces its mistakes (a feedback loop); retraining once a year misses months of drift."
+    },
+    "notes": {
+     "tr": [
+      "Kendi tahminleriyle eğitir; hatalar pekişir.",
+      "Doğru: gecikmeli etiketle izleme ve düzenli yenileme.",
+      "Her ay çıkan yeni konular aylarca kaçırılır.",
+      "İlk ay iyi olsa da yeni konularla zamanla düşer."
+     ],
+     "en": [
+      "Trains on its own predictions; mistakes get reinforced.",
+      "Correct: monitoring with delayed labels and regular refreshes.",
+      "New monthly topics are missed for months.",
+      "Even if month one is good, new topics drag it down over time."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-prices",
+  "tracks": ["machine-learning"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/02-regresyon-metrikleri"
+  },
+  "scenario": {
+   "tr": "Bir emlak ilan sitesi, yeni ilan veren kişiye fiyat önerecek bir model istiyor. Elinde 2019–2024 arasında 120 mahallede gerçekleşmiş 30 000 satış var. Fiyat dağılımı sağa çarpık: ortanca 3,2 milyon TL, ama birkaç yüz ev 20 milyon TL'nin üstünde. Aynı ev bu dönemde birden fazla kez satılmış olabiliyor ve fiyatlar yıldan yıla belirgin biçimde artmış. Model, yeni gelen ilanlara fiyat önerecek.",
+   "en": "A property listing site wants a model that suggests a price to people posting a new listing. You have 30,000 sales from 120 neighbourhoods between 2019 and 2024. Prices are right-skewed: the median is 3.2 million TL, but a few hundred homes are above 20 million TL. The same home may have sold more than once in this period, and prices rose clearly from year to year. The model will suggest prices for new listings."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "02-makine-ogrenmesi/02-regresyon-metrikleri",
+    "text": {
+     "tr": "Modelin 5 test evindeki hataları (tahmin − gerçek, bin TL): −200, 100, 300, −100, 1500. Bu beş evde RMSE (kök ortalama kare hata) kaç bin TL?",
+     "en": "The model's errors on 5 test homes (prediction − actual, thousand TL): −200, 100, 300, −100, 1500. What is the RMSE (root mean squared error) on these five homes, in thousand TL?"
+    },
+    "options": {
+     "tr": ["440", "320", "693", "480000"],
+     "en": ["440", "320", "693", "480000"]
+    },
+    "answer": 2,
+    "run": "import math\nerrors = [-200, 100, 300, -100, 1500]\nmse = sum(e * e for e in errors) / len(errors)\nprint(round(math.sqrt(mse)))",
+    "explanation": {
+     "tr": "Hataların kareleri 40 000, 10 000, 90 000, 10 000 ve 2 250 000; toplam 2 400 000, ortalaması 480 000, karekökü yaklaşık 693. Ortalama mutlak hata (MAE) 2 200 / 5 = 440'tır; RMSE büyük hatayı karesiyle cezalandırdığı için tek bir 1 500'lük hata onu MAE'nin çok üstüne çıkarır, çarpık fiyatlarda bu yüzden ikisi birlikte raporlanır. 480 000 karekökü alınmamış hatadır (MSE); 320 ise işaretli hataların ortalaması, artı ve eksi hatalar birbirini götürür.",
+     "en": "The squared errors are 40,000, 10,000, 90,000, 10,000 and 2,250,000; the total is 2,400,000, the mean 480,000, and its square root about 693. The mean absolute error (MAE) is 2,200 / 5 = 440; RMSE squares large errors, so a single error of 1,500 pushes it well above the MAE, which is why both are reported for skewed prices. 480,000 is the error without the square root (MSE); 320 is the mean of the signed errors, where positive and negative errors cancel out."
+    },
+    "notes": {
+     "tr": [
+      "Bu MAE; soru RMSE'yi soruyor.",
+      "İşaretli ortalama; artı ve eksi hatalar birbirini götürür.",
+      "Doğru: kareler ortalamasının karekökü.",
+      "Karekök alınmamış; bu MSE."
+     ],
+     "en": [
+      "That is the MAE; the question asks for RMSE.",
+      "The signed mean; positive and negative errors cancel.",
+      "Correct: the square root of the mean of the squares.",
+      "No square root taken; that is the MSE."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "02-makine-ogrenmesi/05-dogrulama",
+    "text": {
+     "tr": "Modelin yeni ilanlardaki başarısını ölçmek için veriyi nasıl bölersin?",
+     "en": "How do you split the data to measure performance on new listings?"
+    },
+    "options": {
+     "tr": [
+      "30 000 satışı karıştırıp rastgele %80 eğitim, %20 test",
+      "Mahallelere göre: 120 mahallenin 24'ü bütünüyle testte",
+      "Fiyat dilimlerini koruyarak katmanlı rastgele bölmek",
+      "2023'e kadar eğitip 2024 satışlarında test etmek"
+     ],
+     "en": [
+      "Shuffle the 30,000 sales and split randomly, 80% training and 20% test",
+      "By neighbourhood: 24 of the 120 neighbourhoods entirely in test",
+      "A stratified random split that keeps the price bands",
+      "Train on sales up to the end of 2023 and test on the 2024 sales"
+     ]
+    },
+    "answer": 3,
+    "explanation": {
+     "tr": "Model yeni gelen ilanlara fiyat önerecek ve fiyatlar yıldan yıla artıyor; test, modelin görmediği en son dönem olmalı. Rastgele bölmede 2024 fiyatları eğitime karışır ve aynı evin sonraki satışı eğitimde, önceki satışı testte kalabilir; model geleceği görmüş gibi iyimser ölçülür. Mahalleye göre bölmek ise modelin hiç görmediği mahalleleri sorar; ilanlar bilinen 120 mahalleden geleceği için bu başka bir soruyu ölçer.",
+     "en": "The model will suggest prices for incoming listings and prices rise every year, so the test should be the most recent period the model has not seen. With a random split, 2024 prices mix into training, and a home's later sale can sit in training while its earlier sale sits in test; the model is measured as if it had seen the future. Splitting by neighbourhood asks about neighbourhoods the model has never seen; listings will come from the known 120, so it measures a different question."
+    },
+    "notes": {
+     "tr": [
+      "Gelecek yılların fiyatları eğitime karışır.",
+      "Bilinen mahalleler için yanlış soru; fazla karamsar.",
+      "Fiyat dağılımı korunur ama zaman yine karışık.",
+      "Doğru: canlıdaki gibi geçmişle eğitip geleceği test."
+     ],
+     "en": [
+      "Later years' prices mix into training.",
+      "The wrong question for known neighbourhoods; too pessimistic.",
+      "Keeps the price distribution but still mixes time.",
+      "Correct: train on the past, test on the future, as in production."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "02-makine-ogrenmesi/04-veri-hazirlama",
+    "text": {
+     "tr": "Mahalle bilgisini modele nasıl vereceğinizi tartışıyorsunuz. Hangisi test sonucunu sızıntıyla şişirir?",
+     "en": "You are discussing how to give the model the neighbourhood. Which option inflates the test result through leakage?"
+    },
+    "options": {
+     "tr": [
+      "Bölmeden önce 30 000 satışın hepsiyle hesaplanan mahalle ortalama fiyatı",
+      "Mahallenin bir önceki yılki ortalama satış fiyatı, resmi kayıtlardan",
+      "Mahallenin 120 değerlik tek-sıcak (one-hot) kodlaması",
+      "Mahalle merkezinin şehir merkezine uzaklığı"
+     ],
+     "en": [
+      "The neighbourhood's mean price, computed from all 30,000 sales before splitting",
+      "The neighbourhood's mean sale price for the previous year, from official records",
+      "A one-hot encoding of the 120 neighbourhoods",
+      "The distance from the neighbourhood's centre to the city centre"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "Bölmeden önce bütün satışlarla hesaplanan ortalama, test evlerinin kendi fiyatlarını da içerir; model test evinin cevabını kısmen girdi olarak alır ve az satışlı mahallelerde bu etki daha da büyür. Hedef kodlama (target encoding) yalnızca eğitim verisiyle, eğitimin içinde de katlara ayrılarak (out-of-fold) hesaplanmalı. Önceki yılın resmi ortalaması ise tahmin anında bilinen bir bilgidir.",
+     "en": "A mean computed from all sales before the split includes the test homes' own prices; the model partly receives the test home's answer as input, and the effect is even larger in neighbourhoods with few sales. Target encoding must be computed from training data only, and out-of-fold within training. The previous year's official average, on the other hand, is known at prediction time."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: test evlerinin fiyatı ortalamanın içinde.",
+      "Geçmiş yılın verisi; tahmin anında bilinir.",
+      "Hedefi kullanmaz; sızıntı yok.",
+      "Yalnızca konumdan gelir; sızıntı yok."
+     ],
+     "en": [
+      "Correct: the test homes' prices are inside the mean.",
+      "Last year's data; known at prediction time.",
+      "Does not use the target; no leak.",
+      "Comes only from location; no leak."
+     ]
+    }
+   }
+  ]
+ }
+]

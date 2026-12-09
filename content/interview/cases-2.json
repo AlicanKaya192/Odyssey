@@ -1,0 +1,966 @@
+[
+ {
+  "id": "churn-retention",
+  "tracks": ["machine-learning"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/05-dogrulama"
+  },
+  "scenario": {
+   "tr": "Bir abonelik hizmetinde önümüzdeki ay aboneliğini iptal edecek müşterileri tahmin eden bir model kuruyorsun. 2 milyon aktif abone var; her ay yaklaşık %3'ü iptal ediyor. Tutundurma ekibi haftada en çok 500 kişiyi arayıp indirim teklif edebiliyor. Geçmiş kampanyalara göre aranan ve gerçekten ayrılacak olan bir müşterinin yaklaşık %20'si kalmaya ikna oluyor. Elinde 24 aylık kullanım, fatura ve destek kaydı var; arama listesi her pazartesi hazırlanıyor.",
+   "en": "You are building a model that predicts which customers of a subscription service will cancel next month. There are 2 million active subscribers; about 3% cancel each month. The retention team can call at most 500 people a week and offer a discount. Past campaigns show that about 20% of called customers who were really going to leave are persuaded to stay. You have 24 months of usage, billing and support records; the call list is prepared every Monday."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "02-makine-ogrenmesi/03-siniflandirma",
+    "text": {
+     "tr": "Modelin en yüksek puanlı 500 abonesinde ölçülen kesinlik (precision) 0,36. Ekip bu 500 kişiyi ararsa haftada kaç müşterinin kalması beklenir?",
+     "en": "On the model's 500 highest-scored subscribers, measured precision is 0.36. If the team calls these 500 people, how many customers are expected to stay each week?"
+    },
+    "options": {
+     "tr": ["100", "36", "180", "3"],
+     "en": ["100", "36", "180", "3"]
+    },
+    "answer": 1,
+    "run": "print(round(500 * 0.36 * 0.20))",
+    "explanation": {
+     "tr": "500 aramanın 0,36'sı, yani 180'i gerçekten ayrılacak bir müşteriye denk geliyor; bunların %20'si ikna oluyor: 500 × 0,36 × 0,20 = 36. 180 cevabı ikna oranını unutuyor, yalnızca doğru kişiye ulaşmayı sayıyor. 100 ise kesinliği atlıyor; zaten ayrılmayacak birini kalmaya ikna etmek bir şey kazandırmaz.",
+     "en": "0.36 of the 500 calls, i.e. 180, reach a customer who was really going to leave; 20% of those are persuaded: 500 × 0.36 × 0.20 = 36. The answer 180 forgets the persuasion rate and only counts reaching the right person. 100 skips precision; persuading someone who was not leaving anyway gains nothing."
+    },
+    "notes": {
+     "tr": [
+      "Kesinliği atlıyor; ayrılmayacak kişiler de sayılmış.",
+      "Doğru: 500 × 0,36 × 0,20.",
+      "İkna oranı unutulmuş; bu, ulaşılan ayrılacak müşteri sayısı.",
+      "Modelin kesinliği yerine genel iptal oranı kullanılmış."
+     ],
+     "en": [
+      "Skips precision; people who were not leaving are counted too.",
+      "Correct: 500 × 0.36 × 0.20.",
+      "Forgets the persuasion rate; this is how many leavers are reached.",
+      "Uses the overall cancel rate instead of the model's precision."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "02-makine-ogrenmesi/05-dogrulama",
+    "text": {
+     "tr": "Eğitim verisinde her satır bir abonenin bir aydaki durumu; etiket, ertesi ay iptal edip etmediği. Bu satırları eğitim ve test olarak nasıl bölersin?",
+     "en": "Each training row is one subscriber's state in one month; the label is whether they cancel the next month. How do you split these rows into training and test?"
+    },
+    "options": {
+     "tr": [
+      "Satırları karıştırıp rastgele %80 eğitim, %20 test; iptal oranını iki tarafta eşit tut",
+      "Abonelere göre grupla: bir abonenin bütün ayları aynı tarafta kalsın",
+      "Önceki aylarla eğit, son birkaç ayla test et; etiketi henüz gelmemiş en son ayı çıkar",
+      "Yalnızca son 6 ayı kullan; eski aylardaki davranış artık geçerli değil"
+     ],
+     "en": [
+      "Shuffle the rows and split 80/20 at random, keeping the cancel rate equal on both sides",
+      "Group by subscriber: all of a subscriber's months stay on the same side",
+      "Train on earlier months, test on the last few; drop the latest month, its label has not arrived",
+      "Use only the last 6 months; behaviour in older months no longer applies"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "Model gelecek ayı tahmin edecek; test de eğitimden sonra gelen aylardan oluşmalı ki canlıdaki durumu taklit etsin. Abonelere göre gruplamak aynı kişinin iki tarafa düşmesini önler ama sonraki ayların davranışını eğitime sokar; fiyat değişikliği gibi dönemsel etkiler sonucu iyimser gösterir. En son ayın satırlarında etiket (ertesi ayki iptal) henüz bilinmiyor; onları \"iptal etmedi\" saymak yanlış olur.",
+     "en": "The model will predict next month, so the test set should be months that come after training, mimicking production. Grouping by subscriber keeps one person off both sides but still lets later months into training; period effects such as a price change then make the result look optimistic. Rows from the latest month have no label yet (next month's cancellation is unknown); counting them as \"did not cancel\" would be wrong."
+    },
+    "notes": {
+     "tr": [
+      "Sonraki aylar eğitime karışır; sonuç iyimser çıkar.",
+      "Aynı kişiyi ayırır ama zamanı yine karıştırır.",
+      "Doğru: zamana göre ve etiketi gelmemiş ay dışarıda.",
+      "Veriyi azaltır, test kümesini de tanımlamaz."
+     ],
+     "en": [
+      "Later months leak into training; the result is optimistic.",
+      "Separates people but still mixes time.",
+      "Correct: split by time, with the unlabelled month left out.",
+      "Throws data away and still does not define the test set."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "02-makine-ogrenmesi/04-veri-hazirlama",
+    "text": {
+     "tr": "Veri ekibi şu özellikleri hazırlamış. Hangisi modele girerse tahmin anında bilinemeyecek bilgiyi sızdırır?",
+     "en": "The data team prepared these features. Which one leaks information that is not known at prediction time?"
+    },
+    "options": {
+     "tr": [
+      "Temsilcinin iptal görüşmesinde girdiği \"ayrılma nedeni\" kodu",
+      "Son 30 günde uygulamada geçirilen toplam süre",
+      "Son 3 ayda açılan destek kaydı sayısı ve konuları",
+      "Son faturadaki tutarın bir önceki aya göre yüzde kaç arttığı (zam etkisi)"
+     ],
+     "en": [
+      "The \"reason for leaving\" code an agent enters during the cancellation call",
+      "Total time spent in the app over the last 30 days",
+      "Number and topics of support tickets in the last 3 months",
+      "How much the last bill rose compared with the month before (price change)"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "Ayrılma nedeni kodu ancak müşteri iptal için aradığında yazılıyor; eğitimde neredeyse yalnızca iptal edenlerde dolu olduğu için çok güçlü görünür. Pazartesi listesi hazırlanırken henüz kimse o görüşmeyi yapmadığından canlıda hep boş gelir. Destek kaydı sayısı ve fatura artışı ise tahmin anından önce olan şeyler; iptalle ilişkili olmaları sızıntı değil, modelin kullanması gereken sinyal.",
+     "en": "The reason-for-leaving code is written only when the customer calls to cancel; in training it is filled almost only for cancellers, so it looks very strong. When Monday's list is built nobody has made that call yet, so in production it is always empty. Ticket counts and the bill increase happen before prediction time; being related to cancellation is not a leak, it is exactly the signal the model should use."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: iptal sırasında yazılıyor, yani sonucun kendisinden geliyor.",
+      "Tahmin anından önceki kullanım; o anda bilinir.",
+      "Geçmiş destek kayıtları; sızıntı değil, güçlü sinyal.",
+      "Fatura önceden kesilmiş; tahmin anında bilinir."
+     ],
+     "en": [
+      "Correct: written during cancellation, so it comes from the outcome itself.",
+      "Usage before prediction time; known at that moment.",
+      "Past support tickets; not a leak, a strong signal.",
+      "The bill was issued earlier; known at prediction time."
+     ]
+    }
+   },
+   {
+    "topic": "scale",
+    "ref": "02-makine-ogrenmesi/11-pipeline-ve-model-kaydetme",
+    "text": {
+     "tr": "Model eğitildi; şimdi her hafta arama listesini üretmesi gerekiyor. Hangi işletme biçimi bu iş için en uygun?",
+     "en": "The model is trained; now it has to produce the call list every week. Which way of running it fits this job best?"
+    },
+    "options": {
+     "tr": [
+      "Abone uygulamayı her açtığında, düşük gecikmeli gerçek zamanlı bir servisle puanlamak",
+      "Her pazar gecesi bütün aboneleri toplu puanlayıp en yüksekleri listelemek",
+      "Bütün aboneleri bir kez puanlayıp model yeniden eğitilene kadar o listeyi kullanmak",
+      "Hesabı küçültmek için yalnızca geçen ay destek kaydı açanları puanlamak"
+     ],
+     "en": [
+      "Score each subscriber with a low-latency real-time service whenever they open the app",
+      "Batch-score everyone every Sunday night; list the top scorers",
+      "Score everyone once and reuse that list until the model is retrained",
+      "To save compute, score only those who opened a support ticket last month"
+     ]
+    },
+    "answer": 1,
+    "explanation": {
+     "tr": "Liste haftada bir, pazartesi kullanılıyor; milisaniyelik cevap gereken bir durum yok. Bu yüzden haftalık toplu puanlama en basit ve en ucuz yol: kaydedilmiş pipeline o haftanın güncel özellikleriyle bütün aboneleri puanlar. Gerçek zamanlı servis bu işin istemediği altyapı ve izleme yükü getirir; bir kez hesaplanan liste ise abonelerin değişen davranışını görmez.",
+     "en": "The list is used once a week, on Monday; nothing needs an answer in milliseconds. So weekly batch scoring is the simplest and cheapest path: the saved pipeline scores every subscriber with that week's fresh features. A real-time service adds infrastructure and monitoring this job does not need, and a list computed once never sees how subscribers' behaviour changes."
+    },
+    "notes": {
+     "tr": [
+      "Haftalık bir liste için gereksiz altyapı.",
+      "Doğru: ihtiyaç haftalık, toplu puanlama yeter.",
+      "Özellikler eskir; değişen davranışı görmez.",
+      "Destek kaydı açmadan ayrılanları hiç görmez."
+     ],
+     "en": [
+      "Needless infrastructure for a weekly list.",
+      "Correct: the need is weekly, batch scoring is enough.",
+      "Features go stale; it misses changing behaviour.",
+      "Never sees people who leave without opening a ticket."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "disease-screening",
+  "tracks": ["machine-learning"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/09-dengesiz-veri"
+  },
+  "scenario": {
+   "tr": "Bir hastane ağı, nadir bir hastalığı erken yakalamak için rutin kan tetkiklerinden bir tarama modeli istiyor. Elinde 5 hastaneden 60 000 hastanın 250 000 tetkiki var; hastaların %0,5'i bu hastalık tanısı almış ve çoğu hastanın birden çok tetkiki var. Model bir hasta için \"ileri test\" derse hasta pahalı ama zararsız bir doğrulama testine gidiyor. Hastalığın gözden kaçması ise tedaviyi aylarca geciktiriyor.",
+   "en": "A hospital network wants a screening model that catches a rare disease early from routine blood tests. You have 250,000 tests from 60,000 patients across 5 hospitals; 0.5% of the patients were diagnosed with the disease, and most patients have several tests. If the model says \"further testing\" for a patient, they go to an expensive but harmless confirmation test. A missed case delays treatment by months."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "02-makine-ogrenmesi/09-dengesiz-veri",
+    "text": {
+     "tr": "Model her hasta için bir olasılık veriyor. \"İleri test\" eşiğini nasıl seçersin?",
+     "en": "The model outputs a probability for each patient. How do you pick the \"further testing\" threshold?"
+    },
+    "options": {
+     "tr": [
+      "Varsayılan 0,5 eşiği: olasılık yarıyı geçince ileri test",
+      "Doğrulama verisinde F1 puanını en yüksek yapan eşik",
+      "Duyarlılığı (recall) hedef düzeyde tutan en yüksek eşik",
+      "Doğruluğu (accuracy) en yüksek yapan eşik"
+     ],
+     "en": [
+      "The default 0.5: further testing once the probability passes one half",
+      "The threshold that maximises F1 on the validation data",
+      "The highest threshold that keeps recall at the target level",
+      "The threshold with the highest accuracy on the validation data"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "Kaçan bir hasta, gereksiz bir doğrulama testinden çok daha pahalı; bu yüzden önce duyarlılık için bir alt sınır konur (ör. hastaların %95'i yakalanmalı) ve bu sınırı tutan en yüksek eşik seçilir, böylece gereksiz test sayısı en aza iner. F1 kesinlik ile duyarlılığı eşit tartar; iki hatanın maliyeti bu kadar farklıyken yanlış dengeyi seçer. %0,5 pozitifte doğruluk, herkese \"sağlıklı\" diyen eşiği ödüllendirir.",
+     "en": "A missed patient costs far more than an unnecessary confirmation test, so first set a floor for recall (e.g. 95% of patients must be caught) and choose the highest threshold that meets it, which keeps unnecessary tests to a minimum. F1 weighs precision and recall equally; with costs this different it picks the wrong balance. With 0.5% positives, accuracy rewards the threshold that calls everyone \"healthy\"."
+    },
+    "notes": {
+     "tr": [
+      "0,5 keyfi; nadir hastalıkta çok az hasta bu eşiği geçer.",
+      "İki hatayı eşit sayıyor; burada maliyetleri çok farklı.",
+      "Doğru: önce yakalanması gereken oran, sonra en az test.",
+      "Herkese \"sağlıklı\" demek %99,5 doğruluk verir."
+     ],
+     "en": [
+      "0.5 is arbitrary; with a rare disease few patients pass it.",
+      "Weighs both errors equally; here their costs differ widely.",
+      "Correct: first the share that must be caught, then the fewest tests.",
+      "Calling everyone \"healthy\" scores 99.5% accuracy."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "02-makine-ogrenmesi/05-dogrulama",
+    "text": {
+     "tr": "250 000 tetkiki eğitim ve test olarak nasıl bölersin?",
+     "en": "How do you split the 250,000 tests into training and test data?"
+    },
+    "options": {
+     "tr": [
+      "Hastaya göre grupla: bir hastanın bütün tetkikleri aynı tarafa düşsün",
+      "Her tetkiki ayrı örnek say; katmanlı rastgele bölmeyle hastalık oranını iki tarafta koru",
+      "Her hastanın ilk tetkikini teste, sonraki tetkiklerini eğitime koy",
+      "Hastalık tanısı almış hastaların tetkiklerini çoğaltıp sınıfları dengele, sonra rastgele böl"
+     ],
+     "en": [
+      "Group by patient: all of a patient's tests land on the same side",
+      "Treat each test as a separate example; a stratified random split keeps the disease rate equal",
+      "Put each patient's first test in test and their later tests in training",
+      "Duplicate the diagnosed patients' tests to balance classes, then split at random"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "Aynı hastanın tetkikleri birbirine çok benzer; biri eğitimde biri testte olursa model hastalığı değil o hastayı tanır ve test sonucu şişer. Model yeni gelen hastalara uygulanacağı için test de modelin hiç görmediği hastalardan oluşmalı. Katmanlı rastgele bölme sınıf oranını korur ama aynı hastayı iki tarafa dağıtır; ilk tetkiki teste koymak da aynı kişiyi iki tarafta bırakır.",
+     "en": "A patient's tests are very similar to each other; if one is in training and another in test, the model recognises the patient, not the disease, and the test score is inflated. The model will be used on new patients, so the test set should be patients it has never seen. A stratified random split keeps the class rate but spreads the same patient across both sides; putting the first test in test also leaves the same person on both sides."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: test, modelin hiç görmediği hastalardan oluşur.",
+      "Sınıf oranını korur ama aynı hasta iki tarafa düşer.",
+      "Aynı kişi yine iki tarafta; ezber ölçülür.",
+      "Kopyalar teste düşer; sonuç şişer."
+     ],
+     "en": [
+      "Correct: the test set is patients the model has never seen.",
+      "Keeps the class rate but the same patient lands on both sides.",
+      "The same person is still on both sides; it measures memorising.",
+      "Copies land in test; the score is inflated."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "02-makine-ogrenmesi/04-veri-hazirlama",
+    "text": {
+     "tr": "Model doğrulamada şaşırtıcı derecede iyi. Özellik önemine bakınca en güçlü özellik, tetkikin yapıldığı cihazın kimliği çıkıyor. Ne yaparsın?",
+     "en": "The model looks surprisingly good on validation. Feature importance shows the strongest feature is the ID of the device that ran the test. What do you do?"
+    },
+    "options": {
+     "tr": [
+      "Özelliği tut; cihazlar arasındaki ölçüm farkı gerçek bir bilgi",
+      "Tut ama cihaz kimliğini sayı olarak değil one-hot kodlayarak ver",
+      "Hastaların cihazlara nasıl yönlendirildiğine bak; özelliği çıkarıp başka hastanede sına",
+      "Değerleri cihaz başına standartlaştır, cihaz kimliğini de özellik olarak bırak"
+     ],
+     "en": [
+      "Keep it; measurement differences between devices are real information",
+      "Keep it, but one-hot encode the device ID instead of passing a number",
+      "Check how patients are routed to devices; drop the feature, test on another hospital",
+      "Standardise values per device and keep the device ID as a feature as well"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "Hastalık şüphesi olanlar uzman bir merkeze ya da belirli bir cihaza yönlendiriliyorsa, cihaz kimliği hastalığı değil o yönlendirme kararını, yani bir doktorun zaten vardığı şüpheyi taşır. Model başka bir hastanede ya da yönlendirme değişince bu sinyali bulamaz. Kodlamayı değiştirmek ya da değerleri standartlaştırmak bunu çözmez; özellik çıkarılır ve model hiç görmediği bir hastanede sınanır.",
+     "en": "If suspected cases are sent to a specialist centre or a particular device, the device ID carries that routing decision, i.e. a doctor's existing suspicion, not the disease. In another hospital, or once routing changes, the model will not find this signal. Changing the encoding or standardising values does not fix that; drop the feature and test the model on a hospital it has never seen."
+    },
+    "notes": {
+     "tr": [
+      "Ölçüm farkı olabilir ama sinyal yönlendirme kararından geliyor.",
+      "Kodlama biçimi sızıntıyı değiştirmez.",
+      "Doğru: kaynağı bul, özelliği çıkar, dışarıda sına.",
+      "Standartlaştırma iyi ama kimlik kaldıkça sızıntı sürer."
+     ],
+     "en": [
+      "Devices may differ, but the signal comes from the routing decision.",
+      "The encoding does not change the leak.",
+      "Correct: find the source, drop it, test outside.",
+      "Standardising is fine, but the leak stays while the ID does."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "store-demand",
+  "tracks": ["machine-learning", "time-series"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/05-dogrulama",
+   "time-series": "06-zaman-serileri/15-tahmini-dogrulamak"
+  },
+  "scenario": {
+   "tr": "Bir market zinciri 300 mağazada 2 000 ürünün günlük satışını 14 gün sonrası için tahmin etmek istiyor; siparişler bu tahmine göre veriliyor. Elinde 3 yıllık günlük satış var, yani 600 000 mağaza-ürün serisi. Mağaza-ürün günlerinin yaklaşık %60'ında satış sıfır. Satışı etkileyen hava durumu, resmî tatiller ve kampanya takvimi de elinde.",
+   "en": "A supermarket chain wants to forecast daily sales of 2,000 products in 300 stores, 14 days ahead; orders are placed from these forecasts. You have 3 years of daily sales, i.e. 600,000 store-product series. About 60% of store-product days have zero sales. You also have the weather, public holidays and the promotion calendar, all of which affect sales."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "06-zaman-serileri/15-tahmini-dogrulamak",
+    "text": {
+     "tr": "Yönetim modelleri MAPE (ortalama mutlak yüzde hata) ile karşılaştırmak istiyor. Ne önerirsin?",
+     "en": "Management wants to compare models by MAPE (mean absolute percentage error). What do you suggest?"
+    },
+    "options": {
+     "tr": [
+      "MAPE'yi kullan ama satışı sıfır olan günleri hesaptan çıkar",
+      "MAPE'yi kullan, sıfıra bölmemek için paydaya 0,01 ekle",
+      "MASE: hatayı serinin naif tahmin hatasına bölmek",
+      "Her seride R² hesapla, 600 000 serinin ortalamasını al"
+     ],
+     "en": [
+      "Use MAPE but leave the zero-sales days out of the calculation",
+      "Use MAPE and add 0.01 to the denominator to avoid dividing by zero",
+      "MASE: error scaled by the series' naive forecast error",
+      "Compute R² per series and average it over the 600,000 series"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "Satış sıfırsa MAPE'de payda sıfır olur: ölçü sonsuza gider ya da o günler sessizce atlanır. Günlerin %60'ı sıfırken onları atlamak, sıfır günlerde fazla tahmin etmeyi hiç cezalandırmaz; bu da fazla sipariş demek. Paydaya küçük bir sayı eklemek ise o günlerin hatasını devasa yapar. MASE, MAE'yi serinin eğitimdeki mevsimsel naif hatasına böler; sıfır satışlı günlerde bozulmaz ve farklı ölçekteki seriler karşılaştırılabilir.",
+     "en": "When sales are zero the MAPE denominator is zero: the measure goes to infinity or those days are silently skipped. With 60% zero days, skipping them never penalises over-forecasting on those days, which means over-ordering. Adding a small number to the denominator makes those days' errors enormous instead. MASE divides MAE by the series' seasonal naive error in training; zero-sales days do not break it and series on different scales can be compared."
+    },
+    "notes": {
+     "tr": [
+      "Sıfır günlerde fazla tahmin cezasız kalır; fazla sipariş.",
+      "Sıfır günlerin hatası devasa olur, ölçüyü onlar belirler.",
+      "Doğru: ölçekten bağımsız, sıfırda bozulmaz.",
+      "Seyrek seride R² kararsız; ortalaması bir şey söylemez."
+     ],
+     "en": [
+      "Over-forecasting on zero days goes unpunished: over-ordering.",
+      "Errors on zero days become huge and dominate the measure.",
+      "Correct: scale-free and does not break on zeros.",
+      "R² is unstable on sparse series; its average says little."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "06-zaman-serileri/15-tahmini-dogrulamak",
+    "text": {
+     "tr": "Model 14 gün sonrasını tahmin edecek. Doğrulamayı nasıl kurarsın?",
+     "en": "The model will forecast 14 days ahead. How do you set up validation?"
+    },
+    "options": {
+     "tr": [
+      "Günleri karıştırıp 5 katlı çapraz doğrulama yapmak",
+      "Son 14 günü bir kez test olarak ayırmak, kalan her şeyle eğitmek",
+      "Mağazaların %20'sini teste ayırıp bütün tarihleriyle sınamak",
+      "Birkaç kesim tarihi seçip her birinde öncesiyle eğitmek, sonraki 14 günü tahmin etmek"
+     ],
+     "en": [
+      "Shuffle the days and run 5-fold cross-validation",
+      "Hold out the last 14 days once as test and train on everything else",
+      "Put 20% of the stores in test and evaluate them over all dates",
+      "Pick several cutoff dates; at each, train on the past and forecast the next 14 days"
+     ]
+    },
+    "answer": 3,
+    "explanation": {
+     "tr": "Kayan başlangıçlı doğrulama, canlıdaki işi birkaç kez tekrar eder: kesim tarihine kadar olanla eğit, sonraki 14 günü tahmin et. Tek bir son 14 gün, tatil ya da kampanya gibi o döneme özgü olaylara çok bağlıdır; birkaç kesim daha güvenilir bir ortalama verir. Günleri karıştırmak da mağazaya göre bölmek de geleceği eğitime sokar.",
+     "en": "Rolling-origin validation repeats the production task several times: train on what came before the cutoff, forecast the next 14 days. A single last 14 days depends heavily on events specific to that period, such as a holiday or a promotion; several cutoffs give a more reliable average. Shuffling days and splitting by store both let the future into training."
+    },
+    "notes": {
+     "tr": [
+      "Geleceğin günleri eğitime karışır.",
+      "Zamana uygun ama tek dönemin şansına bağlı.",
+      "Aynı tarihlerin satışı eğitimde var; gelecek sızar.",
+      "Doğru: canlıdaki işi birkaç dönemde tekrarlar."
+     ],
+     "en": [
+      "Future days mix into training.",
+      "Respects time, but depends on one period's luck.",
+      "The same dates' sales are in training; the future leaks.",
+      "Correct: repeats the production task over several periods."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "06-zaman-serileri/18-dissal-degiskenler",
+    "text": {
+     "tr": "Sıcaklığın içecek satışını etkilediğini biliyorsun. Eğitim verisinde sıcaklık özelliğini nasıl kurarsın?",
+     "en": "You know temperature affects drink sales. How do you build the temperature feature in the training data?"
+    },
+    "options": {
+     "tr": [
+      "O günün gerçekleşen sıcaklığını kullan; en doğru bilgi bu",
+      "Eğitimde gerçekleşen sıcaklığı, canlıda hava tahminini kullan",
+      "Tahminin yapıldığı gün yayımlanan, hedef güne ait hava tahmini",
+      "Gerçekleşen sıcaklığın 7 günlük ortalamasını kullan; gürültü azalır"
+     ],
+     "en": [
+      "Use the actual temperature of that day; it is the most accurate information",
+      "Use actual temperature in training and the weather forecast in production",
+      "The forecast for the target day, as published on the day you predict",
+      "Use a 7-day average of actual temperature; it reduces noise"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "Siparişi verdiğin gün 14 gün sonraki sıcaklık bilinmiyor; elinde yalnızca o gün yayımlanmış bir hava tahmini var. Eğitimde gerçekleşen sıcaklık kullanılırsa model kusursuz bilgiye güvenmeyi öğrenir; canlıda yerine daha hatalı tahmin konunca beklenenden kötü çalışır. Eğitim, modelin canlıda göreceği bilgiyle, yani o tarihte yayımlanmış tahminlerle kurulmalı.",
+     "en": "On the day you place the order, the temperature 14 days later is unknown; all you have is the forecast published that day. If training uses actual temperature, the model learns to rely on perfect information and does worse than expected in production when a noisier forecast takes its place. Training should use what the model will see in production: forecasts as published at that date."
+    },
+    "notes": {
+     "tr": [
+      "14 gün önceden bilinemez; gelecekten bilgi.",
+      "Eğitim ile canlı arasında fark açar; model yanlış güvenir.",
+      "Doğru: canlıda görülecek bilgiyle eğitim.",
+      "Ortalaması da gerçekleşen değerden; sızıntı sürer."
+     ],
+     "en": [
+      "Not knowable 14 days ahead; information from the future.",
+      "Opens a training–serving gap; the model over-trusts it.",
+      "Correct: train on what production will see.",
+      "Still built from actual values; the leak remains."
+     ]
+    }
+   },
+   {
+    "topic": "scale",
+    "ref": "06-zaman-serileri/19-makine-ogrenmesiyle-tahmin",
+    "text": {
+     "tr": "600 000 serinin her birine ayrı bir ARIMA kurmak saatler sürüyor ve az satan serilerde kararsız sonuç veriyor. Ne yaparsın?",
+     "en": "Fitting a separate ARIMA to each of the 600,000 series takes hours and is unstable on slow-selling series. What do you do?"
+    },
+    "options": {
+     "tr": [
+      "Seri özellikleriyle bütün serilerden öğrenen tek bir model",
+      "Daha çok makine kiralayıp her seri için ayrı ARIMA'yı paralel çalıştırmak",
+      "En çok satan 1 000 seriye model kurmak, kalanlar için hep sıfır tahmin etmek",
+      "Satışı ürün düzeyinde toplayıp tahmin etmek, sonucu mağazalara eşit bölmek"
+     ],
+     "en": [
+      "One global model on all series, with series features",
+      "Rent more machines and run a separate ARIMA per series in parallel",
+      "Model the top 1,000 sellers and always forecast zero for the rest",
+      "Forecast sales at product level and split the result equally across stores"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "Küresel model bütün serilerdeki ortak kalıpları (hafta içi etkisi, kampanya, sıcaklık) birlikte öğrenir; az satan bir seri, benzer ürünlerin bilgisinden yararlanır. Tek model eğitmek ve izlemek, 600 000 ayrı modelden çok daha ucuz. Paralel ARIMA süreyi kısaltır ama seyrek serilerdeki kararsızlığı çözmez; ürün toplamını eşit bölmek de mağazalar arasındaki farkı siler.",
+     "en": "A global model learns patterns shared across all series (weekday effect, promotions, temperature) together; a slow-selling series benefits from what similar products show. Training and monitoring one model is far cheaper than 600,000 separate ones. Parallel ARIMA shortens the run but does not fix the instability on sparse series, and splitting a product total equally erases differences between stores."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: ortak kalıpları birlikte öğrenir, tek model işletilir.",
+      "Süre kısalır ama seyrek serilerdeki kararsızlık kalır.",
+      "Kalan seriler de satıyor; sıfır tahmin rafı boş bırakır.",
+      "Mağazalar arasındaki farkı siler."
+     ],
+     "en": [
+      "Correct: learns shared patterns, one model to run.",
+      "Faster, but the instability on sparse series remains.",
+      "The rest still sell; forecasting zero leaves shelves empty.",
+      "Erases differences between stores."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "search-ranking",
+  "tracks": ["machine-learning"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/05-dogrulama"
+  },
+  "scenario": {
+   "tr": "Bir e-ticaret sitesinde arama sonuçlarını sıralayan bir model kuruyorsun. Katalogda 5 milyon ürün var, günde 3 milyon arama yapılıyor ve kullanıcıların çoğu yalnızca ilk 10 sonuca bakıyor. Etiket olarak 6 aylık tıklama ve satın alma kayıtları var; satın alma, tıklamadan çok daha değerli sayılıyor. Arama sayfası 200 milisaniye içinde dönmeli.",
+   "en": "You are building a model that ranks search results on an online shop. The catalogue has 5 million products, there are 3 million searches a day, and most users only look at the top 10 results. For labels you have 6 months of click and purchase logs; a purchase counts as far more valuable than a click. The search page must return within 200 milliseconds."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "02-makine-ogrenmesi/03-siniflandirma",
+    "text": {
+     "tr": "Aday modelleri çevrim dışı karşılaştırırken hangi ölçüyü raporlarsın?",
+     "en": "Which measure do you report when comparing candidate models offline?"
+    },
+    "options": {
+     "tr": [
+      "Her (sorgu, ürün) çiftinde \"tıklandı mı\" sınıflandırmasının ROC AUC değeri",
+      "Tıklanan ürünlerin ilk 10 sonuçta yer alma oranı, sıraları fark etmeksizin",
+      "Tahmin edilen ve gerçekleşen tıklama oranı arasındaki RMSE",
+      "Satın almaya tıklamadan çok puan veren NDCG@10"
+     ],
+     "en": [
+      "ROC AUC of a \"was it clicked\" classifier over (query, product) pairs",
+      "Share of clicked products that appear in the top 10, regardless of position",
+      "RMSE between predicted and actual click-through rate",
+      "NDCG@10, with purchases worth more than clicks"
+     ]
+    },
+    "answer": 3,
+    "explanation": {
+     "tr": "Kullanıcı ilk 10 sonuca bakıyor ve üstteki sonuç alttakinden çok daha fazla görülüyor; ölçü hem sırayı hem ilgililiğin derecesini hesaba katmalı. NDCG@10 (normalleştirilmiş indirimli toplam kazanç), satın almaya tıklamadan yüksek kazanç verip aşağı indikçe indirim uyguluyor. ROC AUC bütün çiftleri tek havuzda sıralar; her sorgunun kendi listesindeki sırayı ve ilk 10'a odaklanmayı ölçmez.",
+     "en": "Users look at the top 10, and the top result is seen far more than the lower ones; the measure must account for both position and degree of relevance. NDCG@10 (normalised discounted cumulative gain) gives purchases higher gain than clicks and discounts results further down. ROC AUC ranks all pairs in one pool; it does not measure order within each query's own list or focus on the top 10."
+    },
+    "notes": {
+     "tr": [
+      "Bütün çiftleri bir arada sıralar; sorgu içindeki sırayı ölçmez.",
+      "İlk 10'a bakar ama sıra ve satın alma farkını görmez.",
+      "Oranı tahmin etmek, doğru sıralamak demek değil.",
+      "Doğru: sıra ve ilgililik derecesi birlikte."
+     ],
+     "en": [
+      "Ranks all pairs together; ignores order within a query.",
+      "Looks at the top 10 but ignores order and purchases.",
+      "Predicting the rate is not the same as ranking well.",
+      "Correct: position and degree of relevance together."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "02-makine-ogrenmesi/05-dogrulama",
+    "text": {
+     "tr": "6 aylık kayıtları eğitim ve test olarak nasıl bölersin?",
+     "en": "How do you split the 6 months of logs into training and test?"
+    },
+    "options": {
+     "tr": [
+      "Tarihe göre: ilk 5 ay eğitim, son ay test; bir aramanın satırları hep birlikte",
+      "(Sorgu, ürün) satırlarını karıştırıp rastgele %80 eğitim, %20 test",
+      "Ürünlere göre böl: ürünlerin %20'si yalnızca testte görünsün",
+      "Aramalara göre grupla, her aramanın satırlarını tarihe bakmadan rastgele bir tarafa koy"
+     ],
+     "en": [
+      "By date: first 5 months to train, the last month to test; keep each search's rows together",
+      "Shuffle the (query, product) rows and split 80/20 at random",
+      "Split by product: 20% of the products appear only in test",
+      "Group by search and put each search's rows on a random side, ignoring dates"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "Model gelecekteki aramaları sıralayacak; test de eğitimden sonraki bir dönem olmalı, çünkü ürün yelpazesi, fiyatlar ve mevsimsel ilgi değişiyor. Ayrıca bir aramanın bütün sonuçları birlikte değerlendirildiği için o aramanın satırları bölünmemeli. Aramalara göre gruplamak listeyi korur ama tarihleri karıştırır; satırları karıştırmak ise ikisini birden bozar.",
+     "en": "The model will rank future searches, so the test set should be a period after training: the product range, prices and seasonal interest change. Also, a search's results are evaluated together, so its rows must not be split up. Grouping by search keeps lists intact but mixes dates; shuffling rows breaks both."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: zamana göre ve aramalar bütün.",
+      "Bir aramanın listesi bölünür, tarihler karışır.",
+      "Yeni ürünü ölçer ama zamanı karıştırır.",
+      "Listeyi korur ama gelecek eğitime karışır."
+     ],
+     "en": [
+      "Correct: by time, with searches kept whole.",
+      "Splits each search's list and mixes dates.",
+      "Tests new products but mixes time.",
+      "Keeps lists intact but lets the future into training."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "02-makine-ogrenmesi/04-veri-hazirlama",
+    "text": {
+     "tr": "Özellik tablosunda şunlar var. Hangisi çevrim dışı sonucu iyimser gösterir ve canlıda aynı biçimde hesaplanamaz?",
+     "en": "The feature table contains these. Which one makes the offline result look optimistic and cannot be computed the same way in production?"
+    },
+    "options": {
+     "tr": [
+      "Ürünün, arama anından önceki 30 gündeki tıklanma oranı",
+      "Bütün kayıtlardan bir kez hesaplanmış tıklanma oranı",
+      "Ürün başlığının sorgudaki kelimelerle ne kadar örtüştüğü",
+      "Ürünün arama anındaki fiyatı, indirimde olup olmadığı ve stok durumu"
+     ],
+     "en": [
+      "The product's click-through rate over the 30 days before the search",
+      "Click-through rate computed once over all records",
+      "How much the product title overlaps with the words in the query",
+      "The product's price at search time, whether it is discounted and its stock status"
+     ]
+    },
+    "answer": 1,
+    "explanation": {
+     "tr": "Bütün kayıtlardan bir kez hesaplanan oran, test dönemindeki tıklamaları da içeriyor; model, testte tıklanacağını \"bildiği\" ürünü öne alıyor ve sonuç iyimser çıkıyor. Canlıda bu özellik yalnızca geçmişten hesaplanabilir. Doğru kurgu, her arama için yalnızca o andan önceki kayıtları kullanmak; arama anından önceki 30 güne bakan oran tam da böyle.",
+     "en": "A rate computed once from all records also includes clicks from the test period; the model promotes products it \"knows\" will be clicked in test, and the result looks optimistic. In production this feature can only use the past. The right setup uses only records before each search; the rate over the 30 days before the search does exactly that."
+    },
+    "notes": {
+     "tr": [
+      "Yalnızca arama anından önceki kayıtlar; sızıntı yok.",
+      "Doğru: test dönemindeki tıklamaları da içeriyor.",
+      "Sorgu ve ürünle birlikte gelen bilgi.",
+      "Arama anında bilinen bilgi."
+     ],
+     "en": [
+      "Uses only records before the search; no leak.",
+      "Correct: it includes clicks from the test period.",
+      "Information that comes with the query and product.",
+      "Known at search time."
+     ]
+    }
+   },
+   {
+    "topic": "scale",
+    "ref": "02-makine-ogrenmesi/06-knn",
+    "text": {
+     "tr": "Ağır sıralama modeli bir ürünü yaklaşık 0,05 milisaniyede puanlıyor ve sayfa 200 milisaniyede dönmeli. Sistemi nasıl kurarsın?",
+     "en": "The heavy ranking model scores one product in about 0.05 milliseconds, and the page must return within 200 milliseconds. How do you build the system?"
+    },
+    "options": {
+     "tr": [
+      "Modeli küçültüp her aramada katalogdaki bütün ürünleri puanlamak",
+      "En sık 100 000 sorgunun sonuçlarını her gece hesaplamak, ötekileri popülerliğe göre sıralamak",
+      "Gömme aramasıyla birkaç yüz aday getirip yalnızca onları ağır modelle sıralamak",
+      "Ürünleri kategorilere bölüp her aramada yalnızca en çok satan kategoriyi puanlamak"
+     ],
+     "en": [
+      "Shrink the model and score every product in the catalogue on each search",
+      "Precompute nightly results for the top 100,000 queries; rank the rest by popularity",
+      "Fetch a few hundred candidates by embedding search, rerank only them",
+      "Split products into categories and score only the best-selling category per search"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "5 milyon ürünü 0,05 milisaniyeden puanlamak 250 saniye sürer; küçültülmüş bir model bunu ancak birkaç kat kısaltır. Bu yüzden arama iki aşamalı kurulur: ucuz bir yöntem (metin eşleşmesi ya da gömme vektörleriyle yaklaşık en yakın komşu araması) birkaç yüz aday getirir, ağır model yalnızca onları sıralar. Gece hesaplanan sonuçlar sık sorgulara yeter; uzun kuyruktaki sorgular gerçek bir sıralama almaz.",
+     "en": "Scoring 5 million products at 0.05 milliseconds each takes 250 seconds; a smaller model only cuts that by a few times. So search is built in two stages: a cheap method (text matching or approximate nearest-neighbour search on embeddings) fetches a few hundred candidates and the heavy model ranks only those. Nightly results only cover frequent queries; the long tail of queries gets no real ranking."
+    },
+    "notes": {
+     "tr": [
+      "Her aramada 5 milyon puan: 200 ms'ye sığmaz.",
+      "Sık sorgulara yarar ama kalan sorgular modelsiz kalır.",
+      "Doğru: ucuz aday getirme, pahalı yeniden sıralama.",
+      "Aranan ürün başka bir kategoride olabilir."
+     ],
+     "en": [
+      "5 million scores per search: does not fit in 200 ms.",
+      "Helps frequent queries, but the rest get no model.",
+      "Correct: cheap retrieval, expensive reranking.",
+      "The product the user wants may be in another category."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "spam-filter",
+  "tracks": ["machine-learning", "nlp"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/03-siniflandirma",
+   "nlp": "19-nlp-temelleri/08-naive-bayes"
+  },
+  "scenario": {
+   "tr": "Bir e-posta hizmeti için spam süzgeci kuruyorsun. Günde 50 milyon e-posta geliyor, yaklaşık %40'ı spam. Spam diye ayrılan e-posta gelen kutusunda görünmüyor; önemli bir iş e-postasının spam klasörüne düşmesi en çok şikâyet edilen hata. Elinde kullanıcıların \"spam bildir\" ve \"spam değil\" düğmelerinden gelen, 3 aylık 2 milyon etiketli e-posta var. Spam gönderenler aynı kampanyayı küçük değişikliklerle binlerce kez yolluyor.",
+   "en": "You are building a spam filter for an email service. 50 million emails arrive a day, about 40% of them spam. Mail marked as spam does not appear in the inbox; an important work email landing in the spam folder is the most complained-about error. You have 2 million labelled emails from 3 months of users pressing \"report spam\" and \"not spam\". Spammers send the same campaign thousands of times with small changes."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "02-makine-ogrenmesi/03-siniflandirma",
+    "text": {
+     "tr": "Modelin spam eşiğini neye göre seçersin?",
+     "en": "What do you base the model's spam threshold on?"
+    },
+    "options": {
+     "tr": [
+      "Temiz e-postaların spam sayılma oranını bir üst sınırın altında tutan eşik",
+      "Doğruluğu en yüksek yapan eşik; %40 spamla veri zaten dengeli",
+      "Spam yakalama oranını (duyarlılık) en yüksek yapan eşik",
+      "Kesinlik ile duyarlılığı eşit tartan F1'i en yüksek yapan eşik"
+     ],
+     "en": [
+      "The threshold that keeps the share of clean mail marked as spam under a set cap",
+      "The threshold with the highest accuracy; with 40% spam the data is balanced anyway",
+      "The threshold that maximises the share of spam caught (recall)",
+      "The threshold that maximises F1, weighing precision and recall equally"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "İki hatanın maliyeti çok farklı: gelen kutusuna sızan bir spam küçük bir rahatsızlık, kaybolan bir iş e-postası ise ciddi bir zarar. Bu yüzden önce temiz e-postalar için yanlış pozitif oranına bir üst sınır konur, bu sınırın içinde olabildiğince çok spam yakalanır. Veri dengeli olsa da doğruluk ve F1 iki hatayı eşit sayar; spam duyarlılığını en yükseğe çıkarmak ise tam da pahalı hatayı artırır.",
+     "en": "The two errors cost very different amounts: spam slipping into the inbox is a minor nuisance, a lost work email is serious damage. So first cap the false positive rate on clean mail, then catch as much spam as possible within that cap. Even on balanced data, accuracy and F1 count both errors equally, and maximising spam recall drives up exactly the expensive error."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: pahalı hata sınırlanır, kalan payla spam yakalanır.",
+      "Veri dengeli ama iki hatanın maliyeti eşit değil.",
+      "Pahalı hatayı, yani kaybolan iş e-postasını artırır.",
+      "İki hatayı eşit tartıyor; burada eşit değiller."
+     ],
+     "en": [
+      "Correct: cap the expensive error, catch spam within it.",
+      "The data is balanced, but the two errors do not cost the same.",
+      "Raises the expensive error: lost work email.",
+      "Weighs both errors equally; here they are not equal."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "19-nlp-temelleri/13-kumeleme-ve-yakin-kopya",
+    "text": {
+     "tr": "2 milyon etiketli e-postayı eğitim ve test olarak nasıl bölersin?",
+     "en": "How do you split the 2 million labelled emails into training and test?"
+    },
+    "options": {
+     "tr": [
+      "Katmanlı rastgele bölme: spam oranı iki tarafta da %40 olsun",
+      "Birebir aynı e-postaları silip kalanları rastgele bölmek",
+      "Gönderen adresine göre gruplamak: bir adresin bütün e-postaları aynı tarafta",
+      "Neredeyse aynı e-postaları kümeleyip her kümeyi tek tarafa koymak"
+     ],
+     "en": [
+      "Stratified random split: spam stays at 40% on both sides",
+      "Remove exact duplicate emails, then split the rest at random",
+      "Group by sender address: all of an address's mail on the same side",
+      "Cluster near-identical emails and put each cluster on one side"
+     ]
+    },
+    "answer": 3,
+    "explanation": {
+     "tr": "Aynı kampanyanın küçük değişiklikle gönderilmiş kopyaları hem eğitime hem teste düşerse model kampanyayı ezberler ve test sonucu, yeni kampanyalardaki başarıyı olduğundan iyi gösterir. Yakın kopyaları (ör. MinHash ile) kümeleyip her kümeyi tek tarafa koymak bunu önler. Yalnızca birebir aynıları silmek yetmez, çünkü kopyalar küçük farklarla geliyor; gönderen adresi de spamcılar adres değiştirdiği için kampanyayı ayırmaz.",
+     "en": "If copies of the same campaign, sent with small changes, land in both training and test, the model memorises the campaign and the test score overstates how it will do on new campaigns. Clustering near-duplicates (e.g. with MinHash) and putting each cluster on one side prevents this. Removing exact duplicates is not enough because the copies differ slightly, and sender address does not separate campaigns because spammers rotate addresses."
+    },
+    "notes": {
+     "tr": [
+      "Kampanyanın kopyaları iki tarafa da düşer.",
+      "Kopyalar küçük farklarla geliyor; birebir aynı değiller.",
+      "Spamcılar adres değiştiriyor; kampanya yine bölünür.",
+      "Doğru: bir kampanyanın kopyaları tek tarafta kalır."
+     ],
+     "en": [
+      "Copies of a campaign land on both sides.",
+      "Copies differ slightly; they are not exact duplicates.",
+      "Spammers rotate addresses; campaigns still get split.",
+      "Correct: a campaign's copies stay on one side."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "02-makine-ogrenmesi/04-veri-hazirlama",
+    "text": {
+     "tr": "Aşağıdaki özelliklerden hangisi, e-posta geldiği anda puanlanırken bilinemez?",
+     "en": "Which of these features cannot be known when an email is scored on arrival?"
+    },
+    "options": {
+     "tr": [
+      "Göndericinin, bu e-postadan önceki 7 günde spam bildirilme oranı",
+      "Bu e-postayı spam bildiren alıcı sayısı",
+      "Konu satırındaki büyük harf ve ünlem oranı",
+      "Gövdedeki bağlantıların alan adlarının kaç günlük olduğu"
+     ],
+     "en": [
+      "The sender's spam-report rate over the 7 days before this email",
+      "How many recipients reported this email as spam",
+      "The share of capital letters and exclamation marks in the subject",
+      "How many days old the domains of the links in the body are"
+     ]
+    },
+    "answer": 1,
+    "explanation": {
+     "tr": "Bir e-postanın kendisine gelen \"spam bildir\" basışları, e-posta gelen kutusuna düştükten sonra oluşur; üstelik etiketin kaynağı da bu düğmeler olduğu için özellik etiketin bir kopyası gibidir. Puanlama anında bu sayı her zaman sıfırdır. Göndericinin önceki günlerdeki bildirilme oranı ise o andan önce olmuş şeylerden hesaplanır ve yaygın, meşru bir itibar özelliğidir.",
+     "en": "\"Report spam\" presses on an email happen after it has reached the inbox; and since those buttons are also where the label comes from, the feature is almost a copy of the label. At scoring time this count is always zero. The sender's report rate over earlier days is built from what happened before that moment and is a common, legitimate reputation feature."
+    },
+    "notes": {
+     "tr": [
+      "Önceki günlerden hesaplanıyor; o anda bilinir.",
+      "Doğru: e-posta teslim edildikten sonra oluşuyor.",
+      "E-postanın kendisinden; o anda bilinir.",
+      "Alan adı kaydı önceden var; o anda bilinir."
+     ],
+     "en": [
+      "Built from earlier days; known at that moment.",
+      "Correct: it only exists after delivery.",
+      "Comes from the email itself; known at that moment.",
+      "Domain registration exists earlier; known then."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "credit-default",
+  "tracks": ["machine-learning"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/03-siniflandirma"
+  },
+  "scenario": {
+   "tr": "Bir bankada bireysel kredi başvuruları için temerrüt olasılığı tahmin eden bir model kuruyorsun. Modelin çıktısı doğrudan fiyata giriyor: her kredinin beklenen kaybı faize ekleniyor. Elinde son 7 yılda verilmiş 400 000 kredi var. Temerrüt, kredinin ilk 12 ayında 90 günden uzun gecikme olarak tanımlı ve oranı %4. Faiz ve işsizlik gibi ekonomik koşullar yıldan yıla değişmiş.",
+   "en": "You are building a model that predicts the probability of default for personal loan applications at a bank. Its output goes straight into pricing: each loan's expected loss is added to the interest rate. You have 400,000 loans issued over the last 7 years. Default is defined as more than 90 days late within the loan's first 12 months, and its rate is 4%. Economic conditions such as interest rates and unemployment changed from year to year."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "02-makine-ogrenmesi/03-siniflandirma",
+    "text": {
+     "tr": "Olasılık doğrudan fiyata girdiği için aday modelleri seçerken neye bakarsın?",
+     "en": "Since the probability goes straight into pricing, what do you look at when choosing between candidate models?"
+    },
+    "options": {
+     "tr": [
+      "ROC AUC: iyi ve kötü müşteriyi ayırma gücü fiyat için de yeter",
+      "Tahmin edilen olasılıkların gerçekleşen temerrüt oranlarına uyması (kalibrasyon)",
+      "0,5 eşiğinde doğruluk; temerrütleri doğru sınıflayan model kazanır",
+      "Azınlık sınıfı çoğaltılarak eğitilen modelin F1 puanı"
+     ],
+     "en": [
+      "ROC AUC: the power to separate good and bad customers is enough for pricing",
+      "Whether predicted probabilities match observed default rates (calibration)",
+      "Accuracy at a 0.5 threshold; the model that classifies defaults correctly wins",
+      "The F1 score of a model trained with the minority class oversampled"
+     ]
+    },
+    "answer": 1,
+    "explanation": {
+     "tr": "Fiyat olasılığın kendisini kullanıyor: model %5 diyorsa o grupta gerçekten yaklaşık %5 temerrüt olmalı. Bunu kalibrasyon eğrisi ve log kaybı ya da Brier puanı gösterir. ROC AUC yalnızca sıralamaya bakar; bütün olasılıkları ikiye katlayan bir model aynı AUC'yi alır ama fiyatı bozar. Azınlığı çoğaltarak eğitmek de olasılıkları yukarı kaydırır.",
+     "en": "Pricing uses the probability itself: if the model says 5%, about 5% of that group should really default. A calibration curve and log loss or the Brier score show this. ROC AUC only looks at ranking; a model that doubles every probability gets the same AUC but breaks the price. Training with the minority oversampled also pushes probabilities upward."
+    },
+    "notes": {
+     "tr": [
+      "Sıralamayı ölçer; olasılığın doğruluğunu ölçmez.",
+      "Doğru: fiyat olasılığın kendisini kullanıyor.",
+      "%4 temerrütte doğruluk bir şey söylemez.",
+      "Çoğaltma olasılıkları kaydırır; F1 de olasılığa bakmaz."
+     ],
+     "en": [
+      "Measures ranking, not whether probabilities are right.",
+      "Correct: pricing uses the probability itself.",
+      "With 4% defaults, accuracy says nothing.",
+      "Oversampling shifts probabilities; F1 ignores them anyway."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "02-makine-ogrenmesi/05-dogrulama",
+    "text": {
+     "tr": "Modelin gelecekteki başvurularda nasıl çalışacağını ölçmek için veriyi nasıl bölersin?",
+     "en": "How do you split the data to measure how the model will do on future applications?"
+    },
+    "options": {
+     "tr": [
+      "Eski yıllarla eğitip 12 ayı dolmuş en son dönemle test etmek",
+      "Kredileri karıştırıp temerrüt oranını koruyarak rastgele %80/%20 bölmek",
+      "Her yılın kredilerinden %20'yi teste ayırmak; her ekonomik dönem iki tarafta da olsun",
+      "Müşteriye göre gruplamak: aynı müşterinin kredileri aynı tarafta"
+     ],
+     "en": [
+      "Train on earlier years and test on the latest period whose 12 months are complete",
+      "Shuffle the loans and split 80/20 at random, keeping the default rate",
+      "Take 20% of each year's loans for test, so every economic period is on both sides",
+      "Group by customer: all of a customer's loans on the same side"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "Model gelecekteki başvurulara uygulanacak ve ekonomik koşullar değişiyor; zaman dışı test (out-of-time), modelin hiç görmediği bir döneme nasıl taşındığını gösterir. Temerrüt 12 ay içinde tanımlı olduğu için son 12 ayda verilen kredilerin etiketi henüz kesin değil; test, süresi dolmuş en son dönemden seçilir. Her yıldan pay ayırmak kulağa dengeli gelir ama modele test dönemlerini önceden göstermiş olur.",
+     "en": "The model will be applied to future applications and economic conditions change; an out-of-time test shows how it carries over to a period it has never seen. Default is defined within 12 months, so loans issued in the last 12 months do not have final labels yet; the test is taken from the latest period that has matured. Taking a share of every year sounds balanced but shows the model the test periods in advance."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: zaman dışı test, etiketi kesinleşmiş dönemle.",
+      "Dönemler karışır; sonuç iyimser çıkar.",
+      "Dengeli görünür ama test dönemleri eğitimde de var.",
+      "Aynı müşteriyi ayırır ama zamanı karıştırır."
+     ],
+     "en": [
+      "Correct: out-of-time test on a period with final labels.",
+      "Periods mix; the result is optimistic.",
+      "Looks balanced, but test periods are also in training.",
+      "Separates customers but mixes time."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "02-makine-ogrenmesi/04-veri-hazirlama",
+    "text": {
+     "tr": "Veri ambarındaki müşteri tablosundan şu alanlar özellik olarak öneriliyor. Hangisi sızıntıdır?",
+     "en": "These fields from the customer table in the warehouse are proposed as features. Which one is a leak?"
+    },
+    "options": {
+     "tr": [
+      "Başvuru anında alınan kredi bürosu puanı",
+      "Başvuranın beyan ettiği aylık gelir ve mevcut borç ödemeleri",
+      "Önceki kredilerdeki en uzun gecikme, başvuru tarihine kadar",
+      "Müşteri dosyasında tahsilat birimine ait bir not olup olmadığı"
+     ],
+     "en": [
+      "The credit bureau score pulled at application time",
+      "The applicant's stated monthly income and current debt payments",
+      "The longest delay on earlier loans, up to the application date",
+      "Whether the file has a note from the collections unit"
+     ]
+    },
+    "answer": 3,
+    "explanation": {
+     "tr": "Tahsilat birimi müşteriyle ancak ödemeler geciktikten sonra ilgilenir; ambardaki tablo bugünkü hâli gösterdiği için bu not çoğunlukla temerrütten sonra açılmıştır. Eğitimde temerrüdü neredeyse birebir haber verir, başvuru anında ise yeni kredi için hiç yoktur. Öteki alanlar başvuru tarihinde bilinen bilgiler; geçmiş gecikmenin başvuru tarihinde kesilmesi de tam olarak doğru kurgudur.",
+     "en": "The collections unit only deals with a customer after payments are late; because the warehouse table shows the current state, this note was mostly opened after the default. In training it almost directly announces the default, while at application time it does not exist for a new loan. The other fields are known on the application date; cutting past delays off at the application date is exactly the right setup."
+    },
+    "notes": {
+     "tr": [
+      "Başvuru anında alınıyor; bilinir.",
+      "Başvuruda beyan ediliyor; bilinir.",
+      "Başvuru tarihinde kesilmiş geçmiş; sızıntı yok.",
+      "Doğru: çoğu temerrütten sonra açılmış, sonucu taşıyor."
+     ],
+     "en": [
+      "Pulled at application time; known.",
+      "Stated in the application; known.",
+      "History cut at the application date; no leak.",
+      "Correct: mostly opened after default, so it carries the outcome."
+     ]
+    }
+   },
+   {
+    "topic": "metric",
+    "ref": "02-makine-ogrenmesi/03-siniflandirma",
+    "text": {
+     "tr": "Bir başvuru için model temerrüt olasılığını 0,05 veriyor. Kredi tutarı 8 000 TL; temerrüt olursa tutarın %60'ı geri alınamıyor (LGD). Bu kredinin beklenen kaybı kaç TL?",
+     "en": "For one application the model gives a default probability of 0.05. The loan is 8,000 lira; on default, 60% of the amount cannot be recovered (LGD). What is this loan's expected loss in lira?"
+    },
+    "options": {
+     "tr": ["400", "160", "240", "4 800"],
+     "en": ["400", "160", "240", "4,800"]
+    },
+    "answer": 2,
+    "run": "print(round(0.05 * 0.60 * 8000))",
+    "explanation": {
+     "tr": "Beklenen kayıp = temerrüt olasılığı × temerrütte kayıp oranı × tutar = 0,05 × 0,60 × 8 000 = 240 TL. 400 TL, temerrütte tutarın tamamının kaybedileceğini varsayıyor; 160 TL, geri alınamayan pay yerine geri alınan payı (%40) kullanıyor. 4 800 TL ise olasılığı unutup temerrüdü kesin sayıyor.",
+     "en": "Expected loss = probability of default × loss given default × amount = 0.05 × 0.60 × 8,000 = 240 lira. 400 assumes the whole amount is lost on default; 160 uses the recovered share (40%) instead of the unrecovered one. 4,800 forgets the probability and treats default as certain."
+    },
+    "notes": {
+     "tr": [
+      "LGD unutulmuş; tutarın tamamı kayıp sayılmış.",
+      "Geri alınan pay (%40) kullanılmış.",
+      "Doğru: 0,05 × 0,60 × 8 000.",
+      "Olasılık unutulmuş; temerrüt kesin sayılmış."
+     ],
+     "en": [
+      "LGD forgotten; the whole amount counted as lost.",
+      "Used the recovered share (40%).",
+      "Correct: 0.05 × 0.60 × 8,000.",
+      "Forgot the probability; default treated as certain."
+     ]
+    }
+   }
+  ]
+ }
+]

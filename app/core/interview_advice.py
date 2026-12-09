@@ -109,12 +109,16 @@ def weak_probability(evidence: list[Evidence]) -> float:
     return sum(a for a, p in zip(agirlik, _GRID) if p < WEAK_BELOW) / toplam
 
 
+# Kanıt sayılan kavramlar: bir ders bölümüne bağlı olanlar.
+EVIDENCE_PREFIXES = ("q:", "bank:", "mut:", "bug:", "case:")
+
+
 def from_items(rows: list[dict]) -> list[Evidence]:
-    """`store.interview_items()` satırlarından kanıt (sınav, banka ve kod izleme
-    soruları; terim, davranışsal ve İngilizce yok)."""
+    """`store.interview_items()` satırlarından kanıt (sınav, banka, kod izleme,
+    "hatalı satırı bul" ve vaka soruları; terim, davranışsal ve İngilizce yok)."""
     kanit = []
     for row in rows:
-        if not row["concept_key"].startswith(("q:", "bank:", "mut:")):
+        if not row["concept_key"].startswith(EVIDENCE_PREFIXES):
             continue
         try:
             sonuc = json.loads(row.get("result") or "{}")

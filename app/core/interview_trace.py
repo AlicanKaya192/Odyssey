@@ -13,8 +13,8 @@ burada yeniden kuruluyor (araç da aynı işlevleri kullanıyor, ikisi
 ayrışamaz). Her madde çözümün özetini (`solution_sha`) taşıyor; çözüm
 değişince madde bayatlıyor ve `validate_content` hata veriyor.
 
-"Hatayı düzelt" maddesi yok: ölçümde mutantların %90'ı programı bir kez
-çalıştırınca kendini ele veriyordu (durdurma ölçütü 3, aşama 2).
+Aynı mutantlardan 1.10.0'da "Hatalı satırı bul" maddeleri de üretiliyor
+(`interview_bugs`); iki dosya aynı mutantı kullanmıyor (`validate_content`).
 """
 
 from __future__ import annotations
@@ -68,11 +68,21 @@ def mutations(tree: ast.AST) -> list[tuple[int, str, int]]:
 
 def mutate(source: str, index: int, kind: str, param: int) -> ast.Module | None:
     """Kaynağa tek değişikliği uygular; düğüm tutmuyorsa `None`."""
+    return mutate_many(source, [(index, kind, param)])
+
+
+def mutate_many(source: str, changes: list[tuple[int, str, int]]) -> ast.Module | None:
+    """Kaynağa birden çok değişikliği aynı ağaçta uygular (düğüm sırası
+    özgün ağaçtan; "Hatalı satırı bul" üreticisi iki değişikliği deniyor)."""
     tree = ast.parse(source)
     dugumler = list(ast.walk(tree))
-    if not 0 <= index < len(dugumler):
-        return None
-    d = dugumler[index]
+    for index, kind, param in changes:
+        if not 0 <= index < len(dugumler) or not _apply(dugumler[index], kind, param):
+            return None
+    return tree
+
+
+def _apply(d: ast.AST, kind: str, param: int) -> bool:
     if kind == "compare" and isinstance(d, ast.Compare) and type(d.ops[0]) in SWAP:
         d.ops = [SWAP[type(d.ops[0])]()]
     elif kind == "boundary" and isinstance(d, ast.Constant) and type(d.value) is int:
@@ -82,8 +92,8 @@ def mutate(source: str, index: int, kind: str, param: int) -> ast.Module | None:
     elif kind == "sign" and isinstance(d, ast.BinOp) and isinstance(d.op, (ast.Add, ast.Sub)):
         d.op = ast.Sub() if isinstance(d.op, ast.Add) else ast.Add()
     else:
-        return None
-    return tree
+        return False
+    return True
 
 
 def kept(statement: ast.stmt) -> bool:

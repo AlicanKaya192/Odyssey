@@ -1,0 +1,967 @@
+[
+ {
+  "id": "ad-click-prediction",
+  "tracks": ["machine-learning"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/03-siniflandirma"
+  },
+  "scenario": {
+   "tr": "Bir reklam platformunda her gösterimin tıklanma olasılığını tahmin eden bir model kuruyorsun. Teklif bu olasılıkla hesaplanıyor: teklif = tıklanma olasılığı × tıklama başına değer. Son 30 günde 2 milyar gösterim var, tıklanma oranı %0,5. Veri çok büyük olduğu için eğitimde tıklanan gösterimlerin hepsini, tıklanmayanların ise %10'unu tutuyorsun. Reklamlar ve kampanyalar her gün değişiyor; tıklama, gösterimden sonraki bir saat içinde kayda düşüyor.",
+   "en": "You are building a model that predicts the click probability of each impression on an ad platform. The bid is computed from it: bid = click probability × value per click. There are 2 billion impressions in the last 30 days, with a 0.5% click rate. Because the data is so large, training keeps every clicked impression but only 10% of the non-clicked ones. Ads and campaigns change every day; a click is logged within an hour of the impression."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "02-makine-ogrenmesi/03-siniflandirma",
+    "text": {
+     "tr": "Teklif doğrudan modelin verdiği olasılıkla hesaplanıyor. Aday modelleri karşılaştırırken neye bakarsın?",
+     "en": "The bid uses the model's probability directly. What do you look at when comparing candidate models?"
+    },
+    "options": {
+     "tr": [
+      "ROC AUC: tıklanan gösterimleri tıklanmayanların önüne ne kadar iyi dizdiği",
+      "Doğruluk (accuracy), 0,5 eşiğinde: doğru sınıflanan gösterimlerin oranı",
+      "Log loss ve kalibrasyon: tahmin edilen ortalama olasılık gerçek orana denk mi",
+      "En yüksek puanlı %1 gösterimde kesinlik (precision)"
+     ],
+     "en": [
+      "ROC AUC: how well it ranks clicked impressions above non-clicked ones",
+      "Accuracy at a 0.5 threshold: share of impressions classified correctly",
+      "Log loss and calibration: does the average predicted probability match the real rate",
+      "Precision among the top 1% highest-scored impressions"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "Teklif olasılığın kendisiyle çarpılıyor; olasılık iki kat yüksek çıkarsa teklif de iki kat yüksek olur ve bütçe boşa gider. Bu yüzden olasılığın değerini puanlayan log loss ve tahminlerin ortalamasının gerçek tıklama oranını tutup tutmadığı (kalibrasyon) önemli. ROC AUC yalnızca sıralamaya bakar: bütün olasılıkları ikiye katlayan model aynı AUC'yi alır ama yanlış teklif verir.",
+     "en": "The bid is multiplied by the probability itself; if the probability is twice too high, so is the bid, and the budget is wasted. So what matters is log loss, which scores the probability values, and whether the average prediction matches the real click rate (calibration). ROC AUC only looks at ranking: a model that doubles every probability keeps the same AUC but bids wrongly."
+    },
+    "notes": {
+     "tr": [
+      "Yalnızca sıralamaya bakar; bütün olasılıkları ikiye katlayan model aynı puanı alır.",
+      "Tıklanma oranı %0,5 iken hiçbir şeye tıklanır demeyen model %99,5 alır.",
+      "Doğru: teklif olasılığın değerini kullandığı için değerin kendisi ölçülmeli.",
+      "Sıralamanın tepesini ölçer; olasılığın teklif için doğru olup olmadığını söylemez."
+     ],
+     "en": [
+      "Looks only at ranking; a model that doubles every probability gets the same score.",
+      "With a 0.5% click rate, predicting no clicks at all scores 99.5%.",
+      "Correct: the bid uses the probability's value, so the value itself must be measured.",
+      "Measures the top of the ranking; says nothing about whether the probability fits the bid."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "02-makine-ogrenmesi/05-dogrulama",
+    "text": {
+     "tr": "30 günlük gösterim verisini eğitim ve test olarak nasıl bölersin?",
+     "en": "How do you split the 30 days of impressions into training and test data?"
+    },
+    "options": {
+     "tr": [
+      "İlk 27 günle eğit, son 3 günü seyreltmeden test et",
+      "Gösterimleri karıştırıp rastgele %80 eğitim, %20 test olarak böl",
+      "Kullanıcıya göre böl: kullanıcıların %20'si bütün gösterimleriyle testte",
+      "Tıklanma oranını iki tarafta eşit tutan katmanlı (stratified) rastgele bölme"
+     ],
+     "en": [
+      "Train on the first 27 days; test on the last 3 days without downsampling",
+      "Shuffle the impressions and split randomly, 80% train and 20% test",
+      "Split by user: 20% of users, with all their impressions, go to test",
+      "A stratified random split that keeps the click rate equal on both sides"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "Model yarınki gösterimleri puanlayacak ve kampanyalar her gün değişiyor; test, modelin görmediği son günler olmalı. Rastgele ya da katmanlı bölme aynı günün aynı kampanyasını iki tarafa koyar ve iyimser sonuç verir; kullanıcıya göre bölme de gelecek günleri eğitime katar. Test günleri seyreltilmeden ölçülür, çünkü canlıdaki tıklanma oranı %0,5 ve ölçüm o oranda yapılmalı.",
+     "en": "The model will score tomorrow's impressions and campaigns change daily, so the test set should be the last days, which the model has not seen. A random or stratified split puts the same day's campaign on both sides and gives an optimistic result; splitting by user still puts future days into training. Test days are measured without downsampling, because the production click rate is 0.5% and the score should reflect that rate."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: zamana göre ve test, canlıdaki gerçek oranla.",
+      "Aynı günün kampanyaları iki tarafa düşer; sonuç iyimser çıkar.",
+      "Kullanıcı sızmasını önler ama gelecek günleri eğitime katar.",
+      "Oranı eşit tutar ama zamanı karıştırır; model geleceği yine görür."
+     ],
+     "en": [
+      "Correct: split by time, testing at the real production rate.",
+      "The same day's campaigns land on both sides; the result is optimistic.",
+      "Stops user leakage but still puts future days into training.",
+      "Keeps the rate equal but mixes time; the model still sees the future."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "02-makine-ogrenmesi/04-veri-hazirlama",
+    "text": {
+     "tr": "Gösterim tablosundaki özelliklerden hangisi modele girerse, teklif anında bilinmeyen bilgiyi sızdırır?",
+     "en": "Which feature in the impression table leaks information that is not known at bid time?"
+    },
+    "options": {
+     "tr": [
+      "Kullanıcının son 7 gündeki tıklama oranı, bu gösterimden önceki kayıtlardan",
+      "Reklamın dünkü gösterim ve tıklama sayıları",
+      "Gösterimin saati, cihaz türü ve sayfanın konusu",
+      "Oturum kapanınca yazılan, oturumdaki toplam sayfa görüntüleme sayısı"
+     ],
+     "en": [
+      "The user's click rate over the last 7 days, from records before this impression",
+      "The ad's impression and click counts from yesterday",
+      "The hour of the impression, the device type and the page topic",
+      "The session's total page views, written when the session closes"
+     ]
+    },
+    "answer": 3,
+    "explanation": {
+     "tr": "Toplam sayfa sayısı oturum bitince yazılıyor; kullanıcı reklama tıklarsa açılış sayfası ve sonraki sayfalar da bu sayıya ekleniyor. Yani tıklamanın sonucu özelliğin içinde: eğitimde güçlü görünür, teklif anında ise henüz yoktur. Kullanıcının geçmiş tıklama oranı, bu gösterimden önceki kayıtlardan hesaplandığı sürece güvenlidir.",
+     "en": "The total page view count is written when the session ends; if the user clicks the ad, the landing page and the pages after it are added to it. So the click's outcome is inside the feature: it looks strong in training but does not exist yet at bid time. The user's past click rate is safe as long as it is computed from records before this impression."
+    },
+    "notes": {
+     "tr": [
+      "Bu gösterimden önceki kayıtlardan hesaplanıyor; teklif anında bilinir.",
+      "Dünkü sayılar; teklif anında hazır.",
+      "Gösterimle birlikte gelen bilgi; sızıntı yok.",
+      "Doğru: tıklanırsa açılış sayfası da bu sayıya eklenir; sonuç içeride."
+     ],
+     "en": [
+      "Computed from records before this impression; known at bid time.",
+      "Yesterday's counts; ready at bid time.",
+      "Arrives with the impression itself; no leak.",
+      "Correct: a click adds the landing page to this count; the outcome is inside it."
+     ]
+    }
+   },
+   {
+    "topic": "scale",
+    "ref": "02-makine-ogrenmesi/09-dengesiz-veri",
+    "text": {
+     "tr": "Eğitimde tıklanmayan gösterimlerin %10'unu, tıklananların hepsini tuttun. Model bir gösterim için 0,20 olasılık veriyor. Teklifte kullanacağın düzeltilmiş olasılık kaçtır? (üç ondalık)",
+     "en": "Training kept 10% of the non-clicked impressions and all the clicked ones. The model gives an impression a probability of 0.20. What corrected probability do you use in the bid? (three decimals)"
+    },
+    "options": {
+     "tr": ["0,024", "0,020", "0,200", "0,714"],
+     "en": ["0.024", "0.020", "0.200", "0.714"]
+    },
+    "answer": 0,
+    "run": "p = 0.2\nw = 0.1\nprint(f'{p / (p + (1 - p) / w):.3f}')",
+    "explanation": {
+     "tr": "Tıklanmayanların yalnızca %10'u tutulunca modelin gördüğü olasılık oranı (odds) gerçeğin 10 katı olur. Geri düzeltme: q = p / (p + (1 - p) / 0,1) = 0,2 / 8,2 ≈ 0,024. 0,20'yi olduğu gibi kullanmak teklifi yaklaşık 8 kat şişirir; 0,020 ise odds yerine olasılığı örnekleme oranıyla çarpar.",
+     "en": "Keeping only 10% of the non-clicks makes the odds the model sees 10 times the real odds. Correcting back: q = p / (p + (1 - p) / 0.1) = 0.2 / 8.2 ≈ 0.024. Using 0.20 as it is inflates the bid about 8 times; 0.020 multiplies the probability by the sampling rate instead of the odds."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: odds 0,1 ile çarpılıp olasılığa çevrildi; 0,2 / 8,2.",
+      "Olasılığı doğrudan 0,1 ile çarpar; odds yerine olasılığı ölçekler.",
+      "Seyreltmeyi yok sayar; teklif yaklaşık 8 kat şişer.",
+      "Düzeltme ters yönde: odds 0,1'e bölünmüş."
+     ],
+     "en": [
+      "Correct: the odds are multiplied by 0.1 and turned back into a probability; 0.2 / 8.2.",
+      "Multiplies the probability by 0.1; it scales the probability instead of the odds.",
+      "Ignores the downsampling; the bid is about 8 times too high.",
+      "Corrects in the wrong direction: the odds are divided by 0.1."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "delivery-eta",
+  "tracks": ["machine-learning", "system-design"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/02-regresyon-metrikleri",
+   "system-design": "24-mlops/07-model-sunma"
+  },
+  "scenario": {
+   "tr": "Bir yemek sipariş uygulamasında, sipariş verilirken müşteriye gösterilen teslim süresini tahmin eden bir model kuruyorsun. 12 şehirde 2 yıllık 30 milyon teslimat var; ortanca teslim süresi 32 dakika. Müşteri şikâyetlerinin neredeyse hepsi söylenen süreden çok geç gelen siparişler için; erken gelen siparişe şikâyet yok denecek kadar az. Gelecek ay 3 yeni şehre açılıyorsunuz. Tahmin, ödeme ekranı açılırken en çok 100 milisaniyede hazır olmalı; saniyede 3 000 istek geliyor.",
+   "en": "At a food ordering app, you are building a model that predicts the delivery time shown to the customer when they order. You have 2 years of data, 30 million deliveries in 12 cities; the median delivery takes 32 minutes. Almost all customer complaints are about orders arriving well after the promised time; early orders hardly draw any. Next month the service opens in 3 new cities. The estimate must be ready within 100 milliseconds when the checkout screen opens; there are 3,000 requests per second."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "02-makine-ogrenmesi/02-regresyon-metrikleri",
+    "text": {
+     "tr": "Aday modelleri karşılaştırırken hangi ölçüleri raporlarsın?",
+     "en": "Which measures do you report when comparing candidate models?"
+    },
+    "options": {
+     "tr": [
+      "RMSE: büyük hataları karesiyle cezalandırdığı için uç gecikmeleri de kapsar",
+      "MAPE: yüzde hata; 20 ve 60 dakikalık teslimatı aynı ölçekte tartar",
+      "R²: teslim süresindeki değişkenliğin ne kadarını açıkladığı",
+      "MAE ile birlikte geç kalmaların 90. yüzdeliği: en kötü %10 ne kadar geç"
+     ],
+     "en": [
+      "RMSE: it squares large errors, so it already covers the extreme delays",
+      "MAPE: a percentage error weighs 20- and 60-minute deliveries on one scale",
+      "R²: how much of the variation in delivery time it explains",
+      "MAE plus the 90th percentile of lateness: how late the worst 10% get"
+     ]
+    },
+    "answer": 3,
+    "explanation": {
+     "tr": "Ortalama mutlak hata (MAE) genel doğruluğu anlatır ama müşteri asıl uç gecikmeden şikâyet ediyor; bu yüzden hatanın kuyruğu ayrıca ve yönüyle ölçülmeli (geç kalmaların 90. yüzdeliği). RMSE büyük hatayı büyütür ama erken ve geç kalmayı aynı sayar ve kuyruğu tek bir sayının içinde gizler. MAPE ise kısa teslimatta birkaç dakikalık farkı büyük bir yüzdeye çevirir.",
+     "en": "Mean absolute error (MAE) describes overall accuracy, but customers complain about the extreme late orders, so the tail of the error has to be measured separately and with its direction (the 90th percentile of lateness). RMSE magnifies big errors but counts early and late the same and hides the tail inside a single number. MAPE turns a few minutes on a short delivery into a large percentage."
+    },
+    "notes": {
+     "tr": [
+      "Büyük hatayı büyütür ama erken ve geç kalmayı aynı sayar.",
+      "Kısa teslimatta birkaç dakika büyük yüzde olur; ölçek eşit değil.",
+      "Açıklanan varyans; müşterinin ne kadar geç kaldığını söylemez.",
+      "Doğru: genel hata ile şikâyetin kaynağı olan geç kalma kuyruğu birlikte."
+     ],
+     "en": [
+      "Magnifies big errors but treats early and late the same.",
+      "A few minutes on a short delivery is a big percentage; the scale is not even.",
+      "Explained variance; it does not say how late the food arrives.",
+      "Correct: overall error plus the lateness tail that drives complaints."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "02-makine-ogrenmesi/05-dogrulama",
+    "text": {
+     "tr": "Modelin hem yarınki siparişlerde hem açılacak yeni şehirlerde ne yapacağını bilmek istiyorsun. Doğrulamayı nasıl kurarsın?",
+     "en": "You want to know how the model will do both on tomorrow's orders and in the new cities. How do you set up validation?"
+    },
+    "options": {
+     "tr": [
+      "Teslimatları karıştırıp rastgele 5 katlı çapraz doğrulama",
+      "Son 2 ay test; birkaç şehir de eğitimin dışında",
+      "Şehirlere göre grupla: her katta bir şehir, bütün tarihleriyle testte",
+      "Son 2 ayı test yap; 12 şehrin hepsi hem eğitimde hem testte olsun"
+     ],
+     "en": [
+      "Shuffle the deliveries and run random 5-fold cross-validation",
+      "Last 2 months as test; a few cities held out too",
+      "Group by city: each fold tests one city, across all its dates",
+      "Test on the last 2 months, with all 12 cities in both training and test"
+     ]
+    },
+    "answer": 1,
+    "explanation": {
+     "tr": "İki ayrı soru var: model yarınki siparişlerde nasıl ve hiç görmediği bir şehirde nasıl. Zamana göre ayrılmış son dönem birincisini, eğitimden bütünüyle çıkarılmış şehirler ikincisini ölçer. Yalnızca şehre göre gruplamak yeni şehri taklit eder ama eğitime test döneminden sonraki tarihleri de katar; yalnızca zamana göre bölmek ise yeni şehir hakkında bir şey söylemez.",
+     "en": "There are two separate questions: how the model does on tomorrow's orders, and how it does in a city it has never seen. A final period held out by time answers the first; cities left out of training entirely answer the second. Grouping by city alone mimics a new city but puts dates after the test period into training; splitting by time alone says nothing about a new city."
+    },
+    "notes": {
+     "tr": [
+      "Aynı günün siparişleri iki tarafa düşer; yeni şehri de ölçmez.",
+      "Doğru: gelecek dönem ve hiç görülmemiş şehir ayrı ayrı ölçülür.",
+      "Yeni şehri taklit eder ama gelecek tarihleri eğitime katar.",
+      "Zamanı doğru böler ama modelin görmediği şehirde ne yapacağını söylemez."
+     ],
+     "en": [
+      "Orders from the same day land on both sides; it never tests a new city.",
+      "Correct: the future period and unseen cities are measured separately.",
+      "Mimics a new city but puts future dates into training.",
+      "Splits time correctly but says nothing about a city the model has not seen."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "02-makine-ogrenmesi/04-veri-hazirlama",
+    "text": {
+     "tr": "Teslimat tablosundaki şu özelliklerden hangisi sipariş anında bilinmez?",
+     "en": "Which of these features in the delivery table is not known at order time?"
+    },
+    "options": {
+     "tr": [
+      "Kuryenin GPS kaydından hesaplanan gerçek yol uzunluğu",
+      "Restoranın son 4 haftadaki ortalama hazırlık süresi",
+      "Haritadan restoran ile adres arasında hesaplanan tahmini yol uzunluğu",
+      "Sipariş anında restoranda bekleyen sipariş sayısı"
+     ],
+     "en": [
+      "The actual route length computed from the courier's GPS track",
+      "The restaurant's average preparation time over the last 4 weeks",
+      "The estimated route length between restaurant and address, from the map",
+      "The number of open orders at the restaurant when the order is placed"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "GPS'ten çıkan gerçek yol, kurye teslimatı bitirince belli olur; sipariş anında yoktur ve teslim süresiyle neredeyse aynı şeyi söyler (uzun süren teslimatın yolu da uzundur, kuryenin yanlış sapması dahil). Eğitimde hatayı çok düşürür, canlıda ise hesaplanamaz. Haritadan tahmin edilen yol uzunluğu sipariş anında hesaplanabildiği için onun güvenli karşılığıdır.",
+     "en": "The actual route from GPS is only known once the courier finishes the delivery; it does not exist at order time and nearly restates the duration (a long delivery has a long route, wrong turns included). It cuts the error sharply in training but cannot be computed in production. The route length estimated from the map can be computed at order time, so it is the safe substitute."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: teslimat bitince belli olur ve süreyle neredeyse aynı şeyi söyler.",
+      "Geçmiş haftalardan; sipariş anında bilinir.",
+      "Sipariş anında haritadan hesaplanır; sızıntı yok.",
+      "Sipariş anındaki durum; bilinir."
+     ],
+     "en": [
+      "Correct: known only after delivery and nearly restates the duration.",
+      "From past weeks; known at order time.",
+      "Computed from the map at order time; no leak.",
+      "The state at order time; known."
+     ]
+    }
+   },
+   {
+    "topic": "scale",
+    "ref": "24-mlops/07-model-sunma",
+    "text": {
+     "tr": "Tahmin 100 milisaniyede dönmeli, saniyede 3 000 istek var ve günün trafiği süreyi değiştiriyor. Yol hızı bilgisini modele nasıl sağlarsın?",
+     "en": "The estimate must return within 100 milliseconds, there are 3,000 requests per second, and the day's traffic changes the duration. How do you feed road speed information to the model?"
+    },
+    "options": {
+     "tr": [
+      "Her istekte rota servisine canlı trafikle tam rotayı hesaplatıp süreyi oradan almak",
+      "Her istekte, son 30 günlük teslimatlardan bölgenin ortalama hızını veri ambarından sorgulamak",
+      "Bölgeler arası yol hızlarını birkaç dakikada bir önceden hesaplayıp hızlı bir depoda tutmak",
+      "Her gece bütün restoran ve semt çiftleri için süreyi hesaplayıp tabloya yazmak"
+     ],
+     "en": [
+      "Have a routing service compute the full route with live traffic on every request",
+      "On every request, query the warehouse for the zone's average speed over the last 30 days",
+      "Precompute zone-to-zone road speeds every few minutes and keep them in a fast store",
+      "Compute the time for every restaurant and neighbourhood pair nightly and write it to a table"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "Saniyede 3 000 istek ve 100 milisaniyelik sınır, ağır hesabın isteğin dışına taşınmasını gerektirir. Bölgeler arası yol hızları birkaç dakikada bir akıştan ya da kısa toplu işlerden hesaplanıp hızlı bir anahtar-değer deposunda tutulur; istek gelince yalnızca bu değerler okunur ve model çalışır. Gece hesaplanan süreler o anki trafiği görmez; her istekte tam rota hesabı da maliyeti ve gecikmeyi istek sayısıyla birlikte büyütür.",
+     "en": "3,000 requests a second and a 100 millisecond limit mean the heavy work has to move out of the request. Zone-to-zone road speeds are computed every few minutes from a stream or short batch jobs and kept in a fast key-value store; when a request arrives, only these values are read and the model runs. Times computed overnight are blind to current traffic, and a full route per request grows cost and latency with the request count."
+    },
+    "notes": {
+     "tr": [
+      "Her istekte tam rota hesabı pahalıdır ve 100 ms sınırını zorlar.",
+      "Her istekte ambar sorgusu: 100 ms'ye sığmaz, yükü de kaldırmaz.",
+      "Doğru: ağır hesap önceden; istekte yalnızca okuma ve model.",
+      "Gece hesaplanır; günün trafiğini ve o anki yoğunluğu görmez."
+     ],
+     "en": [
+      "A full route per request at 3,000 a second is costly and strains the 100 ms limit.",
+      "A warehouse query per request: does not fit in 100 ms or carry the load.",
+      "Correct: heavy work done ahead; the request only reads and runs the model.",
+      "Computed overnight; blind to the day's traffic and current load."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "student-dropout",
+  "tracks": ["machine-learning"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/09-dengesiz-veri"
+  },
+  "scenario": {
+   "tr": "Bir üniversitede okulu bırakma riski yüksek öğrencileri erken bulmak istiyorsun. Her dönemin 4. haftasında kayıtlı 24 000 öğrencinin hepsi puanlanacak; danışmanlar dönem başına en çok 600 öğrenciyle görüşebiliyor. Elinde son 7 akademik yılın öğrenci-dönem satırları var (bir öğrenci için 8 satıra kadar); etiket, öğrencinin bir sonraki döneme kaydolmaması. Dönem başına bırakma oranı %3.",
+   "en": "At a university, you want to find students at high risk of dropping out early. In week 4 of every term all 24,000 enrolled students will be scored; advisors can meet at most 600 students per term. You have student-term rows for the last 7 academic years (up to 8 rows per student); the label is that the student does not enrol for the next term. The dropout rate per term is 3%."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "02-makine-ogrenmesi/09-dengesiz-veri",
+    "text": {
+     "tr": "Aday modelleri karşılaştırırken hangi ölçüyü öne çıkarırsın?",
+     "en": "Which measure do you put first when comparing candidate models?"
+    },
+    "options": {
+     "tr": [
+      "Bırakan öğrencilerin ne kadarının en riskli 600 kişinin içine girdiği",
+      "PR AUC: dengesiz veride ROC AUC'den daha dürüst, bütün eşiklerin özeti",
+      "0,5 eşiğinde duyarlılık (recall): bırakanların ne kadarını yakaladığı",
+      "Doğruluk: bütün öğrenciler içinde doğru tahmin edilenlerin oranı"
+     ],
+     "en": [
+      "How many of the students who drop out land among the 600 highest-risk students",
+      "PR AUC: more honest than ROC AUC on imbalanced data, a summary over all thresholds",
+      "Recall at a 0.5 threshold: how many of the dropouts it catches",
+      "Accuracy: share of all students predicted correctly"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "Danışmanlar 600 öğrenciyle görüşebiliyor; model ne kadar iyi olursa olsun yalnızca bu 600'e girenlere yardım edilebilir. Doğru ölçü bu kapasitedeki duyarlılık: bırakanların ne kadarının ilk 600'e girdiği. PR AUC dengesiz veride iyi bir genel özettir ama 600'den çok uzak eşikleri de ortalar; iki model PR AUC'de bir yönde, ilk 600'de ters yönde sıralanabilir. 0,5 eşiği ise seçilecek öğrenci sayısını kapasiteye değil keyfi bir sayıya bağlar.",
+     "en": "Advisors can meet 600 students; however good the model is, only the students in that 600 can be helped. So the right measure is recall at that capacity: how many of the dropouts make it into the top 600. PR AUC is a good general summary on imbalanced data but averages over thresholds far from 600, so two models can rank one way on PR AUC and the other way in the top 600. A 0.5 threshold ties the number of students picked to an arbitrary cut instead of the capacity."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: ölçü danışmanların görüşebileceği 600 kişiye bağlı.",
+      "Dengesiz veride iyi bir özet ama 600'ün dışındaki eşikleri de ortalar.",
+      "0,5 eşiği keyfi; kaç öğrenci seçileceğini kapasiteye bağlamaz.",
+      "%97'si bırakmıyor; herkese kalır diyen model %97 alır."
+     ],
+     "en": [
+      "Correct: the measure is tied to the 600 students advisors can meet.",
+      "A good summary on imbalanced data, but it averages thresholds beyond 600.",
+      "The 0.5 threshold is arbitrary; it does not tie the selection to capacity.",
+      "97% stay; a model that says everyone stays scores 97%."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "02-makine-ogrenmesi/05-dogrulama",
+    "text": {
+     "tr": "Öğrenci-dönem satırlarını eğitim ve test olarak nasıl ayırırsın?",
+     "en": "How do you split the student-term rows into training and test data?"
+    },
+    "options": {
+     "tr": [
+      "Satırları karıştırıp rastgele %80 eğitim, %20 test",
+      "Öğrenciye göre grupla: öğrencilerin %20'si bütün dönemleriyle testte",
+      "Son akademik yıl test, önceki dönemler eğitim",
+      "En yeni giriş yılındaki (kohort) öğrencileri test yap, öteki kohortlarla eğit"
+     ],
+     "en": [
+      "Shuffle the rows and split randomly, 80% train and 20% test",
+      "Group by student: 20% of students, with all their terms, go to test",
+      "Last academic year as test, earlier terms as training",
+      "Test on the newest entry year (cohort), train on the other cohorts"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "Model her dönem, o güne kadarki veriyle eğitilip sonraki dönemlerin öğrencilerini puanlayacak; test de bunu taklit etmeli: önceki dönemlerle eğit, sonraki yılda ölç. Öğrenciye göre gruplamak aynı öğrencinin iki tarafa düşmesini önler ama test öğrencilerinin dönemlerinden sonraki yılları eğitime katar ve sonucu iyimser yapar. En yeni kohort ise yalnızca birinci sınıflardan oluşur; model her sınıfı puanlayacak ve aynı dönemler eğitimde de bulunur.",
+     "en": "Each term the model will be trained on data up to that point and score the students of the terms that follow; the test should mimic that: train on earlier terms, measure on the following year. Grouping by student keeps the same student off both sides but trains on years after many test terms, which makes the result optimistic. The newest cohort holds only first-years, while the model will score every year, and the same terms also sit in training."
+    },
+    "notes": {
+     "tr": [
+      "Aynı öğrencinin dönemleri ve gelecek yıllar eğitime karışır.",
+      "Aynı öğrencinin sızmasını önler ama test dönemlerinden sonraki yılları eğitime katar.",
+      "Doğru: canlıdaki gibi, önceki dönemlerle eğitip sonraki yılda ölçer.",
+      "Test yalnızca birinci sınıflardan oluşur; aynı dönemler eğitimde de var."
+     ],
+     "en": [
+      "The same student's terms and future years mix into training.",
+      "Stops the same student leaking but trains on years after many test terms.",
+      "Correct: like production, it trains on earlier terms and tests on the next year.",
+      "Test holds only first-years, and the same terms appear in training."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "02-makine-ogrenmesi/04-veri-hazirlama",
+    "text": {
+     "tr": "Puanlama dönemin 4. haftasında yapılıyor. Tablodaki özelliklerden hangisi o anda bilinmeyen bilgiyi taşır?",
+     "en": "Scoring happens in week 4 of the term. Which feature in the table carries information that is not known at that moment?"
+    },
+    "options": {
+     "tr": [
+      "Öğrencinin bir önceki dönemin sonundaki not ortalaması",
+      "Satırın kendi döneminin, dönem sonunda kesinleşen not ortalaması",
+      "İlk 3 haftadaki derse devam oranı",
+      "Burs durumu ve kayıt sırasında beyan edilen çalışma durumu"
+     ],
+     "en": [
+      "The student's grade point average at the end of the previous term",
+      "The row's own term GPA, finalised at the end of that term",
+      "Class attendance rate over the first 3 weeks",
+      "Scholarship status and the work status declared at enrolment"
+     ]
+    },
+    "answer": 1,
+    "explanation": {
+     "tr": "Dönem sonu notu 4. haftada yoktur; üstelik bırakmaya karar veren öğrenci sınavlara girmediği için notu çok düşük çıkar, yani not etiketin sonucunu taşır. Eğitimde çok güçlü görünür, canlıda ise o sütun boş ya da geçen dönemin değeriyle dolu gelir. Önceki dönemin notu 4. haftada kesinleşmiştir ve güvenle kullanılabilir.",
+     "en": "The end-of-term grade does not exist in week 4; on top of that, a student who decides to leave skips exams, so the grade comes out very low and carries the outcome of the label. It looks very strong in training, while in production the column arrives empty or filled with last term's value. The previous term's GPA is already final in week 4 and can be used safely."
+    },
+    "notes": {
+     "tr": [
+      "Önceki dönem bitti; bu not 4. haftada kesinleşmiş.",
+      "Doğru: dönem sonunda oluşur ve bırakma kararının izini taşır.",
+      "İlk 3 haftanın verisi; 4. haftada hazır.",
+      "Kayıtta bilinen bilgi; sızıntı yok."
+     ],
+     "en": [
+      "The previous term is over; that GPA is final by week 4.",
+      "Correct: it forms at term end and carries the trace of the decision to leave.",
+      "Data from the first 3 weeks; ready in week 4.",
+      "Known at enrolment; no leak."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "energy-load",
+  "tracks": ["machine-learning", "time-series"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/05-dogrulama",
+   "time-series": "06-zaman-serileri/15-tahmini-dogrulamak"
+  },
+  "scenario": {
+   "tr": "Bir şehrin elektrik dağıtım şirketinde saatlik elektrik yükünü tahmin ediyorsun. Her gün saat 10:00'da ertesi günün 24 saati için tahmin verilmeli; şirket ertesi günün enerjisini bu tahminle önceden satın alıyor. Elinde 4 yıllık saatlik yük ve sıcaklık verisi var. En pahalı hata akşam 18:00–21:00 tepesinde: orada eksik tahmin edilen enerji anlık piyasadan birkaç katı fiyata alınıyor.",
+   "en": "At a city's electricity distributor you forecast the hourly load. Every day at 10:00 a forecast must be given for all 24 hours of the next day; the company buys the next day's energy in advance from it. You have 4 years of hourly load and temperature data. The costliest errors are at the evening peak, 18:00–21:00: energy under-forecast there is bought on the spot market at several times the price."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "02-makine-ogrenmesi/02-regresyon-metrikleri",
+    "text": {
+     "tr": "Aday modelleri karşılaştırırken asıl hangi hataya bakarsın?",
+     "en": "Which error do you mainly look at when comparing candidate models?"
+    },
+    "options": {
+     "tr": [
+      "Bütün 24 saat üzerinden MAPE: herkesin anladığı bir yüzde",
+      "18:00–21:00 saatlerindeki hata; eksik tahmin ayrıca izlenerek",
+      "Bütün saatler üzerinden RMSE: büyük hataları zaten daha çok cezalandırır",
+      "Günlük toplam enerjinin hatası, çünkü satın alma günde bir kez yapılıyor"
+     ],
+     "en": [
+      "MAPE over all 24 hours: a percentage everyone understands",
+      "Error in the 18:00–21:00 hours, with under-forecasts tracked separately",
+      "RMSE over all hours: it already penalises large errors more",
+      "Error in total daily energy, because the purchase is made once a day"
+     ]
+    },
+    "answer": 1,
+    "explanation": {
+     "tr": "Hatanın maliyeti saate göre değişiyor: gece birkaç yüzdelik hata ucuz, akşam tepesinde eksik tahmin pahalı. Ölçü bu maliyeti yansıtmalı: tepe saatlerin hatası ve özellikle eksik tahmin. Bütün saatlerin MAPE'si ya da RMSE'si tepedeki hatayı gecenin çok sayıdaki kolay saatiyle sulandırır; günlük toplam ise saatler arasındaki artı ve eksi hataların birbirini silmesine izin verir.",
+     "en": "The cost of an error depends on the hour: a few percent off at night is cheap, an under-forecast at the evening peak is expensive. The measure should reflect that cost: error at the peak hours, with under-forecasts tracked separately. MAPE or RMSE over all hours dilutes the peak error with many easy night hours, and the daily total lets plus and minus errors across hours cancel out."
+    },
+    "notes": {
+     "tr": [
+      "Gecenin çok sayıdaki kolay saati tepedeki hatayı sulandırır.",
+      "Doğru: maliyetin toplandığı saatler ve pahalı yön ayrıca izleniyor.",
+      "Büyük hatayı büyütür ama bütün saatleri eşit tartar ve yönü görmez.",
+      "Saatler arasında artı ve eksi hatalar birbirini siler."
+     ],
+     "en": [
+      "Many easy night hours dilute the error at the peak.",
+      "Correct: the hours where the cost sits, with the costly direction tracked too.",
+      "Magnifies big errors but weighs all hours equally and ignores direction.",
+      "Plus and minus errors across hours cancel each other out."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "06-zaman-serileri/15-tahmini-dogrulamak",
+    "text": {
+     "tr": "Modeli 4 yıllık geçmiş veride nasıl doğrularsın?",
+     "en": "How do you validate the model on the 4 years of history?"
+    },
+    "options": {
+     "tr": [
+      "Saatleri rastgele 5 kata bölen çapraz doğrulama",
+      "Zaman sırasını koruyan 5 katlı bölme; her test parçası eğitimin bittiği saatte başlar",
+      "Yalnızca son ayı test olarak ayırıp modeli bir kez ölçmek",
+      "Kayan başlangıç: her gün 10:00'a kadarki veriyle eğit, ertesi günün 24 saatini test et"
+     ],
+     "en": [
+      "Cross-validation that splits the hours randomly into 5 folds",
+      "A 5-fold split that keeps time order; each test block starts at the hour training ends",
+      "Hold out only the last month as test and measure the model once",
+      "Rolling origin: train on data up to 10:00 each day, test on the next day's 24 hours"
+     ]
+    },
+    "answer": 3,
+    "explanation": {
+     "tr": "Canlıda tahmin 10:00'da yapılıyor ve ertesi günün saatleri 14 ile 37 saat ileride; arada gerçek yük bilinmiyor. Doğrulama aynı boşluğu taklit etmeli: her kesimde 10:00'a kadarki veriyle eğit, aradaki saatleri atla, ertesi günü ölç ve bunu birçok günde tekrarla. Boşluksuz zaman bölmesinde testin ilk saatleri bir saat sonrasını tahmin etmek kadar kolaydır ve sonuç iyimser çıkar; tek bir ay ise yalnızca bir mevsimin tepesini görür.",
+     "en": "In production the forecast is made at 10:00 and the next day's hours lie 14 to 37 hours ahead, with the real load unknown in between. Validation should mimic that gap: at each cut, train on data up to 10:00, skip the hours in between, measure the next day, and repeat over many days. In a time split without a gap, the first test hours are as easy as forecasting one hour ahead and the result is optimistic; a single month only sees one season's peak."
+    },
+    "notes": {
+     "tr": [
+      "Komşu saatler iki tarafa düşer; model geleceği görür.",
+      "Testin ilk saatleri bir saat sonrası kadar kolay; ufuk tutmuyor.",
+      "Tek bir mevsimin tepesini görür; yazı ve kışı ölçmez.",
+      "Doğru: canlıdaki 14–37 saatlik boşluk her kesimde taklit ediliyor."
+     ],
+     "en": [
+      "Neighbouring hours land on both sides; the model sees the future.",
+      "The first test hours are as easy as next-hour forecasts; the horizon is wrong.",
+      "Sees one season's peak; says nothing about summer or winter.",
+      "Correct: the 14 to 37 hour gap of production is mimicked at every cut."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "06-zaman-serileri/07-hareketli-pencereler",
+    "text": {
+     "tr": "Özellik tablosunda şunlar var. Hangisi 10:00'daki tahmin anında bilinmeyen bilgiyi sızdırır?",
+     "en": "The feature table has these columns. Which one leaks information not known at the 10:00 forecast?"
+    },
+    "options": {
+     "tr": [
+      "Bir hafta önceki aynı saatin yükü",
+      "Meteoroloji kurumunun yayınladığı ertesi gün sıcaklık tahmini",
+      "Hedef saatin çevresinde ortalanmış 24 saatlik hareketli ortalama",
+      "Dünün 24 saatinin ortalama yükü"
+     ],
+     "en": [
+      "The load at the same hour one week earlier",
+      "The weather service's published temperature forecast for the next day",
+      "A 24-hour moving average centred on the target hour",
+      "The average load over yesterday's 24 hours"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "Ortalanmış pencere hedef saatin 12 saat öncesini ve 12 saat sonrasını ortalar; yani hedef saatin kendisini ve ondan sonraki yükü içerir. Geçmiş veride hesaplanınca çok güçlü görünür, 10:00'da ise bu saatlerin hiçbiri ölçülmemiştir. Hareketli ortalama tahmin anından geriye bakan pencereyle kurulmalı. Meteoroloji tahmini sızıntı sayılmaz, o anda yayınlanmış bir tahmindir; ölçülmüş sıcaklığı kullanmak sızıntı olurdu.",
+     "en": "A centred window averages the 12 hours before and the 12 hours after the target hour, so it contains the target hour itself and the load after it. Computed on history it looks very strong, but at 10:00 none of those hours have been measured. A moving average must use a window that looks back from the forecast time. The weather forecast is not a leak, since it is already published at that moment; using the measured temperature would be one."
+    },
+    "notes": {
+     "tr": [
+      "Tahmin anından günler önce ölçülmüş; bilinir.",
+      "O anda yayınlanmış bir tahmin; ölçülen sıcaklık olsaydı sızıntı olurdu.",
+      "Doğru: hedef saati ve sonraki 12 saati içerir.",
+      "Dün bitti; 10:00'da hazır."
+     ],
+     "en": [
+      "Measured days before the forecast time; known.",
+      "A forecast already published; the measured temperature would be a leak.",
+      "Correct: it contains the target hour and the 12 hours after it.",
+      "Yesterday is over; ready at 10:00."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "customer-value",
+  "tracks": ["machine-learning"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/02-regresyon-metrikleri"
+  },
+  "scenario": {
+   "tr": "Bir çevrim içi mağazada yeni müşterinin kayıttan sonraki 12 aydaki toplam harcamasını, kaydının 30. gününde tahmin etmek istiyorsun. Pazarlama ekibi bütçeyi bu tahmine göre dağıtacak. Son 3 yılda kaydolmuş 900 000 müşterinin verisi var. Harcama çok çarpık: müşterilerin %30'u 12 ayda hiç alışveriş yapmıyor (harcama 0), ortanca 40 avro, ortalama 180 avro; en çok harcayan %1 ise 5 000 avroyu geçiyor.",
+   "en": "At an online store you want to predict, on day 30 after sign-up, a new customer's total spend over the 12 months after sign-up. The marketing team will split its budget based on this estimate. You have data on 900,000 customers who signed up over the last 3 years. Spend is very skewed: 30% of customers buy nothing in 12 months (spend 0), the median is 40 euros, the mean 180 euros, and the top 1% spend over 5,000 euros."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "02-makine-ogrenmesi/02-regresyon-metrikleri",
+    "text": {
+     "tr": "Ham harcama üzerinde ölçtüğün RMSE neredeyse yalnızca en çok harcayan birkaç yüz müşteriye bağlı çıkıyor. Ne yaparsın?",
+     "en": "The RMSE you measure on raw spend depends almost entirely on a few hundred top spenders. What do you do?"
+    },
+    "options": {
+     "tr": [
+      "En çok harcayan %1'i aykırı değer sayıp veriden çıkarmak",
+      "MAPE'ye geçmek: her müşterinin hatası kendi harcamasına göre ölçülür",
+      "R² raporlamak: ölçekten bağımsız, 0 ile 1 arasında bir sayı",
+      "log(1 + harcama) ölçeğinde eğitip hatayı da o ölçekte raporlamak"
+     ],
+     "en": [
+      "Treat the top 1% as outliers and drop them from the data",
+      "Switch to MAPE: each customer's error is measured against their own spend",
+      "Report R²: a scale-free number between 0 and 1",
+      "Train on the log(1 + spend) scale and report the error on that scale too"
+     ]
+    },
+    "answer": 3,
+    "explanation": {
+     "tr": "Çarpık ve sıfırı bol bir hedefte log(1 + x) dönüşümü büyük değerlerin ağırlığını azaltır ve sıfırları tanımlı bırakır; hatayı bu ölçekte ölçmek (RMSLE) göreli hatayı tartar. MAPE çekici görünür ama müşterilerin %30'unun harcaması 0 olduğu için tanımsız olur. En çok harcayanları atmak ise bütçenin en çok önem verdiği müşterileri modelden siler. Tahminler geri çevrilip toplam bütçe hesaplanacaksa toplamın tutup tutmadığı ayrıca denetlenir.",
+     "en": "On a skewed target with many zeros, the log(1 + x) transform reduces the pull of large values and keeps zeros defined; measuring the error on that scale (RMSLE) weighs relative error. MAPE looks attractive, but 30% of customers spend 0, so it becomes undefined. Dropping the top spenders removes the very customers the budget cares about most. If predictions are transformed back to compute a total budget, check separately that the total holds."
+    },
+    "notes": {
+     "tr": [
+      "Bütçenin en çok önem verdiği müşterileri modelden siler.",
+      "Müşterilerin %30'unun harcaması 0; MAPE tanımsız olur.",
+      "Büyük değerlerin etkisini azaltmaz; üstelik negatif de çıkabilir.",
+      "Doğru: büyük değerlerin ağırlığı düşer, sıfırlar da tanımlı kalır."
+     ],
+     "en": [
+      "Removes the very customers the budget cares about most.",
+      "30% of customers spend 0; MAPE becomes undefined.",
+      "Does not reduce the pull of large values, and it can even be negative.",
+      "Correct: large values weigh less and zeros stay defined."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "02-makine-ogrenmesi/05-dogrulama",
+    "text": {
+     "tr": "Bugün itibarıyla elindeki 3 yıllık müşteri verisini eğitim ve test olarak nasıl ayırırsın?",
+     "en": "As of today, how do you split the 3 years of customer data into training and test sets?"
+    },
+    "options": {
+     "tr": [
+      "Kayıt ayına göre: eski kohortlarla eğit, 12 ayı dolmuş en yeni kohortlarla test et",
+      "Müşterileri karıştırıp harcamaya göre katmanlı, rastgele %80/%20 böl",
+      "En son kaydolan müşterileri test yap, çünkü canlıdaki yeni müşterilere en çok onlar benzer",
+      "Bütün müşterileri kullan; 12 ayı dolmamışların harcamasını yıllığa çevir"
+     ],
+     "en": [
+      "By sign-up month: train on older cohorts, test on the newest cohorts with 12 full months",
+      "Shuffle the customers and split 80/20 at random, stratified by spend",
+      "Test on the customers who signed up most recently, since they look most like new customers in production",
+      "Use every customer; annualise the spend of those without 12 full months"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "Model gelecekte kaydolacak müşterileri puanlayacak; test, eğitimdekilerden sonra kaydolmuş kohortlardan oluşmalı. Ama etiket ancak 12 ay sonra tamamlanır: son 12 ayda kaydolanların harcaması eksik olduğu için ne eğitime ne teste girer. En yeni kayıtlarla test etmek çekici görünür, oysa onların etiketi yarımdır; yıllığa çevirmek de harcamanın aylara eşit dağıldığını varsayar.",
+     "en": "The model will score customers who sign up in the future, so the test set should be cohorts that signed up after the training ones. But the label is only complete after 12 months: customers who signed up in the last 12 months have incomplete spend and go into neither training nor test. Testing on the newest sign-ups looks attractive, yet their labels are half done; annualising assumes spend is spread evenly over the months."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: kohortlar zamana göre, etiketi tamamlanmamış olanlar dışarıda.",
+      "Harcama dağılımını korur ama kayıt dönemlerini karıştırır.",
+      "Bu müşterilerin 12 ayı dolmadı; etiket yarım.",
+      "Harcama aylara eşit dağılmaz; yıllığa çevirmek etiketi tahmine dönüştürür."
+     ],
+     "en": [
+      "Correct: cohorts split by time, incomplete labels left out.",
+      "Keeps the spend distribution but mixes sign-up periods.",
+      "These customers have not had 12 months yet; the label is half done.",
+      "Spend is not spread evenly over months; annualising turns the label into a guess."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "02-makine-ogrenmesi/04-veri-hazirlama",
+    "text": {
+     "tr": "Tahmin kaydın 30. gününde yapılıyor ve sadakat programının seviyesi toplam harcamayla yükseliyor. Tablodaki özelliklerden hangisi o günden sonraki bilgiyi taşır?",
+     "en": "The prediction is made on day 30 after sign-up, and the loyalty tier rises with total spend. Which feature in the table carries information from after that day?"
+    },
+    "options": {
+     "tr": [
+      "İlk 30 gündeki sipariş sayısı ve toplam tutar",
+      "Müşterinin geldiği kanal (reklam, arkadaş daveti, arama)",
+      "Verinin çekildiği günkü sadakat programı seviyesi",
+      "İlk siparişten ikinci siparişe kadar geçen gün sayısı, 30'u aşarsa 30"
+     ],
+     "en": [
+      "Order count and total amount in the first 30 days",
+      "The channel the customer came from (ad, referral, search)",
+      "The loyalty tier on the day the data was extracted",
+      "Days from the first to the second order, capped at 30"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "Verinin çekildiği gün okunan sadakat seviyesi, müşterinin 30. günden sonraki aylarda ne kadar harcadığını da yansıtır. Özellik penceresi (ilk 30 gün) ile etiket penceresi (12 ay) örtüşür ve model etiketi kısmen görerek öğrenir. Her özellik, müşterinin 30. günündeki durumuyla ve o güne kadarki kayıtlardan hesaplanmalı; 30'da kesilen ikinci siparişe kadar geçen gün sayısı tam bu kurala uyar.",
+     "en": "The loyalty tier read on the extraction day also reflects how much the customer spent in the months after day 30. The feature window (first 30 days) overlaps the label window (12 months), and the model learns by partly seeing the label. Every feature must reflect the customer's state on day 30, computed from records up to then; the days to second order, capped at 30, follows exactly that rule."
+    },
+    "notes": {
+     "tr": [
+      "İlk 30 günün bilgisi; 30. günde bilinir.",
+      "Kayıtta belli olan bilgi; sızıntı yok.",
+      "Doğru: seviye sonraki aylardaki harcamayla yükselir; etiketi içerir.",
+      "30'da kesildiği için yalnızca o güne kadarki bilgiyi kullanır."
+     ],
+     "en": [
+      "Information from the first 30 days; known on day 30.",
+      "Known at sign-up; no leak.",
+      "Correct: the tier rises with later spending; it contains the label.",
+      "Capped at 30 days, so it only uses information up to then."
+     ]
+    }
+   },
+   {
+    "topic": "scale",
+    "ref": "02-makine-ogrenmesi/11-pipeline-ve-model-kaydetme",
+    "text": {
+     "tr": "Pazarlama ekibi tahmini her müşteri için bir kez, 30. gününde istiyor ve haftalık kampanya listesine ekliyor. Puanlamayı nasıl çalıştırırsın?",
+     "en": "The marketing team wants the estimate once per customer, on day 30, and adds it to a weekly campaign list. How do you run the scoring?"
+    },
+    "options": {
+     "tr": [
+      "Mağazanın her sayfa açılışında çağrılan, 50 ms'de cevap veren bir tahmin servisi",
+      "Günlük toplu iş: o gün 30. gününü dolduran müşterileri puanlayıp tabloya yazmak",
+      "Her saat 900 000 müşterinin hepsini yeniden puanlayıp tabloyu baştan yazmak",
+      "Kampanya ekibi haftalık listeyi her çektiğinde modeli listedeki herkes için çalıştırmak"
+     ],
+     "en": [
+      "A prediction service called on every page view of the store, answering in 50 ms",
+      "A daily batch job: score the customers who reach day 30 that day, write to a table",
+      "Rescore all 900,000 customers every hour and rewrite the table from scratch",
+      "Run the model whenever the campaign team pulls its weekly list, for everyone on it"
+     ]
+    },
+    "answer": 1,
+    "explanation": {
+     "tr": "Tahmine müşteri başına bir kez, 30. günde ve haftalık kampanyada ihtiyaç var; düşük gecikmeli bir servis bu iş için gereksiz maliyet ve işletme yükü getirir. Günlük toplu iş her müşteriyi tam eğitimdeki gibi 30. gününde, o güne kadarki veriyle puanlar ve sonucu saklar. Liste çekilirken herkesi o an puanlamak ise kimini 33., kimini 37. gününde puanlar; model 30. gün verisiyle eğitildiği için özellikler tutmaz.",
+     "en": "The estimate is needed once per customer, on day 30, for a weekly campaign; a low-latency service adds needless cost and operating load for that. A daily batch job scores each customer on day 30, exactly as in training, with data up to that day, and stores the result. Scoring everyone when the list is pulled would score some on day 33 and others on day 37; the model was trained on day-30 data, so the features no longer match."
+    },
+    "notes": {
+     "tr": [
+      "Tahmin müşteri başına bir kez gerekiyor; sürekli açık bir servis boşa maliyet.",
+      "Doğru: her müşteri eğitimdeki gibi tam 30. gününde puanlanır.",
+      "Gereksiz yere her saat herkes; 30. gün dışındaki puanlar da eğitime uymaz.",
+      "Müşterileri farklı günlerinde puanlar; özellikler eğitimdekiyle tutmaz."
+     ],
+     "en": [
+      "The estimate is needed once per customer; an always-on service is wasted cost.",
+      "Correct: each customer is scored on day 30, exactly as in training.",
+      "Scores everyone every hour for no reason, and scores past day 30 do not match training.",
+      "Scores customers on different days; the features no longer match training."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "drift-monitoring",
+  "tracks": ["machine-learning", "system-design"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/05-dogrulama",
+   "system-design": "24-mlops/09-izleme"
+  },
+  "scenario": {
+   "tr": "Bir abonelik hizmetinde her müşterinin önümüzdeki 60 günde aboneliğini iptal etme olasılığını veren bir model canlıda. Her gece 2 milyon müşteri puanlanıyor; en riskli 20 000 müşteriye indirim teklif ediliyor. Gerçek etiket (iptal etti mi) puanlamadan 60 gün sonra belli oluyor. Model 8 ay önce eğitildi. Ürün ekibi 4 ay önce fiyatları değiştirdi; son haftalarda indirim kabul oranı düştü.",
+   "en": "At a subscription service, a model in production gives each customer's probability of cancelling within the next 60 days. Every night 2 million customers are scored; the 20,000 riskiest get a discount offer. The real label (did they cancel) is known 60 days after scoring. The model was trained 8 months ago. The product team changed prices 4 months ago; in recent weeks the discount acceptance rate has dropped."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "24-mlops/10-veri-kaymasi",
+    "text": {
+     "tr": "Aylık ücret özelliğini 4 dilime ayırdın. Dilimlerin payı eğitimde 0,25; 0,25; 0,25; 0,25, son haftada 0,10; 0,20; 0,30; 0,40. PSI = Σ (canlı - eğitim) × ln(canlı / eğitim) ise bu özelliğin PSI değeri kaçtır?",
+     "en": "You split the monthly fee feature into 4 bins. In training the bin shares were 0.25, 0.25, 0.25, 0.25; last week they are 0.10, 0.20, 0.30, 0.40. With PSI = Σ (live - train) × ln(live / train), what is this feature's PSI?"
+    },
+    "options": {
+     "tr": ["0,106", "0,228", "0,400", "0,099"],
+     "en": ["0.106", "0.228", "0.400", "0.099"]
+    },
+    "answer": 1,
+    "run": "import math\ntrain = [0.25, 0.25, 0.25, 0.25]\nlive = [0.10, 0.20, 0.30, 0.40]\nprint(f'{sum((l - t) * math.log(l / t) for l, t in zip(live, train)):.3f}')",
+    "explanation": {
+     "tr": "Her dilimde payların farkı, oranlarının doğal logaritmasıyla çarpılır: 0,1374 + 0,0112 + 0,0091 + 0,0705 ≈ 0,228. Sık kullanılan bir kurala göre 0,1 ile 0,25 arası orta, 0,25 üstü büyük kayma sayılır; bu özellik incelemeye değer. 0,106 yalnızca canlı payla çarpar (tek yönlü KL ıraksaması), 0,400 farkların mutlak toplamıdır, 0,099 ise doğal logaritma yerine 10 tabanlı logaritmayla bulunur.",
+     "en": "In each bin the difference in shares is multiplied by the natural log of their ratio: 0.1374 + 0.0112 + 0.0091 + 0.0705 ≈ 0.228. A common rule of thumb reads 0.1 to 0.25 as moderate and above 0.25 as a large shift, so this feature is worth a look. 0.106 weights only by the live share (one-way KL divergence), 0.400 is the sum of absolute differences, and 0.099 comes from a base-10 log instead of the natural log."
+    },
+    "notes": {
+     "tr": [
+      "Yalnızca canlı payla çarpar: tek yönlü KL ıraksaması.",
+      "Doğru: (-0,15)·ln 0,4 + (-0,05)·ln 0,8 + 0,05·ln 1,2 + 0,15·ln 1,6.",
+      "Farkların mutlak toplamı; logaritma unutulmuş.",
+      "Doğal logaritma yerine 10 tabanlı logaritma kullanılmış."
+     ],
+     "en": [
+      "Weights only by the live share: one-way KL divergence.",
+      "Correct: (-0.15)·ln 0.4 + (-0.05)·ln 0.8 + 0.05·ln 1.2 + 0.15·ln 1.6.",
+      "The sum of absolute differences; the logarithm is missing.",
+      "Uses a base-10 log instead of the natural log."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "24-mlops/11-kavram-kaymasi",
+    "text": {
+     "tr": "Fiyat değişikliğinden sonra modeli yeniden eğitmeye karar verdin. Eğitim verisini hangi dönemden alırsın?",
+     "en": "After the price change you decide to retrain the model. Which period do you take the training data from?"
+    },
+    "options": {
+     "tr": [
+      "Bugüne kadarki bütün puanlamalar; etiketi henüz gelmeyenler iptal etmemiş sayılır",
+      "Yalnızca son 60 günün puanlamaları: fiyat değişikliğini en iyi onlar yansıtır",
+      "Hizmetin açıldığı günden beri bütün veri, eski aylar da eşit ağırlıkla",
+      "Etiketi kesinleşmiş en yeni dönem: bugünden 60 gün öncesine kadarki aylar"
+     ],
+     "en": [
+      "Every scoring up to today; those without a label yet count as not cancelled",
+      "Only the last 60 days of scorings: they reflect the price change best",
+      "All data since the service launched, with old months weighted equally",
+      "The latest period with settled labels: the months up to 60 days ago"
+     ]
+    },
+    "answer": 3,
+    "explanation": {
+     "tr": "Son 60 günün puanlamalarının etiketi henüz gelmedi; onları iptal etmemiş saymak, aslında iptal edecek müşterileri olumsuz örnek yapar ve modeli iptali hafife almaya iter. Etiketi tamamlanmış en yeni aylar hem doğru etiketi hem de 4 ay önceki fiyat değişikliğinden sonraki davranışı taşır. Yalnızca son 60 gün çekici görünür ama tam da etiketi olmayan dönemdir; bütün geçmişi eşit tartmak da eski fiyat dönemini ağır bastırır.",
+     "en": "Scorings from the last 60 days have no labels yet; counting them as not cancelled turns customers who will cancel into negatives and pushes the model to underrate churn. The latest months with complete labels carry both correct labels and behaviour after the price change 4 months ago. Only the last 60 days looks attractive but is exactly the period without labels; weighting all history equally lets the old pricing period dominate."
+    },
+    "notes": {
+     "tr": [
+      "Etiketi gelmemiş iptaller olumsuz örnek olur; model iptali hafife alır.",
+      "Bu dönemin etiketi henüz yok.",
+      "Eski fiyat dönemi ağır basar ve değişikliği sulandırır.",
+      "Doğru: etiketi tam en yeni aylar, fiyat değişikliğinden sonrasını da içerir."
+     ],
+     "en": [
+      "Cancellations without a label become negatives; the model underrates churn.",
+      "This period has no labels yet.",
+      "The old pricing period dominates and dilutes the change.",
+      "Correct: the latest months with complete labels, including time after the price change."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "24-mlops/08-egitim-sunma-farki",
+    "text": {
+     "tr": "Canlıda 'son 30 gündeki destek araması sayısı' özelliğinin ortalaması eğitimdekinin yarısı çıktı. Eğitimde bu sayı ambardaki tam kayıtlardan, canlıda ise yalnızca son 7 günü tutan bir önbellekten hesaplanıyor. Ne yaparsın?",
+     "en": "In production, the mean of the 'support calls in the last 30 days' feature is half of its training mean. In training it is computed from the full warehouse records, in production from a cache that keeps only the last 7 days. What do you do?"
+    },
+    "options": {
+     "tr": [
+      "Özelliği tek tanımla bir kez yazıp eğitimde ve canlıda aynı kodla hesaplatmak",
+      "Canlıdaki değeri 30/7 ile çarpıp eğitimdeki ölçeğe getirmek",
+      "Özelliği modelden çıkarıp kalan özelliklerle yeniden eğitmek",
+      "Bu özellik için kayma uyarısının eşiğini yükseltmek"
+     ],
+     "en": [
+      "Define the feature once and compute it with the same code in training and production",
+      "Multiply the production value by 30/7 to bring it to the training scale",
+      "Drop the feature from the model and retrain on the rest",
+      "Raise the drift alert threshold for this feature"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "Sorunun kaynağı eğitim–sunma farkı: aynı adlı özellik iki yerde farklı hesaplanıyor ve model canlıda eğitimde hiç görmediği bir dağılım alıyor. Kalıcı çözüm, özelliği tek tanımla yazıp iki ortamda da aynı koddan ve aynı pencereyle üretmek (ör. ortak bir özellik deposu). 30/7 ile çarpmak ortalamayı tutturur ama son 7 günde araması olmayan, 30 günde araması olan müşteriyi yine 0 gösterir; özelliği atmak ise güçlü bir sinyali boşa harcar.",
+     "en": "The root cause is training-serving skew: the same named feature is computed differently in two places, so in production the model gets a distribution it never saw in training. The lasting fix is to define the feature once and produce it from the same code and window in both environments (for example a shared feature store). Multiplying by 30/7 matches the mean but still shows 0 for a customer with calls in the last 30 days and none in the last 7; dropping the feature wastes a strong signal."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: özelliğin tanımı tek yerde, iki ortam aynı değeri üretir.",
+      "Ortalamayı tutturur; son 7 günde araması olmayan müşteri yine 0 görünür.",
+      "Güçlü bir sinyali boşa harcar; sorun hesaplamada.",
+      "Uyarıyı susturur, farkı düzeltmez."
+     ],
+     "en": [
+      "Correct: one definition, so both environments produce the same value.",
+      "Matches the mean, but a customer with no calls in the last 7 days still shows 0.",
+      "Wastes a strong signal; the problem is in the computation.",
+      "Silences the alert and leaves the mismatch in place."
+     ]
+    }
+   },
+   {
+    "topic": "scale",
+    "ref": "24-mlops/09-izleme",
+    "text": {
+     "tr": "Etiketler 60 gün geç geliyor. Modelin bozulduğunu daha erken fark etmek için izlemeyi nasıl kurarsın?",
+     "en": "Labels arrive 60 days late. How do you set up monitoring to notice the model degrading earlier?"
+    },
+    "options": {
+     "tr": [
+      "60 gün sonra gelen etiketlerle haftalık AUC hesaplayıp düşerse uyarı vermek",
+      "Modeli her hafta otomatik yeniden eğitmek; böylece izlemeye gerek kalmaz",
+      "Girdi ve skor dağılımlarını her gece eğitimle karşılaştır; etiket gelince performansı ekle",
+      "Servisin gecikmesini, hata sayısını, bellek kullanımını ve her gece puanlanan müşteri sayısını izlemek"
+     ],
+     "en": [
+      "Compute weekly AUC from the labels that arrive after 60 days and alert if it drops",
+      "Retrain the model automatically every week, so no monitoring is needed",
+      "Compare input and score distributions to training nightly; add performance once labels arrive",
+      "Track the service's latency, error count, memory use and the number of customers scored each night"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "Etiket 60 gün sonra geldiği için yalnızca performansa bakan izleme iki ay kördür. Etiket gelene kadar girdi özelliklerinin ve skor dağılımının eğitimdekinden ne kadar uzaklaştığı (ör. PSI) erken uyarı verir; etiketler geldikçe gerçek performans geriye dönük hesaplanır. Servis gecikmesi ve hata sayısı da izlenmeli ama modelin yanlış tahmin ettiğini söylemez; körlemesine haftalık yeniden eğitim de son 60 günün eksik etiketleriyle eğitme riskini taşır.",
+     "en": "Labels arrive after 60 days, so monitoring that only looks at performance is blind for two months. Until labels arrive, how far input features and the score distribution have moved from training (for example PSI) gives early warning; as labels come in, real performance is computed after the fact. Service latency and error counts should be tracked too, but they do not say the model predicts badly; blind weekly retraining also risks training on the missing labels of the last 60 days."
+    },
+    "notes": {
+     "tr": [
+      "Etiket 60 gün sonra geldiği için iki ay kör kalır.",
+      "Bozulmayı fark etmez; eksik etiketlerle eğitme riski de var.",
+      "Doğru: etiket gelene kadar dağılım, geldikten sonra performans.",
+      "Servisin sağlığını izler; tahminin doğruluğunu izlemez."
+     ],
+     "en": [
+      "Labels come 60 days later, so it is blind for two months.",
+      "Never notices degradation, and risks training on missing labels.",
+      "Correct: distributions until labels arrive, performance after.",
+      "Watches service health, not prediction quality."
+     ]
+    }
+   }
+  ]
+ }
+]

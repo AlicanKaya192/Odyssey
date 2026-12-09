@@ -1,0 +1,853 @@
+[
+ {
+  "id": "model-canary",
+  "tracks": ["machine-learning", "system-design"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/05-dogrulama",
+   "system-design": "24-mlops/12-ab-golge-kanarya"
+  },
+  "scenario": {
+   "tr": "Bir e-ticaret sitesinin ana sayfasındaki öneri modelini yenisiyle değiştireceksin. Yeni model çevrim dışı testte tıklamayı daha iyi tahmin ediyor ama daha ağır: bir istekte 35 milisaniye sürüyor, eskisi 15. Sayfanın öneriler için ayırdığı süre 60 milisaniye. Siteye günde 8 milyon kullanıcı geliyor; tıklama, sepete ekleme ve satın alma kayıtları anında tutuluyor. İki model de her gece, önceki günlerin tıklama kayıtlarıyla yeniden eğitiliyor. Yeni modeli önce trafiğin %5'ine açmayı planlıyorsun.",
+   "en": "You are replacing the recommendation model on an online store's home page. The new model predicts clicks better in the offline test but is heavier: 35 milliseconds per request, against 15 for the old one. The page allows 60 milliseconds for recommendations. 8 million users visit a day; clicks, add-to-cart events and purchases are logged immediately. Both models are retrained every night on the previous days' click logs. You plan to open the new model to 5% of traffic first."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "24-mlops/09-izleme",
+    "text": {
+     "tr": "Yeni model trafiğin %5'inde çalışıyor. Hangi ölçülere bakarak onu geri alır ya da payını büyütürsün?",
+     "en": "The new model is serving 5% of traffic. Which measures decide whether you roll it back or widen its share?"
+    },
+    "options": {
+     "tr": [
+      "Yalnızca tıklama oranı: model zaten tıklamayı artırmak için eğitildi",
+      "Çevrim dışı testteki AUC'nin kanarya trafiğinde yeniden hesaplanmış hâli",
+      "Tıklama oranı ile birlikte gecikme, hata oranı ve kullanıcı başına gelir",
+      "Sunucuların işlemci ve bellek kullanımı; altyapı sağlamsa model de sağlamdır"
+     ],
+     "en": [
+      "Click-through rate only: the model was trained to raise clicks",
+      "The offline test's AUC, recomputed on the canary traffic",
+      "Click-through rate together with latency, error rate and revenue per user",
+      "Server CPU and memory use; if the infrastructure holds, so does the model"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "Kanarya iki soruya cevap arar: yeni model işini daha iyi yapıyor mu, yaparken başka bir şeyi bozuyor mu? Tıklama oranı birincil ölçüdür; gecikme, hata oranı ve kullanıcı başına gelir koruma ölçüleridir (guardrail metrics) ve biri kötüleşirse tıklama artsa da model geri alınır. Yalnızca tıklamaya bakmak, çok tıklanan ama az satılan ürünleri öne çıkaran bir modeli ödüllendirebilir; işlemci ve bellek ise modelin kullanıcıya etkisini hiç görmez.",
+     "en": "A canary answers two questions: does the new model do its job better, and does it break something else while doing so? Click-through rate is the primary measure; latency, error rate and revenue per user are guardrail metrics, and if one of them gets worse the model is rolled back even when clicks go up. Looking at clicks alone can reward a model that pushes items people click but rarely buy; CPU and memory never see the model's effect on users."
+    },
+    "notes": {
+     "tr": [
+      "Tıklama artarken gelir ya da gecikme kötüleşebilir; bunu görmez.",
+      "Sıralamanın kalitesini söyler; kullanıcıya etkiyi ve gecikmeyi söylemez.",
+      "Doğru: birincil ölçü ve onu koruyan ölçüler birlikte izlenir.",
+      "Altyapı sağlam olsa da model kötü öneriler verebilir."
+     ],
+     "en": [
+      "Revenue or latency can get worse while clicks rise; this misses it.",
+      "Tells you ranking quality, not the effect on users or the latency.",
+      "Correct: the primary measure is watched together with its guardrails.",
+      "The infrastructure can be fine while the model recommends badly."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "24-mlops/12-ab-golge-kanarya",
+    "text": {
+     "tr": "Trafiğin %5'ini yeni modele nasıl yönlendirirsin?",
+     "en": "How do you route 5% of traffic to the new model?"
+    },
+    "options": {
+     "tr": [
+      "Kullanıcı kimliğinin özetinden (hash) bir kova seçip o kovayı yeni modele vermek",
+      "Her istekte rastgele bir sayı çekip isteği %5 olasılıkla yeni modele göndermek",
+      "Sabahın ilk saatlerindeki bütün trafiği, günün toplamının %5'i dolana kadar yeni modele vermek",
+      "Yeni modeli denemek isteyen kullanıcılar için ayarlara bir seçenek eklemek"
+     ],
+     "en": [
+      "Hash the user ID into a fixed bucket and send that bucket to the new model",
+      "Draw a random number per request and send it to the new model with 5% probability",
+      "Give the new model all early-morning traffic until it reaches 5% of the day's total",
+      "Add a settings option for users who want to try the new model"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "Kullanıcı kimliğinin özetinden hesaplanan kova her seferinde aynı çıkar: bir kullanıcı hep aynı modeli görür, deneyimi tutarlı kalır ve kullanıcı başına ölçüler iki grup arasında temiz karşılaştırılır. Özet kullanıcının davranışıyla ilgisiz olduğu için gruplar rastgele gibi dağılır; pay büyütülünce eski kovadakiler yeni modelde kalır. En çekici yanlış istek başına zar atmak: aynı kullanıcı bir istekte eski, öbüründe yeni modeli görür ve iki modelin etkisi kullanıcıda karışır.",
+     "en": "A bucket computed from a hash of the user ID comes out the same every time: a user always sees the same model, the experience stays consistent, and per-user measures compare cleanly between the two groups. The hash has nothing to do with user behaviour, so the groups are as good as random; when the share grows, users already in the bucket stay on the new model. The most tempting mistake is rolling a die per request: the same user sees the old model on one request and the new one on the next, and the two models' effects mix within each user."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: kullanıcı hep aynı modelde kalır, gruplar rastgele gibi dağılır.",
+      "Aynı kullanıcı iki modeli karışık görür; kullanıcı başına ölçü bozulur.",
+      "Sabah gelenler günün geri kalanından farklı davranır.",
+      "Gönüllüler kendini seçer; grup trafiğin geneline benzemez."
+     ],
+     "en": [
+      "Correct: each user stays on one model and the groups are as good as random.",
+      "The same user sees both models; per-user measures are spoiled.",
+      "Early-morning users behave differently from the rest of the day.",
+      "Volunteers select themselves; the group does not resemble all traffic."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "24-mlops/14-ml-sistem-tasarimi",
+    "text": {
+     "tr": "Her gece yapılan yeniden eğitimin verisi, sitenin önceki günlerde gösterdiği önerilere gelen tıklamalar. Bu veride hangi sorun var?",
+     "en": "The nightly retraining uses the clicks on recommendations the site showed in previous days. What is the problem with this data?"
+    },
+    "options": {
+     "tr": [
+      "Tıklamalar anında kaydedildiği için etiket eksik kalmıyor; veride sorun yok",
+      "Hafta sonu trafiği farklı olduğu için günlük veri dengesiz kalır",
+      "Kanaryadaki %5'in kaydı az; eğitimde yalnızca eski modelin kayıtları kullanılmalı",
+      "Tıklama yalnızca gösterilen ürüne gelir; model kendi seçimini pekiştirir"
+     ],
+     "en": [
+      "Clicks are logged immediately, so no label is missing; the data is fine",
+      "Weekend traffic differs, so the daily data ends up unbalanced",
+      "The 5% canary has few logs; training should use only the old model's logs",
+      "Clicks only land on shown items, so the model reinforces its own picks"
+     ]
+    },
+    "answer": 3,
+    "explanation": {
+     "tr": "Tıklama yalnızca gösterilen ürünlere gelebilir; hiç gösterilmeyen ürün tıklanmadığı için eğitimde kötü görünür. Her gece model kendi seçtiklerinden öğrenir, ertesi gün onları daha çok gösterir ve döngü daralır (geri besleme döngüsü). Çare küçük bir keşif payıdır (trafiğin bir kısmında modelin dışından ürün göstermek) ve her kaydın hangi modelden, hangi sırada geldiğini tutmaktır. Yeni modelin kayıtlarını atmak döngüyü çözmez: eğitim bu kez tamamen eski modelin seçimlerine bağlanır.",
+     "en": "Clicks can only land on items that were shown; an item never shown gets no clicks and looks bad in training. Every night the model learns from its own picks, shows them more the next day, and the loop narrows (a feedback loop). The remedy is a small exploration share (showing items from outside the model's choice on part of the traffic) and logging which model served each item and in which position. Dropping the new model's logs does not break the loop: training then depends entirely on the old model's choices."
+    },
+    "notes": {
+     "tr": [
+      "Etiket zamanında gelir ama yalnızca gösterilenler için; seçim sorunu kalır.",
+      "Hafta içi ve hafta sonu farkı gerçek ama asıl sorun bu değil.",
+      "Döngüyü kırmaz; eğitimi tümüyle eski modelin seçimlerine bağlar.",
+      "Doğru: model kendi kararlarının ürettiği etiketlerden öğreniyor."
+     ],
+     "en": [
+      "Labels arrive on time, but only for what was shown; the selection remains.",
+      "The weekday and weekend difference is real, but it is not the main issue.",
+      "Does not break the loop; ties training entirely to the old model's picks.",
+      "Correct: the model learns from labels produced by its own decisions."
+     ]
+    }
+   },
+   {
+    "topic": "scale",
+    "ref": "24-mlops/12-ab-golge-kanarya",
+    "text": {
+     "tr": "Kanaryadan önce, hiçbir kullanıcı yeni modelin önerisini görmeden, onun canlı trafikteki gecikmesini ve hatalarını görmek istiyorsun. Nasıl kurarsın?",
+     "en": "Before the canary, you want to see the new model's latency and errors on live traffic without any user seeing its recommendations. How do you set this up?"
+    },
+    "options": {
+     "tr": [
+      "Çevrim dışı testi, canlıdan alınmış daha büyük bir örneklemle yeniden çalıştırmak",
+      "Gölge kipi: istekleri yeni modele de kopyalamak, cevabını kaydedip göstermemek",
+      "Yeni modeli trafiğin az olduğu gece saatlerinde bütün kullanıcılara açmak",
+      "Yeni modeli doğrudan %100'e açıp gecikme artarsa hemen geri almak"
+     ],
+     "en": [
+      "Rerun the offline test on a much larger sample of requests taken from production",
+      "Shadow mode: copy requests to the new model too, log its answer, never show it",
+      "Open the new model to all users during the quiet night hours, when traffic is low",
+      "Go straight to 100% and roll back at once if latency rises"
+     ]
+    },
+    "answer": 1,
+    "explanation": {
+     "tr": "Gölge kipinde gerçek istekler yeni modele de kopyalanır, cevabı kaydedilir ama kullanıcıya gösterilmez; böylece canlı yük altındaki gecikme ve hatalar hiçbir kullanıcıyı etkilemeden ölçülür. Kopya istek beklenmeden (eşzamansız) gönderilir ki kullanıcının isteği 35 milisaniyelik modeli beklemesin; bedeli iki kat hesaplamadır. Çevrim dışı test ne kadar büyük örneklemle yapılsa da sunucudaki gecikmeyi ve canlı ortamın hatalarını göstermez.",
+     "en": "In shadow mode real requests are copied to the new model too, and its answer is logged but never shown, so latency and errors under live load are measured without affecting a single user. The copy is sent asynchronously so the user's request does not wait for the 35-millisecond model; the cost is double the compute. However large its sample, an offline test does not show serving latency or the errors of the live environment."
+    },
+    "notes": {
+     "tr": [
+      "Örneklem büyür ama sunucudaki gecikme ve hatalar yine görülmez.",
+      "Doğru: gerçek yük ölçülür, kullanıcı yalnızca eski modeli görür.",
+      "Gece kullanıcıları da etkilenir ve gece trafiği gündüze benzemez.",
+      "Bütün kullanıcılar riske girer; sorun fark edilene kadar zarar olur."
+     ],
+     "en": [
+      "A bigger sample, but serving latency and errors are still invisible.",
+      "Correct: real load is measured while users see only the old model.",
+      "Night users are still affected, and night traffic is unlike the day.",
+      "Every user is exposed; damage is done before the problem is noticed."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "listing-duplicates",
+  "tracks": ["machine-learning", "nlp"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/05-dogrulama",
+   "nlp": "19-nlp-temelleri/13-kumeleme-ve-yakin-kopya"
+  },
+  "scenario": {
+   "tr": "Bir ilan sitesinde satıcıların seçtiği kategori sık sık yanlış; ilanın başlığından ve açıklamasından kategoriyi tahmin eden bir model kuracaksın. Elinde moderatörlerin düzelttiği 3 milyon etiketli ilan var, 40 kategoriye dağılıyor; en büyük 4 kategori ilanların %60'ı. Aynı ilan farklı satıcılarca küçük değişikliklerle (fiyat, telefon numarası, birkaç kelime) defalarca kopyalanıyor. Eğitim metni ilan sayfalarından toplanmış. Sitede toplam 60 milyon ilan var.",
+   "en": "On a classifieds site, the category sellers pick is often wrong; you will build a model that predicts the category from a listing's title and description. You have 3 million listings labelled by moderators, across 40 categories; the 4 largest hold 60% of listings. The same listing is copied many times by different sellers with small changes (price, phone number, a few words). The training text was collected from the listing pages. The site has 60 million listings in total."
+  },
+  "steps": [
+   {
+    "topic": "split",
+    "ref": "02-makine-ogrenmesi/05-dogrulama",
+    "text": {
+     "tr": "3 milyon etiketli ilanı eğitim ve test kümesine nasıl ayırırsın?",
+     "en": "How do you split the 3 million labelled listings into training and test sets?"
+    },
+    "options": {
+     "tr": [
+      "İlanları karıştırıp rastgele %80 eğitim, %20 test olarak ayırmak",
+      "Satıcı kimliğine göre gruplamak: bazı satıcıların bütün ilanları yalnızca test kümesinde",
+      "Kategori oranlarını koruyan katmanlı (stratified) rastgele bölme",
+      "Yakın kopyaları kümeleyip her kümeyi bütünüyle tek tarafa koymak"
+     ],
+     "en": [
+      "Shuffle the listings and split randomly, 80% training and 20% test",
+      "Group by seller ID: all listings of some sellers go only to the test set",
+      "A stratified random split that keeps the category proportions",
+      "Cluster near-duplicates and put each cluster wholly on one side"
+     ]
+    },
+    "answer": 3,
+    "explanation": {
+     "tr": "Aynı ilanın kopyaları iki tarafa düşerse model metni ezberler ve test, genellemeyi ölçmek yerine hafızayı ölçer; sonuç canlıda göreceğinden çok daha iyi çıkar. Önce yakın kopyalar kümelenir, sonra kümeler bölünür (grup bazında bölme). Satıcıya göre bölmek çekicidir ama kopyaları farklı satıcılar açtığı için kopyalar yine iki tarafa düşer; katmanlı bölme de sınıf oranlarını korur, kopyaları ayırmaz.",
+     "en": "If copies of the same listing land on both sides, the model memorises the text and the test measures memory rather than generalisation; the result looks much better than what production will show. Cluster the near-duplicates first, then split by cluster (a group split). Splitting by seller is tempting, but different sellers post the copies, so copies still cross sides; a stratified split keeps class proportions but does nothing about copies."
+    },
+    "notes": {
+     "tr": [
+      "Kopyalar iki tarafa düşer; test ezberi ölçer.",
+      "Kopyaları başka satıcılar açtığı için kopyalar yine iki tarafa geçer.",
+      "Sınıf oranı korunur ama kopyalar ayrılmaz.",
+      "Doğru: bir ilanın bütün kopyaları aynı tarafta kalır."
+     ],
+     "en": [
+      "Copies land on both sides; the test measures memorisation.",
+      "Other sellers post the copies, so copies still cross sides.",
+      "Keeps class proportions but does not separate copies.",
+      "Correct: all copies of a listing stay on the same side."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "02-makine-ogrenmesi/12-genel-tekrar",
+    "text": {
+     "tr": "İlan sayfalarından toplanan metinde aşağıdaki parçalar var. Hangisi modele girerse sızıntı olur?",
+     "en": "The text collected from the listing pages contains the parts below. Which one causes a leak if it goes into the model?"
+    },
+    "options": {
+     "tr": [
+      "Satıcının ilana yazdığı başlık ve açıklama metni",
+      "Sayfanın altındaki \"benzer ilanlar\" kutusunun başlıkları",
+      "Satıcının bu ilandan önceki ilanları için kendi seçtiği kategoriler",
+      "İlanın fiyatı, konumu ve yüklenen fotoğraf sayısı"
+     ],
+     "en": [
+      "The title and the description text written by the seller",
+      "The titles in the \"similar listings\" box at the bottom of the page",
+      "The categories the seller picked for their own listings before this one",
+      "The listing's price, location and the number of photos uploaded"
+     ]
+    },
+    "answer": 1,
+    "explanation": {
+     "tr": "\"Benzer ilanlar\" kutusunu site, ilanın moderatörce düzeltilmiş kategorisine bakarak dolduruyor; kutudaki başlıklar etiketi neredeyse açıkça taşır. Yeni bir ilana kategori tahmin edilirken bu kutu henüz yoktur ya da satıcının yanlış seçtiği kategoriden kurulur. Satıcının önceki ilanlarının kategorileri ise bu ilan açılmadan önce bilinir; gürültülü olabilir ama sızıntı sayılmaz.",
+     "en": "The site fills the \"similar listings\" box using the listing's moderator-corrected category, so the titles in it carry the label almost openly. When a category is predicted for a new listing, that box does not exist yet, or it is built from the wrong category the seller picked. The categories of the seller's earlier listings are known before this listing is posted; they may be noisy, but they are not a leak."
+    },
+    "notes": {
+     "tr": [
+      "Modelin asıl girdisi; ilan açılırken bilinir.",
+      "Doğru: kutu düzeltilmiş kategoriye göre seçiliyor, etiketi taşır.",
+      "İlan açılmadan önce bilinir; sızıntı yok.",
+      "İlanla birlikte gelir; sızıntı yok."
+     ],
+     "en": [
+      "The model's main input; known when the listing is posted.",
+      "Correct: the box is chosen by the corrected category and carries the label.",
+      "Known before the listing is posted; no leak.",
+      "Arrives with the listing itself; no leak."
+     ]
+    }
+   },
+   {
+    "topic": "metric",
+    "ref": "19-nlp-temelleri/09-dogrusal-modeller-ve-degerlendirme",
+    "text": {
+     "tr": "Model büyük kategorilerde çok iyi, küçük kategorilerde zayıf olabilir. Hangi ölçü bu zayıflığı gizlemez?",
+     "en": "The model may be very good on the large categories and weak on the small ones. Which measure does not hide that weakness?"
+    },
+    "options": {
+     "tr": [
+      "Makro ortalamalı F1: her kategorinin F1'i eşit ağırlıkla ortalanır",
+      "Doğruluk (accuracy): doğru kategori bulunan ilanların oranı",
+      "Ağırlıklı F1: her kategorinin F1'i ilan sayısıyla ağırlıklanır",
+      "Mikro ortalamalı F1: bütün ilanların isabet ve hataları birlikte sayılır"
+     ],
+     "en": [
+      "Macro-averaged F1: each category's F1 averaged with equal weight",
+      "Accuracy: the share of listings given the right category",
+      "Weighted F1: each category's F1 weighted by its number of listings",
+      "Micro-averaged F1: all listings' hits and misses pooled together"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "Makro ortalamada her kategorinin F1'i ayrı hesaplanıp eşit ağırlıkla ortalanır; model küçük bir kategoriyi hiç bulamıyorsa ortalama belirgin düşer. Ağırlıklı F1 dengeli gibi görünür ama kategorileri ilan sayısıyla ağırlıklandırdığı için en büyük 4 kategori sonucu belirler. Tek etiketli sınıflandırmada mikro F1 doğrulukla aynı sayıdır; ikisi de ilanların %60'ını tutan büyük kategorilere bakar.",
+     "en": "Macro averaging computes F1 for each category separately and averages them with equal weight; if the model cannot find a small category at all, the average drops visibly. Weighted F1 sounds balanced, but it weights categories by listing count, so the 4 largest categories decide the result. In single-label classification micro F1 equals accuracy; both are driven by the large categories that hold 60% of the listings."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: küçük kategorideki başarısızlık ortalamayı doğrudan düşürür.",
+      "Büyük kategoriler sonucu belirler; küçükler görünmez.",
+      "Adı dengeli ama ağırlığı büyük kategorilere verir.",
+      "Tek etiketli sınıflandırmada doğrulukla aynı sayıdır."
+     ],
+     "en": [
+      "Correct: failure on a small category pulls the average down directly.",
+      "The large categories decide it; the small ones disappear.",
+      "Sounds balanced but gives the weight to the large categories.",
+      "In single-label classification it is the same number as accuracy."
+     ]
+    }
+   },
+   {
+    "topic": "scale",
+    "ref": "19-nlp-temelleri/13-kumeleme-ve-yakin-kopya",
+    "text": {
+     "tr": "Sitedeki 60 milyon ilanın içinde birbirinin kopyası olanları bulmak istiyorsun. Hangi yol bu ölçekte çalışır?",
+     "en": "You want to find the listings that copy each other among the site's 60 million listings. Which approach works at this scale?"
+    },
+    "options": {
+     "tr": [
+      "Bütün ilan çiftlerinin TF-IDF kosinüs benzerliğini hesaplamak",
+      "Her metnin özetini (hash) alıp özeti aynı olan ilanları birleştirmek",
+      "MinHash imzaları ve LSH ile yalnızca aday çiftleri karşılaştırmak",
+      "Rastgele 100 000 ilanlık bir örneklemde bütün çiftleri karşılaştırmak"
+     ],
+     "en": [
+      "Compute the TF-IDF cosine similarity of every pair of listings",
+      "Hash each text and merge listings that have the same hash",
+      "Use MinHash signatures and LSH to compare only candidate pairs",
+      "Compare every pair within a random sample of 100,000 listings"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "60 milyon ilanda yaklaşık 1,8 × 10^15 çift var; hepsini karşılaştırmak mümkün değil. MinHash her ilanı kelime parçalarından kısa bir imzaya indirir ve imzalar Jaccard benzerliğini yaklaşık korur; LSH imzaları kovalara dağıtır ve yalnızca aynı kovaya düşen adaylar karşılaştırılır. Metnin tam özeti yalnızca birebir aynı ilanları yakalar; fiyat ya da telefon değişince özet de değişir.",
+     "en": "60 million listings make about 1.8 × 10^15 pairs; comparing all of them is out of reach. MinHash reduces each listing to a short signature built from word shingles, and the signatures roughly preserve Jaccard similarity; LSH spreads the signatures into buckets, and only candidates that share a bucket are compared. An exact hash of the text catches only identical listings; change the price or the phone number and the hash changes too."
+    },
+    "notes": {
+     "tr": [
+      "Çift sayısı ilan sayısının karesiyle büyür; bu ölçekte bitmez.",
+      "Yalnızca birebir aynı metni yakalar; küçük değişiklik kaçar.",
+      "Doğru: imza ve kovalarla yalnızca olası kopyalar karşılaştırılır.",
+      "Bir kopya çiftinin ikisinin de örnekleme düşmesi çok nadirdir."
+     ],
+     "en": [
+      "Pairs grow with the square of the listing count; it never finishes here.",
+      "Catches only identical text; small edits slip through.",
+      "Correct: signatures and buckets compare only likely copies.",
+      "Both halves of a copied pair rarely land in the sample."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "event-features",
+  "tracks": ["machine-learning", "big-data"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/11-pipeline-ve-model-kaydetme",
+   "big-data": "11-buyuk-veri/06-bolumlenmis-veri"
+  },
+  "scenario": {
+   "tr": "Bir müzik dinleme uygulamasında, aboneliğini önümüzdeki 30 günde iptal edecek kullanıcıları tahmin eden bir model var. Uygulama günde 2 milyar olay üretiyor (dinleme, atlama, arama, ödeme); olaylar 18 aylık, günlük Parquet dosyalarında duruyor. Eğitim tablosunun her satırı bir kullanıcı ve bir tahmin günü; özellikler son 7 ve 30 gündeki olay sayıları. Tahminler her sabah 06:00'da bütün abonelere toplu çalışıyor. Abonelerin her ay yaklaşık %3'ü iptal ediyor.",
+   "en": "A music streaming app has a model that predicts which subscribers will cancel in the next 30 days. The app produces 2 billion events a day (plays, skips, searches, payments); the events sit in daily Parquet files covering 18 months. Each row of the training table is one user on one prediction day; the features are event counts over the last 7 and 30 days. Predictions run as a batch for all subscribers every morning at 06:00. About 3% of subscribers cancel each month."
+  },
+  "steps": [
+   {
+    "topic": "leak",
+    "ref": "02-makine-ogrenmesi/12-genel-tekrar",
+    "text": {
+     "tr": "Eğitim tablosunda her kullanıcının birçok tahmin günü var. Özellik değerlerini bu satırlara nasıl bağlarsın?",
+     "en": "The training table has many prediction days for each user. How do you attach feature values to these rows?"
+    },
+    "options": {
+     "tr": [
+      "Özellik tablosundaki bugünkü değerleri kullanıcının bütün geçmiş satırlarına bağlamak",
+      "Her satıra yalnızca tahmin anından önceki olaylarla hesaplanan değeri bağlamak",
+      "Her satıra, tahmin gününün gece yarısına kadarki olaylarla hesaplanmış değeri bağlamak",
+      "Zamana bağlı özellikleri çıkarıp yalnızca kayıt bilgilerini (ülke, cihaz, paket) kullanmak"
+     ],
+     "en": [
+      "Attach today's values from the feature table to all of the user's past rows",
+      "Attach a value built only from events before that morning's prediction",
+      "Attach to each row the value computed from events up to midnight of the prediction day",
+      "Drop the time-based features and use only sign-up details (country, device, plan)"
+     ]
+    },
+    "answer": 1,
+    "explanation": {
+     "tr": "Her satır, tahmin anında bilinebilecek olanla kurulmalı (zaman noktasına göre birleştirme, point-in-time join): o sabah 06:00'dan önceki olaylar. Bugünkü değeri eski satırlara bağlamak en çekici hatadır; iptal etmiş bir kullanıcının bugünkü sıfır etkinliği geçmiş satırlarına yazılır ve model iptali önceden \"görür\". Gece yarısına kadar saymak tahminden sonraki 18 saati katar; zamana bağlı özellikleri atmak sızıntıyı önler ama en güçlü sinyali de atar.",
+     "en": "Each row must be built from what could be known at prediction time (a point-in-time join): the events before 06:00 that morning. Attaching today's values to old rows is the most tempting mistake; a user who has already cancelled shows zero activity today, that zero is written into their past rows, and the model \"sees\" the cancellation in advance. Counting up to midnight adds the 18 hours after the prediction; dropping time-based features avoids the leak but also throws away the strongest signal."
+    },
+    "notes": {
+     "tr": [
+      "Eski satırlara geleceği yazar; model iptali önceden görür.",
+      "Doğru: her satır yalnızca o anda bilinenle kurulur.",
+      "Tahminden sonraki 18 saatin olayları özelliğe girer.",
+      "Sızıntı olmaz ama en güçlü sinyal de gider."
+     ],
+     "en": [
+      "Writes the future into old rows; the model sees the cancellation early.",
+      "Correct: each row is built only from what was known at that moment.",
+      "Events from the 18 hours after the prediction get into the feature.",
+      "No leak, but the strongest signal is gone too."
+     ]
+    }
+   },
+   {
+    "topic": "scale",
+    "ref": "11-buyuk-veri/06-bolumlenmis-veri",
+    "text": {
+     "tr": "7 ve 30 günlük sayımlar her sabah yeniden hesaplanıyor ve 18 aylık olayı her gün baştan taramak saatler sürüyor. Bunu nasıl hızlandırırsın?",
+     "en": "The 7- and 30-day counts are recomputed every morning, and rescanning 18 months of events each day takes hours. How do you speed this up?"
+    },
+    "options": {
+     "tr": [
+      "Daha çok bellekli, daha güçlü tek bir makineye geçip taramayı orada yapmak",
+      "Olayları kullanıcı kimliğine göre bölümleyip her sabah bütün bölümleri okumak",
+      "Bütün olayları tek bir büyük Parquet dosyasında toplayıp yalnızca gereken sütunları okumak",
+      "Tarihe göre bölümleyip yalnızca dünü işlemek; pencereyi günlük özetlerden toplamak"
+     ],
+     "en": [
+      "Move to a single larger machine with more memory and do the full scan there",
+      "Partition events by user ID and read every partition again each morning",
+      "Gather all events into one big Parquet file and read only the columns the counts need",
+      "Partition by date, process only yesterday, and sum the window from daily summaries"
+     ]
+    },
+    "answer": 3,
+    "explanation": {
+     "tr": "Olaylar tarih klasörlerine bölümlenirse her sabah yalnızca yeni günün klasörü okunur ve kullanıcı başına küçük bir günlük özete indirilir. 30 günlük sayım, son 30 günlük özetin toplamıdır (artımlı toplama); 18 ayı baştan taramaya gerek kalmaz. Yalnızca gereken sütunları okumak baytları azaltır ama her gün yine 18 aylık satır taranır; kullanıcıya göre bölümleme de eski günleri atlamaya izin vermez.",
+     "en": "If events are partitioned into date folders, each morning reads only the new day's folder and reduces it to a small daily summary per user. The 30-day count is the sum of the last 30 daily summaries (incremental aggregation); there is no need to rescan 18 months. Reading only the needed columns cuts bytes but still scans 18 months of rows every day; partitioning by user does not let you skip old days either."
+    },
+    "notes": {
+     "tr": [
+      "Sorunu erteler; veri büyüdükçe tarama yine uzar.",
+      "Bölümleme eski günleri atlamaya yaramıyor; her şey yine okunur.",
+      "Sütun okumak baytı azaltır ama 18 ay yine her gün taranır.",
+      "Doğru: her gün yalnızca yeni gün işlenir, pencere özetlerden toplanır."
+     ],
+     "en": [
+      "Postpones the problem; the scan grows again as the data grows.",
+      "This partitioning cannot skip old days; everything is read again.",
+      "Reading columns cuts bytes, but 18 months are still scanned daily.",
+      "Correct: only the new day is processed and the window is summed."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "02-makine-ogrenmesi/05-dogrulama",
+    "text": {
+     "tr": "Modeli doğrulamak için 18 aylık satırları nasıl bölersin?",
+     "en": "How do you split the 18 months of rows to validate the model?"
+    },
+    "options": {
+     "tr": [
+      "Tahmin gününe göre, eğitimle test arasında 30 günlük boşlukla",
+      "Satırları karıştırıp rastgele %80 eğitim, %20 test olarak ayırmak",
+      "Kullanıcıya göre: kullanıcıların %20'sinin bütün satırları test kümesinde",
+      "Son ayın satırları test, ondan önceki bütün aylar eğitim"
+     ],
+     "en": [
+      "By prediction day, with a 30-day gap between training and test",
+      "Shuffle the rows and split randomly, 80% training and 20% test",
+      "By user: all rows of 20% of the users go to the test set",
+      "The last month's rows for test, all earlier months for training"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "Model geleceği tahmin edecek; test de eğitimden sonraki bir dönem olmalı. Etiket sonraki 30 güne baktığı için eğitimin son günlerinin etiketleri test dönemine taşar; arada 30 günlük boşluk bırakılmazsa test döneminde olanlar eğitime sızar. Son ayı test yapmanın bir sorunu daha var: o satırların 30 günlük penceresi verinin sonunu aşar, etiketleri henüz kesinleşmemiştir. Kullanıcıya göre bölmek aynı kullanıcının iki tarafa düşmesini önler ama zamanı karıştırır.",
+     "en": "The model will predict the future, so the test set must be a period after training. The label looks 30 days ahead, so the labels of the last training days reach into the test period; without a 30-day gap, what happens in the test period leaks into training. Testing on the last month has another problem: those rows' 30-day window runs past the end of the data, so their labels are not final yet. Splitting by user stops the same user landing on both sides but mixes time."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: zamana göre ve etiket penceresi kadar boşlukla.",
+      "Gelecekteki günler eğitime karışır; sonuç iyimser çıkar.",
+      "Aynı kullanıcının sızmasını önler ama zamanı karıştırır.",
+      "Boşluk yok ve son ayın etiketleri henüz kesinleşmedi."
+     ],
+     "en": [
+      "Correct: split by time, with a gap as long as the label window.",
+      "Future days mix into training; the result is optimistic.",
+      "Stops the same user leaking but mixes time periods.",
+      "No gap, and the last month's labels are not final yet."
+     ]
+    }
+   },
+   {
+    "topic": "metric",
+    "ref": "02-makine-ogrenmesi/00-makine-ogrenmesi-nedir",
+    "text": {
+     "tr": "Yeni özelliklerle eğitilen model test döneminde 0,91 ROC AUC aldı. Bu sonucun iyi olup olmadığına nasıl karar verirsin?",
+     "en": "The model trained with the new features scored 0.91 ROC AUC on the test period. How do you decide whether that result is good?"
+    },
+    "options": {
+     "tr": [
+      "0,9'u geçen AUC genel kabul gören bir sınırdır; bu model iyi sayılır",
+      "Doğruluğa da bakarsın: %97'nin üstündeyse model iyidir",
+      "Aynı test döneminde basit bir kuralla ve eski modelle karşılaştırırsın",
+      "Eğitim kümesindeki AUC'ye bakarsın; test ile arasındaki fark küçükse model iyidir"
+     ],
+     "en": [
+      "An AUC above 0.9 is a widely accepted bar; the model is good",
+      "Also check accuracy: above 97% means the model is good",
+      "Compare it with a simple rule and the old model on the same test period",
+      "Check the training AUC; if its gap to the test AUC is small, the model is good"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "0,91 tek başına bir şey söylemez; aynı test döneminde basit bir taban çizgiyle ve eski modelle karşılaştırılır. \"Son 14 günde hiç dinleme yoksa iptal eder\" gibi bir kural zaten yüksek AUC alabilir; yeni özelliklerin değeri bu kuralı ve eski modeli ne kadar geçtiğidir. Aylık iptal %3 olduğu için kimseye \"iptal\" demeyen model %97 doğruluk alır; eğitim ile test arasındaki fark da yalnızca aşırı öğrenmeyi söyler, işe yararlığı söylemez.",
+     "en": "0.91 on its own says nothing; it is compared with a simple baseline and the old model on the same test period. A rule like \"no plays in the last 14 days means they will cancel\" may already reach a high AUC; the value of the new features is how far they beat that rule and the old model. With 3% cancelling a month, a model that never says \"cancel\" scores 97% accuracy; the gap between training and test speaks only to overfitting, not to usefulness."
+    },
+    "notes": {
+     "tr": [
+      "Evrensel bir sınır yok; basit bir kural da 0,9'u geçebilir.",
+      "Kimseye iptal demeyen model zaten %97 alır.",
+      "Doğru: sayı ancak taban çizgiyle yan yana anlam kazanır.",
+      "Fark aşırı öğrenmeyi söyler, modelin işe yarayıp yaramadığını söylemez."
+     ],
+     "en": [
+      "There is no universal bar; a simple rule may also pass 0.9.",
+      "A model that never predicts a cancellation already scores 97%.",
+      "Correct: the number only means something next to a baseline.",
+      "The gap speaks to overfitting, not to whether the model is useful."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "marketing-uplift",
+  "tracks": ["machine-learning", "statistics"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/05-dogrulama",
+   "statistics": "31-deney-tasarimi-ve-ab-testi/04-ilk-ab-testi"
+  },
+  "scenario": {
+   "tr": "Bir çevrim içi market müşterilerine %20 indirim kuponu gönderiyor ve kuponun kimde ek alışveriş getireceğini bir modelin seçmesini istiyor. Geçen ay 50 000 müşteriden rastgele seçilen 40 000'ine kupon gitti, 10 000'i kuponsuz kontrol grubu olarak tutuldu. Bir hafta içinde kuponlu grupta 2 600, kontrol grubunda 500 müşteri alışveriş yaptı. Daha önceki kampanyalarda ise kuponlar, eski bir modelin \"alışveriş yapma olasılığı yüksek\" dediği müşterilere gönderilmişti.",
+   "en": "An online grocery sends its customers a 20% discount coupon and wants a model to choose the customers for whom the coupon brings extra purchases. Last month, out of 50,000 customers, a random 40,000 got the coupon and 10,000 were kept as a control group without it. Within a week, 2,600 customers in the coupon group and 500 in the control group made a purchase. In earlier campaigns, coupons had gone to customers an old model rated \"likely to buy\"."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "31-deney-tasarimi-ve-ab-testi/04-ilk-ab-testi",
+    "text": {
+     "tr": "Geçen ayki kampanyada kupon, kuponlu gruptaki kaç müşterinin alışveriş yapmasını sağladı (kupon olmasa almayacak olanlar)?",
+     "en": "In last month's campaign, how many customers in the coupon group bought because of the coupon (and would not have bought without it)?"
+    },
+    "options": {
+     "tr": [
+      "2 600",
+      "2 100",
+      "750",
+      "600"
+     ],
+     "en": [
+      "2,600",
+      "2,100",
+      "750",
+      "600"
+     ]
+    },
+    "answer": 3,
+    "run": "coupon_n, coupon_buyers = 40000, 2600\ncontrol_n, control_buyers = 10000, 500\nexpected_without = control_buyers * coupon_n // control_n\nprint(coupon_buyers - expected_without)\n",
+    "explanation": {
+     "tr": "Kontrol grubunda alışveriş oranı 500 / 10 000 = %5; kupon gitmeseydi 40 000 kişilik grupta da yaklaşık 2 000 kişi alışveriş yapacaktı. Kuponlu grupta 2 600 kişi aldı, yani kuponun getirdiği ek 2 600 - 2 000 = 600 müşteri. 2 600, kuponsuz da alacak olanları kupona yazar; 2 100 ise grupların büyüklük farkını yok sayıp ham sayıları çıkarır.",
+     "en": "The control group's purchase rate is 500 / 10,000 = 5%; without the coupon, about 2,000 people in the 40,000-person group would have bought anyway. 2,600 bought in the coupon group, so the coupon added 2,600 - 2,000 = 600 customers. 2,600 credits the coupon with people who would have bought anyway; 2,100 subtracts raw counts and ignores that the groups differ in size."
+    },
+    "notes": {
+     "tr": [
+      "Kuponsuz da alacak olan yaklaşık 2 000 kişiyi kupona yazar.",
+      "Ham sayıları çıkarır; grupların büyüklüğü farklı.",
+      "Oran farkını kontrol grubu dahil 50 000 kişiye uygular.",
+      "Doğru: 40 000 × (%6,5 - %5) = 600."
+     ],
+     "en": [
+      "Credits the coupon with about 2,000 people who would have bought anyway.",
+      "Subtracts raw counts; the groups are different sizes.",
+      "Applies the rate gap to all 50,000, control group included.",
+      "Correct: 40,000 × (6.5% - 5%) = 600."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "31-deney-tasarimi-ve-ab-testi/01-rastgele-atama",
+    "text": {
+     "tr": "Bundan sonra kuponu modelin seçtiği müşterilere göndereceksin ama kuponun etkisini ölçmeyi de sürdürmek istiyorsun. Gönderimi nasıl kurarsın?",
+     "en": "From now on you will send the coupon to the customers the model picks, but you also want to keep measuring the coupon's effect. How do you set up the sending?"
+    },
+    "options": {
+     "tr": [
+      "Modelin en düşük puan verdiği müşterileri kuponsuz kontrol grubu yapmak",
+      "Kuponu alıp kullanmayan müşterileri kontrol grubu saymak",
+      "Modelin seçtiklerinin içinden rastgele bir payı kuponsuz bırakmak",
+      "Sonuçları geçen yılın aynı haftasındaki alışverişlerle karşılaştırmak"
+     ],
+     "en": [
+      "Use the customers the model scores lowest as the no-coupon control group",
+      "Count customers who received the coupon but did not use it as the control",
+      "Leave a random share of the model's chosen customers without a coupon",
+      "Compare results with purchases in the same week last year"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "Kuponun etkisi, kupon dışında her şeyi aynı olan iki grupla ölçülür; bunu modelin seçtikleri içinde rastgele kuponsuz bırakılan bir pay sağlar. En düşük puanlı müşteriler tanım gereği farklıdır: model onları kuponun en az işe yarayacağı kişiler diye ayırdı. Kuponu kullanmayanlar kendini seçen bir gruptur; geçen yılın aynı haftası mevsim, fiyat ve kampanya farklarını karıştırır. Modelin seçimini rastgele seçimle de karşılaştırmak istersen ayrıca küçük bir rastgele hedefleme grubu tutulur.",
+     "en": "The coupon's effect is measured with two groups that are the same in everything except the coupon; a randomly chosen share of the model's picks left without a coupon gives you that. The lowest-scored customers differ by construction: the model singled them out as the people the coupon helps least. Customers who did not use the coupon select themselves; the same week last year mixes in season, price and campaign differences. If you also want to compare the model's targeting with random targeting, keep a small randomly targeted group as well."
+    },
+    "notes": {
+     "tr": [
+      "Model onları zaten farklı diye ayırdı; gruplar karşılaştırılamaz.",
+      "Kullanmamayı kişi kendisi seçti; bu bir seçim yanlılığıdır.",
+      "Doğru: rastgele kuponsuz kalan pay modelin seçtiklerine benzer.",
+      "Bir yılda mevsim, fiyat ve kampanyalar değişti."
+     ],
+     "en": [
+      "The model already set them apart; the groups are not comparable.",
+      "Not using it is the customer's own choice; that is selection bias.",
+      "Correct: the random no-coupon share resembles the model's picks.",
+      "Season, prices and campaigns changed over a year."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "31-deney-tasarimi-ve-ab-testi/01-rastgele-atama",
+    "text": {
+     "tr": "Bir ekip arkadaşın eğitim verisini büyütmek için önceki kampanyaların kayıtlarını da eklemek istiyor. Bu kayıtlarla \"kupon kimde işe yarar\" modelini eğitmenin sorunu ne?",
+     "en": "A teammate wants to add the records of earlier campaigns to grow the training data. What is the problem with training the \"who does the coupon work for\" model on them?"
+    },
+    "options": {
+     "tr": [
+      "Kupon alışverişe yatkın olanlara gitti; farkın ne kadarının kupondan geldiği bilinmez",
+      "Kayıtlar eski olduğu için fiyatlar, ürünler ve müşteriler değişmiş, veri bayatlamıştır",
+      "Kupon alanlar az olduğu için sınıflar dengesiz kalır; ağırlıklandırmak yeter",
+      "Sorun yok; eski modelin puanı özellik olarak eklenirse seçimin etkisi silinir"
+     ],
+     "en": [
+      "Coupons went to likely buyers; how much of the gap came from the coupon is unknown",
+      "The records are old; prices, products and customers have changed, so the data is stale",
+      "Few people got coupons, so the classes are imbalanced; weighting fixes it",
+      "No problem; adding the old model's score as a feature removes the selection effect"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "Önceki kampanyalarda kupon, alışveriş yapma olasılığı yüksek denen müşterilere gitti; kuponlu ile kuponsuz arasındaki fark büyük ölçüde bu seçimden gelir (seçim yanlılığı). Bu kayıtlarla eğitilen model kuponun etkisini öğrenemez, kimin zaten alışveriş yaptığını öğrenir. Eski modelin puanını özellik yapmak çekicidir ama düşük puanlı müşterilere hiç kupon gitmediği için onlarda kuponun etkisini gösteren tek bir örnek yoktur; bu model rastgele atanmış veriyle eğitilir.",
+     "en": "In earlier campaigns the coupon went to customers rated likely to buy, so most of the gap between coupon and no-coupon customers comes from that selection (selection bias). A model trained on these records cannot learn the coupon's effect; it learns who was going to buy anyway. Adding the old model's score as a feature is tempting, but low-scored customers never got a coupon, so there is not a single example of the coupon's effect on them; this model is trained on randomly assigned data."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: kupon ile yatkınlık birbirine karışmış, etki ayrılamaz.",
+      "Eskime olabilir ama asıl sorun kimin kupon aldığı.",
+      "Dengesizlik başka bir sorun; seçimin etkisini düzeltmez.",
+      "Düşük puanlılarda kuponlu örnek hiç yok; puan bunu dolduramaz."
+     ],
+     "en": [
+      "Correct: the coupon and the tendency to buy are tangled; the effect cannot be separated.",
+      "Staleness is possible, but the main issue is who got the coupon.",
+      "Imbalance is a different problem; weighting does not undo the selection.",
+      "There are no coupon examples among low scorers; a score cannot fill that gap."
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "comment-moderation",
+  "tracks": ["machine-learning", "nlp"],
+  "needs": {
+   "machine-learning": "02-makine-ogrenmesi/09-dengesiz-veri",
+   "nlp": "19-nlp-temelleri/09-dogrusal-modeller-ve-degerlendirme"
+  },
+  "scenario": {
+   "tr": "Bir haber sitesinde okur yorumlarındaki zararlı içeriği (hakaret, tehdit) yakalayacak bir model kuruyorsun. Günde 400 000 yorum geliyor; moderatör kararlarına göre yorumların yaklaşık %2'si zararlı. Model her yorumu puanlıyor, puanı eşiği geçen yorumlar insan inceleme kuyruğuna düşüyor; moderatörler günde en çok 6 000 yorum inceleyebiliyor. Elinde moderatör kararıyla etiketlenmiş 2 yıllık yorum var; aynı kullanıcı çoğu zaman birbirine benzeyen çok sayıda yorum yazıyor.",
+   "en": "You are building a model to catch harmful content (insults, threats) in reader comments on a news site. 400,000 comments arrive a day; by moderator decisions, about 2% of them are harmful. The model scores every comment, and comments scoring above a threshold go to a human review queue; moderators can review at most 6,000 comments a day. You have 2 years of comments labelled by moderator decisions; the same user often writes many similar comments."
+  },
+  "steps": [
+   {
+    "topic": "metric",
+    "ref": "02-makine-ogrenmesi/09-dengesiz-veri",
+    "text": {
+     "tr": "Doğrulama kümesinde eşiğe göre işaretlenen yorum oranı şöyle: 0,9'da %0,9; 0,8'de %1,4; 0,7'de %2,0; 0,6'da %3,1. Kuyruğu taşırmayan en düşük eşik hangisi?",
+     "en": "On the validation set, the share of comments flagged at each threshold is: 0.9 at 0.9%, 0.8 at 1.4%, 0.7 at 2.0%, 0.6 at 3.1%. What is the lowest threshold that does not overflow the queue?"
+    },
+    "options": {
+     "tr": [
+      "0,7",
+      "0,8",
+      "0,9",
+      "0,6"
+     ],
+     "en": [
+      "0.7",
+      "0.8",
+      "0.9",
+      "0.6"
+     ]
+    },
+    "answer": 1,
+    "run": "daily, capacity = 400000, 6000\nflag_rate = {0.9: 0.009, 0.8: 0.014, 0.7: 0.020, 0.6: 0.031}\nfits = [t for t, rate in flag_rate.items() if daily * rate <= capacity]\nprint(min(fits))\n",
+    "explanation": {
+     "tr": "Kuyruğun sınırı günde 6 000 yorum, yani gelen yorumların %1,5'i. 0,8'de 400 000 × %1,4 = 5 600 yorum işaretlenir ve kuyruğa sığar; 0,7'de 8 000 yorum düşer ve her gün 2 000 yorum birikir. 0,7 çekicidir çünkü işaretlenen oran zararlı oranıyla (%2) aynıdır, ama sınırı kapasite koyar. 0,9 kuyruğun bir kısmını boş bırakır (3 600) ve yakalanabilecek zararlı yorumları kaçırır.",
+     "en": "The queue holds 6,000 comments a day, which is 1.5% of incoming comments. At 0.8, 400,000 × 1.4% = 5,600 comments are flagged and fit in the queue; at 0.7, 8,000 arrive and 2,000 pile up every day. 0.7 is tempting because its flagged share equals the harmful share (2%), but capacity sets the limit. 0.9 leaves part of the queue empty (3,600) and misses harmful comments that could have been caught."
+    },
+    "notes": {
+     "tr": [
+      "Günde 8 000 yorum; kuyruk her gün 2 000 büyür.",
+      "Doğru: 5 600 yorum, günlük 6 000'lik sınırın altında.",
+      "Kuyruğa sığar ama kapasitenin bir kısmı boşa gider.",
+      "Günde 12 400 yorum; kuyruğun iki katından fazla."
+     ],
+     "en": [
+      "8,000 a day; the queue grows by 2,000 every day.",
+      "Correct: 5,600 comments, under the 6,000-a-day limit.",
+      "Fits, but part of the capacity goes unused.",
+      "12,400 a day; more than twice the queue."
+     ]
+    }
+   },
+   {
+    "topic": "split",
+    "ref": "02-makine-ogrenmesi/05-dogrulama",
+    "text": {
+     "tr": "2 yıllık etiketli yorumları eğitim ve test kümesine nasıl ayırırsın?",
+     "en": "How do you split the 2 years of labelled comments into training and test sets?"
+    },
+    "options": {
+     "tr": [
+      "Zararlı oranını koruyan katmanlı (stratified) rastgele bölme yapmak",
+      "Zararlı yorumları çoğaltıp sınıfları dengeledikten sonra rastgele bölmek",
+      "Kısa ve uzun yorumların test kümesinde eşit sayıda olmasını sağlamak",
+      "Kullanıcıya göre gruplayarak bölmek; her kullanıcı tek tarafta kalsın"
+     ],
+     "en": [
+      "A stratified random split that keeps the share of harmful comments",
+      "Duplicate the harmful comments to balance the classes, then split randomly",
+      "Make sure short and long comments are equally represented in the test set",
+      "Split by user groups: each user's comments all stay on one side"
+     ]
+    },
+    "answer": 3,
+    "explanation": {
+     "tr": "Aynı kullanıcı birbirine benzeyen çok yorum yazıyor; bu yorumlar iki tarafa düşerse model kullanıcının üslubunu ve sık kullandığı kelimeleri ezberler, test iyimser çıkar. Canlıda model yeni kullanıcıları da puanlayacağı için doğrulama, eğitimde hiç görülmemiş kullanıcılarla yapılır (grup bazında bölme). Katmanlı bölme zararlı oranını korur ama aynı kullanıcıyı ayırmaz; zararlıları bölmeden önce çoğaltmak da kopyaları test kümesine taşır.",
+     "en": "The same user writes many similar comments; if they land on both sides, the model memorises the user's style and favourite words and the test looks optimistic. In production the model will also score new users, so validation uses users never seen in training (a group split). A stratified split keeps the harmful share but does not separate users; duplicating harmful comments before the split carries copies into the test set."
+    },
+    "notes": {
+     "tr": [
+      "Sınıf oranı korunur ama aynı kullanıcı iki tarafa düşer.",
+      "Çoğaltılan yorumların kopyası teste düşer; ölçüm şişer.",
+      "Uzunluk dengesi asıl sorunu, kullanıcı tekrarını çözmez.",
+      "Doğru: test, modelin hiç görmediği kullanıcılarla yapılır."
+     ],
+     "en": [
+      "Keeps the class share, but the same user lands on both sides.",
+      "Copies of duplicated comments land in test; the score is inflated.",
+      "Balancing length does not address repeated users.",
+      "Correct: the test uses users the model has never seen."
+     ]
+    }
+   },
+   {
+    "topic": "leak",
+    "ref": "02-makine-ogrenmesi/04-veri-hazirlama",
+    "text": {
+     "tr": "Veri tablosunda şu alanlar var. Hangisi modele girerse yorum puanlanırken bilinmeyen bilgiyi sızdırır?",
+     "en": "The data table has these fields. Which one leaks information that is not known when a comment is scored?"
+    },
+    "options": {
+     "tr": [
+      "Yazarın bu yorumdan önce moderatörce silinmiş yorumlarının sayısı",
+      "Yorumdaki büyük harf ve ünlem işareti oranı",
+      "Yazarın hesabının bugünkü durumu: açık ya da askıya alınmış",
+      "Yorumun yazıldığı saat ve haberin kategorisi"
+     ],
+     "en": [
+      "Number of the author's comments removed by moderators before this one",
+      "Share of capital letters and exclamation marks in the comment",
+      "The author's current account status: active or suspended",
+      "The hour the comment was written and the news category"
+     ]
+    },
+    "answer": 2,
+    "explanation": {
+     "tr": "Hesabın bugünkü durumu, verinin çekildiği günün bilgisidir; askıya alma çoğu zaman bu zararlı yorumdan sonra ve onun yüzünden moderatörce verilir. Yorum puanlanırken bu karar henüz yoktur: model eğitimde bu alanla çok güçlü görünür, canlıda ise alan hep \"açık\" gelir. Bu yorumdan önce silinmiş yorum sayısı ise o anda bilinir; yorumun kendi zamanına göre sayıldığı sürece sızıntı sayılmaz.",
+     "en": "The account's current status is information from the day the data was pulled; a suspension usually comes after this harmful comment, and because of it, from a moderator. When the comment is scored, that decision does not exist yet: the model looks very strong with this field in training, while in production it always says \"active\". The count of comments removed before this one is known at that moment; as long as it is counted as of the comment's own time, it is not a leak."
+    },
+    "notes": {
+     "tr": [
+      "Yorumdan önceki kararlardan sayılır; o anda bilinir.",
+      "Yorumun kendi metninden; sızıntı yok.",
+      "Doğru: askıya alma çoğu zaman bu yorumdan sonra gelir.",
+      "Yorumla birlikte gelen bilgi; sızıntı yok."
+     ],
+     "en": [
+      "Counted from decisions before the comment; known at that moment.",
+      "Comes from the comment's own text; no leak.",
+      "Correct: the suspension usually comes after this comment.",
+      "Arrives with the comment itself; no leak."
+     ]
+    }
+   },
+   {
+    "topic": "scale",
+    "ref": "20-gommeler-ve-dil-modelleri/12-onceden-egitilmis-modeller",
+    "text": {
+     "tr": "Daha doğru ama pahalı bir dil modelin var; bütçen günde en çok 40 000 yorumu ondan geçirmeye yetiyor. Şu anki doğrusal model ucuz ve her yoruma çalışabiliyor. Nasıl kurarsın?",
+     "en": "You have a more accurate but expensive language model; your budget covers at most 40,000 comments a day through it. The current linear model is cheap and can run on every comment. How do you set it up?"
+    },
+    "options": {
+     "tr": [
+      "Ucuz model hepsini süzer; yalnızca sınırdaki ve yüksek puanlılar pahalı modele gider",
+      "Pahalı modeli bütün yorumlara çalıştırıp sunucu sayısını ona göre artırmak",
+      "Pahalı modeli rastgele seçilen %10 yoruma, kalan yorumlara ise doğrusal modeli uygulamak",
+      "Yorumları gün boyu biriktirip pahalı modeli gece hepsine toplu çalıştırmak"
+     ],
+     "en": [
+      "The cheap model screens all; only borderline and high scorers go to the costly model",
+      "Run the costly model on every comment and add servers to match",
+      "Apply the costly model to a random 10% of comments and the linear model to the rest",
+      "Collect comments all day and run the costly model on all of them overnight in a batch"
+     ]
+    },
+    "answer": 0,
+    "explanation": {
+     "tr": "Basamaklı kurguda (cascade) ucuz model her yorumu puanlar; puanı çok düşük olanlar güvenle geçer, sınırdaki ve yüksek puanlı en çok 40 000 yorum pahalı modele gider. Böylece bütçe, doğruluğun en çok işe yarayacağı yorumlara harcanır. Rastgele %10 da bütçeye sığar ama pahalı modeli çoğunlukla zaten açıkça zararsız yorumlara harcar; gece toplu çalıştırmak hem zararlı yorumları gün boyu ortada bırakır hem de bütçeyi aşar.",
+     "en": "In a cascade the cheap model scores every comment; those with very low scores pass safely, and at most 40,000 borderline and high-scoring comments go to the costly model. The budget is spent where accuracy matters most. A random 10% also fits the budget, but it spends the costly model mostly on comments that are plainly harmless; running overnight leaves harmful comments up all day and blows the budget as well."
+    },
+    "notes": {
+     "tr": [
+      "Doğru: pahalı model yalnızca kararın zor ya da önemli olduğu yorumlara gider.",
+      "Bütçe günde 40 000 yorum; 400 000'e çalıştırmak on kat pahalı.",
+      "Bütçeye sığar ama çoğunu açıkça zararsız yorumlara harcar.",
+      "Zararlı yorumlar gün boyu yayında kalır, bütçe de aşılır."
+     ],
+     "en": [
+      "Correct: the costly model only sees comments where the call is hard or matters.",
+      "The budget is 40,000 a day; running on 400,000 costs ten times more.",
+      "Fits the budget but spends most of it on plainly harmless comments.",
+      "Harmful comments stay up all day, and the budget is exceeded."
+     ]
+    }
+   }
+  ]
+ }
+]

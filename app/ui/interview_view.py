@@ -43,8 +43,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..core import (glossary, interview_advice, interview_bank, interview_grade, interview_pool,
-                    interview_soft, interview_trace, quiz_spots, review_box)
+from ..core import (glossary, interview_advice, interview_bank, interview_bugs, interview_cases,
+                    interview_grade, interview_pool, interview_soft, interview_trace, quiz_spots,
+                    review_box)
 from ..core import interview_select as select
 from ..core.completion import is_completed
 from ..core.language import LanguageManager
@@ -186,6 +187,7 @@ class InterviewView(QWidget):
             self._kind_buttons[tur] = dugme
             turler.addWidget(dugme)
         self._soon_label = self._label("muted")
+        self._soon_label.setVisible(bool(select.SOON))
         turler.addWidget(self._soon_label)
         turler.addStretch(1)
         b.addLayout(turler)
@@ -287,21 +289,24 @@ class InterviewView(QWidget):
                                               self._unfinished.is_checked(), self._prova_language())
 
     def _concepts(self, sections) -> list:
-        """Seçimin bütün kavramları: mülakat bankası, sınav soruları ve kod
-        izleme; türe göre ayıklamayı seçici yapıyor (`select.usable`)."""
+        """Seçimin bütün kavramları: mülakat bankası, sınav soruları, kod
+        izleme ve "hatalı satırı bul"; türe göre ayıklamayı seçici yapıyor
+        (`select.usable`)."""
         dil = self._prova_language()
         secilen = set(self._selected_tracks())
-        sonuc = interview_bank.concepts_for(
-            content_dir(), secilen, interview_pool.done_paths(self._catalog, self._store, secilen),
-            self._unfinished.is_checked(), dil)
+        bitmis = interview_pool.done_paths(self._catalog, self._store, secilen)
+        acik = self._unfinished.is_checked()
+        sonuc = interview_bank.concepts_for(content_dir(), secilen, bitmis, acik, dil)
         for s in sections:
             anahtar = (s.chapter_id, s.id, dil)
             if anahtar not in self._concept_cache:
                 self._concept_cache[anahtar] = (interview_pool.concepts_for([s], dil)
-                                                + interview_trace.concepts_for(content_dir(), [s], dil))
+                                                + interview_trace.concepts_for(content_dir(), [s], dil)
+                                                + interview_bugs.concepts_for(content_dir(), [s], dil))
             sonuc += self._concept_cache[anahtar]
         for tur in ("behavioral", "english"):
             sonuc += interview_soft.concepts_for(content_dir(), tur, dil)
+        sonuc += interview_cases.concepts_for(content_dir(), secilen, bitmis, acik, dil)
         return sonuc
 
     def _pick_kind(self, kind: str) -> None:
@@ -351,7 +356,8 @@ class InterviewView(QWidget):
             self._pool_label.setText(t("interview.pool_many", unseen=istatistik.unseen,
                                        sessions=select.SIMULATE_UNDER))
         else:
-            self._pool_label.setText(t("interview.pool", unseen=istatistik.unseen,
+            anahtar = "interview.pool_case" if self._kind == "case" else "interview.pool"
+            self._pool_label.setText(t(anahtar, unseen=istatistik.unseen,
                                        sessions=istatistik.sessions_left))
         self._start_button.setEnabled(bool(istatistik.total) and istatistik.can_start)
 
@@ -620,8 +626,15 @@ class InterviewView(QWidget):
             return
         self._render_advice()
         eklenen = ozet.get("review_added", 0)
-        self._review_note.setText(t("interview.review_added", count=eklenen) if eklenen
-                                  else t("interview.review_none"))
+        if eklenen:
+            not_metni = t("interview.review_added", count=eklenen)
+        elif ozet.get("points", 0) < ozet.get("total", 0):
+            # Yanlış var ama hiçbiri ders sınavından değil (banka, kod, vaka):
+            # tekrar kutusu yalnızca sınav sorusunu yerinden okuyabiliyor.
+            not_metni = t("interview.review_not_quiz")
+        else:
+            not_metni = t("interview.review_none")
+        self._review_note.setText(not_metni)
 
     def _render_voice_result(self, ozet: dict, dk: int, sn: int) -> None:
         """Sesli prova: puan yok; işaretlenenler ve en az işaretlenen madde."""

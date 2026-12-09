@@ -30,10 +30,14 @@ from .quiz_shuffle import prepare
 # ekranda "yakında" diye duruyor (`SOON`).
 KINDS: dict[str, dict] = {
     "technical": {"mc": 6, "tf": 6, "code": 0, "match": 1, "minutes": 15},
-    # Kod turu: yalnızca kodu okutan sorular (bankanın kodlu soruları ve kod
-    # izleme). Karma: üçü bir arada.
-    "code": {"mc": 0, "tf": 0, "code": 8, "match": 0, "minutes": 20},
-    "mixed": {"mc": 4, "tf": 4, "code": 3, "match": 1, "minutes": 20},
+    # Kod turu: yalnızca kodu okutan sorular (bankanın kodlu soruları, kod
+    # izleme ve "hatalı satırı bul"; `bug` kod yuvalarından en çok kaçının "bul"
+    # olacağı). Karma: üçü bir arada.
+    "code": {"mc": 0, "tf": 0, "code": 8, "bug": 2, "match": 0, "minutes": 20},
+    "mixed": {"mc": 4, "tf": 4, "code": 3, "bug": 1, "match": 1, "minutes": 20},
+    # Vaka: `case` vaka, her biri bütün adımlarıyla sırayla (`interview_cases`).
+    # 24 vaka ÷ 3 = 8 prova; açılış eşiği davranışsal gibi 6 (küçük banka).
+    "case": {"mc": 0, "tf": 0, "code": 0, "case": 3, "match": 0, "minutes": 20, "min_sessions": 6},
     # Davranışsal ve İngilizce ifade: patikadan bağımsız, herkese aynı banka.
     # Banka küçük ve bu sorular tekrarla pekişiyor; daha az provada açılıyor.
     "behavioral": {"mc": 6, "tf": 0, "code": 0, "match": 0, "minutes": 15, "min_sessions": 6},
@@ -42,7 +46,7 @@ KINDS: dict[str, dict] = {
     # söylediklerini işaretliyor (öz değerlendirme, puana girmiyor).
     "voice": {"mc": 0, "tf": 0, "code": 0, "voice": 3, "match": 0, "minutes": 10, "min_sessions": 6},
 }
-SOON = ("case",)
+SOON: tuple[str, ...] = ()
 MATCH_TERMS = 4
 MATCH_DEFINITIONS = 6
 # Havuz bu kadar provaya yetmiyorsa prova açılmıyor (durdurma ölçütü 2).
@@ -62,21 +66,34 @@ FOCUS_PER_SESSION = 3
 FOCUS_SETTLED = 0.1
 
 
+def exercise_of(concept_key: str) -> str:
+    """Kod izleme ve "bul" maddesinin alıştırması (`modül/bölüm/alıştırma`);
+    öteki kavramlarda boş. Bir provada aynı alıştırmadan "bul" maddesiyle
+    başka bir kod maddesi gelmiyor: biri ötekinin hatasını ve sonucunu
+    gösterirdi. İki izleme maddesi 1.9.0'daki gibi gelebiliyor; onu da
+    yasaklamak Karma'yı gerçek veride 10 provanın altına düşürdü (ölçüldü)."""
+    onek, _, yol = concept_key.partition(":")
+    if onek not in ("mut", "bug"):
+        return ""
+    return "/".join(yol.split("/")[:3])
+
+
 def concepts_per_session(kind: str) -> int:
+    """Provadaki kavram sayısı; vaka provasında vaka sayısı."""
     spec = KINDS[kind]
-    return spec["mc"] + spec["tf"] + spec["code"] + spec.get("voice", 0)
+    return spec["mc"] + spec["tf"] + spec["code"] + spec.get("voice", 0) + spec.get("case", 0)
 
 
 def usable(concepts: list[Concept], kind: str) -> list[Concept]:
     """Türün kullanabileceği kavramlar: teknikte kod izleme yok, kod turunda
     yalnızca kodlu sorular."""
-    if kind in ("behavioral", "english"):
+    if kind in ("behavioral", "english", "case"):
         return [k for k in concepts if k.soft == kind]
     if kind == "voice":
         return [k for k in concepts if k.soft == "behavioral"]
     teknik = [k for k in concepts if not k.soft]
     if kind == "technical":
-        return [k for k in teknik if not k.trace]
+        return [k for k in teknik if not (k.trace or k.bug)]
     if kind == "code":
         return [k for k in teknik if k.code]
     return teknik
@@ -173,6 +190,8 @@ def _simulate(concepts: list[Concept], history: History, kind: str, limit: int) 
 
 
 def pool_stats(concepts: list[Concept], history: History, kind: str) -> PoolStats:
+    if kind == "case":
+        return _case_stats(concepts, history)
     concepts = usable(concepts, kind)
     per = concepts_per_session(kind)
     gorulen = sum(1 for c in concepts if c.key in history.asked)
@@ -185,6 +204,53 @@ def pool_stats(concepts: list[Concept], history: History, kind: str) -> PoolStat
         kapasite = kalan if not history.asked else _simulate(concepts, History(), kind, kapasite + 1)
     return PoolStats(len(concepts), gorulmemis, per, kalan, kapasite,
                      KINDS[kind].get("min_sessions", MIN_SESSIONS))
+
+
+def _groups(concepts: list[Concept]) -> dict[str, list[Concept]]:
+    """Vakalar: kimlik → adımlar (dosyadaki sırayla)."""
+    gruplar: dict[str, list[Concept]] = {}
+    for k in concepts:
+        gruplar.setdefault(k.group, []).append(k)
+    return gruplar
+
+
+def _case_stats(concepts: list[Concept], history: History) -> PoolStats:
+    """Vaka havuzu vaka sayısıyla: bir vaka adımlarından biri provada
+    sorulduysa görülmüş sayılıyor."""
+    gruplar = _groups(usable(concepts, "case"))
+    per = KINDS["case"]["case"]
+    gorulmemis = sum(1 for adimlar in gruplar.values()
+                     if not any(k.key in history.asked for k in adimlar))
+    return PoolStats(len(gruplar), gorulmemis, per, gorulmemis // per, len(gruplar) // per,
+                     KINDS["case"]["min_sessions"])
+
+
+def _cases(concepts: list[Concept], history: History, count: int,
+           rng: random.Random) -> list[Item]:
+    """Vaka provası: `count` vaka, her biri bütün adımlarıyla, sırayla.
+
+    Önce hiç sorulmamış vakalar (rastgele), sonra en eski sorulan (ekranda
+    "tekrar eden"). "Yanlışı 3 prova sonra geri getir" kuralı burada yok:
+    adım düzeyinde bütün vakayı erken geri getiriyordu (kurul, 9 Aralık).
+    """
+    gruplar = _groups(usable(concepts, "case"))
+
+    def son_sorulma(adimlar: list[Concept]) -> int:
+        return max((x["session"] for k in adimlar for x in history.asked.get(k.key, ())), default=0)
+
+    yeni = [g for g, a in gruplar.items() if not son_sorulma(a)]
+    eski = [g for g, a in gruplar.items() if son_sorulma(a)]
+    rng.shuffle(yeni)
+    rng.shuffle(eski)
+    eski.sort(key=lambda g: son_sorulma(gruplar[g]))
+    maddeler = []
+    for g in (yeni + eski)[:count]:
+        kaynak = "new" if g in yeni else "repeat"
+        for k in gruplar[g]:
+            soru = prepare([k.question], rng)[0]
+            maddeler.append(Item("mc", [f"{k.key}#mc"], [k.key], [_place(k)], {"question": soru},
+                                 kaynak))
+    return maddeler
 
 
 def _ordered(concepts: list[Concept], history: History, last_quiz: dict,
@@ -286,14 +352,22 @@ def build(concepts: list[Concept], terms: list[Term], history: History, kind: st
     yuvaya tekrar geliyordu, ölçüldü).
     """
     spec = KINDS[kind]
+    if kind == "case":
+        return _cases(concepts, history, spec["case"], rng)
     concepts = usable(concepts, kind)
     sira = _ordered(concepts, history, last_quiz or {}, rng)
     secim = _Slots(history, rng)
     yeni = [(k, d) for k, d in sira if d != "repeat"]
-    # Kod yuvaları önce (yalnızca kodlu sorular dolduruyor), sonra ÇS ve D/Y.
-    for aday, gevsek in ((yeni, False), (sira, False), (sira, True)):
+    # Kod yuvaları önce (yalnızca kodlu sorular dolduruyor): önce "bul"
+    # maddeleri (en çok `bug`), sonra öteki kodlu sorular; sonra ÇS ve D/Y.
+    gecisler = ((yeni, False), (sira, False), (sira, True))
+    for aday, gevsek in gecisler:
         secim.relaxed = gevsek
-        secim.singles(aday, spec["code"] - len(secim.code), lambda k: k.code, secim.code)
+        secim.singles(aday, spec.get("bug", 0) - secim.bugs, lambda k: k.bug, secim.code)
+    for aday, gevsek in gecisler:
+        secim.relaxed = gevsek
+        secim.singles(aday, spec["code"] - len(secim.code), lambda k: k.code and not k.bug,
+                      secim.code)
     sesli: list[Item] = []
     for kavram, durum in (yeni + [x for x in sira if x[1] == "repeat"]):
         if len(sesli) >= spec.get("voice", 0):
@@ -334,12 +408,29 @@ class _Slots:
         self.tf: list[Item] = []
         self.mc: list[Item] = []
         self.code: list[Item] = []
+        self.exercises: set[str] = set()       # kod maddesi gelen alıştırmalar
+        self.bug_exercises: set[str] = set()   # "bul" maddesi gelenler
         self.relaxed = False
 
+    def _exercise_taken(self, kavram: Concept) -> bool:
+        alistirma = exercise_of(kavram.key)
+        if not alistirma:
+            return False
+        if kavram.bug:
+            return alistirma in self.exercises
+        return alistirma in self.bug_exercises
+
+    @property
+    def bugs(self) -> int:
+        return sum(1 for m in self.code if m.concepts[0].startswith("bug:"))
+
     def _blocked(self, kavram: Concept, durum: str, tur: str) -> bool:
-        """Tekrar eden kavram en son hangi biçimde sorulduysa o biçimde gelmez."""
-        return kavram.key in self.used or (not self.relaxed and durum != "new"
-                                           and _last_type(self.history, kavram.key) == tur)
+        """Kullanılmış kavram ya da alıştırma; tekrar eden kavram en son hangi
+        biçimde sorulduysa o biçimde gelmez."""
+        if kavram.key in self.used or self._exercise_taken(kavram):
+            return True
+        return (not self.relaxed and durum != "new"
+                and _last_type(self.history, kavram.key) == tur)
 
     def pairs(self, sira: list[tuple[Concept, str]], count: int) -> None:
         """`count` D/Y çifti: doğru önerme + aynı hücreden yanlış önerme."""
@@ -387,7 +478,7 @@ class _Slots:
         (varsayılan ÇS yuvaları). ÇS yuvasına kod izleme gelmiyor: o kod turunun.
         """
         hedef = self.mc if into is None else into
-        uygun = want or (lambda k: not k.trace)
+        uygun = want or (lambda k: not (k.trace or k.bug))
         eklenen = 0
         for kavram, durum in sira:
             if eklenen >= count:
@@ -395,6 +486,10 @@ class _Slots:
             if not kavram.mc_ok or not uygun(kavram) or self._blocked(kavram, durum, "mc"):
                 continue
             self.used.add(kavram.key)
+            if exercise_of(kavram.key):
+                self.exercises.add(exercise_of(kavram.key))
+                if kavram.bug:
+                    self.bug_exercises.add(exercise_of(kavram.key))
             soru = prepare([kavram.question], self.rng)[0]
             hedef.append(Item("mc", [f"{kavram.key}#mc"], [kavram.key], [_place(kavram)],
                               {"question": soru}, durum))

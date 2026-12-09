@@ -96,8 +96,13 @@ class Concept:
     # Kodu okumayı isteyen soru (kod turunun yuvaları); kod izleme maddesi.
     code: bool = False
     trace: bool = False
-    # Davranışsal ya da İngilizce ifade sorusu (`interview_soft`); boşsa teknik.
+    # "Hatalı satırı bul" maddesi (`interview_bugs`); kod yuvalarının bir kısmı.
+    bug: bool = False
+    # Davranışsal, İngilizce ifade (`interview_soft`) ya da vaka
+    # (`interview_cases`) sorusu; boşsa teknik.
     soft: str = ""
+    # Birlikte sorulan kavramların ortak kimliği (vakanın adımları).
+    group: str = ""
 
     @property
     def true_statement(self) -> Statement | None:
