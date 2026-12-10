@@ -156,6 +156,9 @@ RAIL_WIDTH = 84
 # kırmızı yalnız "hata". Kontrastlar `Plan/araclar/kontrast_testi.py` ile
 # ölçülüyor (WCAG 2.2: gövde metni ≥4,5:1, durum işaretleri ≥3:1).
 #
+# Açık temada soluk metin prototipteki #6E6B63'ten iki basamak koyu: zeminde
+# 4,42:1 kalıyordu (Alican 10 Aralık: koyulaştır).
+#
 # `gold_mark` açık temada dolgudan koyu: altın dolgu açık yüzeyden ancak
 # 1,8:1 ayrılıyor, işaretin kenarı bu tonla çiziliyor. Altın metin de açıkta
 # yalnızca koyu tonuyla (`gold_text`) yazılıyor.
@@ -178,7 +181,7 @@ ISABET = {
         "ground": "#EBEAE6",
         "surface": "#F6F5F2", "surface2": "#E2E1DC", "surface3": "#D8D6D0",
         "line": "#CFCDC6", "line2": "#B8B5AD",
-        "text": "#1A1916", "text2": "#514F48", "faint": "#6E6B63",
+        "text": "#1A1916", "text2": "#514F48", "faint": "#6C6961",
         "gold": "#E5B020", "on_gold": "#1A1405", "gold_mark": "#9A6E00",
         "gold_text": "#7E5A00", "gold_ground": "#F3E6BC",
         "now": "#2A5CC0", "now_ground": "#DCE5F6",
