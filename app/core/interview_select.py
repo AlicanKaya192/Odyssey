@@ -23,7 +23,6 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass, field
 
-from .interview_cases import numbered
 from .interview_pool import Concept, Statement, Term
 from .quiz_shuffle import prepare
 
@@ -245,11 +244,10 @@ def _cases(concepts: list[Concept], history: History, count: int,
     rng.shuffle(eski)
     eski.sort(key=lambda g: son_sorulma(gruplar[g]))
     maddeler = []
-    secilen = (yeni + eski)[:count]
-    for sira, g in enumerate(secilen, 1):
+    for g in (yeni + eski)[:count]:
         kaynak = "new" if g in yeni else "repeat"
         for k in gruplar[g]:
-            soru = numbered(prepare([k.question], rng)[0], sira, len(secilen))
+            soru = prepare([k.question], rng)[0]
             maddeler.append(Item("mc", [f"{k.key}#mc"], [k.key], [_place(k)], {"question": soru},
                                  kaynak))
     return maddeler

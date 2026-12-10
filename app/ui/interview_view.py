@@ -344,12 +344,15 @@ class InterviewView(QWidget):
         if self._kind not in SOFT_KINDS and not self._selected_tracks():
             self._pool_label.setText(t("interview.pool_empty"))
         elif not istatistik.total:
-            self._pool_label.setText(t(f"interview.pool_empty_{self._kind}"))
+            self._pool_label.setText(t(f"interview.pool_empty_{self._kind}",
+                                       section=self._case_target()))
         elif not istatistik.can_start:
             anahtar = "interview.pool_small_case" if self._kind == "case" else "interview.pool_small"
-            self._pool_label.setText(t(anahtar, sessions=istatistik.capacity, need=istatistik.need))
+            self._pool_label.setText(t(anahtar, sessions=istatistik.capacity, need=istatistik.need,
+                                       section=self._case_target()))
         elif istatistik.sessions_left == 0:
-            self._pool_label.setText(t("interview.pool_spent"))
+            anahtar = "interview.pool_spent_case" if self._kind == "case" else "interview.pool_spent"
+            self._pool_label.setText(t(anahtar))
         elif istatistik.sessions_left >= select.SIMULATE_UNDER:
             # Bölmeyle tahmin iyimser (ilk tekrar beklenenden önce gelebiliyor);
             # sayı yalnızca seçici çalıştırılarak ölçülünce yazılıyor.
@@ -674,6 +677,18 @@ class InterviewView(QWidget):
             f"<table cellspacing='0'>{satirlar}</table><p style='margin-top:8px;'>"
             + html.escape(t("interview.voice_advice", check=t(f"interview.voice_check_{en_az + 1}")))
             + "</p>")
+
+    def _case_target(self) -> str:
+        """Vaka türünün açılması için Makine Öğrenmesi'nde bitirilecek bölümün adı."""
+        if self._kind != "case":
+            return ""
+        patika = next((tr for tr in self._catalog.tracks if tr.id == "machine-learning"), None)
+        if patika is None:
+            return ""
+        sira = [f"{ch.id}/{s.id}" for ch in patika.chapters for s in ch.sections]
+        gerek = select.KINDS["case"]["case"] * select.KINDS["case"]["min_sessions"]
+        hedef = interview_cases.opening_section(content_dir(), sira, gerek)
+        return self._section_title(*hedef.split("/", 1)) if hedef else ""
 
     def _section_title(self, chapter: str, section: str) -> str:
         s = self._catalog.section(chapter, section)

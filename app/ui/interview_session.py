@@ -76,6 +76,8 @@ class SplitQuestionCard(QuestionCard):
 
     def __init__(self, index: int, question: dict, language, mode: str = "light") -> None:
         super().__init__(index, question, language, mode)
+        if question.get("split"):  # vaka adımı
+            self._text.setProperty("role", "question-case")
         duzen = self.layout()
         while duzen.count():
             duzen.takeAt(0)
@@ -775,6 +777,18 @@ class SessionPage(QWidget):
                    "match": "interview.keys_match", "voice": "interview.keys_voice"}[item.type]
         self._hint.setText(t(anahtar))
 
+    def _position(self) -> dict:
+        """Başlıktaki sayaç: madde sırası; vaka provasında vaka sırası ("Vaka 2 / 3").
+
+        Vakanın adımları kartta "Adım 1 / 4" diye yazıyor; başlık madde sayarsa
+        iki sayaç aynı ekranda birbirine karışıyordu.
+        """
+        if self._kind != "case":
+            return {"n": self._index + 1, "total": len(self._items)}
+        vakalar = [m.concepts[0].split("#")[0] for m in self._items]
+        sira = list(dict.fromkeys(vakalar))
+        return {"n": sira.index(vakalar[self._index]) + 1, "total": len(sira)}
+
     def retranslate(self) -> None:
         t = self._language.t
         self._finish_button.setText(t("interview.finish"))
@@ -783,7 +797,7 @@ class SessionPage(QWidget):
         self._repeat.setText(t("interview.repeat_tag"))
         if self._items:
             self._kind_label.setText(t(f"interview.kind_{self._kind}"))
-            self._progress.setText(t("interview.progress", n=self._index + 1, total=len(self._items)))
+            self._progress.setText(t("interview.progress", **self._position()))
             son = self._index + 1 >= len(self._items)
             self._next_button.setText(t("interview.done") if son else t("interview.next"))
             if self._card is not None:
