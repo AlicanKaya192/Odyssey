@@ -11,6 +11,7 @@ tutuluyor. Renkler ve ölçüler `tokens.py`'den geliyor, elle yazılmıyor.
 
 from __future__ import annotations
 
+from .motion import css_variables
 from .tokens import FONTS, PALETTES, READING_WIDTH, SYNTAX, TOC_WIDTH
 
 
@@ -104,18 +105,18 @@ aside.toc {{ grid-column: 3; padding-left: 48px; }}
 }}
 .toc-inner a.on {{ color: {p['accent']}; font-weight: 600; }}
 .toc-links {{ position: relative; }}
-.toc-links a {{ transition: color 120ms var(--out); }}
+.toc-links a {{ transition: color var(--t-micro) var(--out); }}
 /* Seçili başlığın işareti: kenar çizgisinin üstünde yayla kayar (C5). */
 .toc-mark {{
     position: absolute; left: 0; top: 0; width: 2px; height: 0; border-radius: 2px;
     background: {p['accent']};
-    transition: transform 360ms var(--spring), height 360ms var(--spring);
+    transition: transform var(--t-long) var(--spring), height var(--t-long) var(--spring);
 }}
 .content pre {{ position: relative; }}
 .content pre .cp {{
     position: absolute; right: 10px; top: 10px; width: 30px; height: 30px; border: 0;
     border-radius: 8px; background: transparent; color: {p['text_muted']}; cursor: pointer;
-    display: grid; place-items: center; opacity: 0; transition: opacity 180ms var(--out), background 120ms;
+    display: grid; place-items: center; opacity: 0; transition: opacity var(--t-short) var(--out), background var(--t-micro);
 }}
 .content pre:hover .cp {{ opacity: 1; }}
 .content pre .cp:hover {{ background: {p['surface_hover']}; color: {p['text']}; }}
@@ -134,11 +135,11 @@ aside.toc {{ grid-column: 3; padding-left: 48px; }}
 .step3 .o {{
     width: 22px; height: 22px; border-radius: 50%; box-sizing: border-box;
     border: 2px solid {p['border_strong']}; display: grid; place-items: center; flex: none;
-    transition: background 180ms var(--out), border-color 180ms var(--out);
+    transition: background var(--t-short) var(--out), border-color var(--t-short) var(--out);
 }}
 .step3.done .o {{ background: {p['success']}; border-color: {p['success']}; color: {p['on_success']}; }}
 .step3 .o svg {{ width: 13px; height: 13px; display: none; }}
-.step3.done .o svg {{ display: block; animation: pop 560ms var(--bounce); }}
+.step3.done .o svg {{ display: block; animation: pop var(--t-bounce) var(--bounce); }}
 .step3 small {{ margin-left: auto; font-size: 12px; color: {p['text_muted']}; }}
 .bar {{ height: 7px; background: {p['border']}; border-radius: 4px; overflow: hidden; }}
 .bar i {{ display: block; height: 100%; background: {p['accent']}; border-radius: 4px; }}
@@ -644,7 +645,7 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
 }}
 .relcard > .v {{ cursor: pointer; padding: 20px 24px; user-select: none; }}
 .relcard > .v:hover {{ background: {p['surface_hover']}; }}
-.relcard .kids {{ display: grid; grid-template-rows: 0fr; transition: grid-template-rows 420ms var(--spring); }}
+.relcard .kids {{ display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t-spring) var(--spring); }}
 .relcard.open .kids {{ grid-template-rows: 1fr; }}
 .relcard .kids > div {{ overflow: hidden; }}
 .relcard .inner {{ padding: 0 24px 22px; }}
@@ -652,7 +653,7 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
 .relcard .v b {{ font-family: {FONTS['display']}; font-size: 20px; font-weight: 700; color: {p['text']}; }}
 .relcard .v .chev {{
     width: 18px; height: 18px; flex: none; color: {p['text_muted']};
-    transition: transform 420ms var(--spring);
+    transition: transform var(--t-spring) var(--spring);
 }}
 .relcard.open .v .chev {{ transform: rotate(180deg); }}
 .relcard .v .new {{
@@ -769,40 +770,38 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
 }}
 .pager .pg.off {{ opacity: .38; }}
 
-/* --- hareket (ui-taslak.md §2; theme/motion.py ile aynı değerler) ------ */
+/* --- hareket: değişkenler theme/motion.py'den üretiliyor ------------------ */
 :root {{
-    --spring: linear(0, 0.021, 0.075, 0.152, 0.242, 0.338, 0.435, 0.529, 0.616, 0.695, 0.766, 0.827, 0.878, 0.921, 0.955, 0.982, 1.003, 1.017, 1.028, 1.034, 1.037, 1.038, 1.038, 1.035, 1.033, 1.029, 1.025, 1.022, 1.018, 1.015, 1.012, 1.009, 1.007, 1.005, 1.003, 1.002, 1.001, 1, 0.999, 0.999, 1);
-    --bounce: linear(0, 0.043, 0.154, 0.304, 0.472, 0.638, 0.79, 0.919, 1.019, 1.092, 1.137, 1.159, 1.162, 1.151, 1.13, 1.105, 1.077, 1.051, 1.027, 1.007, 0.992, 0.982, 0.976, 0.974, 0.974, 0.976, 0.98, 0.984, 0.989, 0.993, 0.997, 1, 1.002, 1.003, 1.004, 1.004, 1.004, 1.004, 1.003, 1.002, 1);
-    --out: cubic-bezier(.33,1,.68,1);
+    {css_variables()}
 }}
 @keyframes sIn {{ from {{ opacity: 0; transform: translateY(8px); }} }}
 @keyframes pgIn {{ from {{ opacity: 0; transform: translateY(16px); }} }}
-.pgin {{ animation: pgIn 180ms var(--out); }}
+.pgin {{ animation: pgIn var(--t-short) var(--out); }}
 /* Hakkında: bütün bölümler sayfada, görünen `.on`; sekme değişince `.anim`. */
 .absec {{ display: none; }}
 .absec.on {{ display: block; }}
-.absec.anim {{ animation: pgIn 180ms var(--out); }}
+.absec.anim {{ animation: pgIn var(--t-short) var(--out); }}
 @keyframes pop {{ from {{ transform: scale(0); opacity: 0; }} }}
 @keyframes grow {{ from {{ width: 0; }} }}
 @keyframes glowOnce {{ 40% {{ box-shadow: 0 0 0 6px {p['accent_soft']}; }} }}
 /* Sıralı giriş: `.enter` kabının içindeki `.stg` öğeleri 40 ms arayla,
  * en fazla 8 öğe gecikir (B8). */
 /* Bölüm ilerlemesi çubuğu değişince dolarak ilerliyor (C4). */
-.prog .bar i {{ transition: width 700ms var(--out); }}
-.enter .stg {{ animation: sIn 420ms var(--spring) both; animation-delay: calc(min(var(--n, 0), 7) * 40ms); }}
+.prog .bar i {{ transition: width var(--t-count) var(--out); }}
+.enter .stg {{ animation: sIn var(--t-spring) var(--spring) both; animation-delay: calc(min(var(--n, 0), 7) * var(--stagger)); }}
 
 /* --- sürüm notları, Hakkında (C15) ---------------------------------------- */
-.enter .relcard, .enter .linkcard, .enter .faq {{ animation: sIn 420ms var(--spring) both; }}
-.enter .relcard:nth-child(2), .enter .linkcard:nth-child(2), .enter .faq:nth-of-type(2) {{ animation-delay: 40ms; }}
-.enter .relcard:nth-child(3), .enter .linkcard:nth-child(3), .enter .faq:nth-of-type(3) {{ animation-delay: 80ms; }}
-.enter .relcard:nth-child(4), .enter .linkcard:nth-child(4), .enter .faq:nth-of-type(4) {{ animation-delay: 120ms; }}
-.enter .relcard:nth-child(n+5), .enter .linkcard:nth-child(n+5), .enter .faq:nth-of-type(n+5) {{ animation-delay: 160ms; }}
-.linkcard {{ transition: transform 240ms var(--out), box-shadow 240ms var(--out), border-color 120ms var(--out); }}
+.enter .relcard, .enter .linkcard, .enter .faq {{ animation: sIn var(--t-spring) var(--spring) both; }}
+.enter .relcard:nth-child(2), .enter .linkcard:nth-child(2), .enter .faq:nth-of-type(2) {{ animation-delay: var(--stagger); }}
+.enter .relcard:nth-child(3), .enter .linkcard:nth-child(3), .enter .faq:nth-of-type(3) {{ animation-delay: calc(2 * var(--stagger)); }}
+.enter .relcard:nth-child(4), .enter .linkcard:nth-child(4), .enter .faq:nth-of-type(4) {{ animation-delay: calc(3 * var(--stagger)); }}
+.enter .relcard:nth-child(n+5), .enter .linkcard:nth-child(n+5), .enter .faq:nth-of-type(n+5) {{ animation-delay: calc(4 * var(--stagger)); }}
+.linkcard {{ transition: transform var(--t-base) var(--out), box-shadow var(--t-base) var(--out), border-color var(--t-micro) var(--out); }}
 .linkcard:hover {{ transform: translateY(-2px); box-shadow: 0 14px 36px rgba(0,0,0,.28);
-    transition: transform 420ms var(--spring), box-shadow 240ms var(--out); }}
-.linkcard .go {{ transition: transform 420ms var(--spring); display: inline-block; }}
+    transition: transform var(--t-spring) var(--spring), box-shadow var(--t-base) var(--out); }}
+.linkcard .go {{ transition: transform var(--t-spring) var(--spring); display: inline-block; }}
 .linkcard:hover .go {{ transform: translateX(3px); }}
-.faq > .q .mark::after {{ transition: transform 420ms var(--spring), opacity 180ms; }}
+.faq > .q .mark::after {{ transition: transform var(--t-spring) var(--spring), opacity var(--t-short); }}
 .faq.open > .q .mark::after {{ transform: rotate(90deg); }}
 
 /* --- rotalar --------------------------------------------------------- */
@@ -834,17 +833,17 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
     flex: 1; min-width: 0; display: flex; gap: 16px; align-items: flex-start;
     background: {p['surface']}; border: 1px solid {p['border']};
     border-radius: 16px; padding: 18px 20px 18px;
-    transition: transform 240ms var(--out), box-shadow 240ms var(--out), border-color 120ms var(--out);
+    transition: transform var(--t-base) var(--out), box-shadow var(--t-base) var(--out), border-color var(--t-micro) var(--out);
 }}
 .rcard:hover {{ transform: translateY(-2px); box-shadow: 0 14px 36px rgba(0,0,0,.28);
-    transition: transform 420ms var(--spring), box-shadow 240ms var(--out); }}
+    transition: transform var(--t-spring) var(--spring), box-shadow var(--t-base) var(--out); }}
 .rbody {{ flex: 1; min-width: 0; }}
-.rlogo {{ flex: none; width: 44px; height: 44px; transition: transform 420ms var(--spring); }}
+.rlogo {{ flex: none; width: 44px; height: 44px; transition: transform var(--t-spring) var(--spring); }}
 .rlogo svg {{ width: 44px; height: 44px; display: block; }}
 .rcard:hover .rlogo {{ transform: rotate(-6deg) scale(1.08); }}
 .rstep.next .rcard {{ border-color: {p['accent']}; box-shadow: 0 0 0 3px {p['accent_soft']}; }}
 .enter .rstep.next .rcard {{ animation: glowOnce 1400ms var(--out) 400ms; }}
-.enter .rfoot .bar i {{ animation: grow 700ms var(--out) both; animation-delay: 250ms; }}
+.enter .rfoot .bar i {{ animation: grow var(--t-count) var(--out) both; animation-delay: 250ms; }}
 .rstep.soon .rcard {{ background: transparent; border-style: dashed; }}
 .rstep.soon .rhead b, .rstep.soon .ricon {{ opacity: .7; }}
 
@@ -894,7 +893,7 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
 .rsec {{
     display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px;
     border: 1px solid {p['border']}; border-radius: 10px; text-decoration: none;
-    transition: border-color 120ms var(--out), background 120ms var(--out);
+    transition: border-color var(--t-micro) var(--out), background var(--t-micro) var(--out);
 }}
 a.rsec:hover {{ border-color: {p['accent']}; background: {p['accent_soft']}; }}
 .rsec > i {{
@@ -961,7 +960,7 @@ a.rsec:hover {{ border-color: {p['accent']}; background: {p['accent_soft']}; }}
 .faq.open > .q .mark::after {{ opacity: 0; }}
 .faq.open > .q {{ color: {p['accent']}; }}
 
-.faq .kids {{ display: grid; grid-template-rows: 0fr; transition: grid-template-rows 420ms var(--spring); }}
+.faq .kids {{ display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t-spring) var(--spring); }}
 .faq.open .kids {{ grid-template-rows: 1fr; }}
 .faq .kids > div {{ overflow: hidden; }}
 .faq .answer {{

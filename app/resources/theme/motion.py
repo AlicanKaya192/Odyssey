@@ -16,7 +16,9 @@ son karede 1'e sabitleniyor.
 
 from __future__ import annotations
 
+import json
 import math
+from collections.abc import Callable
 
 # --- Süreler (ms) ----------------------------------------------------------
 DURATION = {
@@ -88,3 +90,60 @@ EASING = {
     "bounce": bounce,
     "linear": lambda t: t,
 }
+
+
+# --- Ders sayfası (QtWebEngine) için ---------------------------------------
+# Belge sayfalarındaki CSS geçişleri ve Web Animations çağrıları aynı süre ve
+# eğrileri buradan alıyor; iki dünyanın hareketi ayrışmasın diye elle
+# kopyalanmıyor.
+
+# `out_cubic`in CSS karşılığı.
+OUT_CSS = "cubic-bezier(.33,1,.68,1)"
+
+# CSS `linear()` eğrisinde örnek sayısı: 40 aralık, yayın salınımı seçiliyor.
+CSS_SAMPLES = 40
+
+
+def _css_number(value: float) -> str:
+    metin = f"{value:.3f}".rstrip("0").rstrip(".")
+    return "0" if metin == "-0" else metin
+
+
+def css_linear(curve: Callable[[float], float], samples: int = CSS_SAMPLES) -> str:
+    """Eğriyi CSS `linear()` fonksiyonuna çevirir."""
+    return "linear(" + ", ".join(_css_number(curve(i / samples)) for i in range(samples + 1)) + ")"
+
+
+def css_easings() -> dict[str, str]:
+    return {"out": OUT_CSS, "spring": css_linear(spring), "bounce": css_linear(bounce)}
+
+
+def css_variables() -> str:
+    """`:root` içine yazılacak değişkenler: `--out`, `--spring`, `--bounce`, `--t-<ad>`."""
+    satirlar = [f"--{ad}: {deger};" for ad, deger in css_easings().items()]
+    satirlar += [f"--t-{ad}: {ms}ms;" for ad, ms in DURATION.items()]
+    satirlar.append(f"--stagger: {STAGGER_MS}ms;")
+    return "\n    ".join(satirlar)
+
+
+def page_script(reduced: bool) -> str:
+    """Sayfaya gömülen yardımcı: `OdysseyMotion.animate(öğe, kareler, seçenek)`.
+
+    Seçeneklerde süre ve eğri ad olarak verilir (`"base"`, `"spring"`).
+    Animasyonlar kapalıysa öğe beklemeden son karesine geçer.
+    """
+    ayar = {
+        "duration": DURATION,
+        "easing": css_easings(),
+        "stagger": STAGGER_MS,
+        "staggerCap": STAGGER_CAP,
+        "reduced": reduced,
+    }
+    return (
+        "<script>(()=>{const M=" + json.dumps(ayar, separators=(",", ":")) + ";"
+        "M.animate=(el,kf,o={})=>{const d=M.duration[o.duration]??o.duration??M.duration.base;"
+        "const e=M.easing[o.easing]??o.easing??M.easing.out;"
+        "return el.animate(kf,{...o,duration:M.reduced?0:d,delay:M.reduced?0:(o.delay||0),"
+        "easing:e,fill:o.fill||'both'});};"
+        "window.OdysseyMotion=Object.freeze(M);})();</script>"
+    )

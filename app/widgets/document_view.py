@@ -40,6 +40,7 @@ from . import motion, text_scale
 from ..core.highlight import highlight_code_blocks
 from ..core.math_text import has_math
 from ..resources.theme.document import build_css
+from ..resources.theme.motion import page_script
 from ..resources.theme.tokens import PALETTES
 
 ACTION_SCHEME = "app"
@@ -315,6 +316,7 @@ class DocumentView(QWebEngineView):
             f"<style id='tema'>{build_css(self._mode)}</style>"
             # Ayarlar › Animasyonlar kapalıysa belgede de hareket yok (A2).
             f"{'' if motion.enabled() else REDUCE_CSS}"
+            f"{page_script(reduced=not motion.enabled())}"
             f"{_katex_head() if has_math(painted) else ''}</head>"
             f"<body>{painted}{KATEX_RENDER if has_math(painted) else ''}</body></html>"
         )
