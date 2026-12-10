@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..resources.theme.tokens import FONTS
+from ..resources.theme.tokens import FONTS, TERMINAL
 from . import text_scale
 from .terminal_view import COLORS
 
@@ -36,8 +36,8 @@ LINE_COLORS = {
     "green": COLORS["ok"],
     "red": COLORS["fail"],
     "yellow": COLORS["warn"],
-    "cyan": "#67E8F9",
-    "bold": "#E6EDF3",
+    "cyan": TERMINAL["cyan"],
+    "bold": TERMINAL["bold"],
     "": COLORS["text"],
 }
 # Temanın tek adlı kod yazı tipi: ad listesi Qt'ye yazı tiplerini taratıyor
@@ -118,7 +118,7 @@ class GitTerminal(QFrame):
         bar = QHBoxLayout()
         bar.setContentsMargins(16, 10, 12, 10)
         bar.setSpacing(8)
-        for renk in ("#F87171", "#FBBF24", "#4ADE80"):
+        for renk in (COLORS["fail"], COLORS["warn"], COLORS["ok"]):
             nokta = QLabel("●")
             nokta.setStyleSheet(f"color: {renk}; font-size: 11px; background: transparent;")
             bar.addWidget(nokta)
@@ -167,7 +167,7 @@ class GitTerminal(QFrame):
         """Yazı boyu ayarı: hedefler, ekran ve komut satırı (başlık şeridi aynı kalıyor)."""
         px = round(BASE_TEXT_PX * scale)
         self._goals.setStyleSheet(
-            f"color: {COLORS['text']}; background: #11141B; border-top: 1px solid {COLORS['border']};"
+            f"color: {COLORS['text']}; background: {TERMINAL['goals_bg']}; border-top: 1px solid {COLORS['border']};"
             f" border-bottom: 1px solid {COLORS['border']}; padding: 10px 16px; font-size: {px}px;"
         )
         self._screen.setStyleSheet(
@@ -178,7 +178,7 @@ class GitTerminal(QFrame):
                                    " font-weight: 700; background: transparent;")
         self._input.setStyleSheet(
             f"QLineEdit {{ background: transparent; color: {COLORS['text']}; border: none;"
-            f" font-family: {MONO}; font-size: {px}px; selection-background-color: #2A2F3A; }}"
+            f" font-family: {MONO}; font-size: {px}px; selection-background-color: {TERMINAL['input_selection']}; }}"
         )
 
     @staticmethod
@@ -247,7 +247,7 @@ class GitTerminal(QFrame):
     def write_command(self, prompt: str, command: str) -> None:
         self._append_html(
             f"<span style='color:{COLORS['prompt']}; font-weight:700;'>{html.escape(prompt)}</span> "
-            f"<span style='color:#E6EDF3; white-space:pre-wrap;'>{html.escape(command)}</span>"
+            f"<span style='color:{TERMINAL['bold']}; white-space:pre-wrap;'>{html.escape(command)}</span>"
         )
 
     def write_lines(self, lines: list[tuple[str, str]]) -> None:

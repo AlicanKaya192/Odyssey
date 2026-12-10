@@ -96,7 +96,7 @@ class TagDialog(QDialog):
                 nasil = language.pick(tag.get("how"), "")
                 ad = language.pick(tag.get("title"), kimlik)
                 if secili:
-                    dugme.setIcon(icon("check", "#FFFFFF", ICON, stroke=2.6))
+                    dugme.setIcon(icon("check", p["on_accent"], ICON, stroke=2.6))
                     dugme.setToolTip(tips.rich(ad, nasil + "\n\n" + t("tags.tip_selected"),
                                                "✓  " + t("tags.state_selected"), "accent"))
                 elif acik:

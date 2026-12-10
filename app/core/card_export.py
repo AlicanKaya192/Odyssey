@@ -17,6 +17,8 @@ from pathlib import Path
 from PySide6.QtCore import QMarginsF
 from PySide6.QtGui import QFont, QPageLayout, QPageSize, QPdfWriter, QTextDocument
 
+from ..resources.theme.tokens import CARD_EXPORT
+
 PDF_MARGIN_MM = 16
 PDF_RESOLUTION = 300
 
@@ -83,12 +85,12 @@ def to_html(groups: list[tuple[str, list[dict]]], title: str) -> str:
 
 
 # Qt'nin metin belgesi kenar boşluğunu `pt` ile değil `px` ile alıyor (ölçüldü).
-STYLE = """
-h1 { font-size: 18pt; font-weight: 600; margin-bottom: 14px; }
-h2 { font-size: 12.5pt; font-weight: 600; margin-top: 26px; margin-bottom: 10px; color: #5b3cc4; }
-p { font-size: 10pt; margin-top: 0; margin-bottom: 12px; line-height: 130%; }
-pre.code { font-family: 'Consolas'; font-size: 9pt; background-color: #f3f1f8;
-           margin-top: 0; margin-bottom: 14px; }
+STYLE = f"""
+h1 {{ font-size: 18pt; font-weight: 600; margin-bottom: 14px; }}
+h2 {{ font-size: 12.5pt; font-weight: 600; margin-top: 26px; margin-bottom: 10px; color: {CARD_EXPORT['heading']}; }}
+p {{ font-size: 10pt; margin-top: 0; margin-bottom: 12px; line-height: 130%; }}
+pre.code {{ font-family: 'Consolas'; font-size: 9pt; background-color: {CARD_EXPORT['code_bg']};
+           margin-top: 0; margin-bottom: 14px; }}
 """
 
 

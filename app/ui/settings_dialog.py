@@ -950,7 +950,7 @@ class SettingsDialog(QDialog):
                 # `surface_alt` koyu temada kartla neredeyse aynıydı.
                 track_off=p["border"],
                 track_on=p["accent"],
-                knob=p["surface"] if mode == "dark" else "#FFFFFF",
+                knob=p["knob"],
                 border=p["border_strong"],
             )
 

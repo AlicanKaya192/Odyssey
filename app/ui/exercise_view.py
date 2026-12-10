@@ -1819,7 +1819,7 @@ class ExerciseView(QWidget):
         # Simge baştan var: dönen yay onun yerine geçiyor, düğme genişlemiyor.
         p = PALETTES.get(mode, PALETTES["light"])
         if self._run_spinner._saved_icon is None:  # noqa: SLF001
-            self._run_button.setIcon(icon("play", "#FFFFFF", 16))
+            self._run_button.setIcon(icon("play", p["on_accent"], 16))
         self._reset_button.setIcon(icon("refresh", p["text"], 16))
         self._share_button.setIcon(icon("image", p["text"], 16))
         if self._trace_spinner._saved_icon is None:  # noqa: SLF001

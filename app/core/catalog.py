@@ -18,6 +18,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ..resources.theme.tokens import TRACK_FALLBACK
 from .workspace_files import file_language
 
 FALLBACK_LANGUAGE = "tr"
@@ -581,7 +582,7 @@ class Chapter:
 
     @property
     def color(self) -> str:
-        return self.raw.get("color", "#4F46E5")
+        return self.raw.get("color", TRACK_FALLBACK)
 
     @property
     def icon(self) -> str:
@@ -672,7 +673,7 @@ class Track:
 
     @property
     def color(self) -> str:
-        return self.raw.get("color", "#4F46E5")
+        return self.raw.get("color", TRACK_FALLBACK)
 
     @property
     def icon(self) -> str:

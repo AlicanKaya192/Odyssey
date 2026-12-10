@@ -53,7 +53,7 @@ from ..resources.logos import logo_pixmap
 from ..resources.medals import medal_pixmap
 from ..resources.theme.motion import bounce
 from . import motion
-from ..resources.theme.tokens import PALETTES
+from ..resources.theme.tokens import CELEBRATION, PALETTES
 
 CARD_WIDTH = 360
 CARD_HEIGHT = 96
@@ -117,7 +117,7 @@ class Toast(QWidget):
         self.setToolTip("")
         self._close_tip = close_tip
 
-        self._icon_pix = pixmap(data.icon, "#FFFFFF", ICON)
+        self._icon_pix = pixmap(data.icon, PALETTES["dark"]["on_accent"], ICON)
         self._art = None
         if data.medal:
             self._art = medal_pixmap(*data.medal, MEDAL)
@@ -490,7 +490,7 @@ class Toast(QWidget):
             yazi.setPixelSize(21 if len(self.data.text) < 3 else 17)
             yazi.setWeight(QFont.Weight.Black)
             painter.setFont(yazi)
-            painter.setPen(QColor("#FFFFFF"))
+            painter.setPen(QColor(PALETTES["dark"]["on_accent"]))
             painter.drawText(QRectF(-r, -r, 2 * r, 2 * r), Qt.AlignmentFlag.AlignCenter, self.data.text)
             painter.setPen(Qt.PenStyle.NoPen)
         else:
@@ -504,10 +504,10 @@ class Toast(QWidget):
     def _paint_check(self, painter: QPainter, konum: QPointF) -> None:
         """Yeşil daire içinde onay: bölüm tamamlandı."""
         k = 10.0
-        painter.setBrush(QColor("#22C55E"))
+        painter.setBrush(QColor(CELEBRATION["check"]))
         painter.setPen(QPen(QColor(PALETTES.get(self._mode, PALETTES["dark"])["surface"]), 2.5))
         painter.drawEllipse(konum, k, k)
-        painter.setPen(QPen(QColor("#FFFFFF"), 2.2, Qt.PenStyle.SolidLine,
+        painter.setPen(QPen(QColor(PALETTES["dark"]["on_success"]), 2.2, Qt.PenStyle.SolidLine,
                             Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
         painter.drawPolyline([
             konum + QPointF(-4.5, 0), konum + QPointF(-1.2, 3.3), konum + QPointF(4.8, -3.2),

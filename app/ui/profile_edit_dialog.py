@@ -199,7 +199,7 @@ class ProfileEditDialog(QDialog):
         self._avatar.set_photo(load_avatar())
 
         palette = PALETTES.get(self._mode, PALETTES["light"])
-        self._avatar.set_colors(palette["accent"], "#FFFFFF")
+        self._avatar.set_colors(palette["accent"], palette["on_accent"])
 
         var = has_avatar()
         self._photo_button.setText(

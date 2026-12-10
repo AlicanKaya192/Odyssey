@@ -53,7 +53,7 @@ from .about_view import SECTIONS as ABOUT_SECTIONS, AboutView
 from .exit_dialog import ExitDialog
 from .modal import Backdrop
 from . import titlebar
-from ..resources.theme.tokens import RAIL_COLORS, RAIL_WIDTH
+from ..resources.theme.tokens import CONFETTI, RAIL_COLORS, RAIL_WIDTH
 from .footer import Footer
 from .journey_view import JourneyView
 from .notebook_view import NotebookView
@@ -795,7 +795,7 @@ class MainWindow(QMainWindow):
 
     def _confetti(self, tanim: dict) -> None:
         p = PALETTES.get(self._theme.effective_mode, PALETTES["dark"])
-        renkler = [p["accent"], p["accent_second"], "#FBBF24", "#4ADE80", "#F472B6", "#38BDF8"]
+        renkler = [p["accent"], p["accent_second"], *CONFETTI]
         track_id = {"python-complete": "python", "ml-complete": "machine-learning",
                     "sql-complete": "sql"}.get(tanim.get("id", ""))
         track = self._catalog.track(track_id) if track_id else None
@@ -903,7 +903,7 @@ class MainWindow(QMainWindow):
         )
 
     def _tag_toast(self, unvan: dict) -> ToastData:
-        altin = TIER_ACCENTS.get("gold", ("#F59E0B", "#FBBF24"))
+        altin = TIER_ACCENTS["gold"]
         return ToastData(
             kind="tag",
             eyebrow=self._language.t_upper("toast.tag_eyebrow"),

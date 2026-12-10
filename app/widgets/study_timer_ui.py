@@ -241,7 +241,7 @@ class ActiveRing(QWidget):
         super().__init__(parent)
         self._mode = "dark"
         self._ratio = 1.0
-        self._color = "#8B84FF"
+        self._color = PALETTES["dark"]["accent"]
         self._clock = "00:00"
         self._phase = ""
         self._paused = False

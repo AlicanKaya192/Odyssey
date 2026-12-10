@@ -16,13 +16,14 @@ from PySide6.QtCore import QEvent, QObject, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QPushButton, QWidget
 
+from ..resources.theme.tokens import PALETTES
 from . import motion
 
 
 class ButtonSpinner(QObject):
     SIZE = 16
 
-    def __init__(self, button: QPushButton, color: str = "#FFFFFF") -> None:
+    def __init__(self, button: QPushButton, color: str = PALETTES["dark"]["on_accent"]) -> None:
         super().__init__(button)
         self._button = button
         self._color = QColor(color)
@@ -75,7 +76,7 @@ class EdgeFlash(QWidget):
         super().__init__(target)
         self._target = target
         self._radius = radius
-        self._color = QColor("#4ADE80")
+        self._color = QColor(PALETTES["dark"]["success"])
         self._t = 0.0
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)

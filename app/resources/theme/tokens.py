@@ -195,6 +195,14 @@ LIGHT = {
     "warning_soft": "#FBF1D9",
 
     "code_bg": "#E9EDF3",
+
+    # Dolgunun üstündeki yazı ve simge (birincil düğme, tik, rozet harfi).
+    "on_accent": "#FFFFFF",
+    "on_success": "#FFFFFF",
+    "on_danger": "#FFFFFF",
+    "on_warning": "#FFFFFF",
+    # Açma-kapama anahtarının topu.
+    "knob": "#FFFFFF",
     # Qt'nin stil dosyaları gölgeyi desteklemiyor; gölgeler
     # QGraphicsDropShadowEffect ile veriliyor, renkleri burada.
     "shadow": (16, 24, 40, 26),
@@ -229,6 +237,12 @@ DARK = {
     "warning_soft": "#2A2212",
 
     "code_bg": "#12151B",
+
+    "on_accent": "#FFFFFF",
+    "on_success": "#FFFFFF",
+    "on_danger": "#FFFFFF",
+    "on_warning": "#FFFFFF",
+    "knob": "#171A21",
     "shadow": (0, 0, 0, 90),
     "shadow_strong": (0, 0, 0, 140),
 }
@@ -236,6 +250,149 @@ DARK = {
 PALETTES = {
     "light": LIGHT,
     "dark": DARK,
+}
+
+# --- Temadan bağımsız renkler ----------------------------------------------
+# Aşağıdakiler iki temada da aynı kalıyor: kendi zeminini çizen sahneler
+# (açılış, çıkış, paylaşım kartı), her zaman koyu olan terminal ve renkli
+# çizimler. Arayüzde başka hiçbir yerde elle renk yazılmıyor.
+
+# Saf beyaz: parlama, ışık geçişi ve renk karıştırmada açık uç.
+WHITE = "#FFFFFF"
+
+# Patikanın rengi bilinmiyorsa (katalogda `color` yoksa, rota adımında
+# patika bulunamazsa).
+TRACK_FALLBACK = "#4F46E5"
+TRACK_UNKNOWN = "#6B7280"
+
+# Simge çizicisinin varsayılan rengi.
+ICON_DEFAULT = "#666F7D"
+
+# Yeni patika noktası (prototip `#FB7185`, "YENİ" etiketiyle aynı).
+NEW_DOT = "#FB7185"
+NEW_DOT_TEXT = "#2A0A12"
+
+# Efsanevi rozet konfetisinin vurgu dışındaki renkleri.
+CONFETTI = ("#FBBF24", "#4ADE80", "#F472B6", "#38BDF8")
+
+# Açılış sahnesi: siyah figür, mor zemin. Zemin vurgu morundan: ortası açık,
+# kenarlar koyu. Figür mora çalan bir siyah; kazıma çizgileri zeminin açık
+# tonu. Ana ekrandaki hedef ve sentor de bu renklerle çiziliyor.
+INTRO = {
+    "ground_in": "#9C95FF",
+    "ground_mid": "#7466EE",
+    "ground_out": "#4A3AC4",
+    "ink": "#0E0B1A",
+    "ink_far": "#2A2150",
+    "incise": "#A9A2FF",
+    "ring_light": "#B5AFFF",
+    "hill": "#5646CF",
+    "prop": "#2B2168",
+    "spark": "#E4E1FF",
+    "flash": WHITE,
+}
+
+# Ana ekrandaki karşılama kartı (mor degrade).
+HERO = {
+    "gradient": ("#4F46E5", "#7C3AED"),
+    "text": WHITE,
+    "figure_incise": "#B3ACFF",
+    "ring_tint": "#B7A8FF",
+    "glow": (99, 70, 229, 150),
+}
+
+# Çıkış sahnesi: tepede gece, ufukta vurgu morunun son ışığı.
+FAREWELL = {
+    "sky_top": "#150F3A",
+    "sky_mid": "#33278F",
+    "sky_low": "#6A5BE6",
+    "moon": "#F1EEFF",
+}
+
+# Paylaşım kartı (PNG): mor gece zemini, tema ne olursa olsun.
+SHARE_CARD = {
+    "bg_top": "#2A2160",
+    "bg_bottom": "#121026",
+    "accent": "#8B84FF",
+    "text": "#F4F3FF",
+    "muted": "#B9B4E6",
+    "activity_top": "#C9C2FF",
+    "medal_slot": "#3B3180",
+    "label": "#D9D6FF",
+    "bar_start": "#6D63F5",
+    "bar_end": "#B6A8FF",
+}
+
+# Çözüm kartı (PNG).
+SOLUTION_CARD = {
+    "solved": "#4ADE80",
+}
+
+# Yedek açılış ekranı.
+SPLASH = {
+    "bar_end": "#A855F7",
+    "glow": "#7C3AED",
+}
+
+# Tanıtım turundaki maskot dairesinin açık ucu.
+TOUR_MASCOT = "#B9B3FF"
+
+# Video oynatıcı: altyazı ve oynatıcı zemini.
+VIDEO = {
+    "subtitle": "#fff",
+    "frame": "#000",
+}
+
+# Başvuru kartının dışa aktarılan belgesi (PDF / HTML).
+CARD_EXPORT = {
+    "heading": "#5b3cc4",
+    "code_bg": "#f3f1f8",
+}
+
+# Kutlama kartı: bölüm bitince köşedeki tik.
+CELEBRATION = {
+    "check": "#22C55E",
+}
+
+# Terminal ve Git / kabuk benzeticisi: iki temada da koyu.
+TERMINAL = {
+    "bg": "#0B0D12",
+    "bar": "#0B0D12",
+    "border": "#1C2029",
+    "button_border": "#2A2F3A",
+    "button_hover": "#1A1E27",
+    "title": "#AEB6C2",
+    "text": "#C9D1D9",
+    "dim": "#6B7380",
+    "prompt": "#8B84FF",
+    "ok": "#4ADE80",
+    "fail": "#F87171",
+    "warn": "#FBBF24",
+    "accent": "#A5A0FF",
+    "cyan": "#67E8F9",
+    "bold": "#E6EDF3",
+    "goals_bg": "#11141B",
+    "selection": "#34405A",
+    "input_selection": "#2A2F3A",
+}
+
+# Seri alevi: (uç, dip, çekirdek) her kademe için. Boylar ve renkler mor
+# zeminde ayırt edilecek kadar farklı.
+FLAME = {
+    "spark": ("#FEF9C3", "#FACC15", WHITE),
+    "flame": ("#FDBA74", "#EA580C", "#FEF08A"),
+    "fire": ("#FCA5A5", "#B91C1C", "#FDE047"),
+    "blue": ("#BAE6FD", "#1D4ED8", WHITE),
+    "white": (WHITE, "#06B6D4", WHITE),
+    "gold": ("#FEF08A", "#B45309", WHITE),
+    "empty": WHITE,
+    "hero": ("#F97316", "#FDE047"),
+}
+
+# Sol şerit.
+RAIL = {
+    "slate": "#1E2430",
+    "dock_top_light": WHITE,
 }
 
 # --- Kod renklendirme ------------------------------------------------------
@@ -337,6 +494,8 @@ def build_variables(mode: str) -> dict[str, str]:
     variables["font_ui"] = FONTS["ui"]
     variables["font_mono"] = FONTS["mono"]
     variables["font_display"] = FONTS["display"]
+    variables["new_dot"] = NEW_DOT
+    variables["new_dot_text"] = NEW_DOT_TEXT
     # Prototipte kullanılan ara tonlar.
     variables["surface_dim"] = mix(palette["surface"], palette["bg"], 0.4)
     variables["text_faint"] = mix(palette["text_muted"], palette["bg"], 0.3)

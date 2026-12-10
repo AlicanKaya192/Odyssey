@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
 
 from ..resources.icons import MODERN_FILL_HOVER, icon
 from ..resources.theme.motion import bounce
+from ..resources.theme.tokens import PALETTES
 from . import motion
 
 BUBBLE = 96
@@ -25,7 +26,7 @@ class _Bubble(QWidget):
         super().__init__(parent)
         self.setFixedSize(BUBBLE, BUBBLE)
         self._icon = "notebook"
-        self._color = QColor("#34D399")
+        self._color = QColor(PALETTES["dark"]["success"])
         self._pop = 1.0
 
     def _get(self) -> float:
@@ -112,7 +113,10 @@ class EmptyState(QWidget):
         self._button.setVisible(bool(button))
         if button:
             self._button.setText("  " + button)
-            self._button.setIcon(icon(button_icon, "#FFFFFF", 16))
+            from .effects import theme_mode
+
+            on_accent = PALETTES.get(theme_mode(), PALETTES["dark"])["on_accent"]
+            self._button.setIcon(icon(button_icon, on_accent, 16))
 
     def play(self) -> None:
         """Simge esneyerek belirir."""

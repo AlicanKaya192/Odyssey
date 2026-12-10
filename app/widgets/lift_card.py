@@ -42,7 +42,7 @@ class GlowCard(QFrame):
         super().__init__(parent)
         self._hover = 0.0
         self._interactive = interactive
-        self._accent = QColor("#8B84FF")
+        self._accent = QColor(PALETTES["dark"]["accent"])
         self._mode = "dark"
         self._radius = RADIUS["lg"]
 

@@ -74,7 +74,7 @@ from ..core.progress import ProgressStore
 from ..core.unlock import blocking_section
 from ..core import for_you, new_tracks, review_box, weekly_goal
 from ..resources.icons import icon, pixmap
-from ..resources.theme.tokens import CONTENT_WIDTH, FONTS, PALETTES, RADIUS, SPACING, mix
+from ..resources.theme.tokens import CONTENT_WIDTH, FONTS, HERO, INTRO, NEW_DOT, PALETTES, RADIUS, SPACING, WHITE, mix
 from ..widgets.common import StatBlock, horizontal_rule, section_label
 from ..widgets.streak_flame import FlickerFlame, hero_flame_pixmap, next_tier, tier_for
 from ..widgets.effects import ShadowLayer, apply_shadow, refresh_shadow, repolish
@@ -217,10 +217,10 @@ class HeroRing(QWidget):
     RADIUS = 44.0
     TEXT_TOP = 16.0
     TARGET_TOP = 82.0  # hedefin üst kenarı (yazıların altı)
-    INK = "#0E0B1A"
-    INK_FAR = "#2A2150"
-    LIGHT = "#B5AFFF"
-    INCISE = "#A9A2FF"
+    INK = INTRO["ink"]
+    INK_FAR = INTRO["ink_far"]
+    LIGHT = INTRO["ring_light"]
+    INCISE = INTRO["incise"]
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -266,7 +266,7 @@ class HeroRing(QWidget):
         cx, cy, r = self.width() / 2, self.center_y(), self.RADIUS
 
         # Yüzde (sayarak artıyor) ve açıklaması, hedefin üstünde.
-        p.setPen(QColor("#FFFFFF"))
+        p.setPen(QColor(HERO["text"]))
         f = QFont(self.font())
         f.setPixelSize(28)
         f.setWeight(QFont.Weight.Bold)
@@ -369,11 +369,11 @@ class HeroCard(QFrame):
     # Tekrar kutusunu aç (`core/review_box.py`).
     review = Signal()
 
-    GRADIENT = ("#4F46E5", "#7C3AED")
+    GRADIENT = HERO["gradient"]
 
     # Sentor: açılış animasyonundaki siyah figür. Ölçek kartın genişliğine
     # göre; yazılara yer kalmıyorsa figür çizilmiyor.
-    FIGURE_INK = "#0E0B1A"
+    FIGURE_INK = INTRO["ink"]
     FIGURE_SCALE_MAX = 0.6
     FIGURE_SCALE_MIN = 0.42
     TEXT_MIN_WIDTH = 480
@@ -394,7 +394,7 @@ class HeroCard(QFrame):
         self.setProperty("role", "hero")
         # Prototip: mor, aşağı düşen yumuşak ışıma (0 20px 50px rgba(99,70,229,.65)).
         apply_shadow(self, "dark", strong=True, blur=46, offset_y=18, radius=26,
-                     color=(99, 70, 229, 150))
+                     color=HERO["glow"])
         self._drift = 0.0
         self._drift_timer = QTimer(self)
         self._drift_timer.setInterval(33)
@@ -418,7 +418,7 @@ class HeroCard(QFrame):
         self._C = C
         self._pose = C.aim_pose()
         self._figure_style = C.Style(
-            fig=QColor(self.FIGURE_INK), far=QColor("#2A2150"), incise=QColor("#B3ACFF"),
+            fig=QColor(self.FIGURE_INK), far=QColor(INTRO["ink_far"]), incise=QColor(HERO["figure_incise"]),
             string=QColor(self.FIGURE_INK), arrow=QColor(self.FIGURE_INK), tip=QColor(self.FIGURE_INK))
         self._figure_scale = 0.0
         self._figure_draw = 1.0
@@ -440,7 +440,7 @@ class HeroCard(QFrame):
 
         self._title = QLabel()
         self._title.setStyleSheet(
-            "color:#FFFFFF; font-size:26px; font-weight:700; background:transparent;"
+            f"color:{HERO['text']}; font-size:26px; font-weight:700; background:transparent;"
             f"font-family: {FONTS['display']};"
         )
         # El sallama emojisi ayrı: ekran açılınca bir kez sallanıyor (C1).
@@ -463,11 +463,11 @@ class HeroCard(QFrame):
         # "Kaldığın yerden devam et": doğrudan sıradaki bölüme (F2).
         self._continue = QPushButton()
         self._continue.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._continue.setIcon(icon("play", "#FFFFFF", 18))
+        self._continue.setIcon(icon("play", HERO["text"], 18))
         self._continue.setStyleSheet(
-            "QPushButton { color:#FFFFFF; font-weight:700; font-size:14px; padding:9px 16px 9px 12px;"
+            f"QPushButton {{ color:{HERO['text']}; font-weight:700; font-size:14px; padding:9px 16px 9px 12px;"
             " background: rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.22);"
-            " border-radius:14px; min-height:0px; }"
+            " border-radius:14px; min-height:0px; }}"
             " QPushButton:hover { background: rgba(255,255,255,0.24); }"
             " QPushButton:pressed { background: rgba(255,255,255,0.30); }"
         )
@@ -479,11 +479,11 @@ class HeroCard(QFrame):
         # Tekrar kutusu: bugün sorulacak soru varsa yanında, daha sade.
         self._review = QPushButton()
         self._review.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._review.setIcon(icon("repeat", "#FFFFFF", 16))
+        self._review.setIcon(icon("repeat", HERO["text"], 16))
         self._review.setStyleSheet(
-            "QPushButton { color:#FFFFFF; font-weight:600; font-size:13.5px; padding:9px 14px 9px 12px;"
+            f"QPushButton {{ color:{HERO['text']}; font-weight:600; font-size:13.5px; padding:9px 14px 9px 12px;"
             " background: transparent; border:1px solid rgba(255,255,255,0.30);"
-            " border-radius:14px; min-height:0px; }"
+            " border-radius:14px; min-height:0px; }}"
             " QPushButton:hover { background: rgba(255,255,255,0.14); }"
             " QPushButton:pressed { background: rgba(255,255,255,0.22); }"
         )
@@ -1076,7 +1076,7 @@ def _ring_gradient(rect: QRectF, angle: float, accent: str, mode: str, opacity: 
     CSS konik geçişi üstten saat yönünde, Qt'ninki sağdan saat tersine
     ilerliyor: açı `90 - a`, konumlar `1 - p`.
     """
-    renk = QColor(mix(accent, "#B7A8FF", 0.3))
+    renk = QColor(mix(accent, HERO["ring_tint"], 0.3))
     gecis = QConicalGradient(rect.center(), 90.0 - angle)
     saydam = QColor(renk)
     saydam.setAlpha(0)
@@ -1087,7 +1087,7 @@ def _ring_gradient(rect: QRectF, angle: float, accent: str, mode: str, opacity: 
         return c
 
     koyu = mode == "dark"
-    uc = alfa(QColor("#FFFFFF"), 0.9) if koyu else alfa(renk, 0.75)
+    uc = alfa(QColor(WHITE), 0.9) if koyu else alfa(renk, 0.75)
     gecis.setColorAt(0.0, saydam)
     gecis.setColorAt(8 / 360, uc)
     gecis.setColorAt(35 / 360, alfa(renk, 1.0 if koyu else 0.55))
@@ -1811,8 +1811,6 @@ class TrackGroupSection(QWidget):
         self.equalize()
 
 
-# Yeni patika noktasının rengi (prototip `#FB7185`, "YENİ" etiketiyle aynı).
-NEW_DOT = "#FB7185"
 
 
 class JumpChip(QPushButton):
@@ -2520,7 +2518,7 @@ class PathNode(QWidget):
         state: str,
         order: int = 0,
         lock_color: str = "",
-        color: str = "#8B84FF",
+        color: str = PALETTES["dark"]["accent"],
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)

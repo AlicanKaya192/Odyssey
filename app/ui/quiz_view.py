@@ -172,11 +172,11 @@ class OptionTile(QFrame):
         yazi = QColor(p["text_muted"])
         olcek = 1.0
         if self._result == "right":
-            rozet, yazi = QColor(p["success"]), QColor("#FFFFFF")
+            rozet, yazi = QColor(p["success"]), QColor(p["on_success"])
         elif self._result == "wrong":
-            rozet, yazi = QColor(p["danger"]), QColor("#FFFFFF")
+            rozet, yazi = QColor(p["danger"]), QColor(p["on_danger"])
         elif self._selected:
-            rozet, yazi = QColor(p["accent"]), QColor("#FFFFFF")
+            rozet, yazi = QColor(p["accent"]), QColor(p["on_accent"])
             olcek = bounce(self._pop)
         g.save()
         g.translate(kutu.center())
@@ -1223,8 +1223,7 @@ class QuizView(QWidget):
                                  (self._chip_time, "clock", p["text_muted"]),
                                  (self._chip_pass, "target", p["accent"])):
             chip.setIcon(icon(name, renk, 14))
-        beyaz = "#FFFFFF"
-        self._start_button.setIcon(icon("play", beyaz, 16))
+        self._start_button.setIcon(icon("play", p["on_accent"], 16))
         self._retry_button.setIcon(icon("refresh", p["text"], 16))
         if self._cards and self._stack.currentIndex() == 1:
             self._render_clock()

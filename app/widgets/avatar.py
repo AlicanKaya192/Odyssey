@@ -13,6 +13,8 @@ from PySide6.QtCore import QRectF, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QPixmap, QLinearGradient
 from PySide6.QtWidgets import QWidget
 
+from ..resources.theme.tokens import PALETTES
+
 # Fotoğrafın üstüne gelince beliren ince halka: tıklanabilir olduğunu
 # söylüyor. Sürekli çizilirse süs gibi duruyor.
 HOVER_RING = 2
@@ -27,8 +29,8 @@ class AvatarView(QWidget):
         super().__init__(parent)
         self._pixmap: QPixmap | None = None
         self._initials = ""
-        self._accent = QColor("#4F46E5")
-        self._text = QColor("#FFFFFF")
+        self._accent = QColor(PALETTES["light"]["accent"])
+        self._text = QColor(PALETTES["light"]["on_accent"])
         self._hover = False
         self._interactive = True
         # Halka: 5 px kart renginde boşluk, 3 px vurgu halkası (profil kartı).

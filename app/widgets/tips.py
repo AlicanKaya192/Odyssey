@@ -64,6 +64,14 @@ def _palette() -> dict:
     return PALETTES.get(theme_mode(), PALETTES["dark"])
 
 
+def _default_colors() -> tuple[QColor, QColor]:
+    """Renk verilmeden çizilirse: koyu temanın kartı ve kenarı."""
+    from ..resources.theme.tokens import PALETTES
+
+    koyu = PALETTES["dark"]
+    return QColor(koyu["surface"]), QColor(koyu["border_strong"])
+
+
 class TipCard(QWidget):
     """Gölgeli, yuvarlak köşeli kart; başlık, durum ve açıklama etiketleri."""
 
@@ -128,7 +136,7 @@ class TipCard(QWidget):
         self.adjustSize()
 
     def paintEvent(self, event) -> None:  # noqa: N802
-        zemin, cerceve = getattr(self, "_colors", (QColor("#171A21"), QColor("#39404E")))
+        zemin, cerceve = getattr(self, "_colors", None) or _default_colors()
         boya = QPainter(self)
         boya.setRenderHint(QPainter.RenderHint.Antialiasing)
         kart = QRectF(self.rect()).adjusted(SHADOW, SHADOW - 2, -SHADOW, -SHADOW - 2)

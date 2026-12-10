@@ -63,7 +63,7 @@ from PySide6.QtWidgets import (
 from ..core import subtitles
 from ..core.language import LanguageManager
 from ..resources.icons import icon
-from ..resources.theme.tokens import PALETTES, SPACING
+from ..resources.theme.tokens import PALETTES, SPACING, VIDEO
 
 BASE_URL = "https://odyssey.local/"
 EMBED_URL = ("https://www.youtube.com/embed/{id}?enablejsapi=1&controls=0&rel=0&iv_load_policy=3"
@@ -187,11 +187,11 @@ body.nobar {{ --chrome: 30px; }}
 .wrap {{ width: min(100%, calc((100vh - var(--chrome)) * 16 / 9)); aspect-ratio: 16 / 9; position: relative; }}
 .subs {{ position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); width: 88%; text-align: center;
   pointer-events: none; --k: 1; }}
-.subs span {{ display: inline; white-space: pre-line; color: #fff; background: rgba(8, 8, 12, .78);
+.subs span {{ display: inline; white-space: pre-line; color: {VIDEO['subtitle']}; background: rgba(8, 8, 12, .78);
   padding: .12em .5em; border-radius: 6px; line-height: 1.5; -webkit-box-decoration-break: clone;
   box-decoration-break: clone; font: 500 calc(clamp(14px, 1.75vw, 42px) * var(--k)) "Segoe UI", system-ui, sans-serif; }}
 .subs span:empty {{ display: none; }}
-iframe {{ width: 100%; height: 100%; border: 0; border-radius: 12px 12px 0 0; display: block; background: #000; }}
+iframe {{ width: 100%; height: 100%; border: 0; border-radius: 12px 12px 0 0; display: block; background: {VIDEO['frame']}; }}
 .bar {{ flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 10px; margin: 0 auto 4px;
   width: min(100%, calc((100vh - var(--chrome)) * 16 / 9)); box-sizing: border-box; background: var(--surface);
   border: 1px solid var(--border); border-top: 0; border-radius: 0 0 12px 12px; }}

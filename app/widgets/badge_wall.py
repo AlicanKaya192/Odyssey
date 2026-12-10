@@ -19,7 +19,7 @@ from PySide6.QtWidgets import QFrame, QGridLayout, QLabel, QVBoxLayout, QWidget
 
 from ..resources.medals import TIER_ACCENTS, medal_pixmap
 from ..resources.theme.motion import bounce
-from ..resources.theme.tokens import SPACING
+from ..resources.theme.tokens import PALETTES, SPACING
 from . import motion
 from .fade_stack import BACK, FORWARD, grab_clear, play_swap
 
@@ -65,7 +65,7 @@ class MedalMark(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         self._pix = None
         self._earned = False
-        self._ring_color = QColor("#8B84FF")
+        self._ring_color = QColor(PALETTES["dark"]["accent"])
         self._hover = 0.0
         self._sheen = 0.0
         self._pop = 1.0
@@ -90,7 +90,7 @@ class MedalMark(QWidget):
         shape, tier = (list(badge.medal) + ["bronze"])[:2]
         self._pix = medal_pixmap(shape, tier, badge.icon, MEDAL, earned)
         self._earned = earned
-        self._ring_color = QColor(TIER_ACCENTS.get(tier, ("#8B84FF",))[0])
+        self._ring_color = QColor(TIER_ACCENTS.get(tier, (PALETTES["dark"]["accent"],))[0])
         self.update()
 
     def set_hovered(self, on: bool) -> None:
@@ -236,7 +236,7 @@ class BadgeWall(QWidget):
         self._page = 0
         self._title_maker = None
         self._tooltip_maker = None
-        self._colors = ("#FFFFFF", "#6B7280")
+        self._colors = (PALETTES["dark"]["on_accent"], PALETTES["light"]["text_muted"])
 
     def set_badges(self, badges: list, title_maker, tooltip_maker, colors) -> None:
         """Rozetleri ve metinleri yeniler.

@@ -16,7 +16,7 @@ from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from ..resources.theme.motion import bounce
-from ..resources.theme.tokens import mix
+from ..resources.theme.tokens import PALETTES, mix
 from . import motion, tips
 from .effects import theme_palette
 
@@ -32,7 +32,7 @@ class Stepper(QWidget):
         self._done: list[bool] = []
         self._current = 0
         self._tips: list[str] = []
-        self._color = QColor("#8B84FF")
+        self._color = QColor(PALETTES["dark"]["accent"])
         self._fresh = -1
         self._pop = 1.0
         self._hover = -1
@@ -148,7 +148,7 @@ class Stepper(QWidget):
                 p.save()
                 p.translate(c)
                 p.scale(olcek, olcek)
-                p.setPen(QPen(QColor("#FFFFFF"), 2.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
+                p.setPen(QPen(QColor(PALETTES["dark"]["on_accent"]), 2.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
                               Qt.PenJoinStyle.RoundJoin))
                 p.drawPolyline([QPointF(-5.5, 0.5), QPointF(-1.5, 4.5), QPointF(6, -4)])
                 p.restore()

@@ -15,6 +15,8 @@ from PySide6.QtCore import QByteArray, QSize, Qt
 from PySide6.QtGui import QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
+from .theme.tokens import ICON_DEFAULT
+
 # Her ikon 24x24 tuval üzerine çizilmiş yollardan oluşuyor.
 PATHS: dict[str, str] = {
     # --- tema ------------------------------------------------------------
@@ -595,7 +597,7 @@ def svg_markup(
 
 def icon(
     name: str,
-    color: str = "#666F7D",
+    color: str = ICON_DEFAULT,
     size: int = 22,
     filled: bool = False,
     stroke: float = 2.0,
@@ -626,6 +628,6 @@ def icon(
     return QIcon(pixmap)
 
 
-def pixmap(name: str, color: str = "#666F7D", size: int = 22, filled: bool = False) -> QPixmap:
+def pixmap(name: str, color: str = ICON_DEFAULT, size: int = 22, filled: bool = False) -> QPixmap:
     """İkonu doğrudan QPixmap olarak verir (QLabel içinde kullanmak için)."""
     return icon(name, color, size, filled).pixmap(QSize(size, size))

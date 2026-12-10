@@ -39,7 +39,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..resources.icons import icon
-from ..resources.theme.tokens import FONTS
+from ..resources.theme.tokens import FONTS, TERMINAL
 from .code_editor import CodeEditor
 from .terminal_view import COLORS
 
@@ -217,7 +217,7 @@ class TracePanel(QFrame):
         alan.setStyleSheet(
             f"QTextEdit {{ background:transparent; color:{COLORS['text']}; border:none;"
             f" border-radius:0; padding:2px 6px; font-family:{FONTS['mono']}; font-size:13px;"
-            f" selection-background-color:#34405A; }}"
+            f" selection-background-color:{TERMINAL['selection']}; }}"
         )
         return baslik, alan
 

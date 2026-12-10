@@ -19,13 +19,15 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QApplication
 
+from ..resources.theme.tokens import SHARE_CARD
+
 WIDTH = 1200
 HEIGHT = 780
-BG_TOP = QColor("#2A2160")
-BG_BOTTOM = QColor("#121026")
-ACCENT = QColor("#8B84FF")
-TEXT = QColor("#F4F3FF")
-MUTED = QColor("#B9B4E6")
+BG_TOP = QColor(SHARE_CARD["bg_top"])
+BG_BOTTOM = QColor(SHARE_CARD["bg_bottom"])
+ACCENT = QColor(SHARE_CARD["accent"])
+TEXT = QColor(SHARE_CARD["text"])
+MUTED = QColor(SHARE_CARD["muted"])
 CARD = QColor(255, 255, 255, 18)
 MAX_MEDALS = 10
 WEEKS = 53
@@ -84,12 +86,19 @@ def _shade(count: int) -> QColor:
     if count <= 0:
         return QColor(255, 255, 255, 20)
     if count == 1:
-        return QColor(139, 132, 255, 90)
+        return _accent(90)
     if count <= 3:
-        return QColor(139, 132, 255, 150)
+        return _accent(150)
     if count <= 6:
-        return QColor(139, 132, 255, 215)
-    return QColor("#C9C2FF")
+        return _accent(215)
+    return QColor(SHARE_CARD["activity_top"])
+
+
+def _accent(alpha: int) -> QColor:
+    """Kartın vurgusu, verilen saydamlıkla."""
+    renk = QColor(ACCENT)
+    renk.setAlpha(alpha)
+    return renk
 
 
 def render(data: CardData) -> QImage:
@@ -120,7 +129,7 @@ def render(data: CardData) -> QImage:
     # Sol: fotoğraf ya da baş harfler.
     cx, cy, r = 146, 156, 80
     p.setPen(QPen(ACCENT, 6))
-    p.setBrush(QColor("#3B3180"))
+    p.setBrush(QColor(SHARE_CARD["medal_slot"]))
     p.drawEllipse(QPointF(cx, cy), r + 4, r + 4)
     yol = QPainterPath()
     yol.addEllipse(QPointF(cx, cy), r, r)
@@ -148,9 +157,9 @@ def render(data: CardData) -> QImage:
         p.setFont(_font(21, True))
         genislik = p.fontMetrics().horizontalAdvance(data.tag) + 36
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(139, 132, 255, 60))
+        p.setBrush(_accent(60))
         p.drawRoundedRect(QRectF(x0, 146, genislik, 38), 19, 19)
-        p.setPen(QColor("#D9D6FF"))
+        p.setPen(QColor(SHARE_CARD["label"]))
         p.drawText(QRectF(x0, 146, genislik, 38), Qt.AlignmentFlag.AlignCenter, data.tag)
     y = 200
     p.setPen(TEXT)
@@ -168,8 +177,8 @@ def render(data: CardData) -> QImage:
     oran = 1.0 if not data.need else max(0.0, min(1.0, data.into / data.need))
     if oran > 0:
         dolu = QLinearGradient(cubuk.left(), 0, cubuk.right(), 0)
-        dolu.setColorAt(0, QColor("#6D63F5"))
-        dolu.setColorAt(1, QColor("#B6A8FF"))
+        dolu.setColorAt(0, QColor(SHARE_CARD["bar_start"]))
+        dolu.setColorAt(1, QColor(SHARE_CARD["bar_end"]))
         p.setBrush(dolu)
         p.drawRoundedRect(QRectF(cubuk.left(), cubuk.top(), max(14, cubuk.width() * oran), cubuk.height()), 7, 7)
 

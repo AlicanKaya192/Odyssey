@@ -40,7 +40,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..core.language import LanguageManager
-from ..resources.theme.tokens import PALETTES, SPACING
+from ..resources.theme.tokens import PALETTES, SPACING, TOUR_MASCOT
 from ..widgets import centaur as C
 from ..widgets import motion
 from . import modal
@@ -159,7 +159,7 @@ class MascotBadge(QWidget):
         g.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(1, 1, MASCOT - 2, MASCOT - 2)
         degrade = QLinearGradient(r.topLeft(), r.bottomRight())
-        degrade.setColorAt(0, QColor("#B9B3FF"))
+        degrade.setColorAt(0, QColor(TOUR_MASCOT))
         degrade.setColorAt(1, QColor(p["accent"]))
         yol = QPainterPath()
         yol.addEllipse(r)

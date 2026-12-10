@@ -26,6 +26,8 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QWidget
 
+from ..resources.theme.tokens import PALETTES
+
 # Geçiş süresi. Daha uzunu ayarı değiştirdikten sonra bekletiyor, daha
 # kısası hareketi göstermiyor.
 DURATION_MS = 140
@@ -41,10 +43,11 @@ class ToggleSwitch(QWidget):
         self._checked = False
         self._position = 0.0
 
-        self._track_off = QColor("#D5D9E2")
-        self._track_on = QColor("#4F46E5")
-        self._knob = QColor("#FFFFFF")
-        self._border = QColor("#C7CCD6")
+        acik = PALETTES["light"]
+        self._track_off = QColor(acik["border"])
+        self._track_on = QColor(acik["accent"])
+        self._knob = QColor(acik["knob"])
+        self._border = QColor(acik["border_strong"])
 
         self._animation = QPropertyAnimation(self, b"position", self)
         self._animation.setDuration(DURATION_MS)

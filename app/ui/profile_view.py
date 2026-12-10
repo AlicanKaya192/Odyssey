@@ -90,7 +90,7 @@ class WeekStrip(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self._weeks: tuple[bool, ...] = ()
-        self._colors = ("#22C55E", "#2A2F3A", "#8B5CF6")
+        self._colors = (PALETTES["dark"]["success"], PALETTES["dark"]["surface_alt"], PALETTES["dark"]["accent"])
         self.setFixedHeight(self.CELL)
 
     def set_weeks(self, weeks: tuple[bool, ...]) -> None:
@@ -930,7 +930,7 @@ class ProfileView(QWidget):
         self._avatar.set_initials(harfler)
         self._avatar.set_photo(load_avatar())
         palette = PALETTES.get(self._mode, PALETTES["light"])
-        self._avatar.set_colors(palette["accent"], "#FFFFFF")
+        self._avatar.set_colors(palette["accent"], palette["on_accent"])
         self._avatar.set_ring(palette["surface"], palette["accent"], palette["accent_second"])
 
     # --- tema ve dil ------------------------------------------------------

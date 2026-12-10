@@ -82,7 +82,7 @@ def build_palette(mode: str) -> QPalette:
         palette.setColor(grup, QPalette.ColorRole.ToolTipBase, yuzey)
         palette.setColor(grup, QPalette.ColorRole.ToolTipText, metin)
         palette.setColor(grup, QPalette.ColorRole.Highlight, QColor(p["accent"]))
-        palette.setColor(grup, QPalette.ColorRole.HighlightedText, QColor("#FFFFFF"))
+        palette.setColor(grup, QPalette.ColorRole.HighlightedText, QColor(p["on_accent"]))
 
     soluk = QColor(p["text_muted"])
     palette.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, soluk)

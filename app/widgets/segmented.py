@@ -19,6 +19,7 @@ from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
 from ..resources.icons import icon
+from ..resources.theme.tokens import ICON_DEFAULT, WHITE
 
 
 # Simgeli seçeneklerde simgenin boyutu.
@@ -61,7 +62,7 @@ class SegmentedControl(QFrame):
 
         self._buttons: dict[str, QPushButton] = {}
         self._icons: dict[str, str] = {}
-        self._colors = ("#666F7D", "#FFFFFF")
+        self._colors = (ICON_DEFAULT, WHITE)
         self._value = options[0][0] if options else ""
 
         for secenek in options:

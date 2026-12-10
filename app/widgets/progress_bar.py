@@ -17,7 +17,7 @@ from PySide6.QtCore import Property, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
-from ..resources.theme.tokens import PALETTES, mix
+from ..resources.theme.tokens import PALETTES, WHITE, mix
 from . import motion
 
 # Oturum boyunca son gösterilen değerler (anahtar → yüzde).
@@ -32,8 +32,8 @@ class ProgressBar(QWidget):
         self._key = key
         self._value = 0.0
         self._shine = 0.0
-        self._color = QColor("#8B84FF")
-        self._track = QColor("#272C36")
+        self._color = QColor(PALETTES["dark"]["accent"])
+        self._track = QColor(PALETTES["dark"]["border"])
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setFixedHeight(HEIGHT)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
@@ -105,7 +105,7 @@ class ProgressBar(QWidget):
             return
         dolu = QRectF(r.left(), r.top(), max(genislik, r.height()), r.height())
         g = QLinearGradient(dolu.topLeft(), dolu.topRight())
-        g.setColorAt(0.0, QColor(mix(self._color.name(), "#FFFFFF", 0.25)))
+        g.setColorAt(0.0, QColor(mix(self._color.name(), WHITE, 0.25)))
         g.setColorAt(1.0, self._color)
         yol = QPainterPath()
         yol.addRoundedRect(dolu, yaricap, yaricap)

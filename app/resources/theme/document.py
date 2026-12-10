@@ -136,7 +136,7 @@ aside.toc {{ grid-column: 3; padding-left: 48px; }}
     border: 2px solid {p['border_strong']}; display: grid; place-items: center; flex: none;
     transition: background 180ms var(--out), border-color 180ms var(--out);
 }}
-.step3.done .o {{ background: {p['success']}; border-color: {p['success']}; color: #fff; }}
+.step3.done .o {{ background: {p['success']}; border-color: {p['success']}; color: {p['on_success']}; }}
 .step3 .o svg {{ width: 13px; height: 13px; display: none; }}
 .step3.done .o svg {{ display: block; animation: pop 560ms var(--bounce); }}
 .step3 small {{ margin-left: auto; font-size: 12px; color: {p['text_muted']}; }}
@@ -589,7 +589,7 @@ figure.fig svg .dot3 {{ fill: {p['success']}; }}
 .content .stuck p {{ margin: 0 0 12px; color: {p['text']}; font-size: 14px; line-height: 1.55; }}
 .stuck a.go {{
     display: inline-block; padding: 7px 14px; border-radius: 10px; text-decoration: none;
-    background: {p['accent']}; color: #FFFFFF; font-size: 13.5px; font-weight: 650;
+    background: {p['accent']}; color: {p['on_accent']}; font-size: 13.5px; font-weight: 650;
 }}
 .stuck a.go:hover {{ filter: brightness(1.08); }}
 .stuck a.go.alt {{
@@ -734,10 +734,10 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
 }}
 .who .av {{
     flex: 0 0 auto; width: 58px; height: 58px; border-radius: 50%;
-    background: rgba(255,255,255,.22); color: #fff;
+    background: rgba(255,255,255,.22); color: {p['on_accent']};
     display: grid; place-items: center; font-size: 23px; font-weight: 750;
 }}
-.who b {{ display: block; font-size: 21px; font-weight: 720; color: #fff; }}
+.who b {{ display: block; font-size: 21px; font-weight: 720; color: {p['on_accent']}; }}
 .who span {{ font-size: 14px; color: rgba(255,255,255,.92); }}
 
 .licensebox {{
@@ -765,7 +765,7 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
 }}
 .pager .pg.on {{
     background: {p['accent']}; border-color: {p['accent']};
-    color: #FFFFFF;
+    color: {p['on_accent']};
 }}
 .pager .pg.off {{ opacity: .38; }}
 
@@ -826,7 +826,7 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
     background: {p['surface']}; border: 2px solid {p['border_strong']};
     color: {p['text_muted']}; font-family: {FONTS['display']}; font-size: 16px; font-weight: 700;
 }}
-.rstep.next .rnum {{ background: {p['accent']}; border-color: {p['accent']}; color: #fff;
+.rstep.next .rnum {{ background: {p['accent']}; border-color: {p['accent']}; color: {p['on_accent']};
     box-shadow: 0 0 0 5px {p['accent_soft']}; }}
 .rstep.done .rnum {{ background: {p['success_soft']}; border-color: {p['success']}; color: {p['success']}; }}
 
@@ -902,7 +902,7 @@ a.rsec:hover {{ border-color: {p['accent']}; background: {p['accent_soft']}; }}
     border: 2px solid {p['border_strong']}; box-sizing: border-box;
     display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 800;
 }}
-.rsec.done > i {{ border-color: {p['success']}; background: {p['success']}; color: #fff; }}
+.rsec.done > i {{ border-color: {p['success']}; background: {p['success']}; color: {p['on_success']}; }}
 .rsec > span {{ display: flex; flex-direction: column; gap: 1px; min-width: 0; }}
 .rsec b {{ font-size: 13.5px; font-weight: 650; color: {p['text']}; }}
 .rsec small {{ font-size: 12.5px; line-height: 1.45; color: {p['text_muted']}; }}
@@ -987,7 +987,7 @@ a.rsec:hover {{ border-color: {p['accent']}; background: {p['accent_soft']}; }}
 }}
 .foot a:hover {{ background: {p['surface_hover']}; }}
 .foot a.pri {{
-    background: {p['accent']}; border-color: {p['accent']}; color: #fff;
+    background: {p['accent']}; border-color: {p['accent']}; color: {p['on_accent']};
 }}
 .foot a.pri:hover {{ background: {p['accent_hover']}; }}
 .foot a.sp {{ margin-left: auto; }}

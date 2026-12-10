@@ -34,26 +34,12 @@ from PySide6.QtWidgets import (
 )
 
 from . import text_scale
-from ..resources.theme.tokens import FONTS
+from ..resources.theme.tokens import FONTS, TERMINAL
 
 # Yazı boyu ayarı "normal"ken terminal metni (px); ayar bununla çarpılıyor.
 BASE_TEXT_PX = 13
 
-COLORS = {
-    "bg": "#0B0D12",
-    "bar": "#0B0D12",
-    "border": "#1C2029",
-    "button_border": "#2A2F3A",
-    "button_hover": "#1A1E27",
-    "title": "#AEB6C2",
-    "text": "#C9D1D9",
-    "dim": "#6B7380",
-    "prompt": "#8B84FF",
-    "ok": "#4ADE80",
-    "fail": "#F87171",
-    "warn": "#FBBF24",
-    "accent": "#A5A0FF",
-}
+COLORS = TERMINAL
 
 # Bir çalıştırmanın çıktısı en fazla bu kadar satır gösteriliyor; kalanı
 # "… n satır daha" diye özetleniyor. Terminal sonsuz uzamasın.
@@ -170,7 +156,7 @@ class TerminalView(QFrame):
         self._text.setStyleSheet(
             f"QTextEdit {{ background:transparent; color:{COLORS['text']}; border:none;"
             f" border-radius:0; padding:6px 10px; font-family:{FONTS['mono']};"
-            f" font-size:{self._text_px}px; selection-background-color:#34405A; }}"
+            f" font-size:{self._text_px}px; selection-background-color:{COLORS['selection']}; }}"
         )
 
     def text_pixel_size(self) -> int:

@@ -69,7 +69,7 @@ class AccentLine(QWidget):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self._color = QColor("#8B84FF")
+        self._color = QColor(PALETTES["dark"]["accent"])
         self._grow = 1.0
 
     def set_color(self, color: str) -> None:

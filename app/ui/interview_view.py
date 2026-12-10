@@ -923,7 +923,7 @@ class InterviewView(QWidget):
         renk = PALETTES.get(mode, PALETTES["light"])
         # Ayarlar penceresindeki anahtarlarla aynı renkler (`settings_dialog`).
         self._unfinished.set_colors(renk["border"], renk["accent"],
-                                    renk["surface"] if mode == "dark" else "#FFFFFF",
+                                    renk["knob"],
                                     renk["border_strong"])
         for tile in self._tiles.values():
             tile.apply_palette()

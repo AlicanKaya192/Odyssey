@@ -21,6 +21,7 @@ from PySide6.QtCore import QPoint, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QPainter
 from PySide6.QtWidgets import QWidget
 
+from ..resources.theme.tokens import PALETTES
 from . import tips
 
 # Bir yıl 52 ya da 53 haftaya yayılıyor; ızgara her zaman 53 sütun ayırıyor,
@@ -57,9 +58,10 @@ class ActivityGraph(QWidget):
         self._hovered: date | None = None
         self._year = date.today().year
 
-        self._empty = QColor("#E3E6EC")
-        self._scale = [QColor("#C7D2FE"), QColor("#818CF8"), QColor("#4F46E5")]
-        self._text = QColor("#6B7280")
+        acik = PALETTES["light"]
+        self._empty = QColor(acik["surface_alt"])
+        self._scale = [QColor(acik["accent_soft"]), QColor(acik["accent_hover"]), QColor(acik["accent"])]
+        self._text = QColor(acik["text_muted"])
 
         self._cell = MIN_CELL
 

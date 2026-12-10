@@ -21,6 +21,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen, QRadialGradient
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
+from ..resources.theme.tokens import FAREWELL
 from ..widgets import centaur as C
 from .intro import GROUND_OUT, HILL, INK, SPARK, STYLE
 from .update_scene import _alpha, _meander
@@ -30,10 +31,10 @@ FIG_TOP = 128.0           # figürün en üstü (kalkık el), figür biriminde
 FIG_CENTER = 330.0        # figürün yatay ortası, figür biriminde
 
 # Akşam gökyüzü: tepede gece, ufukta uygulamanın morunun son ışığı.
-SKY_TOP = QColor("#150F3A")
-SKY_MID = QColor("#33278F")
-SKY_LOW = QColor("#6A5BE6")
-MOON = QColor("#F1EEFF")
+SKY_TOP = QColor(FAREWELL["sky_top"])
+SKY_MID = QColor(FAREWELL["sky_mid"])
+SKY_LOW = QColor(FAREWELL["sky_low"])
+MOON = QColor(FAREWELL["moon"])
 
 # Kalkık ön toynak: diz katlanmış, toynak karnın altına doğru.
 PAW_LEG = (26.0, 34.0, -98.0, -6.0, 8.0)

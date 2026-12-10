@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..resources.theme.tokens import SPACING
+from ..resources.theme.tokens import PALETTES, SPACING
 from .effects import apply_shadow, refresh_shadow, repolish, theme_mode, theme_palette
 from . import motion
 
@@ -247,7 +247,7 @@ class SegmentedControl(QFrame):
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(QColor(renk["success"]))
             p.drawEllipse(QPointF(0, 0), 7.5, 7.5)
-            p.setPen(QPen(QColor("#FFFFFF" if theme_mode() == "dark" else "#FFFFFF"), 2,
+            p.setPen(QPen(QColor(renk["on_success"]), 2,
                           Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
             p.drawPolyline([QPointF(-3.3, 0.2), QPointF(-0.9, 2.6), QPointF(3.4, -2.2)])
             p.restore()
@@ -262,7 +262,7 @@ class DropdownBox(QComboBox):
     gömülü SVG; ok burada, tema rengiyle elle çiziliyor.
     """
 
-    def __init__(self, parent: QWidget | None = None, color: str = "#98A1AF") -> None:
+    def __init__(self, parent: QWidget | None = None, color: str = PALETTES["dark"]["text_muted"]) -> None:
         super().__init__(parent)
         self._arrow = QColor(color)
 
@@ -308,11 +308,11 @@ class StatBlock(QWidget):
 
         if inverse:
             # Renkli zemin üzerinde duruyorsa metin beyaz olmalı.
-            from ..resources.theme.tokens import FONTS
+            from ..resources.theme.tokens import FONTS, HERO
 
             # Prototip: sayı 30 px başlık yazı tipinde, etiket 12,5 px.
             self._value.setStyleSheet(
-                f"color: #FFFFFF; font-size: 30px; font-weight: 700; font-family: {FONTS['display']};")
+                f"color: {HERO['text']}; font-size: 30px; font-weight: 700; font-family: {FONTS['display']};")
             self._label.setStyleSheet("color: rgba(255,255,255,0.85); font-size: 12.5px;")
 
         layout.addWidget(self._value)

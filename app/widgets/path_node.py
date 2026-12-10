@@ -22,7 +22,7 @@ from PySide6.QtGui import QColor, QFont, QIcon, QLinearGradient, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 
 from ..resources.theme.motion import DURATION, bounce, out_cubic
-from ..resources.theme.tokens import mix
+from ..resources.theme.tokens import PALETTES, WHITE, mix
 from . import motion
 from .effects import theme_palette
 
@@ -45,7 +45,7 @@ class NodeButton(QPushButton):
         self._state = state
         self._order = order
         self._color = QColor(color)
-        self._lock_color = lock_color or "#FBBF24"
+        self._lock_color = lock_color or PALETTES["dark"]["warning"]
         self._appear = 1.0
         self._hover = 0.0
         self._pop = 1.0      # onayın esnemesi (tamamlanınca)
@@ -149,11 +149,11 @@ class NodeButton(QPushButton):
     def _fill_for(self, state: str, p: dict) -> tuple[QColor, QColor, QColor]:
         """(üst, alt, çerçeve) renkleri."""
         if state == "completed":
-            return QColor(mix(self._color.name(), "#FFFFFF", 0.3)), self._color, QColor(mix(self._color.name(), "#FFFFFF", 0.35))
+            return QColor(mix(self._color.name(), WHITE, 0.3)), self._color, QColor(mix(self._color.name(), WHITE, 0.35))
         if state == "current":
             return QColor(p["accent_hover"]), QColor(p["accent_second"]), QColor(p["accent"])
         if state == "in_progress":
-            return QColor(mix(p["warning"], "#FFFFFF", 0.2)), QColor(p["warning"]), QColor(p["warning"])
+            return QColor(mix(p["warning"], WHITE, 0.2)), QColor(p["warning"]), QColor(p["warning"])
         if state == "planned":
             return QColor(0, 0, 0, 0), QColor(0, 0, 0, 0), QColor(p["border"])
         return QColor(p["field"]), QColor(p["surface_alt"]), QColor(p["border_strong"])
@@ -213,7 +213,7 @@ class NodeButton(QPushButton):
         g.drawEllipse(QPointF(0, 0), r - 1, r - 1)
 
         # İçerik.
-        beyaz = QColor("#FFFFFF")
+        beyaz = QColor(WHITE)
         if self._state == "completed":
             s = bounce(self._pop)
             g.save()

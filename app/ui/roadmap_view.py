@@ -36,6 +36,7 @@ from ..core.progress import ProgressStore
 from ..core.unlock import is_unlocked
 from ..paths import content_dir
 from ..resources.logos import logo_key, logo_svg
+from ..resources.theme.tokens import TRACK_UNKNOWN
 
 # Seçilen rota hatırlanıyor; ekrana her dönüşte baştan seçtirmek gereksiz.
 ROUTE_SETTING = "roadmap_route"
@@ -174,7 +175,7 @@ class RoadmapView(QWidget):
         pick = self._language.pick
         track = self._catalog.track(step.get("track", ""))
         title = pick(track.title) if track else step.get("track", "")
-        color = track.color if track else "#6B7280"
+        color = track.color if track else TRACK_UNKNOWN
         # Patikanın logosu (ui-taslak.md E2); yazılmamış patikada gri.
         icon_svg = logo_svg(logo_key(track.icon if track else "", track.id if track else ""), color,
                             locked=bool(state["soon"]))

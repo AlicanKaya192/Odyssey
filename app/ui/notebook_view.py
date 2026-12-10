@@ -112,10 +112,11 @@ class _TreeDelegate(QStyledItemDelegate):
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
-        self.count_color = QColor("#98A1AF")
-        self.text_color = QColor("#E6E9EF")
-        self.hover_color = QColor("#1E222B")
-        self.select_color = QColor("#221F3D")
+        koyu = PALETTES["dark"]
+        self.count_color = QColor(koyu["text_muted"])
+        self.text_color = QColor(koyu["text"])
+        self.hover_color = QColor(koyu["surface_hover"])
+        self.select_color = QColor(koyu["accent_soft"])
         # Sıralı giriş saati (klasör satırları 40 ms arayla 8 px aşağıdan).
         self.enter_clock = None
         # Klasör okunun açısı (0 sağa, 1 aşağı); açılıp kapanırken yayla döner.
@@ -1241,7 +1242,7 @@ class NotebookView(QWidget):
         self._delegate.text_color = QColor(palette["text"])
         self._delegate.hover_color = QColor(palette["surface_hover"])
         self._delegate.select_color = QColor(palette["accent_soft"])
-        self._new_button.setIcon(icon("plus", "#FFFFFF", 16))
+        self._new_button.setIcon(icon("plus", palette["on_accent"], 16))
         self._download_button.setIcon(icon("download", palette["text"], 16))
         self._upload_button.setIcon(icon("upload", palette["text"], 16))
         self._folder_button.setIcon(icon("folder-plus", palette["text"], 18))

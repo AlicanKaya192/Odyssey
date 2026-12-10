@@ -25,7 +25,7 @@ from PySide6.QtGui import (
     QTextOption,
 )
 
-from ..resources.theme.tokens import FONTS
+from ..resources.theme.tokens import FONTS, SOLUTION_CARD
 from ..widgets.code_editor import HIGHLIGHTERS, LANGUAGE_TEXT
 from .profile_card import ACCENT, BG_BOTTOM, BG_TOP, MUTED, PROJECT_URL, TEXT, _font
 
@@ -37,7 +37,7 @@ TAB_WIDTH = 4
 PANEL = QColor(8, 6, 22, 190)
 PANEL_BORDER = QColor(255, 255, 255, 26)
 LINE_NUMBER = QColor(185, 180, 230, 110)
-SOLVED = QColor("#4ADE80")
+SOLVED = QColor(SOLUTION_CARD["solved"])
 MONO_FAMILY = FONTS["mono"].split(",")[0].strip().strip('"')
 
 

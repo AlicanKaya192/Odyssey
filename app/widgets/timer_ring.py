@@ -14,6 +14,7 @@ from PySide6.QtCore import Property, QRectF, Qt
 from PySide6.QtGui import QBrush, QColor, QFont, QFontMetrics, QLinearGradient, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
+from ..resources.theme.tokens import PALETTES
 from . import motion
 
 # Kalan sürenin hangi oranından sonra renk değişeceği.
@@ -39,14 +40,15 @@ class TimerRing(QWidget):
         # Görünürken halka boştan doluyor (ui-taslak C7); 1 = tam çizim.
         self._reveal = 1.0
 
-        self._track = QColor("#E3E6EC")
-        self._normal = QColor("#4F46E5")
-        self._warn = QColor("#B45309")
-        self._danger = QColor("#B91C1C")
-        self._text = QColor("#12151A")
+        acik = PALETTES["light"]
+        self._track = QColor(acik["surface_alt"])
+        self._normal = QColor(acik["accent"])
+        self._warn = QColor(acik["warning"])
+        self._danger = QColor(acik["danger"])
+        self._text = QColor(acik["text"])
         self._second: QColor | None = None
         self._caption = ""
-        self._caption_color = QColor("#6B7280")
+        self._caption_color = QColor(acik["text_muted"])
 
         self.setFixedSize(size, size)
 

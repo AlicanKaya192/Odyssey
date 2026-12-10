@@ -38,7 +38,7 @@ from ..core.language import keys
 from ..core.avatar import load_avatar
 from ..core.language import LanguageManager
 from ..resources.icons import MODERN_FILL_ACTIVE, MODERN_FILL_HOVER, icon
-from ..resources.theme.tokens import mix
+from ..resources.theme.tokens import RAIL, mix
 from ..widgets import motion
 from ..resources.theme.tokens import PALETTES, RAIL_COLORS, RAIL_WIDTH, SPACING
 from ..widgets.effects import repolish
@@ -138,8 +138,8 @@ class RailIndicator(QWidget):
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self._y = 0.0
-        self._color = QColor("#8B84FF")
-        self._bg = QColor("#0A0C11")
+        self._color = QColor(PALETTES["dark"]["accent"])
+        self._bg = QColor(PALETTES["dark"]["rail_bg"])
         self._button = QRectF(0, 0, 52, 50)
         self._placed = False
 
@@ -213,7 +213,7 @@ class RailButton(QPushButton):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(self.property("dot_color") or "#8B84FF"))
+        painter.setBrush(QColor(self.property("dot_color") or PALETTES["dark"]["accent"]))
         painter.drawEllipse(QRectF(self.width() - 17, 10, 7.5, 7.5))
         painter.end()
 
@@ -400,8 +400,8 @@ class Rail(QFrame):
             # Açık temada düz beyaz panel boş duruyordu: aşağı doğru çok
             # hafif lavantaya kayıyor.
             gecis = QLinearGradient(dock.topLeft(), dock.bottomLeft())
-            gecis.setColorAt(0.0, QColor("#FFFFFF"))
-            gecis.setColorAt(1.0, QColor(mix("#FFFFFF", palette["accent_soft"], 0.75)))
+            gecis.setColorAt(0.0, QColor(RAIL["dock_top_light"]))
+            gecis.setColorAt(1.0, QColor(mix(RAIL["dock_top_light"], palette["accent_soft"], 0.75)))
             p.setBrush(gecis)
         kenar = QColor(palette["border"])
         kenar.setAlphaF(0.75)
@@ -423,7 +423,7 @@ class Rail(QFrame):
         button = self._buttons.get(self._current)
         if button is None or not self.isVisible():
             return
-        renk = RAIL_COLORS.get(self._mode, RAIL_COLORS["light"]).get(self._current, "#8B84FF")
+        renk = RAIL_COLORS.get(self._mode, RAIL_COLORS["light"]).get(self._current, PALETTES["dark"]["accent"])
         self._indicator.move_to(button, renk)
 
     def showEvent(self, event) -> None:  # noqa: N802
@@ -501,7 +501,7 @@ class Rail(QFrame):
             # Açık temada düz gri beyazın üstünde silik ve cansızdı (Alican):
             # boştaki simge koyu arduvaz, kendi renginden hafif bir ton ve
             # gövdesinde çok hafif dolgu taşıyor.
-            gri = mix(mix(palette["text_muted"], "#1E2430", 0.25), renk, 0.3)
+            gri = mix(mix(palette["text_muted"], RAIL["slate"], 0.25), renk, 0.3)
             bos_dolgu = 0.12
         color = mix(gri, renk, tint)
         if active:

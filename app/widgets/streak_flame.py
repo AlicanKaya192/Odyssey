@@ -19,6 +19,8 @@ from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QWidget
 
+from ..resources.theme.tokens import FLAME
+
 
 @dataclass(frozen=True)
 class FlameTier:
@@ -37,12 +39,12 @@ class FlameTier:
 # denemede 14-19 piksellik alevler etiketin yanında seçilmiyordu, sarı ile
 # turuncu ve iki mavi birbirine karışıyordu.
 TIERS: tuple[FlameTier, ...] = (
-    FlameTier(1, "spark", "#FEF9C3", "#FACC15", "#FFFFFF", 15),
-    FlameTier(3, "flame", "#FDBA74", "#EA580C", "#FEF08A", 17),
-    FlameTier(7, "fire", "#FCA5A5", "#B91C1C", "#FDE047", 19),
-    FlameTier(14, "blue", "#BAE6FD", "#1D4ED8", "#FFFFFF", 21, 70),
-    FlameTier(30, "white", "#FFFFFF", "#06B6D4", "#FFFFFF", 23, 110),
-    FlameTier(100, "gold", "#FEF08A", "#B45309", "#FFFFFF", 25, 130),
+    FlameTier(1, "spark", *FLAME["spark"], 15),
+    FlameTier(3, "flame", *FLAME["flame"], 17),
+    FlameTier(7, "fire", *FLAME["fire"], 19),
+    FlameTier(14, "blue", *FLAME["blue"], 21, 70),
+    FlameTier(30, "white", *FLAME["white"], 23, 110),
+    FlameTier(100, "gold", *FLAME["gold"], 25, 130),
 )
 
 # Lucide "flame" dış hattı (24x24). Çekirdek aynı şeklin küçültülmüşü.
@@ -76,7 +78,7 @@ def _svg(tier: FlameTier | None) -> str:
         # bir şey var" bilgisini de siliyordu.
         return (
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
-            f'<path d="{_FLAME}" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" '
+            f'<path d="{_FLAME}" fill="none" stroke="{FLAME["empty"]}" stroke-opacity="0.55" '
             'stroke-width="2" stroke-linejoin="round"/></svg>'
         )
     glow = ""
@@ -200,8 +202,9 @@ class FlickerFlame(QWidget):
 # Karşılama kartındaki alev (prototip): turuncudan sarıya degrade, 18×22.
 _HERO_FLAME = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 28"><defs>'
-    '<linearGradient id="f" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#F97316"/>'
-    '<stop offset="1" stop-color="#FDE047"/></linearGradient></defs>'
+    '<linearGradient id="f" x1="0" y1="1" x2="0" y2="0">'
+    f'<stop offset="0" stop-color="{FLAME["hero"][0]}"/>'
+    f'<stop offset="1" stop-color="{FLAME["hero"][1]}"/></linearGradient></defs>'
     '<path fill="url(#f)" d="M12 27c-5 0-9-3.6-9-8.6 0-4.4 3.2-7.2 5-9.6.4 2.6 1.7 4.4 3.3 5'
     'C11.2 9.8 12.6 5.6 16.2 3c.3 4.4 5.1 8.1 5.1 14.5C21.3 23 17.3 27 12 27z"/></svg>'
 )

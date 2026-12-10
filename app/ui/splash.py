@@ -52,7 +52,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..resources.theme.tokens import FONTS, PALETTES, RADIUS, mix
+from ..resources.theme.tokens import FONTS, PALETTES, RADIUS, SPLASH, mix
 
 # Gölgenin sığması için pencere karttan biraz büyük; kart bu payın
 # içinde çiziliyor.
@@ -119,7 +119,7 @@ class LoadingBar(QWidget):
         accent = self._palette["accent"]
         gradient = QLinearGradient(0, 0, self.width(), 0)
         gradient.setColorAt(0.0, QColor(accent))
-        gradient.setColorAt(1.0, QColor(mix(accent, "#A855F7", 0.55)))
+        gradient.setColorAt(1.0, QColor(mix(accent, SPLASH["bar_end"], 0.55)))
         fill = QPainterPath()
         fill.addRoundedRect(QRectF(0, 0, width, self.height()), radius, radius)
         painter.fillPath(fill, gradient)
@@ -303,7 +303,7 @@ class SplashScreen(QWidget):
         steps = 10
         for step in range(steps, 0, -1):
             grow = step * 2.2
-            color = QColor(mix(self._palette["accent"], "#7C3AED", 0.4))
+            color = QColor(mix(self._palette["accent"], SPLASH["glow"], 0.4))
             color.setAlpha(int(peak * opacity * (1 - step / (steps + 1))))
             glow = QPainterPath()
             glow.addRoundedRect(

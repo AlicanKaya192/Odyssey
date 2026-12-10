@@ -57,7 +57,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QApplication, QWidget
 
 from ..core import sound_player
-from ..resources.theme.tokens import FONTS, PALETTES
+from ..resources.theme.tokens import FONTS, INTRO, PALETTES
 from ..widgets import centaur as C
 
 # --- zaman çizelgesi (saniye) ------------------------------------------------------------
@@ -90,17 +90,17 @@ TARGET_R = 66.0       # hedefin yarıçapı (figür biriminde)
 # Siyah figür, mor zemin. Zemin uygulamanın vurgu morundan: ortası açık,
 # kenarlar koyu. Figür saf siyah değil, mora çalan bir siyah; kazıma
 # çizgileri zeminin açık tonu (vazoda kazıma altındaki kili gösterir).
-GROUND_IN = QColor("#9C95FF")
-GROUND_MID = QColor("#7466EE")
-GROUND_OUT = QColor("#4A3AC4")
-INK = QColor("#0E0B1A")
-INK_FAR = QColor("#2A2150")
-INCISE = QColor("#A9A2FF")
-RING_LIGHT = QColor("#B5AFFF")
-HILL = QColor("#5646CF")
+GROUND_IN = QColor(INTRO["ground_in"])
+GROUND_MID = QColor(INTRO["ground_mid"])
+GROUND_OUT = QColor(INTRO["ground_out"])
+INK = QColor(INTRO["ink"])
+INK_FAR = QColor(INTRO["ink_far"])
+INCISE = QColor(INTRO["incise"])
+RING_LIGHT = QColor(INTRO["ring_light"])
+HILL = QColor(INTRO["hill"])
 # Süsler figürden bir ton geride: aynı siyahta olunca figürle birleşip leke oluyordu.
-PROP = QColor("#2B2168")
-SPARK = QColor("#E4E1FF")
+PROP = QColor(INTRO["prop"])
+SPARK = QColor(INTRO["spark"])
 
 STYLE = C.Style(fig=INK, far=INK_FAR, incise=INCISE, string=INK, arrow=INK, tip=INK)
 
@@ -697,7 +697,7 @@ class IntroScene:
                 # Beyaz ve sürüm satırından büyük: koyu yazı mor zeminde
                 # okunmuyordu (Alican).
                 p.setFont(self._hint_font)
-                p.setPen(_alpha(QColor("#FFFFFF"), .92 * a * out))
+                p.setPen(_alpha(QColor(INTRO["flash"]), .92 * a * out))
                 # Sürüm satırıyla aynı hizada; daha yukarısı alt menderese biniyordu.
                 p.drawText(QRectF(0, VIEW_H - 24, VIEW_W, 22),
                            Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter,
