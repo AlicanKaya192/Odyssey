@@ -56,7 +56,8 @@ EXPLAIN = {
 # Gösterilen kod yalnızca tanımlar: gösterim için yazılmış üst düzey döngü ve
 # `print` satırları çağrılan fonksiyonun sonucunu etkileyemez; çeldirici
 # olsalar bir bakışta elenirlerdi.
-SHOWN = (ast.Import, ast.ImportFrom, ast.FunctionDef, ast.ClassDef, ast.Assign, ast.AnnAssign)
+DEFINITIONS = (ast.Import, ast.ImportFrom, ast.FunctionDef, ast.ClassDef)
+ASSIGNMENTS = (ast.Assign, ast.AnnAssign)
 # Kendini ele veren mutant: `i + 0`, `x * 1` gibi kimsenin yazmayacağı ifade.
 ODD = re.compile(r"(?<![\w.])([+-] 0|[*/%] 1|// 1)(?![\w.])")
 # `mid + 1` → `mid + 2`: kanonik kodda nadir; 169 maddenin 28'inde ±2 yalnızca
@@ -65,19 +66,52 @@ PLUS_TWO = re.compile(r"[+-]=? ?2(?![\w.])")
 
 
 def display_code(tree: ast.Module) -> str:
-    """Gösterilen kod: içe aktarmalar, tanımlar ve tanımların kullandığı üst
-    düzey atamalar (`LIMIT = 10`). Gösterim verisi (`big = [...]`) çıkıyor."""
-    kullanilan = {n.id for s in tree.body if isinstance(s, (ast.FunctionDef, ast.ClassDef))
-                  for n in ast.walk(s) if isinstance(n, ast.Name)}
-
-    def gosterilir(s: ast.stmt) -> bool:
-        if isinstance(s, (ast.Assign, ast.AnnAssign)):
-            hedefler = s.targets if isinstance(s, ast.Assign) else [s.target]
-            return any(isinstance(h, ast.Name) and h.id in kullanilan for h in hedefler)
-        return isinstance(s, SHOWN)
-
-    govde = [s for s in tree.body if gosterilir(s)]
+    """Gösterilen kod: içe aktarmalar, tanımlar ve tanımların dışarıdan aldığı
+    adları kuran üst düzey atamalar (`LIMIT = 10`), zincirleme (`alphas`
+    `betas`'tan kuruluyorsa ikisi de). Gösterim verisi (`big = [...]`) ve
+    parametreyle aynı adı taşıyan veri (`cases = [...]`) çıkıyor."""
+    tanimlar = [s for s in tree.body if isinstance(s, DEFINITIONS)]
+    istenen = set().union(*(_free_names(s) for s in tanimlar)) if tanimlar else set()
+    atamalar = [s for s in tree.body if isinstance(s, ASSIGNMENTS)]
+    secilen: set[int] = set()
+    degisti = True
+    while degisti:
+        degisti = False
+        for s in atamalar:
+            if id(s) not in secilen and _assigned(s) & istenen:
+                secilen.add(id(s))
+                istenen |= _free_names(s)
+                degisti = True
+    govde = [s for s in tree.body if isinstance(s, DEFINITIONS) or id(s) in secilen]
     return ast.unparse(ast.Module(body=govde, type_ignores=[]))
+
+
+def _assigned(stmt: ast.stmt) -> set[str]:
+    hedefler = stmt.targets if isinstance(stmt, ast.Assign) else [stmt.target]
+    return {n.id for h in hedefler for n in ast.walk(h) if isinstance(n, ast.Name)}
+
+
+def _free_names(node: ast.AST) -> set[str]:
+    """Düğümde okunan ama içinde kurulmayan adlar (parametre, yerel değişken,
+    iç tanım ve içe aktarma kurulmuş sayılıyor). Kapsamları ayırmayan
+    yaklaşık hesap: gösterilecek atamayı seçmek için yeter."""
+    okunan, kurulan = set(), set()
+    for d in ast.walk(node):
+        if isinstance(d, ast.Name):
+            (okunan if isinstance(d.ctx, ast.Load) else kurulan).add(d.id)
+        elif isinstance(d, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            a = d.args
+            kurulan |= {x.arg for x in a.posonlyargs + a.args + a.kwonlyargs}
+            kurulan |= {x.arg for x in (a.vararg, a.kwarg) if x}
+            if not isinstance(d, ast.Lambda) and d is not node:
+                kurulan.add(d.name)
+        elif isinstance(d, ast.ClassDef) and d is not node:
+            kurulan.add(d.name)
+        elif isinstance(d, ast.alias):
+            kurulan.add((d.asname or d.name).split(".")[0])
+        elif isinstance(d, ast.ExceptHandler) and d.name:
+            kurulan.add(d.name)
+    return okunan - kurulan
 
 
 def body_lines(code: str) -> set[int]:

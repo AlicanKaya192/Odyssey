@@ -26,6 +26,7 @@ Kullanım: build_interview_bugs.py [modül ...] [--isci N] [--dogrula]
 from __future__ import annotations
 
 import ast
+import builtins
 import json
 import random
 import re
@@ -121,9 +122,24 @@ class _Exercise:
         return False
 
 
+def _uses_random(tree: ast.Module) -> bool:
+    for d in ast.walk(tree):
+        if isinstance(d, ast.Import) and any(a.name.split(".")[0] == "random" for a in d.names):
+            return True
+        if isinstance(d, ast.ImportFrom) and (d.module or "").split(".")[0] == "random":
+            return True
+    return False
+
+
 def exercise_items(job: tuple[str, str, str]) -> list[dict]:
     ex = _Exercise(*job)
-    if not it.algorithmic(ex.source) or len(ex.lines) > MAX_CODE_LINES:
+    # Kartta kodun altında gözlenen hata da var: izlemedeki 20 satır sınırı
+    # 1280×800'de 2 px taşıyordu (pagerank-full, uzun beklenen/gelen değer).
+    if not it.algorithmic(ex.source) or len(ex.lines) > MAX_CODE_LINES - 1:
+        return []
+    # Rastgelelik kullanan çözümde (quick-sort'un rastgele pivotu) gözlenen hata
+    # iki denemede aynı çıkıp üçüncüde değişebiliyor (--dogrula yakaladı).
+    if _uses_random(ex.tree):
         return []
     if max(map(len, ex.lines)) > MAX_CODE_WIDTH:
         return []
@@ -147,8 +163,11 @@ def exercise_items(job: tuple[str, str, str]) -> list[dict]:
             continue
         agac = it.mutate(ex.source, *mutant)
         yeni = ib.display_code(agac).splitlines()[satir - 1]
+        # Bozuk satır kodun başka bir satırının aynısıysa ("if kind == 2:" iki
+        # kez) göze batıyor ve cevabı veriyor.
+        baska = {s.strip() for i, s in enumerate(ex.lines, 1) if i != satir}
         if ((NEGATIVE_ZERO.search(yeni) and not NEGATIVE_ZERO.search(ex.lines[satir - 1]))
-                or ib.odd(yeni, ex.lines[satir - 1])):
+                or ib.odd(yeni, ex.lines[satir - 1]) or yeni.strip() in baska):
             continue
         sonuc = _run(ex.folder, ast.unparse(agac), ex.cases)
         if sonuc is None:
@@ -283,6 +302,10 @@ def verify(entry: dict) -> list[str]:
     beklenen = _run(ex.folder, ex.source, [durum])
     gelen = _run(ex.folder, ast.unparse(it.mutate(ex.source, *mutant)), [durum])
     sorunlar = []
+    # Gösterilen kod kendi başına okunabilmeli: kullandığı her ad orada kurulu.
+    tanimsiz = ib._free_names(ast.parse("\n".join(ex.lines))) - set(dir(builtins))
+    if tanimsiz:
+        sorunlar.append(f"{ad}: gösterilen kodda tanımsız ad {sorted(tanimsiz)}")
     if beklenen != [entry["expected"]] or gelen != [entry["actual"]]:
         sorunlar.append(f"{ad}: gözlenen hata tutmuyor ({beklenen}, {gelen})")
     for n in entry["decoys"]:

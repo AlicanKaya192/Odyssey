@@ -26,15 +26,15 @@ lecture note does not mean downloading the whole application again.
 ## [1.10.0] — Unreleased
 
 ### Added
-- **Interview Practice: Case and "Find the bug".** In the case round you
-  make decisions step by step in a machine learning or data system
-  scenario: which measure, how to split the data, where the leak is, how to
-  scale the system. 24 cases; at the end you see why each option is right
-  or wrong. Cases unlock when you finish the relevant sections of the
-  Machine Learning track. The code and mixed rounds get a new question
-  type: you are given broken code and the wrong result it produces, and you
-  find the line with the bug (from tracks with algorithmic code, such as
-  Algorithms).
+- **Interview Practice: Case and "Find the bug".** In the case round you make
+  decisions step by step in a machine learning or data system scenario: which
+  measure, how to split the data, where the leak is, how to scale the system. 24
+  cases; at the end you see why each option is right or wrong. Cases unlock when
+  you finish the Machine Learning track up to Imbalanced Data. The code and
+  mixed rounds get a new question type: you are given broken code and the wrong
+  result it produces, and you find the line with the bug (from tracks with
+  algorithmic code, such as Algorithms, Cyber Security with Python, Natural
+  Language Processing, GenAI and Deep Learning).
 
 ### Fixed
 - Interview Practice's result could say "No wrong answers" when there were
