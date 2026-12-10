@@ -103,7 +103,7 @@ aside.toc {{ grid-column: 3; padding-left: 48px; }}
     text-decoration: none; padding: 7px 0 7px 14px;
     border-left: 2px solid {p['border']}; line-height: 1.45;
 }}
-.toc-inner a.on {{ color: {p['accent']}; font-weight: 600; }}
+.toc-inner a.on {{ color: {p['accent_text']}; font-weight: 600; }}
 .toc-links {{ position: relative; }}
 .toc-links a {{ transition: color var(--t-micro) var(--out); }}
 /* Seçili başlığın işareti: kenar çizgisinin üstünde yayla kayar (C5). */
@@ -120,7 +120,7 @@ aside.toc {{ grid-column: 3; padding-left: 48px; }}
 }}
 .content pre:hover .cp {{ opacity: 1; }}
 .content pre .cp:hover {{ background: {p['surface_hover']}; color: {p['text']}; }}
-.content pre .cp.done {{ opacity: 1; color: {p['success']}; }}
+.content pre .cp.done {{ opacity: 1; color: {p['accent_text']}; }}
 .toc-inner a:hover {{ color: {p['text']}; }}
 
 /* Bölüm ilerlemesi (prototip `.progcard`): üç adım, bitenin dairesi yeşil. */
@@ -162,7 +162,7 @@ aside.toc {{ grid-column: 3; padding-left: 48px; }}
 .content p {{ margin: 14px 0; color: {p['text']}; }}
 .content ul, .content ol {{ margin: 12px 0 12px 22px; }}
 .content li {{ margin: 7px 0; }}
-.content a {{ color: {p['accent']}; }}
+.content a {{ color: {p['accent_text']}; }}
 .content strong {{ font-weight: 650; }}
 
 /* Terimler sözlüğü (core/glossary.py): terimin ilk geçtiği yer noktalı
@@ -193,8 +193,8 @@ aside.toc {{ grid-column: 3; padding-left: 48px; }}
     color: {p['text_muted']}; text-decoration: none; border: 1px solid {p['border']};
     border-radius: 999px; padding: 2px 10px;
 }}
-.content .term-card a.term-add:hover {{ color: {p['accent']}; border-color: {p['accent']}; }}
-.content .term-card a.term-add.on {{ color: {p['success']}; border-color: {p['success']}; }}
+.content .term-card a.term-add:hover {{ color: {p['accent_text']}; border-color: {p['accent']}; }}
+.content .term-card a.term-add.on {{ color: {p['accent_text']}; border-color: {p['success']}; }}
 /* Hakkında › Sözlük */
 .gl-list {{ display: grid; gap: 10px; margin: 14px 0 30px; }}
 .gl {{
@@ -210,8 +210,8 @@ aside.toc {{ grid-column: 3; padding-left: 48px; }}
     flex: none; font-size: 12.5px; font-weight: 600; color: {p['text_muted']};
     text-decoration: none; border: 1px solid {p['border']}; border-radius: 999px; padding: 2px 10px;
 }}
-.content .gl a.gl-review:hover {{ color: {p['accent']}; border-color: {p['accent']}; }}
-.content .gl a.gl-review.on {{ color: {p['success']}; border-color: {p['success']}; }}
+.content .gl a.gl-review:hover {{ color: {p['accent_text']}; border-color: {p['accent']}; }}
+.content .gl a.gl-review.on {{ color: {p['accent_text']}; border-color: {p['success']}; }}
 .content hr {{ border: none; border-top: 1px solid {p['border']}; margin: 32px 0; }}
 
 .meta {{
@@ -224,7 +224,7 @@ aside.toc {{ grid-column: 3; padding-left: 48px; }}
 .content code {{
     font-family: {FONTS['mono']}; font-size: 13.5px;
     background: {p['code_bg']}; padding: 2px 6px;
-    border-radius: 6px; color: {p['accent']};
+    border-radius: 6px; color: {p['accent_text']};
     /* Boşluksuz uzun satır içi kod (`Let's...implement...hello`) dar yönerge
        panelinde satırı taşırıyordu; sığmayınca kırılsın. */
     overflow-wrap: anywhere;
@@ -321,7 +321,7 @@ figure.fig img.out {{ display: block; max-width: 100%; height: auto; margin: 0 a
 }}
 .banner.ok {{
     background: {p['success_soft']}; border: 1px solid {p['success']};
-    color: {p['success']};
+    color: {p['accent_text']};
 }}
 
 /* --- ders görselleri -------------------------------------------------
@@ -502,7 +502,7 @@ figure.fig svg .dot3 {{ fill: {p['success']}; }}
 .fig .flow .node.ok {{
     background: {p['success_soft']};
     border-color: {p['success']};
-    color: {p['success']};
+    color: {p['accent_text']};
 }}
 .fig .flow .node.no {{
     background: {p['danger_soft']};
@@ -512,7 +512,7 @@ figure.fig svg .dot3 {{ fill: {p['success']}; }}
 .fig .flow .node.acc {{
     background: {p['accent_soft']};
     border-color: {p['accent']};
-    color: {p['accent']};
+    color: {p['accent_text']};
 }}
 .fig .flow .arrow {{
     display: flex;
@@ -562,7 +562,7 @@ figure.fig svg .dot3 {{ fill: {p['success']}; }}
 :is(.fig .versus, .fig.versus) .no h4,
 :is(.fig .versus, .fig.versus) .no h5 {{ color: {p['danger']}; }}
 :is(.fig .versus, .fig.versus) .ok h4,
-:is(.fig .versus, .fig.versus) .ok h5 {{ color: {p['success']}; }}
+:is(.fig .versus, .fig.versus) .ok h5 {{ color: {p['accent_text']}; }}
 /* Yanlis degil, yalnizca daha az bilgi veren taraf. Kirmizi kullanilirsa
  * ogrenci onu hata sanip duzeltmeye calisiyor. */
 :is(.fig .versus, .fig.versus) .dim h4,
@@ -577,7 +577,7 @@ figure.fig svg .dot3 {{ fill: {p['success']}; }}
     font-size: 12px; font-weight: 650; padding: 5px 11px;
     border-radius: 999px; background: {p['surface_alt']}; color: {p['text_muted']};
 }}
-.chip.easy {{ background: {p['success_soft']}; color: {p['success']}; }}
+.chip.easy {{ background: {p['success_soft']}; color: {p['accent_text']}; }}
 .chip.mid  {{ background: {p['warning_soft']}; color: {p['warning']}; }}
 .chip.hard {{ background: {p['danger_soft']};  color: {p['danger']}; }}
 
@@ -594,13 +594,13 @@ figure.fig svg .dot3 {{ fill: {p['success']}; }}
 }}
 .stuck a.go:hover {{ filter: brightness(1.08); }}
 .stuck a.go.alt {{
-    margin-left: 8px; background: transparent; color: {p['accent']};
+    margin-left: 8px; background: transparent; color: {p['accent_text']};
     border: 1px solid {p['accent']}; padding: 6px 13px;
 }}
 /* Sınav dökümünde yanlış sorunun ders başlığı (core/quiz_spots.py). */
 a.spot {{
     display: inline-block; padding: 5px 12px; border-radius: 10px; text-decoration: none;
-    border: 1px solid {p['accent']}; color: {p['accent']}; font-size: 13.5px; font-weight: 650;
+    border: 1px solid {p['accent']}; color: {p['accent_text']}; font-size: 13.5px; font-weight: 650;
 }}
 a.spot:hover {{ background: {p['accent_soft']}; }}
 .hintbox {{
@@ -617,7 +617,7 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
 }}
 .hint .lv {{
     flex: 0 0 26px; height: 26px; border-radius: 50%;
-    background: {p['accent_soft']}; color: {p['accent']};
+    background: {p['accent_soft']}; color: {p['accent_text']};
     display: grid; place-items: center; font-size: 12.5px; font-weight: 750;
 }}
 .hint .tx {{ flex: 1; font-size: 13.8px; color: {p['text_muted']}; }}
@@ -657,7 +657,7 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
 }}
 .relcard.open .v .chev {{ transform: rotate(180deg); }}
 .relcard .v .new {{
-    background: {p['accent_soft']}; color: {p['accent']}; font-size: 11px; font-weight: 750;
+    background: {p['accent_soft']}; color: {p['accent_text']}; font-size: 11px; font-weight: 750;
     padding: 3px 9px; border-radius: 999px; letter-spacing: .4px;
 }}
 /* Yapım aşaması rozeti. "YENİ" gibi dolu değil, çerçeveli ve sakin —
@@ -716,7 +716,7 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
 .linkcard .row {{ display: flex; align-items: center; gap: 12px; }}
 .linkcard b {{ font-size: 16.5px; font-weight: 660; color: {p['text']}; }}
 .linkcard .go {{
-    margin-left: auto; color: {p['accent']}; font-size: 14px; font-weight: 650;
+    margin-left: auto; color: {p['accent_text']}; font-size: 14px; font-weight: 650;
     white-space: nowrap;
 }}
 .linkcard p {{ margin: 8px 0 0; font-size: 14px; color: {p['text_muted']}; flex: 1; }}
@@ -827,7 +827,7 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
 }}
 .rstep.next .rnum {{ background: {p['accent']}; border-color: {p['accent']}; color: {p['on_accent']};
     box-shadow: 0 0 0 5px {p['accent_soft']}; }}
-.rstep.done .rnum {{ background: {p['success_soft']}; border-color: {p['success']}; color: {p['success']}; }}
+.rstep.done .rnum {{ background: {p['success_soft']}; border-color: {p['success']}; color: {p['accent_text']}; }}
 
 .rcard {{
     flex: 1; min-width: 0; display: flex; gap: 16px; align-items: flex-start;
@@ -853,8 +853,8 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
     font-size: 11.5px; font-weight: 680; padding: 3px 9px; border-radius: 999px;
     background: {p['surface_alt']}; color: {p['text_muted']}; white-space: nowrap;
 }}
-.rtag.next {{ background: {p['accent_soft']}; color: {p['accent']}; }}
-.rtag.ok {{ background: {p['success_soft']}; color: {p['success']}; }}
+.rtag.next {{ background: {p['accent_soft']}; color: {p['accent_text']}; }}
+.rtag.ok {{ background: {p['success_soft']}; color: {p['accent_text']}; }}
 .rtag.soon {{ background: {p['warning_soft']}; color: {p['warning']}; }}
 
 .rcard p {{ margin: 4px 0 0; font-size: 14px; line-height: 1.65; color: {p['text_muted']}; }}
@@ -885,7 +885,7 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
     margin-top: 12px; padding: 9px 12px; border-radius: 10px;
     background: {p['accent_soft']}; font-size: 13.5px; line-height: 1.55; color: {p['text']};
 }}
-.rgain b {{ color: {p['accent']}; font-weight: 700; }}
+.rgain b {{ color: {p['accent_text']}; font-weight: 700; }}
 .rstep.soon .rgain {{ background: {p['surface_alt']}; }}
 .rstep.soon .rgain b {{ color: {p['text_muted']}; }}
 
@@ -911,7 +911,7 @@ a.rsec:hover {{ border-color: {p['accent']}; background: {p['accent_soft']}; }}
 .rfoot .bar {{ flex: 1; margin: 0; }}
 .rcount {{ font-size: 12.5px; color: {p['text_muted']}; white-space: nowrap; }}
 .rgo {{
-    font-size: 13.5px; font-weight: 650; color: {p['accent']};
+    font-size: 13.5px; font-weight: 650; color: {p['accent_text']};
     text-decoration: none; white-space: nowrap;
 }}
 .rgo:hover {{ text-decoration: underline; }}
@@ -942,7 +942,7 @@ a.rsec:hover {{ border-color: {p['accent']}; background: {p['accent_soft']}; }}
     font-size: 15px;
     color: {p['text']};
 }}
-.faq > .q:hover {{ color: {p['accent']}; }}
+.faq > .q:hover {{ color: {p['accent_text']}; }}
 
 /* Sağdaki artı işareti açıkken eksiye dönüyor. İki ayrı çizgi olarak
  * çiziliyor; dikey olan açılınca kayboluyor. */
@@ -958,7 +958,7 @@ a.rsec:hover {{ border-color: {p['accent']}; background: {p['accent_soft']}; }}
 .faq > .q .mark::before {{ left: 0; top: 6px; width: 13px; height: 2px; }}
 .faq > .q .mark::after {{ left: 6px; top: 0; width: 2px; height: 13px; }}
 .faq.open > .q .mark::after {{ opacity: 0; }}
-.faq.open > .q {{ color: {p['accent']}; }}
+.faq.open > .q {{ color: {p['accent_text']}; }}
 
 .faq .kids {{ display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t-spring) var(--spring); }}
 .faq.open .kids {{ grid-template-rows: 1fr; }}

@@ -40,7 +40,7 @@ from ..core.quiz_timing import untimed_quiz
 from ..core.progress import ProgressStore
 from ..core.unlock import is_unlocked
 from ..resources.icons import icon
-from ..resources.theme.tokens import PALETTES, RAIL_COLORS, SPACING, mix
+from ..resources.theme.tokens import PALETTES, SPACING, mix
 from ..widgets.effects import apply_shadow, refresh_shadow
 from ..widgets.fade_stack import FadeStack
 from ..widgets.stepper import Stepper
@@ -1094,7 +1094,7 @@ class TopicView(QWidget):
         self._stack.set_background(PALETTES[mode]["bg"])
         self._mode = mode
         self.header.set_mode(mode)
-        renk = RAIL_COLORS.get(mode, RAIL_COLORS["light"])["notes"]
+        renk = PALETTES[mode]["accent_mark"]
         self._report_button.setIcon(icon("flag", PALETTES[mode]["text_muted"], 17))
         self._focus_button.setIcon(icon("frame", PALETTES[mode]["text_muted"], 17))
         self._note_button.setIcon(icon("notebook", renk, 18))

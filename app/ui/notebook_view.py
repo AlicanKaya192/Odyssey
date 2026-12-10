@@ -65,7 +65,7 @@ from ..core.user_notes import (
     safe_filename,
 )
 from ..resources.icons import icon
-from ..resources.theme.tokens import RAIL_COLORS, PALETTES, READING_WIDTH, SPACING
+from ..resources.theme.tokens import PALETTES, READING_WIDTH, SPACING
 from ..widgets.note_editor import NoteEditor
 from ..widgets.note_toolbar import NoteToolbar
 from . import titlebar
@@ -1056,7 +1056,7 @@ class NotebookView(QWidget):
         if entry is None:
             self._crumb.setText("")
             self._lesson_button.hide()
-            renk = RAIL_COLORS.get(self._mode, RAIL_COLORS["light"])["notes"]
+            renk = PALETTES.get(self._mode, PALETTES["light"])["accent_mark"]
             if self._entries:
                 self._empty.set_content("file-text", renk, t("notebook.pick_title"), t("notebook.empty"))
             else:

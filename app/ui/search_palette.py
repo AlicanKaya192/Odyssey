@@ -36,7 +36,7 @@ from PySide6.QtWidgets import (
 from ..core.language import LanguageManager
 from ..core.search import SearchItem, SearchResult, search
 from ..resources.icons import icon
-from ..resources.theme.tokens import PALETTES, SPACING, RAIL_COLORS
+from ..resources.theme.tokens import PALETTES, SPACING
 from ..widgets.effects import apply_shadow, refresh_shadow
 from ..widgets import motion
 from ..widgets.empty_state import EmptyState
@@ -479,7 +479,7 @@ class SearchPalette(QWidget):
         palette = PALETTES.get(mode, PALETTES["light"])
         self._delegate.palette = palette
         self._list.palette_colors = palette
-        renk = RAIL_COLORS.get(mode, RAIL_COLORS["light"]).get("search", palette["accent"])
+        renk = palette["accent_mark"]
         self._glass.setPixmap(icon("search", renk, 22).pixmap(22, 22))
         refresh_shadow(self._card, mode, strong=True)
         self._list.viewport().update()

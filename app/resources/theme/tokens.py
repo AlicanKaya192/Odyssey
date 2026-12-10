@@ -150,102 +150,128 @@ RAIL_WIDTH = 84
 
 # --- Renk paletleri --------------------------------------------------------
 
-# Açık tema, koyu temaya göre yorucu buluyordu ve ölçüm bunu doğruladı:
-# sayfa parlaklığı 0.938, kartlar saf beyaz (1.000). Göz saatlerce en
-# yüksek parlaklığa bakıyordu. Daha ağırı, soluk metin koyuda 7.2:1
-# okunurken açıkta 4.8:1'de kalıyordu — süre, "Başlanmadı", sayfa içi
-# başlık listesi hep o renkle yazılıyor.
+# Kimlik "İsabet" (yeni tasarım taslağı §2.2; prototip `stil.css`): okçuluk
+# hedefinin ortasındaki altın tek vurgu, sıcak grafit nötrler, gradyan yok.
+# Altın yalnız "isabet" demek (bitti, doğru, devam et), mavi yalnız "şu an",
+# kırmızı yalnız "hata". Kontrastlar `Plan/araclar/kontrast_testi.py` ile
+# ölçülüyor (WCAG 2.2: gövde metni ≥4,5:1, durum işaretleri ≥3:1).
 #
-# Değerler koyu temanın rakamlarına göre seçildi, göz kararıyla değil:
-#
-#                  önce      şimdi     koyu tema
-#   sayfa L        0.938     0.836       0.006
-#   gövde metni    17.2:1    15.4:1     15.9:1
-#   soluk / yüzey   5.1:1     6.8:1      6.7:1
-#
-# Gövde metninin kontrastı biraz düştü ama 15:1 zaten fazlasıyla yeterli
-# (AA eşiği 4.5:1); kazanç, parlaklığın gözü yormayan bir yere inmesi.
-LIGHT = {
-    "bg": "#E8ECF2",
-    "surface": "#F8F9FC",
-    "surface_alt": "#DDE3EC",
-    "field": "#FFFFFF",
-    # Sol şerit sayfadan bir ton daha derin duruyor; böylece
-    # zeminden ayrılıyor ama ayrı bir yama gibi görünmüyor.
-    "rail_bg": "#DFE4EC",
-    "danger_hover": "#B91C1C",
-    "surface_hover": "#DCE2EA",
-    "border": "#CFD5E0",
-    "border_strong": "#B7BFCD",
-
-    "text": "#12151A",
-    "text_muted": "#4E5867",
-    "text_inverse": "#FFFFFF",
-
-    "accent": "#4F46E5",
-    "accent_hover": "#4338CA",
-    "accent_soft": "#E4E7FC",
-    "accent_second": "#7C3AED",   # karşılama kartındaki geçiş rengi
-
-    "success": "#15803D",
-    "success_soft": "#DFF5E8",
-    "danger": "#B91C1C",
-    "danger_soft": "#FBE4E4",
-    "warning": "#B45309",
-    "warning_soft": "#FBF1D9",
-
-    "code_bg": "#E9EDF3",
-
-    # Dolgunun üstündeki yazı ve simge (birincil düğme, tik, rozet harfi).
-    "on_accent": "#FFFFFF",
-    "on_success": "#FFFFFF",
-    "on_danger": "#FFFFFF",
-    "on_warning": "#FFFFFF",
-    # Açma-kapama anahtarının topu.
-    "knob": "#FFFFFF",
-    # Qt'nin stil dosyaları gölgeyi desteklemiyor; gölgeler
-    # QGraphicsDropShadowEffect ile veriliyor, renkleri burada.
-    "shadow": (16, 24, 40, 26),
-    "shadow_strong": (16, 24, 40, 42),
+# `gold_mark` açık temada dolgudan koyu: altın dolgu açık yüzeyden ancak
+# 1,8:1 ayrılıyor, işaretin kenarı bu tonla çiziliyor. Altın metin de açıkta
+# yalnızca koyu tonuyla (`gold_text`) yazılıyor.
+ISABET = {
+    "dark": {
+        "ground": "#101010",
+        "surface": "#1A1A18", "surface2": "#25241F", "surface3": "#302F29",
+        "line": "#34332D", "line2": "#4B4943",
+        "text": "#F3F1EB", "text2": "#C2BEB3", "faint": "#949086",
+        "gold": "#F6C22B", "on_gold": "#1A1405", "gold_mark": "#F6C22B",
+        "gold_text": "#FFD24A", "gold_ground": "#3A2E0E",
+        "now": "#7AABFF", "now_ground": "#17264A",
+        "error": "#FF7A5E", "error_ground": "#3D1D16",
+        "code_ground": "#0B0B0B", "code_text": "#EAE7DE",
+        "centaur": "#F3F1EB", "centaur_far": "#A9A59B", "centaur_line": "#101010",
+        # Yüzen katman gölgesi: rgba(0, 0, 0, .5).
+        "shadow": (0, 0, 0, 128),
+    },
+    "light": {
+        "ground": "#EBEAE6",
+        "surface": "#F6F5F2", "surface2": "#E2E1DC", "surface3": "#D8D6D0",
+        "line": "#CFCDC6", "line2": "#B8B5AD",
+        "text": "#1A1916", "text2": "#514F48", "faint": "#6E6B63",
+        "gold": "#E5B020", "on_gold": "#1A1405", "gold_mark": "#9A6E00",
+        "gold_text": "#7E5A00", "gold_ground": "#F3E6BC",
+        "now": "#2A5CC0", "now_ground": "#DCE5F6",
+        "error": "#B8361F", "error_ground": "#F5DED8",
+        "code_ground": "#1A1916", "code_text": "#E2DFD6",
+        "centaur": "#1A1916", "centaur_far": "#6E6B63", "centaur_line": "#EBEAE6",
+        # Yüzen katman gölgesi: rgba(30, 28, 20, .16).
+        "shadow": (30, 28, 20, 41),
+    },
 }
 
-DARK = {
-    "bg": "#0F1116",
-    "surface": "#171A21",
-    "surface_alt": "#1D212A",
-    "field": "#242A36",
-    "rail_bg": "#0A0C11",
-    "danger_hover": "#F87171",
-    "surface_hover": "#262B36",
-    "border": "#272C36",
-    "border_strong": "#39404E",
 
-    "text": "#E9ECF1",
-    "text_muted": "#98A1AF",
-    "text_inverse": "#0F1116",
+def brightness(color: str, factor: float) -> str:
+    """CSS `filter: brightness()` karşılığı: her kanal `factor` ile çarpılır."""
+    kanallar = (min(255, round(int(color[i:i + 2], 16) * factor)) for i in (1, 3, 5))
+    return "#%02X%02X%02X" % tuple(kanallar)
 
-    "accent": "#8B84FF",
-    "accent_hover": "#9E98FF",
-    "accent_soft": "#221F3D",
-    "accent_second": "#6D5BF5",
 
-    "success": "#4ADE80",
-    "success_soft": "#12251A",
-    "danger": "#F87171",
-    "danger_soft": "#2A1618",
-    "warning": "#FBBF24",
-    "warning_soft": "#2A2212",
+def _roles(c: dict, dark: bool) -> dict:
+    """Kimliğin renklerini arayüzün kullandığı rollere dağıtır."""
+    # Dolu kırmızının ve koyu altının üstündeki yazı: koyuda mürekkep,
+    # açıkta yüzey rengi (koyu dolgunun üstünde açık yazı).
+    on_dark_fill = c["on_gold"] if dark else c["surface"]
+    shadow = c["shadow"]
+    return {
+        "bg": c["ground"],
+        "surface": c["surface"],
+        "surface_alt": c["surface2"],
+        "surface_3": c["surface3"],
+        # Giriş alanı: koyuda yüzeyden bir basamak yukarıda, açıkta yüzeyle
+        # aynı (açık temada en aydınlık basamak yüzey); kenarı ayırıyor.
+        "field": c["surface2"] if dark else c["surface"],
+        "rail_bg": c["ground"],
+        "surface_hover": c["surface2"],
+        "border": c["line"],
+        "border_strong": c["line2"],
 
-    "code_bg": "#12151B",
+        "text": c["text"],
+        "text_muted": c["text2"],
+        "text_subtle": c["faint"],
+        "text_inverse": c["ground"] if dark else c["surface"],
 
-    "on_accent": "#FFFFFF",
-    "on_success": "#FFFFFF",
-    "on_danger": "#FFFFFF",
-    "on_warning": "#FFFFFF",
-    "knob": "#171A21",
-    "shadow": (0, 0, 0, 90),
-    "shadow_strong": (0, 0, 0, 140),
-}
+        # Altın: dolgu, işaret ve metin ayrı tonlar. Gradyan olmadığı için
+        # ikinci vurgu birincisiyle aynı (eski degradeler düz dolguya iner).
+        "accent": c["gold"],
+        # Prototip: `.dg-ana:hover { filter: brightness(1.06) }`.
+        "accent_hover": brightness(c["gold"], 1.06),
+        "accent_soft": c["gold_ground"],
+        "accent_second": c["gold"],
+        "accent_mark": c["gold_mark"],
+        "accent_text": c["gold_text"],
+
+        # Şu an: mavi.
+        "now": c["now"],
+        "now_soft": c["now_ground"],
+
+        # "Bitti" ve "doğru" ayrı bir yeşil değil, isabet: altın.
+        "success": c["gold"],
+        "success_soft": c["gold_ground"],
+        "danger": c["error"],
+        "danger_soft": c["error_ground"],
+        "danger_hover": brightness(c["error"], 1.06),
+        # Uyarı için ayrı bir renk yok; altının metin tonu.
+        "warning": c["gold_text"],
+        "warning_soft": c["gold_ground"],
+
+        # Satır içi kod yüzey basamağında (prototip `.ders code`); editör ve
+        # kod bloğu iki temada da koyu zeminde (`code_panel`).
+        "code_bg": c["surface2"],
+        "code_panel": c["code_ground"],
+        "code_text": c["code_text"],
+
+        "on_accent": c["on_gold"],
+        "on_success": c["on_gold"],
+        "on_danger": on_dark_fill,
+        "on_warning": on_dark_fill,
+        "knob": c["surface"],
+
+        "centaur": c["centaur"],
+        "centaur_far": c["centaur_far"],
+        "centaur_line": c["centaur_line"],
+
+        # Qt'nin stil dosyaları gölgeyi desteklemiyor; gölgeler
+        # QGraphicsDropShadowEffect ile veriliyor, renkleri burada. Gölge
+        # yalnız yüzen katmanlarda ve tek ışıktan; güçlüsü aynı rengin
+        # biraz koyusu.
+        "shadow": shadow,
+        "shadow_strong": shadow[:3] + (min(255, round(shadow[3] * 1.25)),),
+    }
+
+
+LIGHT = _roles(ISABET["light"], dark=False)
+DARK = _roles(ISABET["dark"], dark=True)
 
 PALETTES = {
     "light": LIGHT,
@@ -428,52 +454,38 @@ SYNTAX = {
     "dark": SYNTAX_DARK,
 }
 
-# --- Şerit simgelerinin renkleri -------------------------------------------
-# Makette her bölümün simgesi kendi renginde. Tek renk şeridi cansız
-# bırakıyor; renkler ayrıca "hangi bölümdeyim" sorusunu simgeye bakmadan
-# cevaplıyor. Koyu ve açık tema için ayrı tonlar, ikisinde de okunaklı olsun.
-RAIL_COLORS = {
-    "light": {
-        "journey": "#4F46E5",
-        "roadmap": "#2563EB",
-        "interview": "#C2410C",
-        "notes": "#047857",
-        "search": "#7C3AED",
-        "profile": "#0E7490",
-        "about": "#B45309",
-        "releases": "#BE185D",
-        "settings": "#6B7280",
-    },
-    "dark": {
-        "journey": "#8B84FF",
-        "roadmap": "#60A5FA",
-        "interview": "#FB923C",
-        "notes": "#34D399",
-        "search": "#C4B5FD",
-        "profile": "#22D3EE",
-        "about": "#FBBF24",
-        "releases": "#F472B6",
-        "settings": "#98A1AF",
-    },
+# --- Durum belirteci (tek kaynak) -----------------------------------------
+# Sekme, yol düğümü, alıştırma noktası, sınav haritası ve ilerleme listesi
+# bir adımın durumunu hep buradan okuyor (taslak §2.4). Renk tek başına
+# anlatmıyor, şekil de değişiyor (renk körü kullanıcı için):
+#   done     dolu altın daire + koyu tik
+#   current  2 px mavi halka
+#   locked   kesik çizgili daire (içinde sıra numarası, soluk yazıyla)
+# Değerler palet anahtarları.
+STATUS = {
+    "done": {"fill": "accent", "mark": "accent_mark", "on": "on_accent", "symbol": "✓"},
+    "current": {"ring": "now", "ring_width": 2.0, "symbol": ""},
+    "locked": {"line": "border_strong", "dashed": True, "text": "text_subtle", "symbol": ""},
 }
 
 
+def status_colors(state: str, mode: str) -> dict[str, str]:
+    """Durumun renkleri, seçili temada: `{"fill": "#...", ...}`."""
+    palette = PALETTES.get(mode, LIGHT)
+    tanim = STATUS[state]
+    return {ad: palette[deger] for ad, deger in tanim.items() if isinstance(deger, str) and deger in palette}
+
+
 # --- Bölüm durumları -------------------------------------------------------
-# Yol ekranındaki düğümlerin görünümü. Renge ek olarak simge de var, çünkü
-# durumu yalnızca renkle anlatmak renk körü kullanıcıyı dışarıda bırakır.
-#
-# `not_started` için simge yok: kilit kaldırıldığı için asma kilit yanıltıcı
-# olurdu, boş yuvarlak da bomboş duruyordu. Onun yerine bölümün sıra numarası
-# yazılıyor — hem doluluk veriyor hem "kaçıncı bölümdeyim" sorusunu cevaplıyor.
+# Yol ekranındaki düğümlerin görünümü; durum belirtecine bağlı. Yarım kalan
+# bölüm de "şu an" (mavi), başlanmamış bölüm de kilitli gibi kesik çerçeveli
+# ve sıra numaralı.
 NODE_STATES = {
-    "completed": {"symbol": "✓", "color": "success"},
-    "current": {"symbol": "▶", "color": "accent"},
-    "in_progress": {"symbol": "◐", "color": "warning"},
-    "not_started": {"symbol": "", "color": "border_strong"},
-    # Önündeki bölüm bitmeden açılmıyor. Simge yerine sıra numarası
-    # duruyor; kilidi kesik çerçeve ve soluk renk anlatıyor, altındaki
-    # açıklama da hangi bölümün beklendiğini yazıyor.
-    "locked": {"symbol": "", "color": "border_strong"},
+    "completed": {"status": "done", "symbol": STATUS["done"]["symbol"], "color": STATUS["done"]["fill"]},
+    "current": {"status": "current", "symbol": "▶", "color": STATUS["current"]["ring"]},
+    "in_progress": {"status": "current", "symbol": "◐", "color": STATUS["current"]["ring"]},
+    "not_started": {"status": "locked", "symbol": "", "color": STATUS["locked"]["line"]},
+    "locked": {"status": "locked", "symbol": "", "color": STATUS["locked"]["line"]},
 }
 
 
@@ -498,11 +510,11 @@ def build_variables(mode: str) -> dict[str, str]:
     variables["new_dot_text"] = NEW_DOT_TEXT
     # Prototipte kullanılan ara tonlar.
     variables["surface_dim"] = mix(palette["surface"], palette["bg"], 0.4)
-    variables["text_faint"] = mix(palette["text_muted"], palette["bg"], 0.3)
+    variables["text_faint"] = palette["text_subtle"]
     # Etkisiz birincil düğme: prototipte `.btn:disabled { opacity: .5 }`.
     variables["primary_dim"] = mix(palette["accent"], palette["surface"], 0.5)
     variables["primary_dim_2"] = mix(palette["accent_second"], palette["surface"], 0.5)
-    variables["primary_dim_text"] = mix("#FFFFFF", palette["surface"], 0.5)
+    variables["primary_dim_text"] = mix(palette["on_accent"], palette["surface"], 0.5)
     return variables
 
 

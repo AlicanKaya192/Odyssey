@@ -38,7 +38,7 @@ from ..core.progress import ProgressStore
 from ..core.search import fold
 from ..core.user_notes import TITLE_MAX_LENGTH
 from ..resources.icons import icon, pixmap
-from ..resources.theme.tokens import PALETTES, RAIL_COLORS, SPACING
+from ..resources.theme.tokens import PALETTES, SPACING
 from ..widgets.common import DropdownBox
 from ..widgets.note_editor import NoteEditor
 from ..widgets.note_toolbar import NoteToolbar, make_tool_button
@@ -574,8 +574,7 @@ class NotePanel(QFrame):
     def set_mode(self, mode: str) -> None:
         self._mode = mode
         p = PALETTES.get(mode, PALETTES["light"])
-        yesil = RAIL_COLORS.get(mode, RAIL_COLORS["light"])["notes"]
-        self._head_icon.setPixmap(pixmap("notebook", yesil, 18))
+        self._head_icon.setPixmap(pixmap("notebook", p["accent_mark"], 18))
         self._browse_button.setIcon(icon("library", p["text_muted"], 15))
         self._new_button.setIcon(icon("plus", p["text_muted"], 15))
         self._close_button.setIcon(icon("x", p["text_muted"], 15))

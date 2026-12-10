@@ -53,7 +53,7 @@ from .about_view import SECTIONS as ABOUT_SECTIONS, AboutView
 from .exit_dialog import ExitDialog
 from .modal import Backdrop
 from . import titlebar
-from ..resources.theme.tokens import CONFETTI, RAIL_COLORS, RAIL_WIDTH
+from ..resources.theme.tokens import CONFETTI, RAIL_WIDTH
 from .footer import Footer
 from .journey_view import JourneyView
 from .notebook_view import NotebookView
@@ -473,7 +473,6 @@ class MainWindow(QMainWindow):
         topic.card_added.connect(self._refresh_reference)
         mode = self._theme.effective_mode
         topic.set_mode(mode)
-        topic.header.set_accent(RAIL_COLORS.get(mode, RAIL_COLORS["light"])["journey"])
         topic.retranslate()
         self._stack.insertWidget(1, topic)
         return topic
@@ -1686,7 +1685,6 @@ class MainWindow(QMainWindow):
         )
         if "about" in self._views:
             self._about_segments.set_current(self._about.section_index, notify=False)
-        self._apply_header_accents(self._theme.effective_mode)
         self._releases_header.set_titles(
             self._language.t("release.title"), self._language.t("app.title")
         )
@@ -1757,27 +1755,6 @@ class MainWindow(QMainWindow):
     def _on_language_changed(self, _code: str) -> None:
         self.retranslate()
 
-    def _apply_header_accents(self, mode: str) -> None:
-        """Her başlığa şeritteki simgesiyle aynı rengi verir.
-
-        Ekranlar arasında gezerken aynı rengin devam etmesi, nerede
-        olunduğunu yazıdan önce renkten okutuyor.
-        """
-        colors = RAIL_COLORS.get(mode, RAIL_COLORS["light"])
-        for key, header in (
-            ("journey", self._journey_header),
-            ("roadmap", self._roadmap_header),
-            ("interview", self._interview_header),
-            ("notes", self._notebook_header),
-            ("profile", self._profile_header),
-            ("releases", self._releases_header),
-        ):
-            header.set_accent(colors[key])
-
-        self._about_header.set_accent(colors["about"])
-        if self._topic_view is not None:
-            self._topic_view.header.set_accent(colors["journey"])
-
     def _on_theme_changed(self, mode: str) -> None:
         # Windows başlık çubuğu Qt'nin dışında kalıyor; koyu temada pencere
         # koyu, çubuk açık kalıp ekran ikiye bölünmüş gibi duruyordu.
@@ -1810,7 +1787,6 @@ class MainWindow(QMainWindow):
             self._reference.set_mode(mode)
         self._timer_chip.set_mode(mode)
         self._search.set_mode(mode)
-        self._apply_header_accents(mode)
 
     def retranslate(self) -> None:
         self.setWindowTitle(self._language.t("app.title"))

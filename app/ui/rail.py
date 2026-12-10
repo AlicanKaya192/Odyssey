@@ -40,7 +40,7 @@ from ..core.language import LanguageManager
 from ..resources.icons import MODERN_FILL_ACTIVE, MODERN_FILL_HOVER, icon
 from ..resources.theme.tokens import RAIL, mix
 from ..widgets import motion
-from ..resources.theme.tokens import PALETTES, RAIL_COLORS, RAIL_WIDTH, SPACING
+from ..resources.theme.tokens import PALETTES, RAIL_WIDTH, SPACING
 from ..widgets.effects import repolish
 
 # (ekran anahtarı, ikon adı, çeviri anahtarı)
@@ -423,7 +423,7 @@ class Rail(QFrame):
         button = self._buttons.get(self._current)
         if button is None or not self.isVisible():
             return
-        renk = RAIL_COLORS.get(self._mode, RAIL_COLORS["light"]).get(self._current, PALETTES["dark"]["accent"])
+        renk = PALETTES.get(self._mode, PALETTES["light"])["accent"]
         self._indicator.move_to(button, renk)
 
     def showEvent(self, event) -> None:  # noqa: N802
@@ -475,7 +475,6 @@ class Rail(QFrame):
         """Tek düğmenin simgesi: seçiliyse kendi renginde, boştaysa gri;
         üzerine gelinince `_tint` oranında griden kendi rengine."""
         palette = PALETTES.get(self._mode, PALETTES["light"])
-        colors = RAIL_COLORS.get(self._mode, RAIL_COLORS["light"])
         button = self._buttons[key]
         active = key == self._current
         durum = "true" if active else "false"
@@ -492,7 +491,8 @@ class Rail(QFrame):
                     repolish(button)
                 return
 
-        renk = colors.get(key, palette["text_muted"])
+        # Ekrana göre renk yok: seçili ya da üzerine gelinen simge altın.
+        renk = palette["accent_mark"]
         tint = 1.0 if active else self._tint.get(key, 0.0)
         if self._mode == "dark":
             gri = mix(palette["text_muted"], self._dock_color(), 0.18)

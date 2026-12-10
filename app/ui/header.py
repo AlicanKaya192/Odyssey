@@ -421,19 +421,15 @@ class ScreenHeader(QFrame):
             layout.activate()
 
     def set_accent(self, color: str) -> None:
-        """Vurgu çizgisinin ve bağlam satırının rengi.
-
-        Şeritteki simgeyle aynı renk veriliyor; ekranlar arasında geçerken
-        aynı rengin devam etmesi, nerede olunduğunu renkten de okutuyor.
-        """
+        """Vurgu çizgisinin ve bağlam satırının rengi; boşsa temanın altını."""
         self._accent = color
         self._apply_accent()
 
     def _apply_accent(self) -> None:
         palette = PALETTES.get(self._mode, PALETTES["light"])
-        renk = self._accent or palette["accent"]
-        self._line.set_color(renk)
-        self._eyebrow.setStyleSheet(f"color: {renk};")
+        self._line.set_color(self._accent or palette["accent"])
+        # Altın metin açık temada yalnız koyu tonuyla okunuyor.
+        self._eyebrow.setStyleSheet(f"color: {self._accent or palette['accent_text']};")
 
     def set_back(self, visible: bool, text: str = "") -> None:
         """Geri düğmesini gösterir ya da gizler."""
