@@ -1,7 +1,8 @@
 """Mülakat provasının oturum sayfası ve madde kartları (plan §3, §7).
 
-Sorular tek tek; cevaplar oturum sonuna kadar gösterilmiyor. Üstte tür,
-`3 / 12`, süre ve **Bitir**. Süre yumuşak (karar K8): dolunca prova
+Sorular tek tek; cevaplar oturum sonuna kadar gösterilmiyor. Bölüm sınavıyla
+aynı düzen: soru solda, yan panelde kalan süre, soru haritası, klavye notu ve
+**Bitir**. Süre yumuşak (karar K8): dolunca prova
 kesilmiyor, sayaç uyarı renginde artı yönde saymaya devam ediyor ve sonuçta
 yazılıyor.
 
@@ -24,7 +25,8 @@ from __future__ import annotations
 import json
 import time
 
-from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtCore import QRectF, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -39,26 +41,50 @@ from PySide6.QtWidgets import (
 
 from ..core import interview_grade
 from ..core.language import LanguageManager
-from ..resources.theme.tokens import PALETTES, SPACING
+from ..resources.theme.tokens import PAGE, PALETTES, RADIUS, SPACING, status_colors
 from ..widgets import richtext
-from ..widgets.common import Card
 from ..widgets.timer_ring import format_clock
 from .quiz_view import OptionTile, QuestionCard
 
 MATCH_LETTERS = "ABCDEF"
-# Soru kartı: bölüm sınavındaki kartın dili. Kodlu soruda kod solda, şıklar
-# sağda (`SplitQuestionCard`); uzun cevaplı davranışsal soruda biraz daha geniş.
-CARD_WIDTH = 760
-CARD_WIDTH_LONG = 920
+# Soru sütunu: bölüm sınavındaki gibi (prototip `.sinav`, 720 px). Kodlu
+# soruda kod solda, şıklar sağda (`SplitQuestionCard`); o zaman ve uzun
+# cevaplı davranışsal soruda sütun yan panele kadar açılıyor.
+QUESTION_WIDTH = 720
+CARD_WIDTH_LONG = 1120
 CARD_WIDTH_CODE = 1120
-CARD_PADDING = 28
-CARD_PADDING_COMPACT = 18
+# Yan panel (prototip `.sinav-yan`) ve soruyla arasındaki en az boşluk.
+SIDE_WIDTH = 220
+SIDE_GAP = 24
+# Sayfanın üst boşluğu (prototip `.sinav` 36 px); alçak pencerede daralıyor.
+TOP_GAP = 36
+TOP_GAP_COMPACT = 16
 # Sayfa bundan alçaksa sıkı düzen (1280×800'de prova sayfası ~660 piksel).
-COMPACT_BELOW = 720
-# Şıklar sütununun genişliği (kodlu soruda).
-OPTIONS_WIDTH = 340
-CODE_FONT_PX = 13
+COMPACT_BELOW = 640
+# Şıklar sütununun genişliği (kodlu soruda). Kod sütunu yan panelle
+# birlikte daraldı: 1280×800'de en uzun kod satırı (639 px, 13 px yazıyla;
+# `bugs.json`) 12 px yazıyla bu genişlikte sığıyor (ölçüldü, 12 Aralık).
+OPTIONS_WIDTH = 280
+SPLIT_GAP = 20
+CODE_FONT_PX = 12
+# Soru haritası (prototip `.harita`): beş sütun, 30 px kare, 6 px aralık.
+MAP_COLUMNS = 5
+MAP_CELL_HEIGHT = 30
+MAP_GAP = 6
 FENCE = "`" * 3
+
+
+def centered_row(inner: QWidget) -> QHBoxLayout:
+    """Geniş sayfa kabı (`tokens.PAGE["max"]`): pencere daha genişse ortada
+    (prototip `.icerik { margin: 0 auto }`), değilse bütün genişlikte."""
+    inner.setMaximumWidth(PAGE["max"] - PAGE["left"] - PAGE["right"])
+    inner.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+    satir = QHBoxLayout()
+    satir.setContentsMargins(0, 0, 0, 0)
+    satir.addStretch(0)
+    satir.addWidget(inner, 1)
+    satir.addStretch(0)
+    return satir
 
 
 def has_code(question: dict) -> bool:
@@ -82,7 +108,7 @@ class SplitQuestionCard(QuestionCard):
         while duzen.count():
             duzen.takeAt(0)
         yan = QHBoxLayout()
-        yan.setSpacing(SPACING["lg"])
+        yan.setSpacing(SPLIT_GAP)
         sol = QVBoxLayout()
         sol.setSpacing(0)
         sol.addWidget(self._text)
@@ -153,7 +179,7 @@ class TfCard(QFrame):
         self.split = has_code(item.payload["question"])
         dis = QHBoxLayout(self) if self.split else QVBoxLayout(self)
         dis.setContentsMargins(0, 0, 0, 0)
-        dis.setSpacing(SPACING["lg"] if self.split else SPACING["sm"] + 1)
+        dis.setSpacing(SPLIT_GAP if self.split else SPACING["sm"] + 1)
         self._text = QLabel()
         self._text.setWordWrap(True)
         self._text.setTextFormat(Qt.TextFormat.RichText)
@@ -483,6 +509,102 @@ class VoiceCard(QFrame):
         self.retranslate()
 
 
+class TimeBar(QWidget):
+    """Kalan sürenin inen ince çizgisi (prototip `.sure-iz`, 3 px)."""
+
+    HEIGHT = 3
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setFixedHeight(self.HEIGHT)
+        self._ratio = 1.0
+        self._colors = (QColor(PALETTES["dark"]["surface_3"]), QColor(PALETTES["dark"]["text"]))
+
+    def set_ratio(self, ratio: float) -> None:
+        self._ratio = max(0.0, min(1.0, ratio))
+        self.update()
+
+    def set_colors(self, track: str, fill: str) -> None:
+        self._colors = (QColor(track), QColor(fill))
+        self.update()
+
+    def paintEvent(self, _event) -> None:  # noqa: N802
+        boya = QPainter(self)
+        boya.setRenderHint(QPainter.RenderHint.Antialiasing)
+        boya.setPen(Qt.PenStyle.NoPen)
+        iz, dolu = self._colors
+        boya.setBrush(iz)
+        boya.drawRoundedRect(QRectF(self.rect()), 1.5, 1.5)
+        if self._ratio > 0:
+            boya.setBrush(dolu)
+            boya.drawRoundedRect(QRectF(0, 0, self.width() * self._ratio, self.height()), 1.5, 1.5)
+
+
+class RunMap(QWidget):
+    """Provanın soru haritası (prototip `.harita`): geçilen sorular "bitti",
+    şu anki soru "şu an", gelecekler çizgili kare.
+
+    Cevaplar prova bitene kadar gösterilmiyor; harita doğru/yanlış değil,
+    yalnızca nerede olunduğunu söylüyor.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._count = 0
+        self._current = 0
+        self._mode = "dark"
+
+    def set_state(self, count: int, current: int) -> None:
+        self._count = count
+        self._current = current
+        satir = -(-count // MAP_COLUMNS) if count else 0
+        self.setFixedHeight(max(0, satir * (MAP_CELL_HEIGHT + MAP_GAP) - MAP_GAP))
+        self.update()
+
+    def set_mode(self, mode: str) -> None:
+        self._mode = mode
+        self.update()
+
+    def paintEvent(self, _event) -> None:  # noqa: N802
+        if not self._count:
+            return
+        renk = PALETTES.get(self._mode, PALETTES["light"])
+        bitti = status_colors("done", self._mode)
+        simdi = status_colors("current", self._mode)
+        boya = QPainter(self)
+        boya.setRenderHint(QPainter.RenderHint.Antialiasing)
+        yazi = QFont(self.font())
+        yazi.setPixelSize(12)
+        yazi.setWeight(QFont.Weight.DemiBold)
+        boya.setFont(yazi)
+        genislik = (self.width() - (MAP_COLUMNS - 1) * MAP_GAP) / MAP_COLUMNS
+        for i in range(self._count):
+            satir, sutun = divmod(i, MAP_COLUMNS)
+            kutu = QRectF(sutun * (genislik + MAP_GAP), satir * (MAP_CELL_HEIGHT + MAP_GAP),
+                          genislik, MAP_CELL_HEIGHT)
+            if i < self._current:
+                # Açık temada altın dolgu yüzeyden az ayrılıyor; kenarı işaret tonunda.
+                kenar = bitti["mark"] != bitti["fill"]
+                boya.setPen(QPen(QColor(bitti["mark"]), 1) if kenar else Qt.PenStyle.NoPen)
+                if kenar:
+                    kutu = kutu.adjusted(0.5, 0.5, -0.5, -0.5)
+                boya.setBrush(QColor(bitti["fill"]))
+                yazi_rengi = bitti["on"]
+            elif i == self._current:
+                boya.setPen(QPen(QColor(simdi["ring"]), 2))
+                boya.setBrush(Qt.BrushStyle.NoBrush)
+                kutu = kutu.adjusted(1, 1, -1, -1)
+                yazi_rengi = simdi["ring"]
+            else:
+                boya.setPen(QPen(QColor(renk["border_strong"]), 1))
+                boya.setBrush(Qt.BrushStyle.NoBrush)
+                kutu = kutu.adjusted(0.5, 0.5, -0.5, -0.5)
+                yazi_rengi = renk["text_subtle"]
+            boya.drawRoundedRect(kutu, RADIUS["xs"], RADIUS["xs"])
+            boya.setPen(QColor(yazi_rengi))
+            boya.drawText(kutu, Qt.AlignmentFlag.AlignCenter, str(i + 1))
+
+
 class SessionPage(QWidget):
     """Bir provanın maddeleri, sırayla."""
 
@@ -508,10 +630,9 @@ class SessionPage(QWidget):
         self._card = None
         self._running = False
 
-        # Bölüm sınavının diliyle: ortada sınırlı genişlikte tek kart; başlık
-        # satırı (tür, sıra, süre, Bitir) ve alt düğmeler kartın içinde.
-        # Önce sayfanın bütün genişliğine yayılıyordu: şıklar kenardan kenara,
-        # süre ve "Sonraki" pencerenin köşelerinde, ortası boş (Alican).
+        # Bölüm sınavının diliyle (prototip `.sinav`): soru solda, kartsız;
+        # sağda dar yan panelde kalan süre, ince süre çizgisi, soru haritası,
+        # klavye notu ve "Bitir". Yan panel sayfanın sağ kenarına yaslı.
         kok = QVBoxLayout(self)
         kok.setContentsMargins(0, 0, 0, 0)
         self._scroll = QScrollArea()
@@ -523,51 +644,47 @@ class SessionPage(QWidget):
         sayfa = QWidget()
         sayfa.setProperty("role", "bare")
         dis = QVBoxLayout(sayfa)
-        dis.setContentsMargins(SPACING["xl"], SPACING["lg"], SPACING["xl"], SPACING["lg"])
         self._outer = dis
-        satir = QHBoxLayout()
-        satir.addStretch(1)
-        self._frame = Card(padding=CARD_PADDING)
-        self._frame.setProperty("variant", "qcard")
-        self._frame.setMaximumWidth(CARD_WIDTH)
+        kap = QWidget()
+        kap.setProperty("role", "bare")
+        satir = QHBoxLayout(kap)
+        satir.setContentsMargins(0, 0, 0, 0)
+        satir.setSpacing(0)
+        self._frame = QWidget()
+        self._frame.setProperty("role", "bare")
+        self._frame.setMaximumWidth(QUESTION_WIDTH)
         self._frame.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-        satir.addWidget(self._frame, 10)
-        satir.addStretch(1)
-        dis.addLayout(satir)
-        # Kart üstte sabit: sorular farklı boyda, ortalansa her soruda zıplardı.
+        satir.addWidget(self._frame, 1, Qt.AlignmentFlag.AlignTop)
+        satir.addSpacing(SIDE_GAP)
+        satir.addStretch(0)
+        satir.addWidget(self._build_side(), 0, Qt.AlignmentFlag.AlignTop)
+        dis.addLayout(centered_row(kap))
+        # Soru üstte sabit: sorular farklı boyda, ortalansa her soruda zıplardı.
         dis.addStretch(1)
         self._scroll.setWidget(sayfa)
-        govde = self._frame.body
+        govde = QVBoxLayout(self._frame)
+        govde.setContentsMargins(0, 0, 0, 0)
         govde.setSpacing(SPACING["sm"])
+        # Sıra satırı (prototip `.soru-no`): "Teknik · 3 / 13".
         ust = QHBoxLayout()
-        ust.setSpacing(SPACING["md"])
+        ust.setSpacing(SPACING["sm"])
         self._kind_label = QLabel()
-        self._kind_label.setProperty("role", "qcard-title")
+        self._kind_label.setProperty("role", "run-position")
         ust.addWidget(self._kind_label)
         self._progress = QLabel()
-        self._progress.setProperty("role", "muted")
+        self._progress.setProperty("role", "run-position")
         ust.addWidget(self._progress)
         self._repeat = QLabel()
         self._repeat.setProperty("role", "chip")
         self._repeat.hide()
         ust.addWidget(self._repeat)
         ust.addStretch(1)
-        self._clock = QLabel()
-        self._clock.setProperty("role", "qtime")
-        ust.addWidget(self._clock)
-        self._finish_button = QPushButton()
-        self._finish_button.setProperty("variant", "ghost")
-        self._finish_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._finish_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self._finish_button.clicked.connect(self.request_finish)
-        ust.addWidget(self._finish_button)
         govde.addLayout(ust)
-        govde.addSpacing(SPACING["sm"])
+        govde.addSpacing(2)
         self._card_slot = QVBoxLayout()
         self._card_slot.setContentsMargins(0, 0, 0, 0)
         govde.addLayout(self._card_slot)
         govde.addSpacing(SPACING["md"])
-
 
         alt = QHBoxLayout()
         # Güven açık seçim: "Eminim", "Tahmin ediyorum" ya da hiçbiri.
@@ -588,16 +705,48 @@ class SessionPage(QWidget):
         self._next_button.clicked.connect(self.advance)
         alt.addWidget(self._next_button)
         govde.addLayout(alt)
-        # Klavye notu ayrı satırda: dar kartta düğmelerin yanına sığmıyordu.
-        self._hint = QLabel()
-        self._hint.setProperty("role", "muted")
-        self._hint.setWordWrap(True)
-        govde.addWidget(self._hint)
 
         self._tick = QTimer(self)
         self._tick.setInterval(500)
         self._tick.timeout.connect(self._render_clock)
+        self._fit_density()
         self.retranslate()
+
+    def _build_side(self) -> QWidget:
+        """Yan panel (prototip `.sinav-yan`): kalan süre, ince süre çizgisi,
+        soru haritası, klavye notu ve "Bitir"."""
+        yan = QWidget()
+        yan.setProperty("role", "bare")
+        yan.setFixedWidth(SIDE_WIDTH)
+        duzen = QVBoxLayout(yan)
+        duzen.setContentsMargins(0, 0, 0, 0)
+        duzen.setSpacing(0)
+        self._clock_title = QLabel()
+        self._clock_title.setProperty("role", "run-clock-title")
+        duzen.addWidget(self._clock_title)
+        self._clock = QLabel()
+        self._clock.setProperty("role", "run-clock")
+        duzen.addWidget(self._clock)
+        duzen.addSpacing(8)
+        self._time_bar = TimeBar()
+        duzen.addWidget(self._time_bar)
+        duzen.addSpacing(22)
+        self._map = RunMap()
+        duzen.addWidget(self._map)
+        duzen.addSpacing(18)
+        # Klavye notu (prototip `.alt-not`): dar sütunda satır kırıyor.
+        self._hint = QLabel()
+        self._hint.setProperty("role", "run-hint")
+        self._hint.setWordWrap(True)
+        duzen.addWidget(self._hint)
+        duzen.addSpacing(SPACING["md"])
+        self._finish_button = QPushButton()
+        self._finish_button.setProperty("variant", "run-finish")
+        self._finish_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._finish_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._finish_button.clicked.connect(self.request_finish)
+        duzen.addWidget(self._finish_button)
+        return yan
 
     # --- durum ---------------------------------------------------------------
 
@@ -661,7 +810,7 @@ class SessionPage(QWidget):
         self._shown_at = time.monotonic()
         self._save(self._index)
         numara = self._index + 1
-        genislik = CARD_WIDTH
+        genislik = QUESTION_WIDTH
         if item.type == "mc":
             soru = item.payload["question"]
             # Kodlu soruda kod, vaka adımında senaryo solda; şıklar sağda.
@@ -697,6 +846,7 @@ class SessionPage(QWidget):
             dugme.setChecked(False)
             dugme.setVisible(item.type not in ("match", "voice"))
         self._repeat.setVisible(item.repeat)
+        self._map.set_state(len(self._items), self._index)
         self.retranslate()
         self.setFocus()
 
@@ -757,12 +907,19 @@ class SessionPage(QWidget):
     # --- görünüm -------------------------------------------------------------
 
     def _render_clock(self) -> None:
-        kalan = self._minutes * 60 - self.elapsed
+        t = self._language.t
+        toplam = self._minutes * 60
+        kalan = toplam - self.elapsed
         renk = PALETTES.get(self._mode, PALETTES["light"])
+        self._time_bar.set_colors(renk["surface_3"], renk["text"])
+        self._time_bar.set_ratio(kalan / toplam if toplam else 0.0)
         if kalan >= 0:
+            self._clock_title.setText(t("interview.time_left"))
             self._clock.setText(format_clock(kalan))
             self._clock.setStyleSheet("")
         else:
+            # Süre yumuşak (K8): prova kesilmiyor, sayaç uyarı renginde artıya sayıyor.
+            self._clock_title.setText(t("interview.time_over"))
             self._clock.setText("+" + format_clock(-kalan))
             self._clock.setStyleSheet(f"color: {renk['warning']};")
         if isinstance(self._card, VoiceCard) and self._running:
@@ -796,7 +953,7 @@ class SessionPage(QWidget):
         self._guess.setText(t("interview.guess"))
         self._repeat.setText(t("interview.repeat_tag"))
         if self._items:
-            self._kind_label.setText(t(f"interview.kind_{self._kind}"))
+            self._kind_label.setText(t(f"interview.kind_{self._kind}") + "  ·")
             self._progress.setText(t("interview.progress", **self._position()))
             son = self._index + 1 >= len(self._items)
             self._next_button.setText(t("interview.done") if son else t("interview.next"))
@@ -807,7 +964,7 @@ class SessionPage(QWidget):
 
     def set_mode(self, mode: str) -> None:
         self._mode = mode
-        self._frame.set_mode(mode)
+        self._map.set_mode(mode)
         if self._card is not None:
             self._card.set_mode(mode)
         self._render_clock()
@@ -817,13 +974,10 @@ class SessionPage(QWidget):
         self._fit_density()
 
     def _fit_density(self) -> None:
-        """Alçak pencerede kartın iç ve dış boşlukları daralıyor (1280×800'de
-        davranışsal sorular ~14 piksel taşıyordu)."""
-        kisa = self.height() < COMPACT_BELOW
-        ic = CARD_PADDING_COMPACT if kisa else CARD_PADDING
-        self._frame.body.setContentsMargins(ic, ic, ic, ic)
-        dis = SPACING["sm"] if kisa else SPACING["lg"]
-        self._outer.setContentsMargins(SPACING["xl"], dis, SPACING["xl"], dis)
+        """Sayfa kenarları geniş düzenden (`tokens.PAGE`); alçak pencerede üst
+        ve alt boşluk daralıyor (uzun davranışsal sorular taşmasın)."""
+        dikey = TOP_GAP_COMPACT if self.height() < COMPACT_BELOW else TOP_GAP
+        self._outer.setContentsMargins(PAGE["left"], dikey, PAGE["right"], SPACING["lg"])
 
     # --- klavye --------------------------------------------------------------
 

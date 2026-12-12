@@ -27,17 +27,18 @@ from __future__ import annotations
 import html
 import json
 import random
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
-from PySide6.QtCore import QEvent, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QPoint, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
-    QGraphicsOpacityEffect,
     QHBoxLayout,
     QLabel,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -51,15 +52,29 @@ from ..core.completion import is_completed
 from ..core.language import LanguageManager
 from ..core.placement import sections_for
 from ..paths import content_dir
-from ..resources.theme.tokens import PALETTES, SPACING
-from ..widgets.common import Card, SegmentedControl
+from ..resources.icons import icon
+from ..resources.theme.tokens import PAGE, PALETTES, SPACING
+from ..widgets.common import Card
 from ..widgets.flow_layout import FlowLayout
 from ..widgets.toggle_switch import ToggleSwitch
-from .attempt_history import when
-from .interview_session import MATCH_LETTERS, PinnedLanguage, SessionPage, VoiceCard
+from .interview_session import MATCH_LETTERS, PinnedLanguage, SessionPage, VoiceCard, centered_row
 from .quiz_view import StatTile
 
+# Sonuç sayfasının genişliği.
 PAGE_WIDTH = 860
+# Ana ekranın alt boşluğu (prototipte 88 px; ekran kaydırmasız sığsın diye az).
+HOME_BOTTOM = 24
+# Türlerin sırası (prototip): teknikten davranışa, sonda dil.
+KIND_ORDER = ("technical", "code", "mixed", "case", "behavioral", "voice", "english")
+# "Bu prova" paneli (prototip `.ozet-panel`: 360 px, 20 px iç boşluk).
+RUN_PANEL_WIDTH = 360
+RUN_PANEL_PADDING = 20
+# Patikalar satırının sağındaki yazıya ayrılan genişlik; sığmazsa sayı yazılıyor.
+TRACKS_VALUE_WIDTH = 190
+TRACK_POPUP_WIDTH = 320
+START_ICON = 16
+# Son provalar tablosunun sütun payları (prototipteki tablo: tarih, tür, dil, sonuç).
+HISTORY_COLUMNS = (27, 16, 8, 49)
 # Son provalar listesinde en çok bu kadar satır (ana ekran kaymasın).
 HISTORY_ROWS = 5
 SOFT_KINDS = ("behavioral", "english", "voice")
@@ -116,15 +131,31 @@ class InterviewView(QWidget):
 
     # --- yardımcılar -----------------------------------------------------------
 
-    def _centered(self, inner: QWidget) -> QWidget:
+    def _centered(self, inner: QWidget, width: int = PAGE_WIDTH) -> QWidget:
         sayfa = QWidget()
         sayfa.setProperty("role", "bare")
         dis = QHBoxLayout(sayfa)
         dis.setContentsMargins(SPACING["xl"], SPACING["lg"], SPACING["xl"], SPACING["lg"])
         dis.addStretch(1)
-        inner.setMaximumWidth(PAGE_WIDTH)
+        inner.setMaximumWidth(width)
         dis.addWidget(inner, 100)
         dis.addStretch(1)
+        return self._scrolling(sayfa)
+
+    @staticmethod
+    def _wide(inner: QWidget) -> QWidget:
+        """Geniş sayfa düzeni (`tokens.PAGE`, prototip `.icerik`): sol kenar sadak
+        düğmesini aşıyor, kap en çok 1600 px ve ondan geniş pencerede ortada."""
+        sayfa = QWidget()
+        sayfa.setProperty("role", "bare")
+        dis = QVBoxLayout(sayfa)
+        dis.setContentsMargins(PAGE["left"], PAGE["top"], PAGE["right"], HOME_BOTTOM)
+        dis.addLayout(centered_row(inner))
+        dis.addStretch(1)
+        return InterviewView._scrolling(sayfa)
+
+    @staticmethod
+    def _scrolling(sayfa: QWidget) -> QScrollArea:
         # Kaydırma alanı yalnızca güvence: içerik sığmazsa sıkışıp üst üste
         # binmesin (çok patika bitirilince düğmeler böyle biniyordu).
         alan = QScrollArea()
@@ -153,93 +184,152 @@ class InterviewView(QWidget):
     # --- ana ekran -------------------------------------------------------------
 
     def _build_home(self) -> QWidget:
+        """Ana ekran (prototip `#s-mulakat`): solda açıklamalı tür listesi,
+        sağda aynı boyda "Bu prova" paneli, altta tam genişlik son provalar."""
         ic = QWidget()
         ic.setProperty("role", "bare")
         d = QVBoxLayout(ic)
         d.setContentsMargins(0, 0, 0, 0)
-        d.setSpacing(SPACING["md"])
-        self._intro = self._label("muted", wrap=True)
+        d.setSpacing(0)
+        self._intro = self._label("page-lead", wrap=True)
         d.addWidget(self._intro)
+        d.addSpacing(SPACING["md"])
 
         kayitli_tur = self._store.setting("interview_kind", "")
         self._kind = kayitli_tur if kayitli_tur in select.KINDS else "technical"
-        kart = Card(padding=SPACING["lg"])
-        self._setup_card = kart
-        b = kart.body
-        b.setSpacing(SPACING["sm"])
-        self._kind_title = self._label("eyebrow")
-        b.addWidget(self._kind_title)
-        turler = QHBoxLayout()
-        turler.setSpacing(SPACING["sm"])
-        self._kind_buttons: dict[str, QPushButton] = {}
-        for tur in list(select.KINDS) + list(select.SOON):
-            dugme = QPushButton()
-            dugme.setProperty("variant", "timer-preset")
-            dugme.setCheckable(True)
-            dugme.setEnabled(tur in select.KINDS)
-            if tur not in select.KINDS:  # aşama 2–3: soluk, tıklanmaz (K9)
-                soluk = QGraphicsOpacityEffect(dugme)
-                soluk.setOpacity(0.45)
-                dugme.setGraphicsEffect(soluk)
-            dugme.setChecked(tur == self._kind)
-            dugme.setCursor(Qt.CursorShape.PointingHandCursor)
-            dugme.clicked.connect(lambda _c=False, k=tur: self._pick_kind(k))
-            self._kind_buttons[tur] = dugme
-            turler.addWidget(dugme)
-        self._soon_label = self._label("muted")
-        self._soon_label.setVisible(bool(select.SOON))
-        turler.addWidget(self._soon_label)
-        turler.addStretch(1)
-        b.addLayout(turler)
-        self._kind_desc = self._label("muted", wrap=True)
-        b.addWidget(self._kind_desc)
+        iki = QHBoxLayout()
+        iki.setSpacing(SPACING["lg"])
+        iki.addWidget(self._build_kind_list(), 1)
+        iki.addWidget(self._build_run_panel(), 0)
+        d.addLayout(iki)
 
-        b.addSpacing(SPACING["xs"])
-        self._tracks_title = self._label("eyebrow")
-        b.addWidget(self._tracks_title)
-        # Düğmeler doğal genişlikte, sığmayan alt satıra.
-        self._tracks_grid = FlowLayout(spacing=SPACING["xs"])
-        b.addLayout(self._tracks_grid)
-        self._no_tracks = self._label("muted", wrap=True)
-        b.addWidget(self._no_tracks)
+        # Son provalar (prototip `.son-provalar`): kartsız, tam genişlik tablo.
+        self._history_card = QWidget()
+        self._history_card.setProperty("role", "bare")
+        gecmis = QVBoxLayout(self._history_card)
+        gecmis.setContentsMargins(0, SPACING["lg"], 0, 0)
+        gecmis.setSpacing(SPACING["sm"])
+        self._history_title = self._label("run-heading")
+        gecmis.addWidget(self._history_title)
+        self._history_rows = QVBoxLayout()
+        self._history_rows.setSpacing(0)
+        gecmis.addLayout(self._history_rows)
+        d.addWidget(self._history_card)
+        return self._wide(ic)
 
-        satir = QHBoxLayout()
-        satir.setSpacing(SPACING["sm"])
+    def _build_kind_list(self) -> QWidget:
+        """Yedi prova türü, açıklamalı radyo satırları (prototip `.tur-liste`)."""
+        liste = QFrame()
+        liste.setProperty("role", "run-panel")
+        duzen = QVBoxLayout(liste)
+        duzen.setContentsMargins(1, 1, 1, 1)
+        duzen.setSpacing(0)
+        self._kind_buttons: dict[str, KindRow] = {}
+        turler = [k for k in KIND_ORDER if k in select.KINDS] + [k for k in select.KINDS if k not in KIND_ORDER]
+        for tur in turler + list(select.SOON):
+            satir = KindRow()
+            satir.setChecked(tur == self._kind)
+            # Aşama 2–3 türleri soluk, tıklanmaz (K9).
+            satir.setEnabled(tur in select.KINDS)
+            satir.clicked.connect(lambda _c=False, k=tur: self._pick_kind(k))
+            self._kind_buttons[tur] = satir
+            duzen.addWidget(satir)
+        satir.set_last(True)
+        duzen.addStretch(1)
+        return liste
+
+    def _build_run_panel(self) -> QWidget:
+        """"Bu prova" paneli (prototip `.ozet-panel`): seçilen türün özeti,
+        patikalar, prova dili, bitmemiş bölümler; en altta havuz ve başlat."""
+        panel = QFrame()
+        panel.setProperty("role", "run-panel")
+        panel.setFixedWidth(RUN_PANEL_WIDTH)
+        self._setup_card = panel
+        b = QVBoxLayout(panel)
+        b.setContentsMargins(*(4 * [RUN_PANEL_PADDING]))
+        b.setSpacing(0)
+        self._run_title = self._label("run-heading")
+        b.addWidget(self._run_title)
+        b.addSpacing(28)
+        ozet = QFrame()
+        ozet.setProperty("role", "run-summary")
+        oz = QVBoxLayout(ozet)
+        oz.setContentsMargins(14, 14, 14, 14)
+        oz.setSpacing(6)
+        self._kind_name = self._label("run-summary-name")
+        oz.addWidget(self._kind_name)
+        self._kind_desc = self._label("run-summary-text", wrap=True)
+        oz.addWidget(self._kind_desc)
+        b.addWidget(ozet)
+        b.addSpacing(8)
+
+        self._tracks_title = self._label("run-field")
+        self._tracks_value = QPushButton()
+        self._tracks_value.setProperty("variant", "run-value")
+        self._tracks_value.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._tracks_value.clicked.connect(self._open_tracks)
+        self._tracks_popup = TrackPopup(self)
+        self._tracks_grid = self._tracks_popup.grid
+        self._no_tracks = self._tracks_popup.empty
+        b.addWidget(self._field(self._tracks_title, self._tracks_value))
+
+        self._lang_title = self._label("run-field")
+        self._lang_segments = LanguageSwitch(["Türkçe", "English"])
+        self._lang_segments.set_current(LANGUAGES.index(self._language.language), notify=False)
+        self._lang_segments.changed.connect(self._on_language_pick)
+        b.addWidget(self._field(self._lang_title, self._lang_segments))
+
+        self._unfinished_label = self._label("run-field")
         self._unfinished = ToggleSwitch()
         self._unfinished.set_checked(self._store.setting("interview_unfinished", "") == "1", animate=False)
         self._unfinished.toggled.connect(self._on_unfinished)
-        satir.addWidget(self._unfinished)
-        self._unfinished_label = QLabel()
-        satir.addWidget(self._unfinished_label)
-        satir.addStretch(1)
-        self._lang_title = self._label("muted")
-        satir.addWidget(self._lang_title)
-        self._lang_segments = SegmentedControl()
-        self._lang_segments.set_items(["Türkçe", "English"])
-        self._lang_segments.set_current(LANGUAGES.index(self._language.language), notify=False)
-        self._lang_segments.changed.connect(self._on_language_pick)
-        satir.addWidget(self._lang_segments)
-        b.addLayout(satir)
+        b.addWidget(self._field(self._unfinished_label, self._unfinished))
 
-        alt = QHBoxLayout()
-        alt.setSpacing(SPACING["md"])
-        self._pool_label = self._label("subtitle", wrap=True)
-        alt.addWidget(self._pool_label, 1)
+        # Havuz ve başlat en altta: listenin son satırıyla aynı hizada.
+        b.addStretch(1)
+        b.addSpacing(18)
+        self._pool_label = self._label("run-pool", wrap=True)
+        b.addWidget(self._pool_label)
+        b.addSpacing(2)
+        self._pool_note = self._label("run-pool-note", wrap=True)
+        b.addWidget(self._pool_note)
+        b.addSpacing(SPACING["md"])
         self._start_button = self._button("primary", self.start)
-        alt.addWidget(self._start_button, 0, Qt.AlignmentFlag.AlignVCenter)
-        b.addLayout(alt)
-        d.addWidget(kart)
+        self._start_button.setProperty("size", "run")
+        b.addWidget(self._start_button)
+        return panel
 
-        gecmis = Card(padding=SPACING["lg"])
-        self._history_card = gecmis
-        self._history_title = self._label("eyebrow")
-        gecmis.body.addWidget(self._history_title)
-        self._history_rows = QVBoxLayout()
-        self._history_rows.setSpacing(4)
-        gecmis.body.addLayout(self._history_rows)
-        d.addWidget(gecmis)
-        d.addStretch(1)
-        return self._centered(ic)
+    @staticmethod
+    def _field(title: QLabel, control: QWidget) -> QFrame:
+        """Panelin ayar satırı (prototip `.alan`): solda ad, sağda denetim."""
+        satir = QFrame()
+        satir.setProperty("role", "run-field-row")
+        yatay = QHBoxLayout(satir)
+        yatay.setContentsMargins(0, 10, 0, 10)
+        yatay.setSpacing(SPACING["sm"])
+        yatay.addWidget(title, 1)
+        yatay.addWidget(control, 0, Qt.AlignmentFlag.AlignVCenter)
+        return satir
+
+    def _open_tracks(self) -> None:
+        """Patika seçimi açılır panelde: panelin dar satırına onlarca patika sığmıyor."""
+        self._tracks_popup.open_below(self._tracks_value)
+
+    def _render_tracks_value(self) -> None:
+        """Patikalar satırının sağı: seçili patikaların adları (sığmazsa sayısı)."""
+        t = self._language.t
+        if self._kind in SOFT_KINDS:
+            metin = t("interview.tracks_all")
+        elif not self._track_buttons:
+            metin = t("interview.tracks_none_done")
+        else:
+            secili = [d.text() for d in self._track_buttons.values() if d.isChecked()]
+            metin = ", ".join(secili) if secili else t("interview.tracks_none")
+            olcu = self._tracks_value.fontMetrics()
+            if olcu.horizontalAdvance(metin) > TRACKS_VALUE_WIDTH:
+                metin = t("interview.tracks_count", count=len(secili))
+        self._tracks_value.setText(metin)
+        self._tracks_value.setEnabled(self._kind not in SOFT_KINDS)
 
     def _offered_tracks(self) -> list:
         """Patika seçicide görünenler: bitirilmiş bölümü olanlar (anahtar açıksa
@@ -280,6 +370,7 @@ class InterviewView(QWidget):
             self._track_buttons[track.id] = dugme
             self._tracks_grid.addWidget(dugme)
         self._no_tracks.setVisible(not teklif)
+        self._render_tracks_value()
 
     def _prova_language(self) -> str:
         return LANGUAGES[self._lang_segments.current]
@@ -320,7 +411,9 @@ class InterviewView(QWidget):
     def _render_kind(self) -> None:
         t = self._language.t
         dakika = select.KINDS[self._kind]["minutes"]
-        self._kind_desc.setText(t(f"interview.kind_{self._kind}_desc", minutes=dakika))
+        self._kind_name.setText(t(f"interview.kind_{self._kind}"))
+        self._kind_desc.setText(t(f"interview.kind_{self._kind}_short", minutes=dakika))
+        self._kind_desc.setToolTip(t(f"interview.kind_{self._kind}_desc", minutes=dakika))
         self._start_button.setText(t("interview.start", minutes=dakika))
         # Davranışsal ve İngilizce ifade patikaya bağlı değil: seçim soluk.
         teknik = self._kind not in SOFT_KINDS
@@ -328,8 +421,20 @@ class InterviewView(QWidget):
             d.setEnabled(teknik)
         self._unfinished.setEnabled(teknik)
         self._unfinished_label.setEnabled(teknik)
-        self._tracks_title.setText(self._language.t(
-            "interview.tracks_title" if teknik else "interview.tracks_all"))
+        self._tracks_title.setText(t("interview.tracks_title"))
+        self._render_tracks_value()
+
+    def _render_kind_rows(self) -> None:
+        """Tür satırlarının yazıları: ad, kısa açıklama, süre; uzun açıklama ipucunda."""
+        t = self._language.t
+        for tur, satir in self._kind_buttons.items():
+            if tur not in select.KINDS:
+                satir.set_texts(t(f"interview.kind_{tur}"), t("interview.soon"), "", "")
+                continue
+            dakika = select.KINDS[tur]["minutes"]
+            satir.set_texts(t(f"interview.kind_{tur}"), t(f"interview.kind_{tur}_short", minutes=dakika),
+                            t("interview.minutes", minutes=dakika),
+                            t(f"interview.kind_{tur}_desc", minutes=dakika))
 
     def _history(self) -> select.History:
         return select.History.from_rows(self._store.interview_items(),
@@ -341,28 +446,36 @@ class InterviewView(QWidget):
         kavramlar = self._concepts(self._sections())
         istatistik = select.pool_stats(kavramlar, self._history(), self._kind)
         self._pool_stats = istatistik
+        buyuk, not_metni = self._pool_texts(istatistik)
+        # Büyük satır yalnızca sayı varken; nedeni anlatan uzun cümle alttaki
+        # küçük satırda (prototip `.buyuk-say` ve altındaki not).
+        self._pool_label.setText(buyuk)
+        self._pool_label.setVisible(bool(buyuk))
+        self._pool_note.setText(not_metni)
+        self._start_button.setEnabled(bool(istatistik.total) and istatistik.can_start)
+
+    def _pool_texts(self, istatistik) -> tuple[str, str]:
+        """Havuz göstergesi: (büyük sayı satırı, altındaki not)."""
+        t = self._language.t
+        vaka = self._kind == "case"
+        if self._kind not in SOFT_KINDS and not self._track_buttons:
+            return "", t("interview.no_tracks")
         if self._kind not in SOFT_KINDS and not self._selected_tracks():
-            self._pool_label.setText(t("interview.pool_empty"))
-        elif not istatistik.total:
-            self._pool_label.setText(t(f"interview.pool_empty_{self._kind}",
-                                       section=self._case_target()))
-        elif not istatistik.can_start:
-            anahtar = "interview.pool_small_case" if self._kind == "case" else "interview.pool_small"
-            self._pool_label.setText(t(anahtar, sessions=istatistik.capacity, need=istatistik.need,
-                                       section=self._case_target()))
-        elif istatistik.sessions_left == 0:
-            anahtar = "interview.pool_spent_case" if self._kind == "case" else "interview.pool_spent"
-            self._pool_label.setText(t(anahtar))
-        elif istatistik.sessions_left >= select.SIMULATE_UNDER:
+            return "", t("interview.pool_empty")
+        if not istatistik.total:
+            return "", t(f"interview.pool_empty_{self._kind}", section=self._case_target())
+        if not istatistik.can_start:
+            anahtar = "interview.pool_small_case" if vaka else "interview.pool_small"
+            return "", t(anahtar, sessions=istatistik.capacity, need=istatistik.need,
+                         section=self._case_target())
+        if istatistik.sessions_left == 0:
+            return "", t("interview.pool_spent_case" if vaka else "interview.pool_spent")
+        buyuk = t("interview.pool_case" if vaka else "interview.pool", unseen=istatistik.unseen)
+        if istatistik.sessions_left >= select.SIMULATE_UNDER:
             # Bölmeyle tahmin iyimser (ilk tekrar beklenenden önce gelebiliyor);
             # sayı yalnızca seçici çalıştırılarak ölçülünce yazılıyor.
-            self._pool_label.setText(t("interview.pool_many", unseen=istatistik.unseen,
-                                       sessions=select.SIMULATE_UNDER))
-        else:
-            anahtar = "interview.pool_case" if self._kind == "case" else "interview.pool"
-            self._pool_label.setText(t(anahtar, unseen=istatistik.unseen,
-                                       sessions=istatistik.sessions_left))
-        self._start_button.setEnabled(bool(istatistik.total) and istatistik.can_start)
+            return buyuk, t("interview.pool_many", sessions=select.SIMULATE_UNDER)
+        return buyuk, t("interview.pool_runs", sessions=istatistik.sessions_left)
 
     def _render_history(self) -> None:
         t = self._language.t
@@ -373,7 +486,6 @@ class InterviewView(QWidget):
         oturumlar = self._store.interview_sessions(HISTORY_ROWS)
         self._history_card.setVisible(bool(oturumlar))
         for s in oturumlar:
-            zaman = when(self._language, s["started_at"])
             tur = t(f"interview.kind_{s['kind']}")
             if s["abandoned"] or s["score"] is None:
                 durum = t("interview.history_abandoned")
@@ -381,10 +493,17 @@ class InterviewView(QWidget):
                 durum = f"%{int(s['score'])}" if self._language.language == "tr" else f"{int(s['score'])}%"
                 if s["kind"] == "voice":
                     durum = t("interview.history_self", score=durum)
-            satir = QLabel(f"{zaman}  ·  {tur}  ·  {s['language'].upper()}  ·  {durum}")
-            satir.setProperty("role", "muted")
-            self._history_rows.addWidget(satir)
+            hucreler = (self._short_when(s["started_at"]), tur, s["language"].upper(), durum)
+            self._history_rows.addWidget(_history_row(hucreler))
         QTimer.singleShot(0, self._fit_home)
+
+    def _short_when(self, stamp: str) -> str:
+        """"8 Ara 23:54" (prototip): tabloda kısa ay adı."""
+        try:
+            an = datetime.fromisoformat(stamp)
+        except ValueError:
+            return stamp
+        return f"{an.day} {self._language.t(f'month.{an.month}')} {an:%H:%M}"
 
     def _fit_home(self) -> None:
         """Son provalar sığdığı kadar satır: çok patika bitmişse ana ekran
@@ -436,6 +555,7 @@ class InterviewView(QWidget):
 
     def _on_tracks_changed(self) -> None:
         self._store.set_setting("interview_tracks", json.dumps(self._selected_tracks()))
+        self._render_tracks_value()
         self._render_pool()
 
     def _on_unfinished(self, value: bool) -> None:
@@ -918,13 +1038,14 @@ class InterviewView(QWidget):
 
     def set_mode(self, mode: str) -> None:
         self._mode = mode
-        for kart in (self._setup_card, self._history_card, self._result_card, self._advice_card):
+        for kart in (self._result_card, self._advice_card):
             kart.set_mode(mode)
+        for satir in self._kind_buttons.values():
+            satir.set_mode(mode)
+        self._unfinished.set_mode(mode)
         renk = PALETTES.get(mode, PALETTES["light"])
-        # Ayarlar penceresindeki anahtarlarla aynı renkler (`settings_dialog`).
-        self._unfinished.set_colors(renk["border"], renk["accent"],
-                                    renk["knob"],
-                                    renk["border_strong"])
+        self._start_button.setIcon(icon("ui-play", renk["on_accent"], START_ICON, stroke=1.75))
+        self._start_button.setIconSize(QSize(START_ICON, START_ICON))
         for tile in self._tiles.values():
             tile.apply_palette()
         self._session.set_mode(mode)
@@ -934,12 +1055,10 @@ class InterviewView(QWidget):
     def retranslate(self) -> None:
         t = self._language.t
         self._intro.setText(t("interview.intro"))
-        self._kind_title.setText(t("interview.kind_title"))
-        for tur, d in self._kind_buttons.items():
-            d.setText(t(f"interview.kind_{tur}"))
-            d.setToolTip("" if tur in select.KINDS else t("interview.soon"))
-        self._soon_label.setText("← " + t("interview.soon"))
+        self._run_title.setText(t("interview.this_run"))
+        self._render_kind_rows()
         self._no_tracks.setText(t("interview.no_tracks"))
+        self._tracks_value.setToolTip(t("interview.tracks_pick"))
         self._unfinished_label.setText(t("interview.unfinished"))
         self._lang_title.setText(t("interview.prova_language"))
         self._render_kind()
@@ -962,6 +1081,172 @@ class InterviewView(QWidget):
                 self._render_result()
             elif self._stack.currentWidget() is self._answers and self._answers_view is not None:
                 self._answers_view.show_text(self.answers_markdown())
+
+
+def _history_row(cells: tuple[str, ...]) -> QFrame:
+    """Son provalar tablosunun satırı (prototip `.son-provalar td`): ilk hücre
+    metin renginde, ötekiler ikincil; altta ince çizgi."""
+    satir = QFrame()
+    satir.setProperty("role", "run-history-row")
+    yatay = QHBoxLayout(satir)
+    yatay.setContentsMargins(4, 9, 4, 9)
+    yatay.setSpacing(8)
+    for i, (metin, pay) in enumerate(zip(cells, HISTORY_COLUMNS)):
+        hucre = QLabel(metin)
+        hucre.setProperty("role", "run-history-first" if i == 0 else "run-history-cell")
+        # Sütunlar esneme payıyla: genişlik içerikten değil tablodan gelsin.
+        hucre.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        yatay.addWidget(hucre, pay)
+    return satir
+
+
+class KindRow(QPushButton):
+    """Prova türü satırı (prototip `.tur-liste button`): radyo, ad ve kısa
+    açıklama, sağda süre. Satırın tamamı tıklanıyor; yazılar fareyi geçiriyor."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setCheckable(True)
+        self.setProperty("variant", "kind-row")
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        yatay = QHBoxLayout(self)
+        yatay.setContentsMargins(14, 13, 14, 13)
+        yatay.setSpacing(12)
+        self._mark = RadioMark(self)
+        yatay.addWidget(self._mark, 0, Qt.AlignmentFlag.AlignTop)
+        yazi = QVBoxLayout()
+        yazi.setSpacing(3)
+        self._name = QLabel()
+        self._name.setProperty("role", "kind-name")
+        self._desc = QLabel()
+        self._desc.setProperty("role", "kind-desc")
+        self._desc.setWordWrap(False)
+        yazi.addWidget(self._name)
+        yazi.addWidget(self._desc)
+        yatay.addLayout(yazi, 1)
+        self._minutes = QLabel()
+        self._minutes.setProperty("role", "kind-minutes")
+        yatay.addWidget(self._minutes, 0, Qt.AlignmentFlag.AlignTop)
+        for etiket in (self._name, self._desc, self._minutes):
+            etiket.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.toggled.connect(lambda _on: self._mark.update())
+
+    def set_texts(self, name: str, desc: str, minutes: str, tooltip: str) -> None:
+        self._name.setText(name)
+        self._desc.setText(desc)
+        self._minutes.setText(minutes)
+        self.setToolTip(tooltip)
+
+    def set_mode(self, mode: str) -> None:
+        self._mark.set_mode(mode)
+
+    def set_last(self, last: bool) -> None:
+        """Son satırın alt çizgisi yok: panelin kenarı orada."""
+        self.setProperty("last", last)
+
+    def sizeHint(self) -> QSize:  # noqa: N802
+        return self.layout().sizeHint()
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        return self.layout().minimumSize()
+
+
+class RadioMark(QWidget):
+    """Radyo işareti (prototip `.radyo`): boşken 1,5 px çizgi, seçiliyken
+    5 px altın halka."""
+
+    SIZE = 16
+
+    def __init__(self, row: KindRow) -> None:
+        super().__init__(row)
+        self._row = row
+        self.setFixedSize(self.SIZE, self.SIZE + 2)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self._mode = "dark"
+
+    def set_mode(self, mode: str) -> None:
+        self._mode = mode
+        self.update()
+
+    def paintEvent(self, _event) -> None:  # noqa: N802
+        renk = PALETTES.get(self._mode, PALETTES["light"])
+        boya = QPainter(self)
+        boya.setRenderHint(QPainter.RenderHint.Antialiasing)
+        boya.setBrush(Qt.BrushStyle.NoBrush)
+        # Üstten 2 px: başlık satırıyla aynı hizada (prototip `margin-top: 2px`).
+        if self._row.isChecked():
+            boya.setPen(QPen(QColor(renk["accent_mark"]), 5))
+            # Kalem çizginin ortasından çiziyor: 11 px çember + 5 px = 16 px dış, 6 px iç.
+            boya.drawEllipse(QRectF(2.5, 4.5, 11, 11))
+        else:
+            boya.setPen(QPen(QColor(renk["border_strong"]), 1.5))
+            boya.drawEllipse(QRectF(0.75, 2.75, self.SIZE - 1.5, self.SIZE - 1.5))
+
+
+class LanguageSwitch(QFrame):
+    """Prova dili seçici (prototip `.segment`): yüzey basamağında iki düğme,
+    seçili olan bir basamak açık zeminde. `SegmentedControl` ile aynı arayüz
+    (`current`, `set_current`, `changed`)."""
+
+    changed = Signal(int)
+
+    def __init__(self, items: list[str]) -> None:
+        super().__init__()
+        self.setProperty("role", "run-segment")
+        yatay = QHBoxLayout(self)
+        yatay.setContentsMargins(2, 2, 2, 2)
+        yatay.setSpacing(0)
+        self._buttons: list[QPushButton] = []
+        for i, metin in enumerate(items):
+            dugme = QPushButton(metin)
+            dugme.setProperty("variant", "run-segment")
+            dugme.setCheckable(True)
+            dugme.setCursor(Qt.CursorShape.PointingHandCursor)
+            dugme.clicked.connect(lambda _c=False, n=i: self.set_current(n))
+            self._buttons.append(dugme)
+            yatay.addWidget(dugme)
+        self._current = 0
+        self._buttons[0].setChecked(True)
+
+    @property
+    def current(self) -> int:
+        return self._current
+
+    def set_current(self, index: int, notify: bool = True) -> None:
+        for i, dugme in enumerate(self._buttons):
+            dugme.setChecked(i == index)
+        if index == self._current:
+            return
+        self._current = index
+        if notify:
+            self.changed.emit(index)
+
+
+class TrackPopup(QFrame):
+    """Patika seçimi: "Patikalar" satırına basınca açılan küçük panel; bitmiş
+    bölümü olan patikalar açılıp kapanan düğmeler (önceki ekrandaki gibi)."""
+
+    def __init__(self, parent: QWidget) -> None:
+        super().__init__(parent, Qt.WindowType.Popup | Qt.WindowType.FramelessWindowHint)
+        self.setProperty("role", "run-popup")
+        self.setFixedWidth(TRACK_POPUP_WIDTH)
+        duzen = QVBoxLayout(self)
+        duzen.setContentsMargins(12, 12, 12, 12)
+        duzen.setSpacing(SPACING["sm"])
+        # Düğmeler doğal genişlikte, sığmayan alt satıra.
+        self.grid = FlowLayout(spacing=SPACING["xs"])
+        duzen.addLayout(self.grid)
+        self.empty = QLabel()
+        self.empty.setProperty("role", "muted")
+        self.empty.setWordWrap(True)
+        duzen.addWidget(self.empty)
+
+    def open_below(self, anchor: QWidget) -> None:
+        """Bağlı düğmenin altında, sağ kenarı düğmeyle hizalı açılır."""
+        self.adjustSize()
+        sag_alt = anchor.mapToGlobal(QPoint(anchor.width(), anchor.height() + 6))
+        self.move(sag_alt.x() - self.width(), sag_alt.y())
+        self.show()
 
 
 def _clear_layout(layout) -> None:
