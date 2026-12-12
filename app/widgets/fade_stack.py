@@ -21,6 +21,12 @@ sayfayı çizmiyor: gerçek sayfanın üstünde zemin renginde bir örtü söner
 
 Sekme içi geçişte (`subtle`) eski sekme hemen kalkıyor, yenisi belirir
 (prototip: `panes.innerHTML = ''` ve `pgIn`).
+
+**Başlık şeridi yerinde duruyor** (yeni prototip: `#ust` sabit, yalnız
+`#sahne` değişiyor). Yeni sayfanın en üstünde bir `header` varsa örtü onun
+altından başlıyor ve yalnız başlığın altındaki parçalar kayıyor; başlığın
+yazısı anında değişiyor. Önce bütün ekran, başlıkla birlikte kararıp
+beliriyordu (12 Aralık, Alican: "geçiş taslaktaki gibi değil").
 """
 
 from __future__ import annotations
@@ -57,6 +63,8 @@ class _Overlay(QWidget):
         # `new` yoksa örtü kipi: altta gerçek yeni sayfa, üstünde sönen zemin.
         self._old, self._new, self._dir = old, new, direction
         self._bg = background
+        # Örtünün başladığı yükseklik (başlık şeridinin altı); `slide_to` veriyor.
+        self._top = 0
         self._t = 0.0
         self._fade_part = fade_ms / max(1, total_ms)
         # Kayma mesafesi ve eğrisi; `slide_to` yeni tasarımın değerlerini veriyor.
@@ -113,7 +121,7 @@ class _Overlay(QWidget):
         if eski > 0 and not self._old.isNull():
             p.setOpacity(eski)
             kay = {FORWARD: -1, BACK: 1}.get(self._dir, 0) * self._dist * 0.5 * out_cubic(t)
-            p.drawPixmap(QPointF(kay, 0), self._old)
+            p.drawPixmap(QPointF(kay, -self._top), self._old)
 
 
 def grab_clear(widget: QWidget) -> QPixmap:
@@ -194,6 +202,8 @@ class FadeStack(QStackedWidget):
         self._subtle = subtle
         self._overlay: _Overlay | None = None
         self._spare: _Overlay | None = None
+        # Canlı geçişte kaydırılan parçalar ve yerleşimdeki yerleri.
+        self._moved: list = []
         # Bekleyen geçişin sayfası ve başlarken çağrılacaklar (`after_reveal`).
         self._holding: QWidget | None = None
         self._held_calls: list = []
@@ -205,6 +215,20 @@ class FadeStack(QStackedWidget):
     def set_background(self, color: str) -> None:
         """Katmanın zemini (tema değişince çağrılır)."""
         self._background = QColor(color)
+
+    @staticmethod
+    def _below_header(widget: QWidget) -> tuple[int, list[QWidget]]:
+        """Sabit kalan başlığın altı ve geçişte kayacak parçalar.
+
+        Sayfanın `header`'ı yoksa başlık yok sayılıyor: bütün sayfa kayıyor.
+        """
+        baslik = getattr(widget, "header", None)
+        if baslik is None or not baslik.isVisibleTo(widget) or baslik.parentWidget() is not widget:
+            return 0, [widget]
+        ust = baslik.geometry().bottom() + 1
+        parcalar = [c for c in widget.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly)
+                    if c is not baslik and c.isVisibleTo(widget) and not c.isWindow()]
+        return ust, parcalar
 
     @staticmethod
     def _has_web(widget: QWidget) -> bool:
@@ -289,6 +313,10 @@ class FadeStack(QStackedWidget):
         katman._dist, katman._curve = float(mesafe), egri  # noqa: SLF001
         if self._subtle and direction == NONE:
             katman._dir = "fade"  # noqa: SLF001 — yönsüz sekme: yalnız belirme
+        ust, parcalar = self._below_header(widget) if ortu else (0, [widget])
+        if ust:
+            katman._top = ust  # noqa: SLF001
+            katman.setGeometry(self.rect().adjusted(0, ust, 0, 0))
         katman.show()
         katman.raise_()
         self._overlay = katman
@@ -306,15 +334,19 @@ class FadeStack(QStackedWidget):
             elif katman._dir != "fade":  # noqa: SLF001
                 dy = mesafe
 
-        def ilerle(t: float, k=katman, w=widget) -> None:
+        # Kayan parçaların yerleşimdeki yeri; her karede ona göre taşınıyor.
+        # Geçiş yarıda kesilirse `_finish` onları yerine koyuyor.
+        yerler = [(p, p.pos()) for p in parcalar]
+        self._moved = yerler if (dx or dy) else []
+
+        def ilerle(t: float, k=katman) -> None:
             k.set_t(t)
             if dx or dy:
                 e = egri(t)
-                w.move(round(dx * (1 - e)), round(dy * (1 - e)))
+                for parca, yer in yerler:
+                    parca.move(yer.x() + round(dx * (1 - e)), yer.y() + round(dy * (1 - e)))
 
-        def bitti(k=katman, w=widget) -> None:
-            if dx or dy:
-                w.move(0, 0)
+        def bitti(k=katman) -> None:
             self._finish(k)
 
         ilerle(0.0)
@@ -343,6 +375,9 @@ class FadeStack(QStackedWidget):
     def _finish(self, katman: _Overlay) -> None:
         if self._overlay is katman:
             self._overlay = None
+            for parca, yer in self._moved:
+                parca.move(yer)
+            self._moved = []
         katman.hide()
         # Görüntüler bırakılıyor; katman bir sonraki geçişte yeniden kullanılır.
         katman._old = katman._new = None  # noqa: SLF001

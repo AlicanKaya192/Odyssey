@@ -41,9 +41,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..widgets import motion
 from ..widgets.common import paint_hairline
-from ..widgets.fade_stack import FadeStack
 from ..core.language import LanguageManager, upper
 from ..resources.icons import icon
 from ..resources.theme.tokens import PALETTES, SPACING
@@ -78,38 +76,27 @@ TITLE_PADDING = 16
 
 
 class AccentLine(QWidget):
-    """Başlığın altındaki renkli kısa çizgi; ekran açılınca ortadan uzar (B4)."""
+    """Başlığın altındaki renkli kısa çizgi; sabit (prototip `.ust-cizgi`).
+
+    Başlık şeridi ekranlar arasında yerinde duruyor, yalnız yazısı değişiyor;
+    eskiden ekran açılınca çizgi ortadan uzuyor, başlık aşağıdan beliriyordu.
+    """
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._color = QColor(PALETTES["dark"]["accent"])
-        self._grow = 1.0
 
     def set_color(self, color: str) -> None:
         self._color = QColor(color)
         self.update()
 
-    def play(self) -> None:
-        motion.animate(self, "grow", 0.0, 1.0, self._set_grow, "long", "out")
-
-    def hide_for_play(self) -> None:
-        if motion.enabled():
-            self._set_grow(0.0)
-
-    def _set_grow(self, v: float) -> None:
-        self._grow = v
-        self.update()
-
     def paintEvent(self, event) -> None:  # noqa: N802
         g = QPainter(self)
         g.setRenderHint(QPainter.RenderHint.Antialiasing)
-        w = self.width() * max(0.0, min(1.0, self._grow))
-        if w <= 0.5:
-            return
         g.setPen(Qt.PenStyle.NoPen)
         g.setBrush(self._color)
         h = self.height()
-        g.drawRoundedRect(QRectF((self.width() - w) / 2, 0, w, h), h / 2, h / 2)
+        g.drawRoundedRect(QRectF(0, 0, self.width(), h), h / 2, h / 2)
 
 
 class ScreenHeader(QFrame):
@@ -192,40 +179,6 @@ class ScreenHeader(QFrame):
         # Düz zemin (gradyan ve ışıma yok, taslak §2.2); altında 1 px çizgi.
         super().paintEvent(event)
         paint_hairline(self, "bottom")
-
-    def showEvent(self, event) -> None:  # noqa: N802
-        super().showEvent(event)
-        # Ekran geçişle geliyorsa başlık ekranla birlikte taşınıyor; ayrıca
-        # oynatılan hareket katman kalkınca sıçrama olarak görünüyordu.
-        if FadeStack.transitioning:
-            return
-        # Prototip: bağlam satırı ve başlık 4 px aşağıdan belirir (`hIn`,
-        # başlık 60 ms sonra), çizgi ortadan uzar (`hLine`). Geçiş bekliyorsa
-        # geçiş başlarken.
-        from ..widgets.fade_stack import after_reveal
-        from ..widgets.pop_effect import enter
-        gizle = [enter(self._eyebrow, 4, "short", hold=True),
-                 enter(self._title, 4, "short", delay=60, hold=True)]
-        self._line.hide_for_play()
-
-        def oynat() -> None:
-            for b in gizle:
-                if b:
-                    b()
-            self._line.play()
-
-        after_reveal(self, oynat)
-
-    def play_enter(self) -> None:
-        """Başlık yeniden belirir (prototip: her ekranın kendi `hIn`'i).
-
-        Öğrenme Yolu'nda başlık ekranlar arasında ortak; patikaya girince
-        yalnızca yazısı değişiyordu.
-        """
-        from ..widgets.pop_effect import enter
-        enter(self._eyebrow, 4, "short")
-        enter(self._title, 4, "short", delay=60)
-        self._line.play()
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)

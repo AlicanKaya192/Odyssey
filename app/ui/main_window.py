@@ -347,8 +347,8 @@ class MainWindow(QMainWindow):
         self._journey.view_changed.connect(self._update_headers)
         self._journey_header = ScreenHeader(self._language)
         self._journey_header.back_clicked.connect(self._journey_back)
-        # Öğrenme Yolu içinde ekran değişince başlık yeniden belirir (prototip `hIn`).
-        self._journey.view_changed.connect(self._journey_header.play_enter)
+        # Öğrenme Yolu içinde ekran değişince başlığın yalnız yazısı değişiyor;
+        # şerit yerinde duruyor (yeni prototip: `#ust` sabit).
         # Sekmeli patikanın modül seçicisi (MAT 1 / MAT 2); başka yerde gizli.
         # Bölüm sekmeleri gibi başlığın altında, ortalanmış şeritte (Alican:
         # sağ üstte durmasın).
