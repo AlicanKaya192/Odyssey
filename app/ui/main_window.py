@@ -387,9 +387,9 @@ class MainWindow(QMainWindow):
         self._roadmap_segments = SegmentedControl()
         # Rota değişince Discord'daki "Rota: ..." satırı da.
         self._roadmap_segments.changed.connect(lambda _: self._refresh_presence())
-        self._roadmap_screen = Screen(
-            self._roadmap_header, self._slots["roadmap"], _subbar(self._roadmap_segments)
-        )
+        # Rotalar sayfanın solundaki listede (prototip `.yan-liste`); seçici
+        # ekranda gösterilmiyor, seçili rotayı tutuyor (Discord satırı).
+        self._roadmap_screen = Screen(self._roadmap_header, self._slots["roadmap"])
 
         # Mülakat Provası (1.9.0). Belge alanı yok; görünüm ilk girişte
         # kuruluyor (soru havuzu yüzlerce sınav dosyası okuyor).
@@ -404,9 +404,8 @@ class MainWindow(QMainWindow):
         # tek ekranda, başlıktaki sekmelerle.
         self._about_header = ScreenHeader(self._language)
         self._about_segments = SegmentedControl()
-        self._about_screen = Screen(
-            self._about_header, self._slots["about"], _subbar(self._about_segments)
-        )
+        # Bölümler sayfanın solundaki listede; başlık altında ikinci kez yok.
+        self._about_screen = Screen(self._about_header, self._slots["about"])
 
         # Sürüm notları
         self._releases_header = ScreenHeader(self._language)
