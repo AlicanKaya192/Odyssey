@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 
-from PySide6.QtCore import QRectF, QSize, Qt
+from PySide6.QtCore import QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QPainter, QPainterPath
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
@@ -224,9 +224,29 @@ class WhatsNewDialog(QDialog):
         govde.addLayout(dugmeler)
         duzen.addLayout(govde)
 
+    def showEvent(self, event) -> None:  # noqa: N802
+        # Maddelerin yazı boyu QSS'ten gösterilince geliyor; satır sayısı ancak
+        # ondan sonra doğru ölçülüyor. Pencere solukken boyutlanıp ortalanıyor.
+        super().showEvent(event)
+        QTimer.singleShot(0, self._fit)
+
+    def _fit(self) -> None:
+        # `adjustSize` pencereyi ekranın 2/3'üyle sınırlıyor; ekranın kendisi yeter.
+        yukseklik = self.sizeHint().height()
+        ekran = self.screen()
+        if ekran is not None:
+            yukseklik = min(yukseklik, ekran.availableGeometry().height() - 40)
+        self.resize(WIDTH, yukseklik)
+        modal.center(self)
+
     def _open_notes(self) -> None:
         self.wants_notes = True
         self.accept()
 
     def sizeHint(self) -> QSize:  # noqa: N802
+        # Alt satıra geçen maddelerin boyu genişliğe bağlı; üst düzey pencere
+        # bunu kendiliğinden sormuyor ve uzun maddeler tek satırda kesiliyordu.
+        duzen = self.layout()
+        if duzen is not None and duzen.hasHeightForWidth():
+            return QSize(WIDTH, duzen.totalHeightForWidth(WIDTH))
         return QSize(WIDTH, super().sizeHint().height())
