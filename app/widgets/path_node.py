@@ -1,241 +1,209 @@
-"""Yol düğmesi (ui-taslak.md C3).
+"""Patika yolundaki düğümün işareti (yeni tasarım taslağı §7).
 
-Önce QSS'le boyanan düz bir düğmeydi; durum değişince renk anında atlıyor,
-yol açılırken bir şey olmuyordu. Şimdi kendisi çiziyor:
+- **bitti**: 60 px altın daire, kalın tik; zeminle arasında 5 px boşluk
+  bırakan 1,5 px altın halka (açık temada daireye koyu altın kenar);
+- **şu an**: 72 px yüzey dairesi, mavi oynat işareti ve çevresinde bölümün
+  adımlarının ne kadarının bittiğini gösteren mavi halka;
+- **yarım kaldı**: 2 px mavi halka, mavi sıra numarası (durum belirteci
+  `current`);
+- **sıradaki / kilitli / yakında**: kesik çizgili daire, ortada soluk sıra
+  numarası.
 
-- **tamamlandı**: patikanın renginde degrade daire, beyaz onay;
-- **şu an**: vurgu renginde, daha büyük, oynat işareti ve çevresinden
-  yavaşça açılıp sönen bir halka (döngü; pencere etkin değilken ya da
-  Animasyonlar kapalıyken durur, ui-taslak §1.6);
-- **devam ediyor**: uyarı renginde, sıra numarası;
-- **başlanmadı**: nötr daire, sıra numarası;
-- **kilitli**: nötr daire, kilit; **yakında**: kesik çerçeve.
+Renkler `tokens.STATUS` ve seçili temanın paletinden, çizim anında okunuyor:
+tema değişince yeniden çizmek yetiyor. Her dairenin çevresi zemin rengiyle
+5 px boyanıyor; yolun çizgisi dairenin altından geçerken kenarına değmiyor
+(prototip `box-shadow: 0 0 0 5px var(--zemin)`).
 
-Hareketler: yol ilk açıldığında düğme esneyerek belirir (`appear`), üzerine
-gelince yayla büyür, tamamlanınca rengi değişip onay zıplar (`set_state`).
+Hareket: üzerine gelince %6 büyür (prototipin yayı, 180 ms); yeni biten
+bölümün tiki esneyerek belirir (`play_pop`).
 """
 
 from __future__ import annotations
 
-from PySide6.QtCore import Property, QPointF, QRectF, QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QFont, QIcon, QLinearGradient, QPainter, QPen
-from PySide6.QtWidgets import QApplication, QPushButton, QWidget
+from PySide6.QtCore import Property, QPointF, QRectF, QSize, Qt
+from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPolygonF
+from PySide6.QtWidgets import QWidget
 
-from ..resources.theme.motion import DURATION, bounce, out_cubic
-from ..resources.theme.tokens import PALETTES, WHITE, mix
+from ..resources.theme.motion import bounce
+from ..resources.theme.tokens import FONTS, STATUS, status_colors
 from . import motion
-from .effects import theme_palette
+from .effects import theme_mode, theme_palette
 
-# Düğmenin görünen dairesi 82 px'lik alana sığıyor; çevresinde her yönde
-# `PAD` kadar çizim payı var. Üzerine gelince büyüme, gölge ve "şu an"
-# halkası bu paya taşıyor; pay yokken köşelerden kırpılıyordu (Alican:
-# "köşelerden sıkıştırıyor"). Yol satırları bu pay kadar üst üste biniyor
-# (`PathView`), yerleşim değişmiyor.
-PAD = 14
-SIZE = 82 + 2 * PAD
-RADIUS = 37
-RADIUS_CURRENT = 40
-RING_PERIOD = 2400
+# Bileşenin kenarı: en büyük çizim (şu an dairesi 72 + 2 × 5 px zemin payı)
+# üzerine gelince %6 büyüyor; kırpılmasın diye pay.
+SIZE = 90
+HALF = SIZE / 2
+DIAMETER = 60
+DIAMETER_CURRENT = 72
+# Daire ile zemin arasındaki boşluk ve bitti halkasının kalınlığı.
+GAP = 5
+DONE_RING = 1.5
+# Şu an dairesindeki ilerleme halkası (prototip: r 33, çizgi 4, 72'lik kutuda).
+PROGRESS_RADIUS = 33
+PROGRESS_WIDTH = 4
+HOVER_GROWTH = 0.06
+NUMBER_PX = 17
+
+PLAY = (QPointF(7, 5), QPointF(7, 19), QPointF(19, 12))
+TICK = (QPointF(5, 12.5), QPointF(9.5, 17), QPointF(19, 7.5))
 
 
-class NodeButton(QPushButton):
-    def __init__(self, state: str, order: int, color: str, lock_color: str = "",
+class NodeMark(QWidget):
+    """Yol düğümünün dairesi; tıklamayı taşıyan düğüm (`PathNode`) yakalıyor."""
+
+    def __init__(self, state: str, number: int, fraction: float = 0.0,
                  parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._state = state
-        self._order = order
-        self._color = QColor(color)
-        self._lock_color = lock_color or PALETTES["dark"]["warning"]
-        self._appear = 1.0
+        self._number = number
+        self._fraction = max(0.0, min(1.0, fraction))
         self._hover = 0.0
-        self._pop = 1.0      # onayın esnemesi (tamamlanınca)
-        self._blend = 1.0    # eski durumdan yenisine renk geçişi
-        self._from_state = state
-        self._ring = 0.0
-        self.setProperty("variant", "node-painted")
+        self._pop = 1.0
         self.setFixedSize(SIZE, SIZE)
-        self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-        self._ring_timer = QTimer(self)
-        self._ring_timer.setInterval(16)
-        self._ring_timer.timeout.connect(self._tick_ring)
-        self._ring_clock = 0
-        motion.on_enabled_changed(lambda _on: self._sync_ring(), owner=self)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
 
-    # --- canlandırılan özellikler
-    def _prop(name):  # noqa: N805 — sınıf gövdesinde yardımcı
-        def get(self):
-            return getattr(self, "_" + name)
-
-        def set_(self, v):
-            setattr(self, "_" + name, v)
-            self.update()
-        return Property(float, get, set_)
-
-    appear = _prop("appear")
-    hover = _prop("hover")
-    pop = _prop("pop")
-    blend = _prop("blend")
-    del _prop
+    def sizeHint(self) -> QSize:  # noqa: N802
+        return QSize(SIZE, SIZE)
 
     @property
     def state(self) -> str:
         return self._state
 
-    def sizeHint(self) -> QSize:  # noqa: N802
-        return QSize(SIZE, SIZE)
+    @property
+    def fraction(self) -> float:
+        return self._fraction
 
-    def hitButton(self, pos) -> bool:  # noqa: N802
-        dx = pos.x() - self.width() / 2
-        dy = pos.y() - self.height() / 2
-        return dx * dx + dy * dy <= (RADIUS_CURRENT + 2) ** 2
+    def _get_hover(self) -> float:
+        return self._hover
 
-    # --- hareketler
-    def start_appear(self, delay: int) -> None:
-        """Yol ilk açılınca: küçükten esneyerek belirir."""
-        self._appear = 0.0
-        motion.animate_property(self, "appear", 1.0, "bounce", "linear", start=0.0, delay=delay)
-
-    def set_state(self, state: str, animate: bool = True) -> None:
-        if state == self._state:
-            return
-        self._from_state = self._state
-        self._state = state
-        if animate:
-            motion.animate_property(self, "blend", 1.0, "short", "out", start=0.0)
-            if state == "completed":
-                motion.animate_property(self, "pop", 1.0, "bounce", "linear", start=0.0)
-        else:
-            self._blend = 1.0
-            self._pop = 1.0
-        self._sync_ring()
+    def _set_hover(self, value: float) -> None:
+        self._hover = value
         self.update()
 
-    def enterEvent(self, event) -> None:  # noqa: N802
-        super().enterEvent(event)
-        if self.isEnabled():
-            motion.animate_property(self, "hover", 1.0, "spring", "spring")
+    hover = Property(float, _get_hover, _set_hover)
 
-    def leaveEvent(self, event) -> None:  # noqa: N802
-        super().leaveEvent(event)
-        motion.animate_property(self, "hover", 0.0, "base", "out")
+    def _get_pop(self) -> float:
+        return self._pop
 
-    # --- "şu an buradasın" halkası
-    def _sync_ring(self) -> None:
-        calissin = (self._state == "current" and motion.enabled() and self.isVisible())
-        if calissin and not self._ring_timer.isActive():
-            self._ring_timer.start()
-        elif not calissin and self._ring_timer.isActive():
-            self._ring_timer.stop()
-            self._ring = 0.0
-            self.update()
-
-    def _tick_ring(self) -> None:
-        pencere = self.window()
-        if pencere is not None and not pencere.isActiveWindow():
-            return
-        self._ring_clock = (self._ring_clock + 16) % RING_PERIOD
-        self._ring = self._ring_clock / RING_PERIOD
+    def _set_pop(self, value: float) -> None:
+        self._pop = value
         self.update()
 
-    def showEvent(self, event) -> None:  # noqa: N802
-        super().showEvent(event)
-        self._sync_ring()
+    pop = Property(float, _get_pop, _set_pop)
 
-    def hideEvent(self, event) -> None:  # noqa: N802
-        super().hideEvent(event)
-        self._ring_timer.stop()
+    def set_hovered(self, on: bool) -> None:
+        motion.animate_property(self, "hover", 1.0 if on else 0.0, "short", "settle")
 
-    # --- çizim
-    def _fill_for(self, state: str, p: dict) -> tuple[QColor, QColor, QColor]:
-        """(üst, alt, çerçeve) renkleri."""
-        if state == "completed":
-            return QColor(mix(self._color.name(), WHITE, 0.3)), self._color, QColor(mix(self._color.name(), WHITE, 0.35))
-        if state == "current":
-            return QColor(p["accent_hover"]), QColor(p["accent_second"]), QColor(p["accent"])
-        if state == "in_progress":
-            return QColor(mix(p["warning"], WHITE, 0.2)), QColor(p["warning"]), QColor(p["warning"])
-        if state == "planned":
-            return QColor(0, 0, 0, 0), QColor(0, 0, 0, 0), QColor(p["border"])
-        return QColor(p["field"]), QColor(p["surface_alt"]), QColor(p["border_strong"])
+    def play_pop(self, delay: int = 0) -> None:
+        """Yeni biten bölüm: tik küçükten esneyerek belirir."""
+        motion.animate_property(self, "pop", 1.0, "bounce", "linear", start=0.0, delay=delay)
+
+    # --- çizim ---------------------------------------------------------------
 
     def paintEvent(self, event) -> None:  # noqa: N802
-        p = theme_palette()
+        palette = theme_palette()
         g = QPainter(self)
         g.setRenderHint(QPainter.RenderHint.Antialiasing)
-        merkez = QPointF(self.width() / 2, self.height() / 2)
-        olcek = bounce(self._appear) * (1 + 0.08 * self._hover)
-        if olcek <= 0.01:
-            return
-        g.translate(merkez)
+        g.translate(HALF, HALF)
+        olcek = 1.0 + HOVER_GROWTH * self._hover
         g.scale(olcek, olcek)
-
-        r = RADIUS_CURRENT if self._state == "current" else RADIUS
-        # Kilitli bölüm prototipte `.pnode.locked { opacity: .55 }`.
-        if self._state == "locked":
-            g.setOpacity(0.55)
-        k = out_cubic(max(0.0, min(1.0, self._blend)))
-        ust, alt, cerceve = self._fill_for(self._state, p)
-        if k < 1.0:
-            u0, a0, c0 = self._fill_for(self._from_state, p)
-            ust = QColor(mix(u0.name(), ust.name(), k)) if u0.alpha() and ust.alpha() else ust
-            alt = QColor(mix(a0.name(), alt.name(), k)) if a0.alpha() and alt.alpha() else alt
-            r = r if self._from_state != "current" else RADIUS_CURRENT + (r - RADIUS_CURRENT) * k
-
-        # "Şu an" halkası: dışa açılıp söner.
-        if self._state == "current" and self._ring > 0:
-            halka = QColor(p["accent"])
-            halka.setAlphaF(0.4 * (1 - self._ring))
-            g.setPen(QPen(halka, 2))
-            g.setBrush(Qt.BrushStyle.NoBrush)
-            rr = r + 2 + (PAD - 3) * out_cubic(self._ring)
-            g.drawEllipse(QPointF(0, 0), rr, rr)
-
-        # Yumuşak gölge.
-        if self._state not in ("planned",):
-            golge = QColor(0, 0, 0, 60 if QApplication.instance().property("theme_mode") == "dark" else 26)
-            if self._state in ("completed", "current"):
-                golge = QColor(alt)
-                golge.setAlpha(90)
-            g.setPen(Qt.PenStyle.NoPen)
-            g.setBrush(golge)
-            g.drawEllipse(QPointF(0, 4), r * 0.92, r * 0.92)
-
-        degrade = QLinearGradient(QPointF(-r, -r), QPointF(r, r))
-        degrade.setColorAt(0.0, ust)
-        degrade.setColorAt(1.0, alt)
-        if self._state == "planned":
-            kalem = QPen(cerceve, 2, Qt.PenStyle.DashLine)
-            g.setPen(kalem)
-            g.setBrush(Qt.BrushStyle.NoBrush)
-        else:
-            g.setPen(QPen(cerceve, 2))
-            g.setBrush(degrade)
-        g.drawEllipse(QPointF(0, 0), r - 1, r - 1)
-
-        # İçerik.
-        beyaz = QColor(WHITE)
         if self._state == "completed":
-            s = bounce(self._pop)
-            g.save()
-            g.scale(s, s)
-            g.setPen(QPen(beyaz, 3.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-            g.drawPolyline([QPointF(-9, 0.5), QPointF(-2.5, 7), QPointF(10, -6.5)])
-            g.restore()
+            self._paint_done(g, palette)
         elif self._state == "current":
-            g.setPen(Qt.PenStyle.NoPen)
-            g.setBrush(beyaz)
-            from PySide6.QtGui import QPolygonF
-            g.drawPolygon(QPolygonF([QPointF(-6, -10), QPointF(11, 0), QPointF(-6, 10)]))
+            self._paint_current(g, palette)
+        elif self._state == "in_progress":
+            self._paint_in_progress(g, palette)
         else:
-            f = QFont(self.font())
-            f.setPixelSize(20)
-            f.setWeight(QFont.Weight.Bold)
-            g.setFont(f)
-            if self._state == "in_progress":
-                g.setPen(beyaz)
-            else:
-                # Girilmemiş bölümün numarası saydam (Alican; prototipte soluk).
-                sayi = QColor(p["text_muted"])
-                sayi.setAlphaF(0.45)
-                g.setPen(sayi)
-            g.drawText(QRectF(-r, -r, 2 * r, 2 * r), Qt.AlignmentFlag.AlignCenter, str(self._order))
+            self._paint_waiting(g, palette)
+
+    @staticmethod
+    def _ground(g: QPainter, palette: dict, radius: float) -> None:
+        """Dairenin çevresindeki zemin payı: yol çizgisini örter."""
+        g.setPen(Qt.PenStyle.NoPen)
+        g.setBrush(QColor(palette["bg"]))
+        g.drawEllipse(QPointF(0, 0), radius, radius)
+
+    def _paint_done(self, g: QPainter, palette: dict) -> None:
+        renk = status_colors("done", theme_mode())
+        r = DIAMETER / 2
+        self._ground(g, palette, r + GAP + DONE_RING)
+        g.setBrush(Qt.BrushStyle.NoBrush)
+        g.setPen(QPen(QColor(renk["mark"]), DONE_RING))
+        g.drawEllipse(QPointF(0, 0), r + GAP + DONE_RING / 2, r + GAP + DONE_RING / 2)
+        g.setPen(Qt.PenStyle.NoPen)
+        g.setBrush(QColor(renk["fill"]))
+        g.drawEllipse(QPointF(0, 0), r, r)
+        if renk["mark"] != renk["fill"]:
+            # Açık temada altın dolgu yüzeyden ancak 1,8:1 ayrılıyor (taslak §2.2).
+            g.setBrush(Qt.BrushStyle.NoBrush)
+            g.setPen(QPen(QColor(renk["mark"]), 1))
+            g.drawEllipse(QPointF(0, 0), r - 0.5, r - 0.5)
+        # Tik: prototipte 24'lük tuvalde 22 px, çizgi 2,6.
+        s = 22 / 24 * bounce(self._pop)
+        if s <= 0.01:
+            return
+        g.save()
+        g.scale(s, s)
+        g.translate(-12, -12)
+        g.setPen(QPen(QColor(renk["on"]), 2.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
+                      Qt.PenJoinStyle.RoundJoin))
+        g.setBrush(Qt.BrushStyle.NoBrush)
+        g.drawPolyline(QPolygonF(TICK))
+        g.restore()
+
+    def _paint_current(self, g: QPainter, palette: dict) -> None:
+        r = DIAMETER_CURRENT / 2
+        self._ground(g, palette, r + GAP)
+        g.setBrush(QColor(palette["surface"]))
+        g.drawEllipse(QPointF(0, 0), r, r)
+        g.setBrush(Qt.BrushStyle.NoBrush)
+        g.setPen(QPen(QColor(palette["surface_3"]), PROGRESS_WIDTH))
+        g.drawEllipse(QPointF(0, 0), PROGRESS_RADIUS, PROGRESS_RADIUS)
+        mavi = QColor(status_colors("current", theme_mode())["ring"])
+        if self._fraction > 0:
+            yay = QPainterPath()
+            kutu = QRectF(-PROGRESS_RADIUS, -PROGRESS_RADIUS, 2 * PROGRESS_RADIUS, 2 * PROGRESS_RADIUS)
+            yay.arcMoveTo(kutu, 90)
+            yay.arcTo(kutu, 90, -360 * self._fraction)
+            g.setPen(QPen(mavi, PROGRESS_WIDTH, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            g.drawPath(yay)
+        # Oynat: prototipte 24'lük tuvalde 24 px, dolu.
+        g.save()
+        g.translate(-12, -12)
+        g.setPen(Qt.PenStyle.NoPen)
+        g.setBrush(mavi)
+        g.drawPolygon(QPolygonF(PLAY))
+        g.restore()
+
+    def _paint_in_progress(self, g: QPainter, palette: dict) -> None:
+        r = DIAMETER / 2
+        self._ground(g, palette, r + GAP)
+        renk = status_colors("current", theme_mode())
+        kalinlik = STATUS["current"]["ring_width"]
+        g.setBrush(QColor(palette["now_soft"]))
+        g.setPen(QPen(QColor(renk["ring"]), kalinlik))
+        g.drawEllipse(QPointF(0, 0), r - kalinlik / 2, r - kalinlik / 2)
+        self._paint_number(g, renk["ring"])
+
+    def _paint_waiting(self, g: QPainter, palette: dict) -> None:
+        r = DIAMETER / 2
+        self._ground(g, palette, r + GAP)
+        renk = status_colors("locked", theme_mode())
+        kalem = QPen(QColor(renk["line"]), 1.5)
+        kalem.setDashPattern([3, 3])
+        g.setPen(kalem)
+        g.setBrush(QColor(palette["bg"]))
+        g.drawEllipse(QPointF(0, 0), r - 0.75, r - 0.75)
+        self._paint_number(g, renk["text"])
+
+    def _paint_number(self, g: QPainter, color: str) -> None:
+        f = QFont(self.font())
+        # Başlık kesimi (prototip `.no`: Segoe UI Variable Display, 650).
+        f.setFamily(FONTS["display"].split(",")[0].strip().strip('"'))
+        f.setPixelSize(NUMBER_PX)
+        f.setWeight(QFont.Weight.DemiBold)
+        g.setFont(f)
+        g.setPen(QColor(color))
+        r = DIAMETER / 2
+        g.drawText(QRectF(-r, -r, 2 * r, 2 * r), Qt.AlignmentFlag.AlignCenter, str(self._number))
