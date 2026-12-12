@@ -19,6 +19,10 @@ kişi bölümü kapatmadan başka bir notuna bakıp karşılaştırabilsin).
 Başlıktaki kitaplık düğmesi aramalı bir liste açıyor: önce bu dersin
 notları, sonra en son değişenler. Seçilen not panelde açılıyor ve
 düzenlenebiliyor; "Bu dersin notu" bölümün notuna geri götürüyor.
+
+**12 Aralık (Alican: "daha işlevsel"):** panel 400 px; alt şeritte
+"Kaydedildi" ile notun kaç kelime olduğu; "Notlarım'da aç" ikincil düğme
+(ekranda tek altın düğme kuralı, taslak §2.4).
 """
 
 from __future__ import annotations
@@ -43,7 +47,7 @@ from ..widgets.common import DropdownBox
 from ..widgets.note_editor import NoteEditor
 from ..widgets.note_toolbar import NoteToolbar, make_tool_button
 
-PANEL_WIDTH = 360
+PANEL_WIDTH = 400
 SAVE_DELAY_MS = 700
 
 # Kutudaki "henüz kaydedilmemiş yeni not" satırının verisi.
@@ -193,9 +197,12 @@ class NotePanel(QFrame):
         self._saved.setProperty("role", "drawer-saved")
         self._saved.hide()
         bottom.addWidget(self._saved)
+        self._words = QLabel()
+        self._words.setProperty("role", "drawer-sub")
+        bottom.addWidget(self._words)
         bottom.addStretch(1)
         self._open_button = QPushButton()
-        self._open_button.setProperty("variant", "primary")
+        self._open_button.setProperty("variant", "ghost")
         self._open_button.setProperty("size", "sm")
         self._open_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self._open_button.clicked.connect(self._open_in_notebook)
@@ -345,6 +352,7 @@ class NotePanel(QFrame):
         self._dirty = False
         self._saved.hide()
         self._saved_icon.hide()
+        self._count_words()
         self._open_button.setEnabled(self._current is not None)
         self._back_button.setVisible(self._foreign)
         self._update_label()
@@ -463,7 +471,14 @@ class NotePanel(QFrame):
         self._dirty = True
         self._saved.hide()
         self._saved_icon.hide()
+        self._count_words()
         self._save_timer.start()
+
+    def _count_words(self) -> None:
+        """Alt şeritteki kelime sayısı; boş notta gizli."""
+        sayi = len(self._editor.toPlainText().split())
+        self._words.setText(self._language.t("notebook.word_count", n=sayi))
+        self._words.setVisible(sayi > 0)
 
     def flush(self) -> None:
         """Yazılmamış değişikliği kaydeder; boş yeni not kaydedilmiyor."""
@@ -579,6 +594,7 @@ class NotePanel(QFrame):
         self._new_button.setIcon(icon("plus", p["text_muted"], 15))
         self._close_button.setIcon(icon("x", p["text_muted"], 15))
         self._back_button.setIcon(icon("arrow-left", p["text_muted"], 14))
+        self._open_button.setIcon(icon("ui-note", p["text_muted"], 14))
         self._saved_icon.setPixmap(pixmap("check", p["success"], 14))
         self._editor.set_mode(mode)
         self._picker.set_arrow_color(p["text_muted"])
@@ -597,7 +613,8 @@ class NotePanel(QFrame):
         self._search.setPlaceholderText(t("notebook.search_notes"))
         self._toolbar.retranslate(t)
         self._code_button.setText(t("notebook.add_code"))
-        self._open_button.setText(t("notebook.open_in_notebook"))
+        self._open_button.setText(" " + t("notebook.open_in_notebook"))
+        self._count_words()
         if self._current is None and self._entries:
             self._rebuild_picker()
         if self._foreign:

@@ -1,10 +1,16 @@
-"""Hızlı başvuru çekmecesi: kişinin kendi başvuru kartı, her ekrandan.
+"""Kopya kâğıdım: kişinin kendi başvuru kartı, her ekrandan.
 
-Alt şeritteki düğme ya da `Ctrl+R` ile sağdan kayarak açılıyor. Kartta kişinin
+Bölüm şeridindeki "Kopya kâğıdım", sadaktaki düğme ya da `Ctrl+R` ile sağdan
+kayarak açılıyor; üst şeridin altında durur, onu örtmez. Kartta kişinin
 dersten, ders notundan ya da alıştırma yönergesinden seçip sağ tıkla eklediği
 parçalar duruyor (`DocumentView.card_requested`, kayıt `reference_cards`).
-Açık bölümünkiler (bölüm dışındayken en son açılanınkiler) üstte; arama
-bütün kartta. Her parçada kopyala ve kaldır.
+Üstte iki sekme: "Bu bölüm" (açık bölümün, bölüm dışındayken en son
+açılanın parçaları) ve "Tümü"; yanlarında kaç parça olduğu. Arama seçili
+sekmede. Her parçada bölümüne git, kopyala ve kaldır; altta parça sayısı ve
+kartı Markdown ya da PDF olarak kaydetme.
+
+Kart boşken çekmece kısa: üç adımlık ekleme kılavuzu ve bölümün başvuru
+notuna bağlantı (12 Aralık, Alican: pencereler "daha işlevsel" olsun).
 
 27 Ekim'e kadar çekmece bölümün ders notlarını ikinci kez gösteriyordu; kişi
 onları kendi notu sanıp silmeye çalıştı (Alican). Şimdi kart boşken yalnızca
@@ -48,26 +54,39 @@ from ..core.search import fold
 from ..resources.icons import icon, pixmap
 from ..resources.theme.tokens import PALETTES, SPACING
 from ..widgets import motion, tips
+from ..widgets.terminal_view import UnderlineTabs
+from .header import HEADER_HEIGHT
 
 # Genişlik: pencerenin en fazla bu oranı, en az / en çok bu kadar piksel.
 WIDTH_SHARE = 0.42
 MIN_WIDTH = 380
-MAX_WIDTH = 520
+MAX_WIDTH = 480
 # Pencere kenarlarıyla arası (bölümdeki not paneli gibi yüzen kart).
 MARGIN = 12
+# Üst şeridin altından başlıyor: şerit sabit, çekmece onu örtmüyor.
+TOP = HEADER_HEIGHT + 14
+# Kart boşken çekmecenin en az boyu.
+EMPTY_MIN_HEIGHT = 260
 # "Kopyalandı" işaretinin süresi (ms).
 COPIED_MS = 1200
 
 PAGE_LIST = 0
 PAGE_EMPTY = 1
 
+# Sekmeler.
+TAB_HERE = "here"
+TAB_ALL = "all"
+
 
 class CardPiece(QFrame):
     """Karttaki tek parça: bölümün adı, metin ya da kod, kopyala ve kaldır."""
 
     removed = Signal(int)
+    # Parçanın bölümüne git: (modül, bölüm).
+    go_requested = Signal(str, str)
 
-    def __init__(self, card: dict, where: str, language: LanguageManager, palette: dict) -> None:
+    def __init__(self, card: dict, where: str, language: LanguageManager, palette: dict,
+                 show_go: bool = True) -> None:
         super().__init__()
         self.card = card
         self._language = language
@@ -84,8 +103,12 @@ class CardPiece(QFrame):
         self.where.setProperty("role", "drawer-sub")
         self.where.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         ust.addWidget(self.where, 1)
+        self.go_button = self._small_button(
+            lambda: self.go_requested.emit(self.card["chapter_id"], self.card["section_id"]))
+        self.go_button.setVisible(show_go)
         self.copy_button = self._small_button(self._copy)
         self.remove_button = self._small_button(lambda: self.removed.emit(self.card["id"]))
+        ust.addWidget(self.go_button)
         ust.addWidget(self.copy_button)
         ust.addWidget(self.remove_button)
         duzen.addLayout(ust)
@@ -129,6 +152,8 @@ class CardPiece(QFrame):
         self.copy_button.setToolTip(t("reference.copied" if kopyalandi else "reference.copy"))
         self.remove_button.setIcon(icon("trash", p["text_muted"], 14))
         self.remove_button.setToolTip(t("reference.remove"))
+        self.go_button.setIcon(icon("arrow-right", p["text_muted"], 14))
+        self.go_button.setToolTip(t("reference.go"))
 
 
 class ReferenceDrawer(QFrame):
@@ -137,6 +162,8 @@ class ReferenceDrawer(QFrame):
     closed = Signal()
     # Boş karttaki bağlantı: (modül, bölüm, Ders Notu sekmesindeki sırası).
     note_requested = Signal(str, str, int)
+    # Parçanın bölümüne git: (modül, bölüm).
+    section_requested = Signal(str, str)
 
     def __init__(self, catalog: Catalog, store: ProgressStore, language: LanguageManager,
                  parent: QWidget) -> None:
@@ -148,6 +175,7 @@ class ReferenceDrawer(QFrame):
         self._key: tuple[str, str] | None = None
         self._cards: list[dict] = []
         self._pieces: list[CardPiece] = []
+        self._tab = TAB_HERE
         self._bottom = 0
         self._slide = 1.0  # 0 = yerinde, 1 = pencerenin dışında
         self._closing = False
@@ -174,12 +202,6 @@ class ReferenceDrawer(QFrame):
         self._where.setProperty("role", "drawer-sub")
         self._where.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         top.addWidget(self._where, 1)
-        self._export_button = QPushButton()
-        self._export_button.setProperty("variant", "round")
-        self._export_button.setFixedSize(28, 28)
-        self._export_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._export_button.clicked.connect(self._show_export_menu)
-        top.addWidget(self._export_button)
         self._close_button = QPushButton()
         self._close_button.setProperty("variant", "round")
         self._close_button.setFixedSize(28, 28)
@@ -197,6 +219,9 @@ class ReferenceDrawer(QFrame):
         self._search.setClearButtonEnabled(True)
         self._search.textChanged.connect(lambda _metin: self._fill_list())
         icerik.addWidget(self._search)
+        self._tabs = UnderlineTabs(pad=0, gap=18)
+        self._tabs.changed.connect(self._pick_tab)
+        icerik.addWidget(self._tabs)
 
         self._pages = QStackedWidget()
         self._pages.setProperty("role", "bare")
@@ -204,6 +229,23 @@ class ReferenceDrawer(QFrame):
         self._pages.addWidget(self._build_empty_page())
         icerik.addWidget(self._pages, 1)
         dis.addWidget(govde, 1)
+
+        # Alt şerit: parça sayısı ve kartı kaydetme.
+        self._foot = QFrame()
+        self._foot.setProperty("role", "drawer-foot")
+        alt = QHBoxLayout(self._foot)
+        alt.setContentsMargins(16, 8, 10, 8)
+        alt.setSpacing(6)
+        self._count = QLabel()
+        self._count.setProperty("role", "drawer-sub")
+        alt.addWidget(self._count, 1)
+        self._export_button = QPushButton()
+        self._export_button.setProperty("variant", "ghost")
+        self._export_button.setProperty("size", "sm")
+        self._export_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._export_button.clicked.connect(self._show_export_menu)
+        alt.addWidget(self._export_button)
+        dis.addWidget(self._foot)
 
         self.set_mode(self._mode)
         self.retranslate()
@@ -229,20 +271,34 @@ class ReferenceDrawer(QFrame):
         sayfa = QWidget()
         sayfa.setProperty("role", "bare")
         duzen = QVBoxLayout(sayfa)
-        duzen.setContentsMargins(8, 0, 8, 0)
+        duzen.setContentsMargins(4, 4, 4, 4)
         duzen.setSpacing(SPACING["md"])
-        duzen.addStretch(1)
         self._empty = QLabel()
         self._empty.setProperty("role", "drawer-sub")
-        self._empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._empty.setWordWrap(True)
         duzen.addWidget(self._empty)
+        # Üç adım: numara altın, metin sola dayalı.
+        self._steps: list[tuple[QLabel, QLabel]] = []
+        for _ in range(3):
+            satir = QHBoxLayout()
+            satir.setSpacing(10)
+            numara = QLabel()
+            numara.setFixedSize(22, 22)
+            numara.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            metin = QLabel()
+            metin.setProperty("role", "ref-body")
+            metin.setWordWrap(True)
+            satir.addWidget(numara, 0, Qt.AlignmentFlag.AlignTop)
+            satir.addWidget(metin, 1)
+            duzen.addLayout(satir)
+            self._steps.append((numara, metin))
         self._note_link = QPushButton()
         self._note_link.setProperty("variant", "small")
         self._note_link.setCursor(Qt.CursorShape.PointingHandCursor)
         self._note_link.clicked.connect(self._open_note)
-        duzen.addWidget(self._note_link, 0, Qt.AlignmentFlag.AlignHCenter)
-        duzen.addStretch(2)
+        duzen.addSpacing(4)
+        duzen.addWidget(self._note_link, 0, Qt.AlignmentFlag.AlignLeft)
+        duzen.addStretch(1)
         return sayfa
 
     # --- açma / kapama -------------------------------------------------------
@@ -255,6 +311,7 @@ class ReferenceDrawer(QFrame):
     def open_for(self, key: tuple[str, str] | None) -> None:
         """Çekmeceyi açar; `key` (modül, bölüm) parçaları üste alınan bölüm."""
         self._key = key
+        self._tab = TAB_HERE
         self._search.blockSignals(True)
         self._search.clear()
         self._search.blockSignals(False)
@@ -296,9 +353,14 @@ class ReferenceDrawer(QFrame):
         if parent is None:
             return
         genislik = max(MIN_WIDTH, min(MAX_WIDTH, round(parent.width() * WIDTH_SHARE)))
-        boy = parent.height() - self._bottom - 2 * MARGIN
+        boy = parent.height() - self._bottom - TOP - MARGIN
+        if self._pages.currentIndex() == PAGE_EMPTY:
+            # Boş kart kısa: içeriği kadar.
+            duzen = self.layout()
+            ihtiyac = duzen.heightForWidth(genislik) if duzen.hasHeightForWidth() else self.sizeHint().height()
+            boy = min(boy, max(EMPTY_MIN_HEIGHT, ihtiyac))
         x = parent.width() - genislik - MARGIN + round(self._slide * (genislik + 2 * MARGIN))
-        self.setGeometry(x, MARGIN, genislik, max(200, boy))
+        self.setGeometry(x, TOP, genislik, max(200, boy))
 
     # --- içerik --------------------------------------------------------------
 
@@ -307,12 +369,14 @@ class ReferenceDrawer(QFrame):
         self._cards = self._store.cards()
         self._update_where()
         self._search.setVisible(bool(self._cards))
-        self._export_button.setVisible(bool(self._cards))
+        self._foot.setVisible(bool(self._cards))
         if not self._cards:
+            self._tabs.hide()
             self._show_empty()
             return
         self._pages.setCurrentIndex(PAGE_LIST)
         self._fill_list()
+        self._place()
 
     def _section_name(self, chapter_id: str, section_id: str) -> str:
         bolum = self._catalog.section(chapter_id, section_id)
@@ -328,13 +392,20 @@ class ReferenceDrawer(QFrame):
 
     def _show_empty(self) -> None:
         t = self._language.t
+        p = PALETTES.get(self._mode, PALETTES["dark"])
         self._empty.setText(t("reference.empty"))
+        for sira, (numara, metin) in enumerate(self._steps, 1):
+            numara.setText(str(sira))
+            numara.setStyleSheet(f"background-color: {p['accent_soft']}; color: {p['accent_text']};"
+                                 " border-radius: 11px; font-weight: 700; font-size: 12px;")
+            metin.setText(t(f"reference.step{sira}"))
         bolum = self._catalog.section(*self._key) if self._key is not None else None
         not_ = reference_note(bolum) if bolum is not None else None
         if not_ is not None:
             self._note_link.setText(t("reference.open_note", title=self._language.pick(not_[1].get("title"))))
         self._note_link.setVisible(not_ is not None)
         self._pages.setCurrentIndex(PAGE_EMPTY)
+        self._place()
 
     def _open_note(self) -> None:
         bolum = self._catalog.section(*self._key) if self._key is not None else None
@@ -348,13 +419,37 @@ class ReferenceDrawer(QFrame):
                                self._language.pick(modul.title) if modul else "")))
         return all(kelime in metin for kelime in words)
 
+    def _here(self, card: dict) -> bool:
+        return self._key is not None and (card["chapter_id"], card["section_id"]) == self._key
+
+    def _shown_tabs(self) -> list[str]:
+        """Bu bölümün parçası yoksa ya da bölüm bilinmiyorsa yalnız "Tümü"."""
+        return [TAB_HERE, TAB_ALL] if any(self._here(k) for k in self._cards) else [TAB_ALL]
+
+    def _pick_tab(self, index: int) -> None:
+        sekmeler = self._shown_tabs()
+        if 0 <= index < len(sekmeler):
+            self._tab = sekmeler[index]
+            self._fill_list()
+
     def _fill_list(self) -> None:
         if not self._cards:
             return
+        t = self._language.t
         kelimeler = fold(self._search.text()).split()
         secilen = [kart for kart in self._cards if not kelimeler or self._matches(kart, kelimeler)]
-        burada = [k for k in secilen if self._key and (k["chapter_id"], k["section_id"]) == self._key]
-        oteki = [k for k in secilen if k not in burada]
+        sekmeler = self._shown_tabs()
+        if self._tab not in sekmeler:
+            self._tab = sekmeler[0]
+        sayilar = {TAB_HERE: sum(1 for k in secilen if self._here(k)), TAB_ALL: len(secilen)}
+        self._tabs.set_items([(t(f"reference.tab_{ad}"), str(sayilar[ad])) for ad in sekmeler])
+        self._tabs.set_current(sekmeler.index(self._tab), notify=False)
+        self._tabs.setVisible(len(sekmeler) > 1)
+        self._count.setText(t("reference.count", n=len(self._cards)))
+        # "Tümü"nde önce bu bölümünkiler.
+        burada = [k for k in secilen if self._here(k)]
+        oteki = [] if self._tab == TAB_HERE else [k for k in secilen if not self._here(k)]
+        secilen = burada + oteki
 
         while self._list_layout.count() > 1:  # sondaki esneme kalıyor
             oge = self._list_layout.takeAt(0)
@@ -362,20 +457,14 @@ class ReferenceDrawer(QFrame):
                 oge.widget().deleteLater()
         self._pieces = []
 
-        t = self._language.t
         p = PALETTES.get(self._mode, PALETTES["dark"])
-        ikisi = bool(burada) and bool(oteki)
-        for baslik, grup in (("reference.group_here", burada), ("reference.group_other", oteki)):
-            if not grup:
-                continue
-            if ikisi:
-                self._add_row(self._group_label(t(baslik)))
-            for kart in grup:
-                parca = CardPiece(kart, self._section_name(kart["chapter_id"], kart["section_id"]),
-                                  self._language, p)
-                parca.removed.connect(self._remove)
-                self._pieces.append(parca)
-                self._add_row(parca)
+        for kart in secilen:
+            burada_mi = self._here(kart)
+            parca = CardPiece(kart, self._piece_where(kart), self._language, p, show_go=not burada_mi)
+            parca.removed.connect(self._remove)
+            parca.go_requested.connect(self.section_requested)
+            self._pieces.append(parca)
+            self._add_row(parca)
         if not secilen:
             bos = QLabel(t("reference.no_match"))
             bos.setProperty("role", "drawer-sub")
@@ -383,10 +472,13 @@ class ReferenceDrawer(QFrame):
             bos.setWordWrap(True)
             self._add_row(bos)
 
-    def _group_label(self, text: str) -> QLabel:
-        etiket = QLabel(text)
-        etiket.setProperty("role", "ref-group")
-        return etiket
+    def _piece_where(self, card: dict) -> str:
+        """Parçanın yeri: bölümün adı; "Tümü"nde başka bölümse modülüyle."""
+        bolum = self._section_name(card["chapter_id"], card["section_id"])
+        if self._tab == TAB_HERE or self._here(card):
+            return bolum
+        modul = self._catalog.chapter(card["chapter_id"])
+        return f"{self._language.pick(modul.title)} · {bolum}" if modul else bolum
 
     def _add_row(self, widget: QWidget) -> None:
         self._list_layout.insertWidget(self._list_layout.count() - 1, widget)
@@ -396,9 +488,10 @@ class ReferenceDrawer(QFrame):
         kaydirma = self._scroll.verticalScrollBar().value()
         self._cards = [kart for kart in self._cards if kart["id"] != card_id]
         self._search.setVisible(bool(self._cards))
-        self._export_button.setVisible(bool(self._cards))
+        self._foot.setVisible(bool(self._cards))
         if not self._cards:
             self._search.clear()
+            self._tabs.hide()
             self._show_empty()
             return
         self._fill_list()
@@ -462,17 +555,20 @@ class ReferenceDrawer(QFrame):
     def set_mode(self, mode: str) -> None:
         self._mode = mode
         p = PALETTES.get(mode, PALETTES["dark"])
-        self._head_icon.setPixmap(pixmap("file-text", p["accent"], 18))
+        self._head_icon.setPixmap(pixmap("ui-card", p["accent_mark"], 18))
         self._close_button.setIcon(icon("x", p["text_muted"], 15))
-        self._export_button.setIcon(icon("download", p["text_muted"], 15))
+        self._export_button.setIcon(icon("download", p["text_muted"], 14))
+        self._tabs.set_colors(p["text"], p["text_muted"], p["text_subtle"])
         for parca in self._pieces:
             parca.set_palette(p)
+        if self.isVisible() and self._pages.currentIndex() == PAGE_EMPTY:
+            self._show_empty()
 
     def retranslate(self) -> None:
         t = self._language.t
         self._heading.setText(t("reference.title"))
         self._close_button.setToolTip(t("common.close") + "  (Esc)")
-        self._export_button.setToolTip(t("reference.export"))
+        self._export_button.setText(" " + t("reference.export"))
         self._search.setPlaceholderText(t("reference.search"))
         # Parçaların metni kişinin seçtiği dilde kalıyor; bölüm adları ve
         # öteki yazılar yeni dilde yeniden kuruluyor.

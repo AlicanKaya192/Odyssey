@@ -1008,11 +1008,18 @@ class MainWindow(QMainWindow):
             self._reference = ReferenceDrawer(self._catalog, self._store, self._language, self._central)
             self._reference.set_mode(self._theme.effective_mode)
             self._reference.note_requested.connect(self._open_reference_note)
+            self._reference.section_requested.connect(self._open_reference_section)
         acik = self._topic_view is not None and self._stack.currentWidget() is self._topic_view
         bolum = self._topic_view.section if acik else None
         anahtar = (bolum.chapter_id, bolum.id) if bolum is not None else self._store.last_visited()
         self._reference.reposition(0)
         self._reference.open_for(anahtar)
+
+    def _open_reference_section(self, chapter_id: str, section_id: str) -> None:
+        """Karttaki bir parçanın bölümüne gider; kart açık kalır, sekmesi o bölüme döner."""
+        self._open_section(chapter_id, section_id)
+        if self._reference is not None and self._reference.is_open:
+            self._reference.open_for((chapter_id, section_id))
 
     def _refresh_reference(self) -> None:
         if self._reference is not None and self._reference.is_open:
