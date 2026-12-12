@@ -44,6 +44,18 @@ DISTANCE = {
     "shake": 4,   # yanlış cevap sallanması
 }
 
+# Yeni tasarımın sayfa geçişleri (prototip `gir-solma`, `gir-ileri/geri`,
+# `gir-sol/sag`, `.kap-dones`): eski sayfa hemen kalkıyor, yenisi prototipin
+# çıkış eğrisiyle (`soft_out`) beliriyor.
+TRANSITION = {
+    "screen": (200, 6),     # ana ekranlar arası: 6 px aşağıdan
+    "axis": (240, 28),      # yol → patika → bölüm: 28 px yandan
+    "tab": (200, 10),       # bölüm sekmeleri: sekme yönünde 10 px
+    "morph": (320, 0),      # kap dönüşümü: tıklanan kart sayfaya büyür
+}
+MORPH_SWITCH_MS = 300       # kap dönüşümünde sayfanın değiştiği an
+MORPH_FADE_MS = 160         # sonra kabın sönmesi
+
 # --- Yay eğrileri ----------------------------------------------------------
 # ζ (sönüm): küçüldükçe daha çok salınır.
 SPRING_DAMPING = 0.72   # en fazla %3,8 taşma: yumuşak iniş

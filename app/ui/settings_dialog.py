@@ -932,8 +932,9 @@ class SettingsDialog(QDialog):
         self._presence_row.switch.set_checked(
             discord_presence.enabled(self._store), animate=False
         )
+        # Yeni tasarım (prototip): anahtar "Animasyonları azalt"; açıkken hareket yok.
         self._animations_row.switch.set_checked(
-            animations.enabled(self._store), animate=False
+            not animations.enabled(self._store), animate=False
         )
         self._reminder_row.switch.set_checked(
             reminders.enabled(self._store), animate=False
@@ -1005,9 +1006,9 @@ class SettingsDialog(QDialog):
         text_size.set_size(self._store, name)
         self.text_size_changed.emit(text_size.scale(name))
 
-    def _on_animations(self, checked: bool) -> None:
-        animations.set_enabled(self._store, checked)
-        self.animations_changed.emit(checked)
+    def _on_animations(self, reduce: bool) -> None:
+        animations.set_enabled(self._store, not reduce)
+        self.animations_changed.emit(not reduce)
 
     def _sync_reminder_rows(self) -> None:
         acik = reminders.enabled(self._store)

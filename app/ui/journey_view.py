@@ -3472,12 +3472,17 @@ class JourneyView(FadeStack):
         self.path.section_opened.connect(self.section_opened)
         self.path.spot_requested.connect(self.spot_requested)
 
+        # Kap dönüşümünün kaynağı: bölümü açan kart (ana pencere tüketiyor).
+        self.morph_source = None
         self._track_id = ""
         self._skipped_modules = False
 
     def _resume(self) -> None:
         hedef = self.tracks.resume_target()
         if hedef is not None:
+            # Kap dönüşümü: "Kaldığın yer" kartı ders sayfasına büyür (ana
+            # pencere okuyup sıfırlıyor).
+            self.morph_source = getattr(self.sender(), "_hero", None)
             self.section_opened.emit(*hedef)
 
     def open_track(self, track_id: str) -> None:

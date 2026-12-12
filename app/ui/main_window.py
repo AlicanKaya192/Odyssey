@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
 from ..core import animations, text_size
 from ..core.catalog import Catalog
 from ..widgets import motion, text_scale
-from ..widgets.fade_stack import BACK, FORWARD, FadeStack
+from ..widgets.fade_stack import BACK, FORWARD, FadeStack, morph_into
 from ..core.discord_presence import (
     BUTTON_LABEL,
     PROJECT_URL,
@@ -1473,8 +1473,15 @@ class MainWindow(QMainWindow):
         # Geçiş ders sayfası yüklenince oynuyor: bölüm içeriğiyle birlikte
         # kayarak giriyor (prototip `pgFwd`); o ana kadar eski ekranın
         # görüntüsü üstte duruyor.
-        self._stack.slide_to(self._topic, FORWARD,
-                             wait=lambda basla: self._topic.when_ready(basla, 400))
+        kaynak, self._journey.morph_source = self._journey.morph_source, None
+        topic = self._topic
+
+        def kaydir() -> None:
+            self._stack.slide_to(topic, FORWARD, wait=lambda basla: topic.when_ready(basla, 400))
+
+        # Kap dönüşümü: bölümü açan kart sayfaya büyüyüp öyle geçiyor.
+        morph_into(self._stack, kaynak if self._stack.currentWidget() is self._journey_screen else None,
+                   kaydir)
         self._quiver.set_current("journey")
 
     def _open_track(self, track_id: str) -> None:

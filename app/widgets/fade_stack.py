@@ -25,13 +25,13 @@ Sekme içi geçişte (`subtle`) eski sekme hemen kalkıyor, yenisi belirir
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, QPointF, Qt
-from PySide6.QtGui import QColor, QPainter, QPixmap, QRegion
+from PySide6.QtCore import QPoint, QPointF, QRectF, Qt, QTimer
+from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QRegion
 from PySide6.QtWidgets import QStackedWidget, QWidget
 
 import sys
 
-from ..resources.theme.motion import DISTANCE, DURATION, in_cubic, out_cubic, spring
+from ..resources.theme.motion import DISTANCE, DURATION, TRANSITION, in_cubic, out_cubic, soft_out, spring
 from . import motion
 
 NONE, FORWARD, BACK = "none", "forward", "back"
@@ -59,6 +59,9 @@ class _Overlay(QWidget):
         self._bg = background
         self._t = 0.0
         self._fade_part = fade_ms / max(1, total_ms)
+        # Kayma mesafesi ve eğrisi; `slide_to` yeni tasarımın değerlerini veriyor.
+        self._dist = float(DISTANCE["depth"] if direction in (FORWARD, BACK) else DISTANCE["page"])
+        self._curve = spring
         self.setGeometry(self.parentWidget().rect())
         # Zemin doluysa katman opak: Qt altındaki sayfayı her karede yeniden
         # çizmiyor. Önce çiziyordu; kare başına 10 ms katman + 11–24 ms sayfa
@@ -83,17 +86,16 @@ class _Overlay(QWidget):
         if eski > 0:
             p.setOpacity(eski)
             p.drawPixmap(QPointF(0, 0), self._old)
-        k = spring(t)
+        k = self._curve(t)
         if self._dir == FORWARD:
-            ofs = QPointF(DISTANCE["depth"] * (1 - k), 0)
+            ofs = QPointF(self._dist * (1 - k), 0)
         elif self._dir == BACK:
-            ofs = QPointF(-DISTANCE["depth"] * (1 - k), 0)
+            ofs = QPointF(-self._dist * (1 - k), 0)
         elif self._dir == "fade":
-            # Sekme içi (prototip `pgIn`, 180 ms): yeni içerik 16 px aşağıdan belirir.
-            ofs = QPointF(0, DISTANCE["page"] * (1 - out_cubic(t)))
+            ofs = QPointF(0, 0)
         else:
-            ofs = QPointF(0, DISTANCE["page"] * (1 - k))
-        p.setOpacity(out_cubic(min(1.0, t * 1.6)))
+            ofs = QPointF(0, self._dist * (1 - k))
+        p.setOpacity(k if self._curve is soft_out else out_cubic(min(1.0, t * 1.6)))
         p.drawPixmap(ofs, self._new)
         p.end()
 
@@ -104,13 +106,13 @@ class _Overlay(QWidget):
         if ortu.alpha():
             # Prototip: sekmede `pgIn` 180 ms out, ekranda `pgFwd` 420 ms yay;
             # saydamlık da aynı eğriyle.
-            k = out_cubic(t) if self._dir == "fade" else min(1.0, spring(t))
+            k = min(1.0, self._curve(t))
             ortu.setAlphaF(max(0.0, 1.0 - k))
             p.fillRect(self.rect(), ortu)
         eski = 1.0 - in_cubic(min(1.0, t / self._fade_part)) if self._fade_part > 0 else 0.0
         if eski > 0 and not self._old.isNull():
             p.setOpacity(eski)
-            kay = {FORWARD: -1, BACK: 1}.get(self._dir, 0) * DISTANCE["depth"] * 0.5 * out_cubic(t)
+            kay = {FORWARD: -1, BACK: 1}.get(self._dir, 0) * self._dist * 0.5 * out_cubic(t)
             p.drawPixmap(QPointF(kay, 0), self._old)
 
 
@@ -259,28 +261,34 @@ class FadeStack(QStackedWidget):
             widget.layout().activate()
         yeni_goruntu = None if ortu else grab_clear(widget)
 
+        # Yeni tasarım (prototip): eski sayfa hemen kalkıyor, yenisi prototipin
+        # çıkış eğrisiyle geliyor. Ekranlar arası 6 px aşağıdan, derine inip
+        # çıkarken 28 px yandan, sekmede sekmenin yönünde 10 px yandan.
+        egri = soft_out
         if self._subtle:
-            # Eski sekme hemen kalkıyor (sönme payı 0), yenisi 180 ms'de belirir.
-            direction, toplam, sonme = NONE, DURATION["short"], 0
+            toplam, mesafe = TRANSITION["tab"]
+            sonme = 0
+        elif self._drop_old:
+            # Sınav sorusu: eski davranış (Aşama 3'te sınavla birlikte).
+            toplam, sonme, egri = DURATION["spring"], 0, spring
+            mesafe = DISTANCE["depth"] if direction in (FORWARD, BACK) else DISTANCE["page"]
         else:
-            toplam, sonme = DURATION["spring"], DURATION["base"]
-            if ortu:
-                sonme = DURATION["short"]
-            if self._drop_old:
-                sonme = 0
+            toplam, mesafe = TRANSITION["axis" if direction in (FORWARD, BACK) else "screen"]
+            sonme = 0
         zemin = self._background
         if not zemin.alpha() and yeni_goruntu is not None:
             from .effects import theme_palette
 
             zemin = QColor(theme_palette()["surface"])
-        yon = direction if not self._subtle else NONE
+        yon = direction
         if self._spare is None:
             self._spare = _Overlay(self, eski_goruntu, yeni_goruntu, yon, zemin, toplam, sonme)
         else:
             self._spare.reset(eski_goruntu, yeni_goruntu, yon, zemin, toplam, sonme)
         katman = self._spare
-        if self._subtle:
-            katman._dir = "fade"  # noqa: SLF001 — kayma yok
+        katman._dist, katman._curve = float(mesafe), egri  # noqa: SLF001
+        if self._subtle and direction == NONE:
+            katman._dir = "fade"  # noqa: SLF001 — yönsüz sekme: yalnız belirme
         katman.show()
         katman.raise_()
         self._overlay = katman
@@ -292,17 +300,16 @@ class FadeStack(QStackedWidget):
         dx = dy = 0
         if ortu:
             if katman._dir == FORWARD:  # noqa: SLF001
-                dx = DISTANCE["depth"]
+                dx = mesafe
             elif katman._dir == BACK:  # noqa: SLF001
-                dx = -DISTANCE["depth"]
-            else:
-                dy = DISTANCE["page"]
-        yay = katman._dir != "fade"  # noqa: SLF001
+                dx = -mesafe
+            elif katman._dir != "fade":  # noqa: SLF001
+                dy = mesafe
 
         def ilerle(t: float, k=katman, w=widget) -> None:
             k.set_t(t)
             if dx or dy:
-                e = spring(t) if yay else out_cubic(t)
+                e = egri(t)
                 w.move(round(dx * (1 - e)), round(dy * (1 - e)))
 
         def bitti(k=katman, w=widget) -> None:
@@ -349,3 +356,76 @@ class FadeStack(QStackedWidget):
         super().resizeEvent(event)
         # Pencere geçiş sırasında boyut değiştirirse eski görüntü artık uymuyor.
         self._drop_overlay()
+
+
+class _Morph(QWidget):
+    """Kap dönüşümü (prototip `.kap-dones`): kartın kutusu sayfaya büyür.
+
+    Kutu kartın yerinden başlıyor, 320 ms'de bütün alanı kaplıyor; köşesi
+    düzleşiyor, rengi yüzeyden sayfa zeminine dönüyor. 300 ms'de sayfa
+    değişiyor (`then`), kutu 160 ms'de sönüp kalkıyor.
+    """
+
+    def __init__(self, host: QWidget, start: QRectF) -> None:
+        super().__init__(host)
+        from .effects import theme_palette
+
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.setGeometry(host.rect())
+        pal = theme_palette()
+        self._start = start
+        self._surface, self._bg, self._line = QColor(pal["surface"]), QColor(pal["bg"]), QColor(pal["border"])
+        self._k = 0.0
+        self._fade = 1.0
+
+    def set_k(self, k: float) -> None:
+        self._k = k
+        self.update()
+
+    def set_fade(self, v: float) -> None:
+        self._fade = v
+        self.update()
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        k, a, b = self._k, self._start, QRectF(self.rect())
+        rect = QRectF(a.left() + (b.left() - a.left()) * k, a.top() + (b.top() - a.top()) * k,
+                      a.width() + (b.width() - a.width()) * k, a.height() + (b.height() - a.height()) * k)
+        renk = QColor(
+            round(self._surface.red() + (self._bg.red() - self._surface.red()) * k),
+            round(self._surface.green() + (self._bg.green() - self._surface.green()) * k),
+            round(self._surface.blue() + (self._bg.blue() - self._surface.blue()) * k),
+        )
+        kose = 12 * (1 - k)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setOpacity(self._fade)
+        p.setBrush(renk)
+        p.setPen(QPen(self._line, 1))
+        p.drawRoundedRect(rect.adjusted(0.5, 0.5, -0.5, -0.5), kose, kose)
+        p.end()
+
+
+def morph_into(host: QWidget, source: QWidget | None, then) -> None:
+    """Tıklanan kart (`source`) `host`'u kaplayacak kadar büyür, sonra `then()`.
+
+    Animasyonlar kapalıysa ya da kart görünmüyorsa `then()` hemen çağrılır.
+    """
+    from ..resources.theme.motion import MORPH_FADE_MS, MORPH_SWITCH_MS
+
+    if source is None or not motion.enabled() or not source.isVisible() or not host.isVisible():
+        then()
+        return
+    sol_ust = source.mapTo(host, QPoint(0, 0))
+    kutu = _Morph(host, QRectF(sol_ust.x(), sol_ust.y(), source.width(), source.height()))
+    kutu.show()
+    kutu.raise_()
+    sure = TRANSITION["morph"][0]
+
+    def degistir() -> None:
+        then()
+        kutu.raise_()
+        motion.animate(kutu, "fade", 1.0, 0.0, kutu.set_fade, MORPH_FADE_MS, "linear",
+                       on_done=kutu.deleteLater)
+
+    motion.animate(kutu, "k", 0.0, 1.0, kutu.set_k, sure, "soft_out")
+    QTimer.singleShot(MORPH_SWITCH_MS, kutu, degistir)

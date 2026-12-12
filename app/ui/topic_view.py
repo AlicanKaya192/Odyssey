@@ -42,7 +42,7 @@ from ..core.unlock import is_unlocked
 from ..resources.icons import icon
 from ..resources.theme.tokens import PALETTES, SPACING
 from ..widgets.effects import apply_shadow, refresh_shadow
-from ..widgets.fade_stack import FadeStack
+from ..widgets.fade_stack import BACK, FORWARD, NONE, FadeStack
 from ..widgets.stepper import Stepper
 from ..widgets.common import SegmentedControl
 from ..widgets.document_view import DocumentView
@@ -282,6 +282,8 @@ class TopicView(QWidget):
 
     def show_section(self, chapter_id: str, section_id: str) -> None:
         """Bölümü yükler; açılacak sekmenin belgesi `when_ready`'de çiziliyor."""
+        # Yeni bölümün ilk sekmesi yönsüz belirir.
+        self._pane_index = None
         self._show_section(chapter_id, section_id)
 
     def _show_section(self, chapter_id: str, section_id: str) -> None:
@@ -858,8 +860,12 @@ class TopicView(QWidget):
             "pset": self._exercise,
         }[name]
         self._select_group(name)
+        # Prototip `gir-sol/sag`: yeni sekme, sekmenin yönünden 10 px kayarak.
+        onceki = getattr(self, "_pane_index", None)
+        yon = NONE if onceki in (None, index) else (FORWARD if index > onceki else BACK)
+        self._pane_index = index
         # Sekmedeki belge hazır olunca girsin (içerik sonradan belirmesin).
-        self._stack.slide_to(widget, wait=lambda basla: self.when_ready(basla, 250))
+        self._stack.slide_to(widget, yon, wait=lambda basla: self.when_ready(basla, 250))
         # Video yalnızca kendi sekmesinde oynuyor; başka sekmede duraklıyor.
         if name == "video":
             self._video.activate()
