@@ -667,48 +667,20 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
 
 /* --- sürüm notları -------------------------------------------------- */
 
-.relcard {{
-    display: block;
-    background: {p['surface']}; border: 1px solid {p['border']};
-    border-radius: 18px; padding: 0; margin-bottom: 16px; overflow: hidden;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, {'.35' if mode == 'dark' else '.07'});
+/* Prototip `.surum`: bütün sürümler sayfada, görünen `.on`; seçim değişince
+ * `.anim` (Hakkında'daki bölümler gibi). Grup başlıkları altın yazı. */
+.relcard {{ display: none; }}
+.relcard.on {{ display: block; }}
+.relcard.anim {{ animation: pgIn var(--t-short) var(--out); }}
+.releases .relcard h2 {{
+    margin: 4px 0 2px; font-family: {FONTS['display']}; font-size: 24px; font-weight: 650; line-height: 1.25;
+    letter-spacing: -.01em; color: {p['text']};
 }}
-.relcard > .v {{ cursor: pointer; padding: 20px 24px; user-select: none; }}
-.relcard > .v:hover {{ background: {p['surface_hover']}; }}
-.relcard .kids {{ display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t-spring) var(--spring); }}
-.relcard.open .kids {{ grid-template-rows: 1fr; }}
-.relcard .kids > div {{ overflow: hidden; }}
-.relcard .inner {{ padding: 0 24px 22px; }}
-.relcard .v {{ display: flex; align-items: center; gap: 12px; }}
-.relcard .v b {{ font-family: {FONTS['display']}; font-size: 20px; font-weight: 700; color: {p['text']}; }}
-.relcard .v .chev {{
-    width: 18px; height: 18px; flex: none; color: {p['text_muted']};
-    transition: transform var(--t-spring) var(--spring);
-}}
-.relcard.open .v .chev {{ transform: rotate(180deg); }}
-.relcard .v .new {{
-    background: {p['accent_soft']}; color: {p['accent_text']}; font-size: 11px; font-weight: 750;
-    padding: 3px 9px; border-radius: 999px; letter-spacing: .4px;
-}}
-/* Yapım aşaması rozeti. "YENİ" gibi dolu değil, çerçeveli ve sakin —
-   dikkat çekmesi değil, bilgi vermesi gerekiyor. */
-.relcard .v .stage {{
-    /* Yazı rengi zeminden geliyor: açık temada rozet koyu, koyu temada
-       açık ton. Sabit beyaz yazsaydık koyu temada okunmazdı. */
-    font-size: 11px; font-weight: 750; letter-spacing: .6px;
-    padding: 3px 10px; border-radius: 999px;
-}}
-/* Alpha kırmızı, açık beta turuncu: ikisi aynı renkte olsaydı sürüm
-   listesinde hangisinin ne olduğu ayırt edilmezdi. */
-.relcard .v .stage.alpha {{ background: {p['danger_soft']}; color: {p['danger']}; }}
-.relcard .v .stage.beta {{ background: {p['warning_soft']}; color: {p['warning']}; }}
-.relcard .v .dt {{ color: {p['text_muted']}; font-size: 13px; margin-left: auto; }}
-.relcard h4 {{
-    font-size: 12px; font-weight: 800; color: {p['text_muted']};
-    text-transform: uppercase; letter-spacing: 1.4px; margin: 10px 0 8px;
-}}
-.relcard ul {{ margin: 0; padding-left: 20px; }}
-.relcard li {{ margin: 6px 0; font-size: 14.5px; color: {p['text']}; }}
+.relcard .dt {{ font-size: 12.5px; color: {p['text_subtle']}; }}
+.releases .relcard h3 {{ margin: 22px 0 8px; font-size: 15px; font-weight: 650; color: {p['accent_text']}; }}
+.releases .relcard ul {{ margin: 0; padding-left: 20px; }}
+.releases .relcard li {{ margin: 0 0 8px; font-size: 14px; line-height: 1.6; color: {p['text']}; }}
+.releases .relcard li strong {{ font-weight: 600; }}
 
 /* --- bağlantı ve proje kartları ------------------------------------- */
 
@@ -717,64 +689,86 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
 .cardgrid {{
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-    gap: 14px;
+    gap: 12px;
     align-items: stretch;
 }}
 
+/* Düz yüzey + 1 px çizgi; gölge yok (taslak §2.2), köşe 12. */
 .linkcard {{
     display: flex; flex-direction: column; text-decoration: none;
     background: {p['surface']}; border: 1px solid {p['border']};
-    border-radius: 18px; padding: 20px 24px;
-    box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
+    border-radius: 12px; padding: 16px 20px;
 }}
-.linkcard:hover {{ border-color: {p['accent']}; }}
-/* Hakkında: altı kartlık Ekstra İçerikler sayfası 1080p ekranda ~65 px
- * taşıyıp kaydırma çubuğu çıkarıyordu; alt boşluk ve kart içi sıkılaştı. */
-.page.narrow.about {{ padding-bottom: 28px; }}
-/* Bilgi'nin en altı: sürüm, telif, GitHub yıldızı (alt şerit kalktı). */
-.about .aboutmeta {{ margin-top: 28px; padding-top: 14px; border-top: 1px solid {p['border']};
-    color: {p['text_subtle']}; font-size: 13px; }}
-.about .aboutmeta a {{ color: {p['accent_text']}; text-decoration: none; }}
-.about .aboutmeta a:hover {{ text-decoration: underline; }}
-.about .linkcard {{ padding: 16px 22px; }}
-.about .linkcard p {{ margin-top: 6px; }}
-.about .linkcard .url {{ margin-top: 8px; }}
-/* Kısa pencere (dizüstü ekranında sığdırılmış pencere, 28 Ekim): Ekstra
- * İçerikler 52 px taşıyordu; üst boşluk, kart içi ve aralar sıkılaşıyor. */
-@media (max-height: 780px) {{
-    .page.narrow.about {{ padding-top: 22px; padding-bottom: 16px; }}
-    .about .cardgrid {{ gap: 10px; }}
-    .about .linkcard {{ padding: 12px 20px; }}
-    .about .linkcard p {{ margin-top: 4px; }}
-    .about .linkcard .url {{ margin-top: 4px; }}
-}}
+.linkcard:hover {{ border-color: {p['border_strong']}; background: {p['surface_alt']}; }}
 .linkcard .row {{ display: flex; align-items: center; gap: 12px; }}
-.linkcard b {{ font-size: 16.5px; font-weight: 660; color: {p['text']}; }}
+.linkcard b {{ font-size: 15px; font-weight: 650; color: {p['text']}; }}
 .linkcard .go {{
-    margin-left: auto; color: {p['accent_text']}; font-size: 14px; font-weight: 650;
+    margin-left: auto; color: {p['text_muted']}; font-size: 13px; font-weight: 600;
     white-space: nowrap;
 }}
-.linkcard p {{ margin: 8px 0 0; font-size: 14px; color: {p['text_muted']}; flex: 1; }}
+.linkcard:hover .go {{ color: {p['text']}; }}
+.linkcard p {{ margin: 6px 0 0; font-size: 13.5px; line-height: 1.55; color: {p['text_muted']}; flex: 1; }}
 .linkcard .url {{
-    margin-top: 12px; font-family: {FONTS['mono']}; font-size: 12px;
-    color: {p['text_muted']}; opacity: .8;
+    margin-top: 8px; font-family: {FONTS['mono']}; font-size: 12px;
+    color: {p['text_subtle']};
     /* Tek satır: bölünen adres her kart sırasını bir satır uzatıyordu (1280×800'de
        Ekstra İçerikler kayıyordu). Tamamı `title`'da. */
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }}
 
+/* Hakkında (prototip `#s-hakkinda` `.okuyucu`): başlık 28 px, gövde 15 px. */
+.about .content > .absec > h1:first-child {{ font-size: 28px; margin: 4px 0 6px; }}
+.about .content p {{ font-size: 15px; line-height: 1.65; }}
+.about .content p.meta {{ display: block; margin: 0 0 20px; font-size: 14px; }}
+/* Bilgi'deki dört sayı (prototip `.olgu`): üstü ve altı çizgili tek satır. */
+.about .facts {{
+    display: grid; grid-template-columns: repeat(4, 1fr); margin: 20px 0;
+    border-top: 1px solid {p['border']}; border-bottom: 1px solid {p['border']};
+}}
+.about .facts > div {{ padding: 14px 0; font-size: 13px; color: {p['text_muted']}; }}
+.about .facts > div + div {{ padding-left: 18px; border-left: 1px solid {p['border']}; }}
+.about .facts b {{
+    display: block; font-family: {FONTS['display']}; font-size: 22px; font-weight: 650;
+    color: {p['text']}; font-variant-numeric: tabular-nums;
+}}
+/* Bilgi'nin en altı: sürüm, telif, GitHub yıldızı (prototip `.hk-alt`). */
+.about .aboutmeta {{
+    display: flex; flex-wrap: wrap; gap: 22px; align-items: center;
+    margin-top: 28px; padding-top: 16px; border-top: 1px solid {p['border']};
+    color: {p['text_muted']}; font-size: 13px;
+}}
+.about .aboutmeta a {{ color: {p['text_muted']}; text-decoration: none; }}
+.about .aboutmeta a:hover {{ color: {p['text']}; }}
+.about .aboutmeta a.star {{ display: inline-flex; align-items: center; gap: 5px; }}
+.about .aboutmeta a.star svg {{ width: 15px; height: 15px; color: {p['accent_text']}; }}
+.about .aboutmeta a[href="app:update"] {{ color: {p['accent_text']}; }}
+
+/* Sözlük: kart değil, çizgiyle ayrılan satırlar; "Tekrar kutusu" sakin
+ * çerçeveli küçük düğme (hap değil). Aramadan gelen terim mavi "şu an"
+ * çizgisiyle bir an işaretlenir. */
+.about .gl-list {{ gap: 0; border-top: 1px solid {p['border']}; }}
+.about .gl {{
+    background: transparent; border: 0; border-bottom: 1px solid {p['border']};
+    border-radius: 0; padding: 12px 0;
+}}
+.about .gl.hit {{ box-shadow: inset 2px 0 0 {p['now']}; padding-left: 12px; animation: none; }}
+.about .content .gl a.gl-review {{ border-radius: 6px; border-color: {p['border_strong']}; color: {p['text_muted']}; }}
+.about .content .gl a.gl-review:hover {{ background: {p['surface_alt']}; color: {p['text']}; border-color: {p['border_strong']}; }}
+.about .content .gl a.gl-review.on {{ color: {p['accent_text']}; border-color: {p['accent_mark']}; }}
+
+/* Bağlantılar'ın başındaki yazar satırı: düz yüzey, gradyan yok. */
 .who {{
-    display: flex; align-items: center; gap: 18px; margin-bottom: 30px;
-    padding: 24px 26px; border-radius: 24px;
-    background: linear-gradient(135deg, {p['accent']} 0%, {p['accent_second']} 100%);
+    display: flex; align-items: center; gap: 16px; margin-bottom: 20px;
+    padding: 16px 20px; border-radius: 12px;
+    background: {p['surface']}; border: 1px solid {p['border']};
 }}
 .who .av {{
-    flex: 0 0 auto; width: 58px; height: 58px; border-radius: 50%;
-    background: rgba(255,255,255,.22); color: {p['on_accent']};
-    display: grid; place-items: center; font-size: 23px; font-weight: 750;
+    flex: 0 0 auto; width: 48px; height: 48px; border-radius: 50%;
+    background: {p['surface_alt']}; border: 1px solid {p['border_strong']}; color: {p['text']};
+    display: grid; place-items: center; font-family: {FONTS['display']}; font-size: 18px; font-weight: 650;
 }}
-.who b {{ display: block; font-size: 21px; font-weight: 720; color: {p['on_accent']}; }}
-.who span {{ font-size: 14px; color: rgba(255,255,255,.92); }}
+.who b {{ display: block; font-size: 17px; font-weight: 650; color: {p['text']}; }}
+.who span {{ font-size: 13.5px; color: {p['text_muted']}; }}
 
 .licensebox {{
     background: {p['code_bg']}; border: 1px solid {p['border']};
@@ -782,28 +776,6 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
     font-family: {FONTS['mono']}; font-size: 12.5px;
     line-height: 1.75; white-space: pre-wrap; color: {p['text_muted']};
 }}
-
-/* Sürüm notlarının alt sayfa düğmeleri. */
-.pager {{
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    margin: 34px 0 8px; flex-wrap: wrap;
-}}
-.pager .pg {{
-    display: inline-flex; align-items: center; justify-content: center;
-    min-width: 38px; height: 38px; padding: 0 12px;
-    border: 1px solid {p['border']}; border-radius: 10px;
-    background: {p['surface']}; color: {p['text_muted']};
-    font-size: 14px; font-weight: 600; text-decoration: none;
-    transition: border-color .15s, color .15s, background .15s;
-}}
-.pager a.pg:hover {{
-    color: {p['text']}; border-color: {p['accent']};
-}}
-.pager .pg.on {{
-    background: {p['accent']}; border-color: {p['accent']};
-    color: {p['on_accent']};
-}}
-.pager .pg.off {{ opacity: .38; }}
 
 /* --- hareket: değişkenler theme/motion.py'den üretiliyor ------------------ */
 :root {{
@@ -829,179 +801,123 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
 .enter .relcard:nth-child(3), .enter .linkcard:nth-child(3), .enter .faq:nth-of-type(3) {{ animation-delay: calc(2 * var(--stagger)); }}
 .enter .relcard:nth-child(4), .enter .linkcard:nth-child(4), .enter .faq:nth-of-type(4) {{ animation-delay: calc(3 * var(--stagger)); }}
 .enter .relcard:nth-child(n+5), .enter .linkcard:nth-child(n+5), .enter .faq:nth-of-type(n+5) {{ animation-delay: calc(4 * var(--stagger)); }}
-.linkcard {{ transition: transform var(--t-base) var(--out), box-shadow var(--t-base) var(--out), border-color var(--t-micro) var(--out); }}
-.linkcard:hover {{ transform: translateY(-2px); box-shadow: 0 14px 36px rgba(0,0,0,.28);
-    transition: transform var(--t-spring) var(--spring), box-shadow var(--t-base) var(--out); }}
-.linkcard .go {{ transition: transform var(--t-spring) var(--spring); display: inline-block; }}
+.linkcard {{ transition: background var(--t-micro) var(--out), border-color var(--t-micro) var(--out); }}
+.linkcard .go {{ transition: transform var(--t-spring) var(--spring), color var(--t-micro); display: inline-block; }}
 .linkcard:hover .go {{ transform: translateX(3px); }}
 .faq > .q .mark::after {{ transition: transform var(--t-spring) var(--spring), opacity var(--t-short); }}
 .faq.open > .q .mark::after {{ transform: rotate(90deg); }}
 
+/* --- yan listeli sayfalar: Rotalar, Hakkında, Sürüm notları ------------ */
+
+/* Geniş düzen (taslak §15, `tokens.PAGE`): kap 1600 px'e kadar, sol kenar
+ * sol alttaki menü düğmesini aşar; solda 300 px liste, sağda içerik açılır.
+ * `.lede` sayfanın alt başlığı (prototip `.sayfa-bas` yanındaki yazı); boşsa
+ * yalnız aralığı kalır. */
+.split {{
+    display: grid; grid-template-columns: 300px minmax(0, 1fr); column-gap: 48px;
+    align-items: start; max-width: {PAGE['max']}px; margin: 0 auto;
+    padding: {PAGE['top']}px {PAGE['right']}px 88px {PAGE['left']}px;
+}}
+.split > .lede {{
+    grid-column: 1 / -1; margin: 0 0 16px; font-size: 14px; line-height: 1.45;
+    color: {p['text_muted']};
+}}
+.side {{ display: flex; flex-direction: column; }}
+.side a {{
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 12px; border-radius: 8px; text-decoration: none;
+    font-size: 14px; line-height: 1.45; color: {p['text_muted']};
+    transition: background var(--t-micro) var(--out), color var(--t-micro) var(--out);
+}}
+.side a:hover {{ background: {p['surface']}; color: {p['text']}; }}
+.side a.on {{ background: {p['surface_alt']}; color: {p['text']}; font-weight: 600; }}
+.side a .n {{ font-size: 12.5px; font-weight: 400; color: {p['text_subtle']}; font-variant-numeric: tabular-nums; }}
+/* Ekranın ilk gösteriminde liste, ardından içerik sıralı gelir (C15). */
+.enter.split > .side, .enter.split > .content {{ animation: sIn var(--t-spring) var(--spring) both; }}
+.enter.split > .content {{ animation-delay: var(--stagger); }}
+.side h4 {{ margin: 14px 12px 4px; font-size: 12px; font-weight: 600; color: {p['text_subtle']}; }}
+
 /* --- rotalar --------------------------------------------------------- */
 
-/* Adımlar solda numaralı bir zaman çizgisine diziliyor; numaraları
- * birleştiren çizgi `li::before`. Son adımda çizgi yok. */
-/* `.content ol` ve `.content li` kendi boşluklarını veriyor; seçici onları
- * geçecek kadar özgül olmalı, yoksa liste sola kayıyor. */
-.content .route {{ list-style: none; margin: 30px 0 0; padding: 0; }}
-.content .rstep {{ position: relative; display: flex; gap: 18px; margin: 0; padding-bottom: 16px; }}
-.rstep::before {{
-    content: ""; position: absolute; left: 22px; top: 46px; bottom: 0;
-    width: 2px; background: {p['border']};
+/* Adım satırı (prototip `.rota-adim`): işaret, logo, metin, süre; satırlar
+ * çizgiyle ayrılıyor, kart yok. */
+.rstep {{
+    display: grid; grid-template-columns: 44px 36px minmax(0, 1fr) 110px; gap: 14px;
+    align-items: start; padding: 16px 0; border-bottom: 1px solid {p['border']};
 }}
-.rstep:last-child::before {{ display: none; }}
-.rstep.done::before {{ background: {p['success']}; opacity: .45; }}
-
+/* Durum işareti `tokens.STATUS`: bitti altın dolu + tik, şu an 2 px mavi
+ * halka, diğerleri soluk sıra numarası; isteğe bağlı adımda kesik çizgi. */
 .rnum {{
-    flex: 0 0 46px; height: 46px; border-radius: 50%; box-sizing: border-box;
-    display: grid; place-items: center; position: relative; z-index: 1;
-    background: {p['surface']}; border: 2px solid {p['border_strong']};
-    color: {p['text_muted']}; font-family: {FONTS['display']}; font-size: 16px; font-weight: 700;
+    width: 32px; height: 32px; margin-top: 2px; border-radius: 50%; box-sizing: border-box;
+    display: grid; place-items: center; font-size: 13px; font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    border: 1.5px solid {p['border_strong']}; color: {p['text_subtle']};
 }}
-.rstep.next .rnum {{ background: {p['accent']}; border-color: {p['accent']}; color: {p['on_accent']};
-    box-shadow: 0 0 0 5px {p['accent_soft']}; }}
-.rstep.done .rnum {{ background: {p['success_soft']}; border-color: {p['success']}; color: {p['accent_text']}; }}
-
-.rcard {{
-    flex: 1; min-width: 0; display: flex; gap: 16px; align-items: flex-start;
-    background: {p['surface']}; border: 1px solid {p['border']};
-    border-radius: 16px; padding: 18px 20px 18px;
-    transition: transform var(--t-base) var(--out), box-shadow var(--t-base) var(--out), border-color var(--t-micro) var(--out);
-}}
-.rcard:hover {{ transform: translateY(-2px); box-shadow: 0 14px 36px rgba(0,0,0,.28);
-    transition: transform var(--t-spring) var(--spring), box-shadow var(--t-base) var(--out); }}
-.rbody {{ flex: 1; min-width: 0; }}
-.rlogo {{ flex: none; width: 44px; height: 44px; transition: transform var(--t-spring) var(--spring); }}
-.rlogo svg {{ width: 44px; height: 44px; display: block; }}
-.rcard:hover .rlogo {{ transform: rotate(-6deg) scale(1.08); }}
-.rstep.next .rcard {{ border-color: {p['accent']}; box-shadow: 0 0 0 3px {p['accent_soft']}; }}
-.enter .rstep.next .rcard {{ animation: glowOnce 1400ms var(--out) 400ms; }}
-.enter .rfoot .bar i {{ animation: grow var(--t-count) var(--out) both; animation-delay: 250ms; }}
-.rstep.soon .rcard {{ background: transparent; border-style: dashed; }}
-.rstep.soon .rhead b, .rstep.soon .ricon {{ opacity: .7; }}
-
-.rhead {{ display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }}
-.rhead b {{ font-family: {FONTS['display']}; font-size: 17px; font-weight: 700; color: {p['text']}; margin-right: 2px; }}
-.rtag {{
-    font-size: 11.5px; font-weight: 680; padding: 3px 9px; border-radius: 999px;
-    background: {p['surface_alt']}; color: {p['text_muted']}; white-space: nowrap;
-}}
-.rtag.next {{ background: {p['accent_soft']}; color: {p['accent_text']}; }}
-.rtag.ok {{ background: {p['success_soft']}; color: {p['accent_text']}; }}
-.rtag.soon {{ background: {p['warning_soft']}; color: {p['warning']}; }}
-
-.rcard p {{ margin: 4px 0 0; font-size: 14px; line-height: 1.65; color: {p['text_muted']}; }}
-/* Rota girişi (prototip `.route .intro`). */
-.content p.route-intro {{ color: {p['text_muted']}; font-size: 15.5px; line-height: 1.7; }}
-.content h1.route-title {{ font-size: 32px; margin: 6px 0 10px; }}
-
-/* Adımın açıklaması: "Bu adımda" maddeleri, "Sonunda" kutusu, odak
- * bölümlerinin listesi (Alican 29 Eylül: rotalar daha açıklayıcı olsun). */
-.rlabel {{
-    display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .06em;
-    text-transform: uppercase; color: {p['text_muted']}; margin-bottom: 6px; opacity: .8;
-}}
-.rlearn {{ margin-top: 14px; }}
-.content .rlearn ul {{
-    list-style: none; margin: 0; padding: 0;
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 18px;
-}}
-.content .rlearn li {{
-    position: relative; margin: 0; padding-left: 16px;
-    font-size: 13.5px; line-height: 1.5; color: {p['text']};
-}}
-.rlearn li::before {{
-    content: ""; position: absolute; left: 2px; top: .6em; width: 6px; height: 6px;
-    border-radius: 50%; background: {p['accent']}; opacity: .8;
-}}
-.rgain {{
-    margin-top: 12px; padding: 9px 12px; border-radius: 10px;
-    background: {p['accent_soft']}; font-size: 13.5px; line-height: 1.55; color: {p['text']};
-}}
-.rgain b {{ color: {p['accent_text']}; font-weight: 700; }}
-.rstep.soon .rgain {{ background: {p['surface_alt']}; }}
-.rstep.soon .rgain b {{ color: {p['text_muted']}; }}
-
-.rfocus {{ margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }}
+.rstep.done .rnum {{ background: {p['accent']}; border-color: {p['accent_mark']}; color: {p['on_accent']}; }}
+.rstep.current .rnum {{ border: 2px solid {p['now']}; color: {p['now']}; }}
+.rstep.optional:not(.done):not(.current) .rnum,
+.rstep.soon .rnum {{ border-style: dashed; }}
+.rlogo {{ display: block; width: 34px; height: 34px; }}
+.rlogo svg {{ width: 34px; height: 34px; display: block; }}
+.rbody {{ min-width: 0; }}
+.rhead {{ font-size: 15px; font-weight: 650; line-height: 1.45; color: {p['text']}; }}
+.rhead a, .rhead b {{ color: {p['text']}; text-decoration: none; font-weight: 650; }}
+.rhead a:hover {{ text-decoration: underline; text-underline-offset: 3px; }}
+.rhead .rnote {{ margin-left: 6px; font-size: 12.5px; font-weight: 500; color: {p['text_subtle']}; }}
+.rstep.soon .rhead b {{ color: {p['text_muted']}; }}
+.rbody p {{ margin: 4px 0 6px; font-size: 13.5px; line-height: 1.55; color: {p['text_muted']}; }}
+.rfocus {{ font-size: 12.5px; color: {p['text_subtle']}; }}
 .rsec {{
-    display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px;
-    border: 1px solid {p['border']}; border-radius: 10px; text-decoration: none;
-    transition: border-color var(--t-micro) var(--out), background var(--t-micro) var(--out);
+    color: {p['text_muted']}; margin-right: 6px; text-decoration: underline 1px {p['border_strong']};
+    text-underline-offset: 3px; white-space: nowrap;
 }}
-a.rsec:hover {{ border-color: {p['accent']}; background: {p['accent_soft']}; }}
-.rsec > i {{
-    flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%;
-    border: 2px solid {p['border_strong']}; box-sizing: border-box;
-    display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 800;
-}}
-.rsec.done > i {{ border-color: {p['success']}; background: {p['success']}; color: {p['on_success']}; }}
-.rsec > span {{ display: flex; flex-direction: column; gap: 1px; min-width: 0; }}
-.rsec b {{ font-size: 13.5px; font-weight: 650; color: {p['text']}; }}
-.rsec small {{ font-size: 12.5px; line-height: 1.45; color: {p['text_muted']}; }}
-.rsec.locked {{ opacity: .6; }}
-
-.rfoot {{ display: flex; align-items: center; gap: 14px; margin-top: 14px; }}
-.rfoot .bar {{ flex: 1; margin: 0; }}
-.rcount {{ font-size: 12.5px; color: {p['text_muted']}; white-space: nowrap; }}
-.rgo {{
-    font-size: 13.5px; font-weight: 650; color: {p['accent_text']};
-    text-decoration: none; white-space: nowrap;
-}}
-.rgo:hover {{ text-decoration: underline; }}
+a.rsec:hover {{ color: {p['text']}; }}
+.rsec.locked {{ text-decoration: none; color: {p['text_subtle']}; }}
+.rfoot {{ text-align: right; font-size: 12.5px; color: {p['text_muted']}; font-variant-numeric: tabular-nums; }}
+.rfoot .bar {{ height: 3px; margin-top: 6px; border-radius: 2px; overflow: hidden; background: {p['surface_3']}; }}
+.rfoot .bar i {{ display: block; height: 100%; background: {p['accent']}; }}
+.enter .rfoot .bar i {{ animation: grow var(--t-count) var(--out) both; animation-delay: 250ms; }}
 
 /* --- sık sorulanlar -------------------------------------------------- */
 
 /* Akordeon: başlığa basınca sayfa içinde `.open` değişiyor, cevap
  * yüksekliği yayla açılıyor (prototip `.faq .kids`). Uygulamaya haber
- * gerekmiyor; iş sayfanın içinde bitiyor. */
-.faqlist {{ display: flex; flex-direction: column; gap: 10px; margin-top: 26px; }}
+ * gerekmiyor; iş sayfanın içinde bitiyor. Kart değil, çizgiyle ayrılan
+ * liste satırları (taslak §1 iz 5). */
+.faqlist {{ display: flex; flex-direction: column; border-top: 1px solid {p['border']}; }}
 
-.faq {{
-    border: 1px solid {p['border']};
-    border-radius: 14px;
-    background: {p['surface_alt']};
-    overflow: hidden;
-}}
-.faq.open {{ border-color: {p['border_strong']}; }}
+.faq {{ border-bottom: 1px solid {p['border']}; }}
 
-/* Soru: koyu zeminli başlık. Cevabın zeminiyle arasındaki fark, hangisinin
- * soru hangisinin cevap olduğunu okumadan belli ediyor. */
 .faq > .q {{
     cursor: pointer; user-select: none;
-    padding: 16px 52px 16px 20px;
+    padding: 14px 40px 14px 0;
     position: relative;
-    background: {p['surface_alt']};
-    font-weight: 650;
+    font-weight: 600;
     font-size: 15px;
     color: {p['text']};
 }}
-.faq > .q:hover {{ color: {p['accent_text']}; }}
+.faq > .q:hover {{ color: {p['text']}; background: transparent; }}
 
 /* Sağdaki artı işareti açıkken eksiye dönüyor. İki ayrı çizgi olarak
  * çiziliyor; dikey olan açılınca kayboluyor. */
 .faq > .q .mark {{
-    position: absolute; right: 20px; top: 50%;
-    width: 13px; height: 13px; margin-top: -7px;
+    position: absolute; right: 8px; top: 50%;
+    width: 12px; height: 12px; margin-top: -6px;
 }}
 .faq > .q .mark::before,
 .faq > .q .mark::after {{
-    content: ""; position: absolute; background: {p['text_muted']};
+    content: ""; position: absolute; background: {p['text_subtle']};
     border-radius: 1px;
 }}
-.faq > .q .mark::before {{ left: 0; top: 6px; width: 13px; height: 2px; }}
-.faq > .q .mark::after {{ left: 6px; top: 0; width: 2px; height: 13px; }}
+.faq > .q .mark::before {{ left: 0; top: 5px; width: 12px; height: 1.75px; }}
+.faq > .q .mark::after {{ left: 5px; top: 0; width: 1.75px; height: 12px; }}
 .faq.open > .q .mark::after {{ opacity: 0; }}
-.faq.open > .q {{ color: {p['accent_text']}; }}
 
 .faq .kids {{ display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t-spring) var(--spring); }}
 .faq.open .kids {{ grid-template-rows: 1fr; }}
 .faq .kids > div {{ overflow: hidden; }}
-.faq .answer {{
-    padding: 4px 20px 6px;
-    background: {p['bg']};
-    border-top: 1px solid {p['border']};
-}}
-.faq .answer p {{ margin: 12px 0; font-size: 14.5px; color: {p['text_muted']}; }}
+.faq .answer {{ padding: 0 40px 8px 0; }}
+.faq .answer p {{ margin: 0 0 10px; font-size: 14.5px; color: {p['text_muted']}; }}
 .faq .answer code {{ font-size: 13px; }}
 
 

@@ -1,8 +1,8 @@
 """Hakkında ekranı.
 
-Beş bölüm tek bir ekranda toplandı: Bilgi, SSS, Bağlantılarım, Ekstra
-İçerikler ve Lisans. Bölümler arasında başlıktaki sekmelerle geçiliyor —
-konu ekranındaki seçicinin aynısı.
+Altı bölüm tek bir ekranda toplandı: Bilgi, Sık sorulanlar, Sözlük, Lisans,
+Bağlantılar ve Ekstra içerikler. Bölümler arasında soldaki listeyle
+geçiliyor (yeni tasarım prototipi `#s-hakkinda`).
 
 Önce her biri şeritte ayrı bir simgeydi. Bilgi ve SSS eklenince şeritte
 dokuz simge olacaktı; hangisinin ne olduğunu öğrenmek için hepsinin üstüne
@@ -13,8 +13,7 @@ Bağlantılar uygulamanın içinde açılmıyor; tıklanınca sistemin tarayıc�
 gidiyor. Uygulama kendi başına ağa çıkmıyor, yalnızca kullanıcının açık
 isteğiyle bir adres açılıyor.
 
-Telif satırı burada değil: pencerenin altındaki şeritte (`app/ui/footer.py`)
-ve her ekranda görünüyor.
+Sürüm, telif ve GitHub yıldızı Bilgi'nin en altında (alt şerit kalktı).
 """
 
 from __future__ import annotations
@@ -41,6 +40,10 @@ from ..paths import content_dir, install_root
 SECTIONS = ("info", "faq", "glossary", "license", "links", "extras")
 # Bilgi sayfasının `{{...}}` sayıları (`Catalog.content_stats`); patika sayısı adlardan.
 COUNT_KEYS = ("sections", "questions", "exercises", "problems")
+# Bilgi'deki dört sayı satırı (prototip `.olgu`): patika, bölüm, soru, alıştırma.
+FACT_KEYS = ("tracks", "sections", "questions", "exercises")
+# Soldaki listeden bölüm seçimi (`app:about:faq`).
+SECTION_ACTION = "about:"
 
 # Lisansın özgün dili. Bu dilde ayrıca çeviri gösterilmiyor.
 FALLBACK_LICENSE_LANGUAGE = "en"
@@ -130,6 +133,8 @@ class AboutView(QWidget):
             # bir an boşalıyordu.
             if self._document._loaded:  # noqa: SLF001
                 self._document.page().runJavaScript(
+                    "document.querySelectorAll('.side a').forEach(function(e){"
+                    f"e.classList.toggle('on',e.dataset.s=={name!r});}});"
                     "document.querySelectorAll('.absec').forEach(function(e){"
                     f"var on=e.dataset.s=={name!r};e.classList.toggle('on',on);"
                     "e.classList.remove('anim');if(on){void e.offsetWidth;e.classList.add('anim');}});"
@@ -147,7 +152,9 @@ class AboutView(QWidget):
     def _on_action(self, action: str) -> None:
         """Sayfa içindeki bağlantılar sistem tarayıcısında açılır; sözlükteki
         "Tekrar kutusuna ekle" terimi kutuya koyar ya da çıkarır."""
-        if action.startswith("open:"):
+        if action.startswith(SECTION_ACTION):
+            self.show_section(action[len(SECTION_ACTION):])
+        elif action.startswith("open:"):
             QDesktopServices.openUrl(QUrl(action[len("open:"):]))
         elif action == "update":
             self.update_requested.emit()
@@ -202,8 +209,19 @@ class AboutView(QWidget):
         giris = " pre-enter" if not getattr(self, "_entered", False) and self.window().isVisible() else ""
         if giris:
             self._entered = True
+        # Prototip `#s-hakkinda`: solda bölümler, sağda seçili bölüm.
         self._document.set_body(
-            f'<div class="page narrow about{giris}"><div class="content">{body}</div></div>'
+            f'<div class="split about{giris}"><p class="lede"></p>'
+            f'<nav class="side">{self._side_html()}</nav>'
+            f'<div class="content">{body}</div></div>'
+        )
+
+    def _side_html(self) -> str:
+        """Soldaki bölüm listesi; seçili olan `.on`."""
+        return "".join(
+            f'<a{" class=on" if ad == self._section else ""} data-s="{ad}" href="app:{SECTION_ACTION}{ad}">'
+            f"{html.escape(self._language.t(f'nav.{ad}'))}</a>"
+            for ad in SECTIONS
         )
 
     def set_meta(self, meta: dict) -> None:
@@ -223,19 +241,24 @@ class AboutView(QWidget):
         from ..core.github_stars import REPO_PAGE
         from ..version import APP_VERSION
 
+        from ..resources.icons import svg_markup
+
         t = self._language.t
         parcalar = [html.escape(f"{t('app.title')} {APP_VERSION}")]
         if self._meta.get("update"):
             metin = t("update.available", version=self._meta["update"])
             parcalar.append(f'<a href="app:update">{html.escape(metin)}</a>')
         sahip = f"© {date.today().year} {self._data.get('author', {}).get('name', '')}".strip()
-        parcalar += [html.escape(sahip), html.escape(t("about.mit"))]
+        parcalar.append(html.escape(f"{sahip} · {t('about.mit_short')}"))
         sayi = self._meta.get("stars")
-        ipucu = (t("footer.star_tooltip_count", count=sayi) if isinstance(sayi, int) and sayi >= 0
-                 else t("footer.star_tooltip"))
-        yildiz = f"★ {sayi} GitHub" if isinstance(sayi, int) and sayi >= 0 else "★ GitHub"
-        parcalar.append(f'<a href="app:open:{REPO_PAGE}" title="{html.escape(ipucu)}">{yildiz}</a>')
-        return f'<p class="aboutmeta">{" · ".join(parcalar)}</p>'
+        sayili = isinstance(sayi, int) and sayi >= 0
+        ipucu = t("footer.star_tooltip_count", count=sayi) if sayili else t("footer.star_tooltip")
+        yildiz = svg_markup("star", "currentColor", stroke=1.75, fill_opacity=0)
+        yazi = f"{sayi} GitHub" if sayili else "GitHub"
+        parcalar.append(f'<a class="star" href="app:open:{REPO_PAGE}" title="{html.escape(ipucu)}">'
+                        f"{yildiz}{yazi}</a>")
+        # Prototip `.hk-alt`: üç parça yan yana, aralarında boşluk.
+        return f'<div class="aboutmeta">{"".join(f"<span>{parca}</span>" for parca in parcalar)}</div>'
 
     def _author_html(self) -> str:
         author = self._data.get("author", {})
@@ -276,16 +299,42 @@ class AboutView(QWidget):
         düşüyor. Sayılar ve patika adları elle yazılmıyor (1.6.0'da eski
         kalmıştı): `{{sections}}` gibi yer tutucuları katalog dolduruyor.
         """
+        values = self._count_values()
         for code in (self._language.language, "tr"):
             path = content_dir() / f"info.{code}.md"
             if path.exists():
-                return markdown.markdown(
-                    self._fill_counts(path.read_text(encoding="utf-8")),
+                metin = markdown.markdown(
+                    self._fill_counts(path.read_text(encoding="utf-8"), values),
                     extensions=MARKDOWN_EXTENSIONS,
-                ) + self._meta_html()
-        return self._meta_html()
+                )
+                # Sayı satırı girişin hemen altında, ilk ara başlıktan önce.
+                giris, ayrac, kalan = metin.partition("<h2")
+                return giris + self._facts_html(values) + ayrac + kalan + self._meta_html()
+        return self._facts_html(values) + self._meta_html()
 
-    def _fill_counts(self, text: str) -> str:
+    def _facts_html(self, values: dict) -> str:
+        """Dört sayı satırı (prototip `.olgu`): sayı üstte, adı altında."""
+        hucreler = "".join(
+            f"<div><b>{html.escape(self._format_count(values[key]))}</b>"
+            f"<span>{html.escape(self._language.t(f'about.fact_{key}'))}</span></div>"
+            for key in FACT_KEYS
+        )
+        return f'<div class="facts">{hucreler}</div>'
+
+    def _format_count(self, value: str) -> str:
+        """Beş basamaktan büyük sayılar binlik ayraçlı: Türkçede boşluk, İngilizcede virgül."""
+        if not value.isdigit() or len(value) < 5:
+            return value
+        ayrili = f"{int(value):,}"
+        return ayrili.replace(",", " ") if self._language.language == "tr" else ayrili
+
+    def _fill_counts(self, text: str, values: dict) -> str:
+        for key, value in values.items():
+            text = text.replace("{{" + key + "}}", value)
+        return text
+
+    def _count_values(self) -> dict:
+        """Bilgi metnindeki `{{...}}` yer tutucularının değerleri."""
         if self._catalog is None:
             self._catalog = Catalog.load(content_dir())
         stats = self._catalog.stats
@@ -301,9 +350,7 @@ class AboutView(QWidget):
         values["tracks"] = str(len(names))
         values["track_names"] = (", ".join(names[:-1]) + self._language.t("about.list_and") + names[-1]
                                  if len(names) > 1 else "".join(names))
-        for key, value in values.items():
-            text = text.replace("{{" + key + "}}", value)
-        return text
+        return values
 
     def _count_in_background(self) -> None:
         if self._counting:
