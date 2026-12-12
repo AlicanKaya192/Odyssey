@@ -884,7 +884,10 @@ class TrackRow(QFrame):
         ust.addWidget(self._dot, 0, Qt.AlignmentFlag.AlignVCenter)
         self._lock = QLabel()
         self._lock.setFixedSize(14, 14)
-        self._lock.setVisible(track.locked)
+        # Üst parçası yokken `setVisible(True)` onu bir anlığına ayrı pencere
+        # olarak açıyordu; yalnızca gizlenmesi gereken gizleniyor.
+        if not track.locked:
+            self._lock.hide()
         ust.addWidget(self._lock, 0, Qt.AlignmentFlag.AlignVCenter)
         ust.addStretch(1)
         orta.addLayout(ust)
@@ -913,7 +916,8 @@ class TrackRow(QFrame):
         sag_duzen.addWidget(self._count)
         sag_duzen.addWidget(self._bar)
         sag_duzen.addStretch(1)
-        sag.setVisible(not track.locked)
+        if track.locked:
+            sag.hide()
         satir.addWidget(sag, 0, Qt.AlignmentFlag.AlignVCenter)
 
     @property
@@ -1025,7 +1029,8 @@ class TrackGroupSection(QWidget):
         duzen.setContentsMargins(0, 0, 0, GROUP_BOTTOM)
         duzen.setSpacing(8)
         self._title = styled_label("group-name")
-        self._title.setVisible(bool(group.title))
+        if not group.title:
+            self._title.hide()
         duzen.addWidget(self._title)
         self._grid = QGridLayout()
         self._grid.setContentsMargins(0, 0, 0, 0)

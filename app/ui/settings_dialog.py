@@ -597,8 +597,10 @@ class SettingsDialog(QDialog):
         self._reminder_group = self._group(
             [self._reminder_row, self._reminder_time_row, self._reminder_test_row]
         )
-        self._reminder_group.setVisible(reminder_service.supported())
+        # Önce yerine konuyor: üst parçası yokken görünür yapılan çerçeve bir
+        # anlığına ayrı pencere olarak açılıp kapanıyordu.
         layout.addWidget(self._reminder_group)
+        self._reminder_group.setVisible(reminder_service.supported())
 
         # Kutlama kartlarının sesi program açıkken çalıyor; hatırlatmalarla
         # ilgisi yok, kendi grubunda. Kartlar kalktığı için gruplar arasında
