@@ -39,8 +39,20 @@ lecture note does not mean downloading the whole application again.
   appears. About three seconds; press `Esc` to skip it.
 - **Learning Path.** The "Continue where you left off" card shows the four
   steps of the section (lesson, lesson notes, quiz, exercises) at a glance;
-  beside it, "This week": every finished section is a star in Sagittarius.
-  Paths are grouped in two columns, each with a short description.
+  beside it, "This week": every finished section is a star. The
+  constellations fill one after another, starting with Sagittarius and
+  following the zodiac; when one is complete the next appears, and the last
+  one is complete when every section is done. Paths are grouped in two
+  columns, each with a short description.
+- **Search (`Ctrl+K`).** Results can be filtered by type (Sections,
+  Exercises, Terms, Notes, Screens; switch with `Tab`), each type shows how
+  many results it has, and the matching part of a title is highlighted.
+- **Quick reference is now "My cheat sheet".** It opens below the top bar,
+  with "This section" and "All" tabs, a way to jump to a piece's section, the
+  number of pieces and export at the bottom. The context menu says "Add to
+  cheat sheet".
+- **The application icon** is now the new design's target-and-arrow mark
+  (window, taskbar, desktop shortcut).
 - **Exercise screen.** The brief on the left (Brief, My attempts, Hints), the
   code on the right in a dark panel. The new **Goals** tab next to the output
   shows every condition of the exercise one by one: passed or not.

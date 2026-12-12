@@ -36,8 +36,18 @@ düzeltildiğinde uygulamanın tamamı yeniden indirilmiyor.
   Yaklaşık üç saniye; `Esc` ile geçilebilir.
 - **Öğrenme Yolu.** "Kaldığın yer" kartı bölümün dört adımını (anlatım, ders
   notu, sınav, alıştırma) tek bakışta gösteriyor; yanında "Bu hafta": biten
-  her bölüm Yay takımyıldızında bir yıldız. Patikalar gruplara ayrılmış iki
-  sütunda, her birinin kısa açıklamasıyla.
+  her bölüm bir yıldız. Yay'dan başlayıp burç kuşağı boyunca giden
+  takımyıldızlar sırayla doluyor, biri tamamlanınca sıradaki geliyor; bütün
+  bölümler bitince son takımyıldız da tamamlanıyor. Patikalar gruplara
+  ayrılmış iki sütunda, her birinin kısa açıklamasıyla.
+- **Arama (`Ctrl+K`).** Sonuçlar türe göre süzülüyor (Bölüm, Alıştırma, Terim,
+  Not, Ekran; `Tab` ile geçilir), her türün yanında kaç sonuç olduğu yazıyor;
+  adın aranan kısmı vurgulu.
+- **Hızlı başvuru artık "Kopya kâğıdım".** Üst çubuğun altında açılıyor;
+  "Bu bölüm" ve "Tümü" sekmeleri, başka bölümden bir parçanın bölümüne gitme,
+  altta parça sayısı ve dışa aktarma. Sağ tık menüsünde "Kopya kâğıdına ekle".
+- **Uygulama simgesi** yeni tasarımın hedef ve ok işareti oldu (pencere,
+  görev çubuğu, masaüstü kısayolu).
 - **Alıştırma ekranı.** Yönerge solda (Yönerge, Denemelerim, İpuçları), kod
   sağda koyu panelde. Çıktının yanındaki yeni **Hedefler** sekmesi
   alıştırmanın her koşulunu tek tek gösteriyor: geçti mi, kaldı mı.
