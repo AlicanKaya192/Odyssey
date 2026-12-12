@@ -28,6 +28,7 @@ parçanın uzunluğu ve PNG verisi (büyük uçlu sayılar). PNG'li türler macO
 Kullanım:
     .venv\\Scripts\\python tools/build_icon.py          # bütün dosyalar
     .venv\\Scripts\\python tools/build_icon.py --icns   # yalnızca icon.icns
+    .venv\\Scripts\\python tools/build_icon.py --banner # yalnızca README banner'ları
 """
 
 from __future__ import annotations
@@ -43,7 +44,7 @@ from PySide6.QtCore import QBuffer, QIODevice, QSize, Qt  # noqa: E402
 from PySide6.QtGui import QImage, QPainter  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from app.resources.appicon import paint_banner, paint_cover, paint_icon  # noqa: E402
+from app.resources.appicon import paint_cover, paint_icon  # noqa: E402
 
 # Windows'un kullandığı boyutlar. 256 görev çubuğunun büyük görünümü için.
 SIZES = (16, 24, 32, 48, 64, 128, 256)
@@ -75,17 +76,13 @@ DISCORD_ASSET = 1024
 # Sohbet daveti kapak görseli: 16:9.
 DISCORD_COVER = (1024, 576)
 
-# README'nin başındaki banner, iki dilde (README.md / README.tr.md).
+# README'nin başındaki banner, iki dilde (README.md / README.tr.md): açılışın
+# son karesi (sentor, Yay takımyıldızı, "Odyssey" ve alt yazı), koyu temada,
+# 1600 px genişliğe ölçeklenip figürle yazının durduğu bant kırpılıyor.
 BANNER_DIR = PROJECT_ROOT / "docs" / "media"
 BANNER = (1600, 480)
-BANNER_TEXT = {
-    "en": ("Learn Python, Git, algorithms, data science, machine learning, SQL, "
-           "APIs, Docker, big data and the mathematics behind them.",
-           "12 paths  ·  353 sections  ·  Offline  ·  Open source  ·  Turkish & English"),
-    "tr": ("Python, Git, algoritmalar, veri bilimi, makine öğrenmesi, SQL, API, "
-           "Docker, büyük veri ve arkalarındaki matematik; adım adım.",
-           "12 patika  ·  353 bölüm  ·  Çevrimdışı  ·  Açık kaynak  ·  Türkçe ve İngilizce"),
-}
+BANNER_SCENE_H = 1000   # sahne 1600x1000 çiziliyor (1280x800 düzeninin 1,25 katı)
+BANNER_TOP = 309        # kırpılan bandın üstü: yay ucuyla alt yazı arası ortada
 
 
 def render(size: int, rounded: bool = True) -> QImage:
@@ -170,19 +167,27 @@ def render_cover(width: int, height: int) -> QImage:
     return image
 
 
-def render_banner(tagline: str, subline: str) -> QImage:
+def render_banner(lang: str) -> QImage:
+    from app.core.language import LanguageManager
+    from app.resources.theme.tokens import PALETTES
+    from app.ui.intro import IntroScene, IntroTexts
+
+    subtitle = LanguageManager(lang).t("intro.subtitle")
+    scene = IntroScene(PALETTES["dark"], IntroTexts("Odyssey", subtitle, "", "", ""), reduced=True)
     width, height = BANNER
-    image = QImage(QSize(width, height), QImage.Format.Format_ARGB32)
-    image.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(image)
-    paint_banner(painter, width, height, tagline, subline)
+    full = QImage(QSize(width, BANNER_SCENE_H), QImage.Format.Format_RGB32)
+    painter = QPainter(full)
+    scene.paint(painter, 0.0, width, BANNER_SCENE_H, True)
     painter.end()
-    return image
+    return full.copy(0, BANNER_TOP, width, height)
 
 
 def main() -> int:
     application = QApplication(sys.argv)  # noqa: F841 (Qt için gerekli)
 
+    if "--banner" in sys.argv:
+        write_banners()
+        return 0
     build_icns()
     # Yalnızca macOS simgesi istendiyse öteki dosyalara dokunulmuyor: banner
     # ve Discord görselleri her çalıştırmada yeniden yazılıyor.
@@ -214,11 +219,15 @@ def main() -> int:
     print(f"Yazıldı: {asset_path}  ({DISCORD_ASSET}x{DISCORD_ASSET})")
     print(f"Yazıldı: {cover_path}  ({DISCORD_COVER[0]}x{DISCORD_COVER[1]})")
 
-    for lang, (tagline, subline) in BANNER_TEXT.items():
-        banner_path = BANNER_DIR / f"banner_{lang}.png"
-        banner_path.write_bytes(to_png_bytes(render_banner(tagline, subline)))
-        print(f"Yazıldı: {banner_path.name}  ({BANNER[0]}x{BANNER[1]})")
+    write_banners()
     return 0
+
+
+def write_banners() -> None:
+    for lang in ("en", "tr"):
+        banner_path = BANNER_DIR / f"banner_{lang}.png"
+        banner_path.write_bytes(to_png_bytes(render_banner(lang)))
+        print(f"Yazıldı: {banner_path.name}  ({BANNER[0]}x{BANNER[1]})")
 
 
 if __name__ == "__main__":

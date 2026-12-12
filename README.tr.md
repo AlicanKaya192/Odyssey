@@ -3,19 +3,19 @@
 </div>
 
 <p align="center">
-  <img src="docs/media/banner_tr.png" alt="Odyssey: uygulamanın morunda, menderes bordürlü zeminde yayını germiş siyah figürlü bir sentor ve Odyssey yazısı" width="100%">
+  <img src="docs/media/banner_tr.png" alt="Odyssey: koyu gökte yayını germiş bir sentor, üzerinde altınla çizilmiş Yay takımyıldızı; altında Odyssey yazısı ve “Sıfırdan yapay zekâya, adım adım”" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/AlicanKaya192/Odyssey/releases"><img alt="Sürüm 1.10.0" src="https://img.shields.io/badge/S%C3%9CR%C3%9CM-1.10.0-7466EE?style=for-the-badge&labelColor=1E1A3C"></a>
-  <img alt="Windows 10 ve 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-7466EE?style=for-the-badge&labelColor=1E1A3C">
-  <img alt="Python 3.10 ile 3.14 arası" src="https://img.shields.io/badge/Python-3.10%E2%80%933.14-7466EE?style=for-the-badge&logo=python&logoColor=white&labelColor=1E1A3C">
-  <img alt="Qt 6 ve PySide6 ile yapıldı" src="https://img.shields.io/badge/Qt%206-PySide6-7466EE?style=for-the-badge&logo=qt&logoColor=white&labelColor=1E1A3C">
+  <a href="https://github.com/AlicanKaya192/Odyssey/releases"><img alt="Sürüm 2.0.0" src="https://img.shields.io/badge/S%C3%9CR%C3%9CM-2.0.0-F6C22B?style=for-the-badge&labelColor=1A1A18"></a>
+  <img alt="Windows 10 ve 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-F6C22B?style=for-the-badge&labelColor=1A1A18">
+  <img alt="Python 3.10 ile 3.14 arası" src="https://img.shields.io/badge/Python-3.10%E2%80%933.14-F6C22B?style=for-the-badge&logo=python&logoColor=white&labelColor=1A1A18">
+  <img alt="Qt 6 ve PySide6 ile yapıldı" src="https://img.shields.io/badge/Qt%206-PySide6-F6C22B?style=for-the-badge&logo=qt&logoColor=white&labelColor=1A1A18">
   <br>
-  <a href="LICENSE"><img alt="MIT lisansı" src="https://img.shields.io/github/license/AlicanKaya192/Odyssey?style=for-the-badge&label=L%C4%B0SANS&color=7466EE&labelColor=1E1A3C"></a>
-  <img alt="Türkçe ve İngilizce" src="https://img.shields.io/badge/D%C4%B0L-TR%20%7C%20EN-7466EE?style=for-the-badge&labelColor=1E1A3C">
-  <img alt="Çevrimdışı çalışır" src="https://img.shields.io/badge/%C3%87ALI%C5%9EIR-%C3%87EVR%C4%B0MDI%C5%9EI-7466EE?style=for-the-badge&labelColor=1E1A3C">
-  <a href="https://github.com/AlicanKaya192/Odyssey/stargazers"><img alt="GitHub yıldızları" src="https://img.shields.io/github/stars/AlicanKaya192/Odyssey?style=for-the-badge&logo=github&color=7466EE&labelColor=1E1A3C"></a>
+  <a href="LICENSE"><img alt="MIT lisansı" src="https://img.shields.io/github/license/AlicanKaya192/Odyssey?style=for-the-badge&label=L%C4%B0SANS&color=F6C22B&labelColor=1A1A18"></a>
+  <img alt="Türkçe ve İngilizce" src="https://img.shields.io/badge/D%C4%B0L-TR%20%7C%20EN-F6C22B?style=for-the-badge&labelColor=1A1A18">
+  <img alt="Çevrimdışı çalışır" src="https://img.shields.io/badge/%C3%87ALI%C5%9EIR-%C3%87EVR%C4%B0MDI%C5%9EI-F6C22B?style=for-the-badge&labelColor=1A1A18">
+  <a href="https://github.com/AlicanKaya192/Odyssey/stargazers"><img alt="GitHub yıldızları" src="https://img.shields.io/github/stars/AlicanKaya192/Odyssey?style=for-the-badge&logo=github&color=F6C22B&labelColor=1A1A18"></a>
   <a href="https://hub.xerj.org/contributors/AlicanKaya192"><img alt="XERJ Corpus Hub katkıcısı" src="https://hub.xerj.org/contributors/AlicanKaya192/badge.svg"></a>
 </p>
 
@@ -25,10 +25,10 @@ Her bölümde konu anlatımı, ders notları, sınav ve kod alıştırmaları va
 
 ## İçeriden bir bakış
 
-**Açılış.** Uygulama yüklenirken Odyssey'in maskotu — antik Yunan vazolarındaki siyah figür üslubunda bir sentor — dörtnala gelip okunu atıyor ve ok hedefi tam ortadan vuruyor. Yaklaşık üç saniye sürüyor; `Esc`'ye basarak ya da tıklayarak geçebilirsiniz.
+**Açılış.** Uygulama yüklenirken Odyssey'in maskotu, okçu bir sentor, dörtnala gelip yayını geriyor; yıldızlar yanıp Yay takımyıldızını çiziyor, ok bırakılıyor ve Odyssey yazısı beliriyor. Yaklaşık üç saniye sürüyor; `Esc`'ye basarak ya da tıklayarak geçebilirsiniz.
 
 <p align="center">
-  <img src="docs/media/startup_tr.gif" alt="Açılış animasyonu: sentor dörtnala gelip atıyor, ok hedefi vuruyor, ODYSSEY yazısı çıkıyor ve Öğrenme Yolu açılıyor" width="880">
+  <img src="docs/media/startup_tr.gif" alt="Açılış animasyonu: sentor dörtnala gelip yayını geriyor, üzerinde Yay takımyıldızının yıldızları yanıyor, ok uçuyor, Odyssey yazısı çıkıyor ve Öğrenme Yolu açılıyor" width="880">
 </p>
 
 **Konu anlatımları** formüller, şekiller ve sayfanın başlık listesiyle geliyor; nereye kadar okuduğunuzu hatırlıyor.
@@ -75,10 +75,10 @@ Her bölümde konu anlatımı, ders notları, sınav ve kod alıştırmaları va
   <img src="docs/media/problem_tr.gif" alt="Bir logaritma denklemini çizim kâğıdında çözmek, cevabı denetlemek ve çözüm yollarını açmak" width="880">
 </p>
 
-**Notlar** dersin yanında alınıyor: sayfadan bir cümle alıntılayın, kendi sözlerinizi ekleyin; yazdıkça kaydediliyor. **Notlarım** hepsini patikalara göre ve kendi klasörlerinizde topluyor; genel arama (`Ctrl+K`) onları da buluyor, notlarınızı indirip yükleyebiliyorsunuz.
+**Notlar** dersin yanında alınıyor: sayfadan bir cümle alıntılayın, kendi sözlerinizi ekleyin; yazdıkça kaydediliyor. **Notlar** ekranı hepsini patikalara göre ve kendi klasörlerinizde topluyor; genel arama (`Ctrl+K`) onları da buluyor, notlarınızı indirip yükleyebiliyorsunuz.
 
 <p align="center">
-  <img src="docs/media/notes_tr.gif" alt="Paketler ve Ortamlar dersinde not panelini açmak, bir cümle alıntılamak, not yazmak ve notu Notlarım'da açmak" width="880">
+  <img src="docs/media/notes_tr.gif" alt="Paketler ve Ortamlar dersinde not panelini açmak, bir cümle alıntılamak, not yazmak ve notu Notlar ekranında açmak" width="880">
 </p>
 
 **Rotalar** hedefinize göre bir sıra öneriyor — sıfırdan başlamak, veri bilimine geçmek, veri mühendisi ya da ML mühendisi olmak. Her adım neleri kapsadığını, sonunda neler yapabileceğinizi ve yaklaşık süresini söylüyor; odaklanılacak bölümler tek tıkla açılıyor.
@@ -87,10 +87,10 @@ Her bölümde konu anlatımı, ders notları, sınav ve kod alıştırmaları va
   <img src="docs/media/roadmap_tr.gif" alt="Sıfırdan başlıyorum rotasını kaydırmak, ardından Veri Bilimci rotasına ve odaklanılacak bölümlerine geçmek" width="880">
 </p>
 
-**Bir bölümü bitirmek ya da rozet kazanmak** sağ alt köşede bir kartla kutlanıyor.
+**Bir bölümü bitirmek ya da rozet kazanmak** üst çubuğun hemen altında bir kartla kutlanıyor.
 
 <p align="center">
-  <img src="docs/media/celebration_tr.gif" alt="Sağ alt köşede art arda beliren bir bölüm kartı ve iki rozet kartı" width="410">
+  <img src="docs/media/celebration_tr.gif" alt="Üst çubuğun altında art arda beliren bir bölüm kartı ve iki rozet kartı" width="460">
 </p>
 
 **Güncellemeler** siz çalışmaya devam ederken kendi penceresinde iniyor: sentor koşarken boyut, hız ve kalan süre görünüyor; bitince okunu atıyor ve yeni sürüm kuruluyor.
@@ -137,7 +137,7 @@ Denetimi **Ayarlar › Güncelleme** bölümünden kapatabilirsiniz. Kapalıyken
 
 ## Durum
 
-Sürüm `1.10.0`; `1.0.0` açık betadan (0.7.1 – 0.9.3) sonraki ilk tam sürümdü. Motor — öğrenme yolları, konu anlatımı, sınavlar, alıştırma çalıştırıcısı, ilerleme takibi, güncellemeler — tamam; yeni patikalar `1.x` sürümleriyle gelmeye devam ediyor.
+Sürüm `2.0.0`, yeni tasarımla gelen ilk sürüm; `1.0.0` açık betadan (0.7.1 – 0.9.3) sonraki ilk tam sürümdü. Motor — öğrenme yolları, konu anlatımı, sınavlar, alıştırma çalıştırıcısı, ilerleme takibi, güncellemeler — tamam; yeni patikalar `2.x` sürümleriyle gelmeye devam ediyor.
 
 **Bugünkü içerik:** yirmi bir patika **tamamlandı** — Python Temelleri (on dokuz bölüm; paketler ve ortamlardan JSON'a ve veritabanına), CS50 Python (Harvard'ın CS50 Python ile Programlamaya Giriş dersinden uyarlanmış on bir bölüm; her haftanın ders videosu İngilizce ve Türkçe altyazılı, iki dilde ders ve haftanın problem seti), Git (on yedi; ilk commit'ten dallara, GitHub'a ve kaybolanı kurtarmaya), üç modüllü Algoritmalar (Temel Algoritmalar ve Veri Yapıları, on yedi bölüm; Algoritma Teknikleri ve Graflar, on yedi; Veri Bilimi ve Makine Öğrenmesi Algoritmaları, yirmi üç; her model NumPy ile sıfırdan yazılıp scikit-learn ile karşılaştırılıyor), dört modüllü Temel Kütüphaneler (Python Kütüphaneleri: Başlangıç, standart kütüphaneyle on yedi bölüm; Python Kütüphaneleri: İleri, on sekiz; Veri Bilimi Kütüphaneleri, on yedi, NumPy, pandas, Matplotlib, seaborn ve SciPy; Makine Öğrenmesi Kütüphaneleri, on yedi, scikit-learn, statsmodels ve LightGBM), Veri Bilimi (on), Makine Öğrenmesi (on üç), SQL (on altı; SQL Server'ı kurmaktan pencere fonksiyonlarına, dizinlere, görünümlere ve saklı yordamlara), Zaman Serileri (yirmi üç; tarihlerle çalışmaktan tahmine, tahmin aralıklarına ve anomali tespitine), iki modüllü Matematik (Temel Matematik, yirmi sekiz bölüm; Yapay Zekanın Matematiği, otuz iki), iki modüllü API (REST API Kullanmak, on yedi; FastAPI ile REST API Yazmak, on sekiz), Docker (on yedi; imajlardan Compose'a ve bir Python API'sini paketlemeye), Büyük Veri (on yedi; belleği ölçmekten Parquet'e, DuckDB'ye, dask'a, Spark'a ve akan veriye) ve iki modüllü Doğal Dil İşleme (NLP Temelleri, on yedi bölüm; metni temizlemekten sınıflandırmaya, konulara ve bilgi çıkarmaya; Gömmeler ve Dil Modelleri, on yedi; kelime vektörlerinden transformer bloğuna, NumPy ile sıfırdan) ve iki modüllü GenAI ve Prompt Mühendisliği (Üretken Yapay Zekâ Temelleri, on yedi bölüm; otomatik kodlayıcı, GAN ve difüzyondan RAG'e, ince ayara ve LoRA'ya; Prompt Mühendisliği ve LLM Uygulamaları, on yedi; net talimat ve yapılı çıktıdan araç çağırmaya, ajanlara, prompt injection savunmasına ve bir destek asistanına; arkasında hiçbir yapay zekâ servisi olmadan) ve iki modüllü Sistem Tasarımı (CI/CD ve DevOps, on yedi bölüm; otomatik testlerden baştan sona bir GitHub Actions hattına; MLOps ve ML Sistem Tasarımı, on yedi; tekrarlanabilir eğitimden ve model kaydından kaymaya, kanarya yayınına ve modeli her ay yeniden eğiten bir hatta) ve üç modülde Rust (Rust Temelleri, on dokuz bölüm; kurulumdan sahipliğe, hata yönetimine ve bir komut satırı aracına; Rust'ta Derinleşmek, on yedi; generic ve trait'lerden iş parçacıklarına, serde ve clap'e; İleri Rust, yirmi; unsafe ve atomiklerden kendi async çalıştırıcına, tokio'ya, makrolara ve FFI'a) ve Komut Satırı (on yedi bölüm; dosya sisteminden borulara, grep ve find'a, izinlere, betiklere ve çıkış kodlarına, programın içindeki bir Linux terminalinde) ve iki modüllü İstatistik ve A/B Testi (İstatistiksel Çıkarım, on yedi bölüm; örneklem ve dağılımlardan güven aralığına, hipotez testlerine ve güce; Deney Tasarımı ve A/B Testi, on yedi; deneyi kurmaktan sıralı bakmaya, çoklu karşılaştırmaya, CUPED'e, ağ etkisine ve son karara) ve dört modüllü Python ile Siber Güvenlik (Güvenlik Temelleri, on yedi bölüm; Kriptografi, on dokuz; özet ve HMAC'ten RSA'ya, Diffie-Hellman'a, imzaya ve TLS'e; Ağ ve Web Güvenliği, on yedi; güvenlik duvarı ve DNS'ten OWASP Top 10'a, SQL enjeksiyonuna, XSS'e, CSRF'e ve SSRF'e; Sistem Güvenliği ve Operasyon, on dokuz; bellek güvenliği ve sırlardan saldırı tespitine, olay müdahalesine, adli bilişime ve sorumlu açıklamaya; savunma tarafından, ağa hiç çıkmadan) ve üç modüllü Derin Öğrenme (Derin Öğrenmenin Temelleri, on yedi bölüm; tensörlerden otomatik türeve, eğitim döngüsüne ve kaydetmeye; Bilgisayarlı Görü, on yedi; evrişimli ağlardan transfer öğrenmeye, nesne algılamaya ve bölütlemeye; Diziler, Üretken Modeller ve Dağıtım, on yedi; dizilerden dikkat ve Transformer'a, üretici modellere, LoRA'ya, dışa aktarmaya ve nicemlemeye; gerçek PyTorch ile, işlemcide). 696 bölüm, 17893 sınav sorusu, 3291 alıştırma (85'i Git, 85'i Linux terminalinde), 300 matematik problemi, 1397 ders notu, 668 terimlik bir sözlük ve 153 rozet; tamamı Türkçe ve İngilizce.
 
@@ -207,7 +207,7 @@ Kodunuz ayrı bir işlemde, izole bir çalışma klasöründe çalıştırılır
 
 Öğrenmeyle ilgili her şey çevrimdışı çalışır: dersler, ders notları, sınavlar, alıştırmalar ve ilerlemeniz. Hiçbiri bizim bir sunucumuza uğramaz, ilerlemeniz bilgisayarınızdan çıkmaz; API alıştırmaları programın içinde çalışan bir alıştırma sunucusuyla konuşur. Üç istisna başka programlardan gelir: Docker Desktop, Docker patikasının iki taban imajını Docker Hub'dan indirir; `rustup`, kurarken Rust derleyicisini indirir; API Yazmak alıştırmasında başlattığınız FastAPI sunucusunun `/docs` sayfası arayüzünü tarayıcınızda `cdn.jsdelivr.net`'ten yükler. CS50 Python ders videoları programın içinde YouTube'dan oynatılır; altyazıları programla birlikte gelir.
 
-Uygulama yalnızca güncelleme denetimini açık bırakırsanız ağa çıkar: yukarıda anlatılan sürüm denetimi için ve onunla birlikte, alt şeritte görünen, Odyssey'in GitHub'daki yıldız sayısını okumak için. İki istekte de hiçbir bilgi gönderilmez — kimlik, ilerleme, kullanım verisi yok — ve dosya yalnızca siz Güncelle'ye bastığınızda iniyor. Denetim kapalıyken uygulama ağa hiç çıkmaz.
+Uygulama yalnızca güncelleme denetimini açık bırakırsanız ağa çıkar: yukarıda anlatılan sürüm denetimi için ve onunla birlikte, Hakkında sayfasında görünen, Odyssey'in GitHub'daki yıldız sayısını okumak için. İki istekte de hiçbir bilgi gönderilmez — kimlik, ilerleme, kullanım verisi yok — ve dosya yalnızca siz Güncelle'ye bastığınızda iniyor. Denetim kapalıyken uygulama ağa hiç çıkmaz.
 
 "Bağlantılarım" ve "Ekstra İçerikler" sekmelerindeki adresler uygulamanın içinde açılmaz; tıklandığında sistemin tarayıcısına devredilir.
 

@@ -3,19 +3,19 @@
 </div>
 
 <p align="center">
-  <img src="docs/media/banner_en.png" alt="Odyssey: a black-figure centaur drawing a bow beside the Odyssey wordmark, on the purple of the application, with a Greek key border" width="100%">
+  <img src="docs/media/banner_en.png" alt="Odyssey: a centaur drawing its bow against a dark sky, the Sagittarius constellation traced over it in gold, above the Odyssey title and “From zero to AI, step by step”" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/AlicanKaya192/Odyssey/releases"><img alt="Version 1.10.0" src="https://img.shields.io/badge/version-1.10.0-7466EE?style=for-the-badge&labelColor=1E1A3C"></a>
-  <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-7466EE?style=for-the-badge&labelColor=1E1A3C">
-  <img alt="Python 3.10 to 3.14" src="https://img.shields.io/badge/Python-3.10%E2%80%933.14-7466EE?style=for-the-badge&logo=python&logoColor=white&labelColor=1E1A3C">
-  <img alt="Built with Qt 6 and PySide6" src="https://img.shields.io/badge/Qt%206-PySide6-7466EE?style=for-the-badge&logo=qt&logoColor=white&labelColor=1E1A3C">
+  <a href="https://github.com/AlicanKaya192/Odyssey/releases"><img alt="Version 2.0.0" src="https://img.shields.io/badge/version-2.0.0-F6C22B?style=for-the-badge&labelColor=1A1A18"></a>
+  <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-F6C22B?style=for-the-badge&labelColor=1A1A18">
+  <img alt="Python 3.10 to 3.14" src="https://img.shields.io/badge/Python-3.10%E2%80%933.14-F6C22B?style=for-the-badge&logo=python&logoColor=white&labelColor=1A1A18">
+  <img alt="Built with Qt 6 and PySide6" src="https://img.shields.io/badge/Qt%206-PySide6-F6C22B?style=for-the-badge&logo=qt&logoColor=white&labelColor=1A1A18">
   <br>
-  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/github/license/AlicanKaya192/Odyssey?style=for-the-badge&color=7466EE&labelColor=1E1A3C"></a>
-  <img alt="Turkish and English" src="https://img.shields.io/badge/Languages-TR%20%7C%20EN-7466EE?style=for-the-badge&labelColor=1E1A3C">
-  <img alt="Works offline" src="https://img.shields.io/badge/Works-offline-7466EE?style=for-the-badge&labelColor=1E1A3C">
-  <a href="https://github.com/AlicanKaya192/Odyssey/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/AlicanKaya192/Odyssey?style=for-the-badge&logo=github&color=7466EE&labelColor=1E1A3C"></a>
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/github/license/AlicanKaya192/Odyssey?style=for-the-badge&color=F6C22B&labelColor=1A1A18"></a>
+  <img alt="Turkish and English" src="https://img.shields.io/badge/Languages-TR%20%7C%20EN-F6C22B?style=for-the-badge&labelColor=1A1A18">
+  <img alt="Works offline" src="https://img.shields.io/badge/Works-offline-F6C22B?style=for-the-badge&labelColor=1A1A18">
+  <a href="https://github.com/AlicanKaya192/Odyssey/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/AlicanKaya192/Odyssey?style=for-the-badge&logo=github&color=F6C22B&labelColor=1A1A18"></a>
   <a href="https://hub.xerj.org/contributors/AlicanKaya192"><img alt="XERJ Corpus Hub contributor" src="https://hub.xerj.org/contributors/AlicanKaya192/badge.svg"></a>
 </p>
 
@@ -25,10 +25,10 @@ Every section has a lesson, lecture notes, a quiz and coding exercises; mathemat
 
 ## A look inside
 
-**Opening.** While the application loads, Odyssey's mascot — a centaur in the style of Greek black-figure vases — gallops in, looses an arrow and hits the target dead centre. It takes about three seconds; press `Esc` or click to skip it.
+**Opening.** While the application loads, Odyssey's mascot, an archer centaur, gallops in and draws its bow; stars light up to trace the constellation of Sagittarius, the arrow flies and the Odyssey title appears. It takes about three seconds; press `Esc` or click to skip it.
 
 <p align="center">
-  <img src="docs/media/startup_en.gif" alt="The start-up animation: the centaur gallops in and shoots, the arrow hits the target, the ODYSSEY title appears and the Learning Path opens" width="880">
+  <img src="docs/media/startup_en.gif" alt="The start-up animation: the centaur gallops in and draws its bow, the stars of Sagittarius light up over it, the arrow flies, the Odyssey title appears and the Learning Path opens" width="880">
 </p>
 
 **Lessons** come with formulas, figures and an outline of the page, and remember how far you have read.
@@ -75,10 +75,10 @@ Every section has a lesson, lecture notes, a quiz and coding exercises; mathemat
   <img src="docs/media/problem_en.gif" alt="Solving a logarithm equation on the drawing sheet, checking the answer and opening the solution paths" width="880">
 </p>
 
-**Notes** are taken beside the lesson: quote a sentence from the page, add your own words, and everything is saved as you type. **My Notes** gathers them by path and in your own folders; the global search (`Ctrl+K`) finds them too, and you can download and upload them.
+**Notes** are taken beside the lesson: quote a sentence from the page, add your own words, and everything is saved as you type. The **Notes** screen gathers them by path and in your own folders; the global search (`Ctrl+K`) finds them too, and you can download and upload them.
 
 <p align="center">
-  <img src="docs/media/notes_en.gif" alt="Opening the note panel in the Packages and Environments lesson, quoting a sentence, writing a note and opening it in My Notes" width="880">
+  <img src="docs/media/notes_en.gif" alt="Opening the note panel in the Packages and Environments lesson, quoting a sentence, writing a note and opening it on the Notes screen" width="880">
 </p>
 
 **Roadmaps** suggest an order for your goal — starting from zero, moving into data science, becoming a data engineer or an ML engineer. Each step says what it covers, what you will be able to do by the end and roughly how long it takes; the chapters to focus on open with a click.
@@ -87,10 +87,10 @@ Every section has a lesson, lecture notes, a quiz and coding exercises; mathemat
   <img src="docs/media/roadmap_en.gif" alt="Scrolling through the Starting from zero route, then switching to Data Scientist and its chapters to focus on" width="880">
 </p>
 
-**Finishing a section or earning a badge** is celebrated with a card in the bottom right corner.
+**Finishing a section or earning a badge** is celebrated with a card just below the top bar.
 
 <p align="center">
-  <img src="docs/media/celebration_en.gif" alt="A section card and two badge cards appearing one after another in the bottom right corner" width="410">
+  <img src="docs/media/celebration_en.gif" alt="A section card and two badge cards appearing one after another below the top bar" width="460">
 </p>
 
 **Updates** download in their own window while you keep studying: size, speed and time left are shown as the centaur runs, and when it is done it shoots its arrow and the new version installs.
@@ -137,7 +137,7 @@ You can turn the check off under **Settings › Updates**. With it off, the appl
 
 ## Status
 
-Version `1.10.0`; `1.0.0` was the first full release after the open beta (0.7.1 – 0.9.3). The engine — learning paths, lessons, quizzes, the exercise runner, progress tracking, updates — is complete; new paths keep arriving as `1.x` releases.
+Version `2.0.0`, the first release with the new design; `1.0.0` was the first full release after the open beta (0.7.1 – 0.9.3). The engine — learning paths, lessons, quizzes, the exercise runner, progress tracking, updates — is complete; new paths keep arriving as `2.x` releases.
 
 **Content today:** twenty-one paths are **complete** — Python Fundamentals (nineteen sections, from packages and environments to JSON and databases), CS50 Python (eleven sections adapted from Harvard's CS50 Introduction to Programming with Python: each week's lecture video with English and Turkish subtitles, a lesson in both languages and the week's problem set), Git (seventeen, from the first commit to branches, GitHub and recovering lost work), Algorithms in three modules (Core Algorithms and Data Structures, seventeen sections; Algorithm Techniques and Graphs, seventeen; Data Science and Machine Learning Algorithms, twenty-three, where each model is written from scratch with NumPy and compared with scikit-learn), Core Libraries in four modules (Python Libraries: Beginner, seventeen sections on the standard library; Python Libraries: Advanced, eighteen; Data Science Libraries, seventeen, on NumPy, pandas, Matplotlib, seaborn and SciPy; Machine Learning Libraries, seventeen, on scikit-learn, statsmodels and LightGBM), Data Science (ten), Machine Learning (thirteen), SQL (sixteen, from installing SQL Server to window functions, indexes, views and stored procedures), Time Series (twenty-three, from working with dates to forecasting, prediction intervals and anomaly detection), Mathematics in two modules (Foundational Mathematics, twenty-eight sections; The Mathematics of AI, thirty-two), API in two modules (Using REST APIs, seventeen; Writing REST APIs with FastAPI, eighteen), Docker (seventeen, from images to Compose and packaging a Python API), Big Data (seventeen, from measuring memory to Parquet, DuckDB, dask, Spark and streaming data) and Natural Language Processing in two modules (NLP Fundamentals, seventeen sections, from cleaning text to classification, topics and information extraction; Embeddings and Language Models, seventeen, from word vectors to the transformer block, built from scratch with NumPy) and GenAI and Prompt Engineering in two modules (Generative AI Fundamentals, seventeen sections, from autoencoders, GANs and diffusion to RAG, fine-tuning and LoRA; Prompt Engineering and LLM Applications, seventeen, from clear instructions and structured output to tool calling, agents, prompt injection defence and a support assistant, with no AI service behind it) and System Design in two modules (CI/CD and DevOps, seventeen sections, from automated tests to a full GitHub Actions pipeline; MLOps and ML System Design, seventeen, from reproducible training and a model registry to drift, canary releases and a pipeline that retrains the model every month) and Rust in three modules (Rust Fundamentals, nineteen sections, from installing Rust to ownership, error handling and a command line tool; Going Deeper in Rust, seventeen, from generics and traits to threads, serde and clap; Advanced Rust, twenty, from unsafe and atomics to your own async executor, tokio, macros and FFI) and Command Line (seventeen sections, from the file system to pipes, grep and find, permissions, scripts and exit codes, in a Linux terminal built into the program) and Statistics and A/B Testing in two modules (Statistical Inference, seventeen sections, from samples and distributions to confidence intervals, hypothesis tests and power; Experiment Design and A/B Testing, seventeen, from setting up an experiment to peeking, multiple comparisons, CUPED, network effects and the final decision) and Cyber Security with Python in four modules (Security Fundamentals, seventeen sections; Cryptography, nineteen, from hashes and HMAC to RSA, Diffie-Hellman, signatures and TLS; Network and Web Security, seventeen, from firewalls and DNS to the OWASP Top 10, SQL injection, XSS, CSRF and SSRF; System Security and Operations, nineteen, from memory safety and secrets to intrusion detection, incident response, forensics and responsible disclosure; taught from the defender's side, nothing goes on the network) and Deep Learning in three modules (Deep Learning Fundamentals, seventeen sections, from tensors to automatic differentiation, the training loop and saving; Computer Vision, seventeen, from convolutional networks to transfer learning, object detection and segmentation; Sequences, Generative Models and Deployment, seventeen, from sequences to attention and the Transformer, generative models, LoRA, exporting and quantisation; with real PyTorch, on the processor). 696 sections, 17893 quiz questions, 3291 exercises (85 of them in the Git terminal and 85 in the Linux terminal), 300 mathematics problems, 1397 lecture notes, a glossary of 668 terms and 153 badges, all of it in both Turkish and English.
 
@@ -207,7 +207,7 @@ Your code runs in a separate process, inside an isolated working folder. Its out
 
 Everything about learning works offline: the lessons, the lecture notes, the quizzes, the exercises and your progress. None of it involves a server of ours, and your progress never leaves your computer; the API exercises talk to a practice server that runs inside the application. Three exceptions come from other programs: Docker Desktop downloads the two base images of the Docker track from Docker Hub, `rustup` downloads the Rust compiler when you install it, and the `/docs` page of a FastAPI server you start in a Writing APIs exercise loads its interface from `cdn.jsdelivr.net` in your browser. The CS50 Python lecture videos play from YouTube inside the application; their subtitles ship with it.
 
-The application goes online only if you leave the update check on: for the version check described above and, alongside it, to read the number of stars Odyssey has on GitHub, shown in the bottom strip. Neither request sends anything — no identity, no progress, no usage data — and a file is downloaded only when you press Update. With the check turned off, the application never touches the network.
+The application goes online only if you leave the update check on: for the version check described above and, alongside it, to read the number of stars Odyssey has on GitHub, shown on the About page. Neither request sends anything — no identity, no progress, no usage data — and a file is downloaded only when you press Update. With the check turned off, the application never touches the network.
 
 Addresses in the "My Links" and "Extra Content" tabs do not open inside the application; clicking one hands it to your system browser.
 
