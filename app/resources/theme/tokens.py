@@ -148,6 +148,17 @@ CONTENT_WIDTH = 820
 # Sol ikon şeridinin genişliği.
 RAIL_WIDTH = 84
 
+# Yeni tasarımın geniş sayfa düzeni (taslak §15): içerik kabı 1600 px'e kadar
+# açılıyor; sol kenar 88 px (sol alttaki sadağın üstüne yazı binmesin), sağ
+# kenar 56 px, üst boşluk 28 px. Yan listeler sola yaslanır, içerik sağa
+# genişler. Derste makale 760 px'te kalır, "Bu sayfada" sağ kenara gider.
+PAGE = {
+    "left": 88,
+    "right": 56,
+    "top": 28,
+    "max": 1600,
+}
+
 # --- Renk paletleri --------------------------------------------------------
 
 # Kimlik "İsabet" (yeni tasarım taslağı §2.2; prototip `stil.css`): okçuluk
