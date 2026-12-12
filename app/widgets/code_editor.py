@@ -1008,9 +1008,13 @@ class CodeEditor(CodeEditing, QTextEdit):
             block = block.next()
 
     def _highlight_current_line(self) -> None:
-        palette = PALETTES.get(self._mode, PALETTES["light"])
+        # Kod panelinde iki temada da koyu renkler (`_ink`); açık temanın
+        # rengiyle koyu panelde beyaz bir şerit çiziliyordu.
+        palette = PALETTES.get(self._ink(), PALETTES["light"])
         selection = QTextEdit.ExtraSelection()
-        selection.format.setBackground(QColor(palette["surface_hover"]))
+        renk = (mix(PALETTES[self._mode]["code_panel"], palette["code_text"], 0.06) if self._panel
+                else palette["surface_hover"])
+        selection.format.setBackground(QColor(renk))
         selection.format.setProperty(QTextFormat.Property.FullWidthSelection, True)
         selection.cursor = self.textCursor()
         selection.cursor.clearSelection()
@@ -1107,7 +1111,8 @@ class CodeEditor(CodeEditing, QTextEdit):
     def set_mode(self, mode: str) -> None:
         """Tema değişince renklendirmeyi, satır vurgusunu ve çizgileri yenile."""
         self._mode = mode
-        self._highlighter.set_mode(mode)
+        # Kod panelinde renklendirme her zaman koyu temanınki (`_ink`).
+        self._highlighter.set_mode(self._ink())
         self._highlight_current_line()
         self._line_area.update()
         self.viewport().update()

@@ -1677,7 +1677,7 @@ class MainWindow(QMainWindow):
             self._language.t("nav.roadmap"), self._language.t("app.title")
         )
         self._interview_header.set_titles(
-            self._language.t("nav.interview"), self._language.t("app.title")
+            self._language.t("quiver.interview"), self._language.t("app.title")
         )
         if "roadmap" in self._views:
             self._roadmap_segments.set_labels(self._roadmap.route_labels())
