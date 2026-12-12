@@ -18,7 +18,7 @@ elinde kalıyor ve kısayollar ana pencerede çalışmaya devam ediyor.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, QRectF, Qt
+from PySide6.QtCore import QPoint, QRect, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -47,6 +47,8 @@ class PopoverBody(QWidget):
     def __init__(self, mode: str = "dark", parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._mode = mode
+        # Yanında açılan panelde ok yok (`Popover.show_beside`).
+        self.arrow = True
         # Zemini kendisi çiziyor; genel `QWidget` kuralı sayfa zeminini
         # boyamasın.
         self.setProperty("role", "bare")
@@ -76,7 +78,8 @@ class PopoverBody(QWidget):
 
         radius = RADIUS.get("md", 8)
         rect = QRectF(self.rect())
-        rect.setHeight(rect.height() - ARROW_HEIGHT)
+        if self.arrow:
+            rect.setHeight(rect.height() - ARROW_HEIGHT)
         # Kenarlık çizilirken köşeler kesilmesin diye yarım piksel pay.
         rect.adjust(0.5, 0.5, -0.5, -0.5)
 
@@ -96,7 +99,7 @@ class PopoverBody(QWidget):
 
         painter.setBrush(QColor(p["surface"]))
         painter.setPen(QPen(QColor(p["border"]), 1.0))
-        painter.drawPath(path.united(ok))
+        painter.drawPath(path.united(ok) if self.arrow else path)
         painter.end()
 
 
@@ -114,6 +117,9 @@ class Popover(QWidget):
         self._mode = "dark"
         self._width = width
         self._anchor: QWidget | None = None
+        # `show_beside`: panelin solunda kalan dikdörtgen (katmanın koordinatında);
+        # varsa kutu onun sağında, alt kenarı hizalı açılıyor.
+        self._beside: QRect | None = None
         # Açılışta kutu 8 px aşağıdan yayla yerine oturuyor (ui-taslak B9).
         self._rise = 0.0
         self.hide()
@@ -136,13 +142,37 @@ class Popover(QWidget):
         Esnek bırakılınca önceki açılıştan kalan yükseklik içeriği ortaya
         itiyordu.
         """
-        self.body.setFixedSize(self._width, content_height + ARROW_HEIGHT)
+        self.body.setFixedSize(self._width, content_height + (ARROW_HEIGHT if self.body.arrow else 0))
         if self.isVisible():
             self._place()
 
+    def show_beside(self, area: QRect, opener: QWidget | None = None) -> None:
+        """Paneli `area`'nın (pencerenin koordinatında) sağında, alt kenarı hizalı açar.
+
+        Sadaktan açılan paneller menünün üstünü örtmesin diye (Alican 12 Aralık).
+        """
+        self._beside = QRect(area)
+        # Açan düğme: dışarı tıklama onu yeniden çalıştırmasın.
+        self._anchor = opener
+        self._set_arrow(False)
+        self._open()
+
     def show_above(self, anchor: QWidget) -> None:
         """Paneli verilen düğmenin hemen üstünde açar."""
+        self._beside = None
         self._anchor = anchor
+        self._set_arrow(True)
+        self._open()
+
+    def _set_arrow(self, on: bool) -> None:
+        if self.body.arrow == on:
+            return
+        self.body.arrow = on
+        self.content.setContentsMargins(0, 0, 0, ARROW_HEIGHT if on else 0)
+        yukseklik = self.body.height() + (ARROW_HEIGHT if on else -ARROW_HEIGHT)
+        self.body.setFixedSize(self._width, max(0, yukseklik))
+
+    def _open(self) -> None:
         self._rise = 8.0
         self._place()
         self.show()
@@ -160,9 +190,17 @@ class Popover(QWidget):
 
     def _place(self) -> None:
         parent = self.parentWidget()
-        if parent is None or self._anchor is None:
+        if parent is None or (self._anchor is None and self._beside is None):
             return
         self.setGeometry(parent.rect())
+        if self._beside is not None:
+            x = self._beside.right() + 1 + ANCHOR_GAP * 3
+            y = self._beside.bottom() + 1 - self.body.height()
+            self.body.move(
+                min(x, self.width() - self._width - EDGE_GAP),
+                max(EDGE_GAP, y) + round(self._rise),
+            )
+            return
 
         nokta = self.mapFromGlobal(self._anchor.mapToGlobal(QPoint(0, 0)))
         # Okun ucu düğmenin ortasına gelsin.

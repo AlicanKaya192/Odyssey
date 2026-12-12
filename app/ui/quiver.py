@@ -318,6 +318,14 @@ class QuiverMenu(QObject):
     def is_open(self) -> bool:
         return self._open
 
+    def side_area(self) -> QRect:
+        """Yanında panel açılacak alan (`host`'un koordinatında): açıksa menü, değilse baloncuk."""
+        if not self._open:
+            return self.bubble.geometry()
+        ust = min(i.rect.top() for i in self._items)
+        alt = max(i.rect.bottom() for i in self._items)
+        return QRect(EDGE, int(ust), WIDTH, int(alt - ust))
+
     def widget_for(self, key: str) -> QWidget | None:
         """Bir hapın tıklama alanı (tur ve açılır paneller buna tutunuyor)."""
         return self.bubble if key == "bubble" else self._hits.get(key)

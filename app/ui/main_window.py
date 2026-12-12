@@ -18,7 +18,7 @@ import threading
 import time
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QEvent, QThread, Qt, QTimer
+from PySide6.QtCore import QEvent, QRect, QThread, Qt, QTimer
 from PySide6.QtGui import QColor
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
@@ -1034,7 +1034,7 @@ class MainWindow(QMainWindow):
         if self._shortcut_panel.isVisible():
             self._shortcut_panel.close()
             return
-        self._shortcut_panel.show_above(self._quiver_anchor("shortcuts"))
+        self._shortcut_panel.show_beside(self._quiver_side(), self._quiver.widget_for("shortcuts"))
 
     # --- tanıtım turu ------------------------------------------------------
 
@@ -1092,8 +1092,10 @@ class MainWindow(QMainWindow):
         if self._timer_panel.isVisible():
             self._timer_panel.close()
             return
-        anchor = self._timer_chip if self._timer_chip.isVisible() else self._quiver_anchor("timer")
-        self._timer_panel.show_above(anchor)
+        if self._timer_chip.isVisible():
+            self._timer_panel.show_above(self._timer_chip)
+        else:
+            self._timer_panel.show_beside(self._quiver_side(), self._quiver.widget_for("timer"))
 
     def _on_timer_phase(self, phase: str) -> None:
         """Odak ya da mola bitti: kart, ses ve (pencere öndeyse değilse)
@@ -1827,10 +1829,13 @@ class MainWindow(QMainWindow):
         {"timer": self._toggle_timer, "reference": self._toggle_reference,
          "shortcuts": self._toggle_shortcuts, "search": self._search.toggle}[key]()
 
-    def _quiver_anchor(self, key: str) -> QWidget:
-        """Panelin tutunacağı düğme: sadak açıksa araç, kapalıysa baloncuk."""
-        hedef = self._quiver.widget_for(key) if self._quiver.is_open else None
-        return hedef or self._quiver.bubble
+    def _quiver_side(self) -> QRect:
+        """Sadaktan açılan panellerin solunda kalacak alan (pencerenin koordinatında).
+
+        Paneller menünün üstünü örtmesin, yanında açılsın (Alican 12 Aralık).
+        """
+        alan = self._quiver.side_area()
+        return QRect(self._central.mapTo(self, alan.topLeft()), alan.size())
 
     def _current_header(self):
         ekran = self._stack.currentWidget()

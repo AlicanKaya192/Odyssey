@@ -36,7 +36,9 @@ from . import motion
 from .common import DropdownBox
 from .popover import Popover
 
-PANEL_WIDTH = 380
+# Sadağın yanında açılan küçük panel (Alican 12 Aralık: "daha küçük ama
+# işlevsel"): açıklama, önizleme halkası ve simgeli büyük kartlar kalktı.
+PANEL_WIDTH = 340
 CHIP_HEIGHT = 20
 ICON = 14
 RING = 11
@@ -44,13 +46,9 @@ FONT_PX = 11.5
 # Son saniyelerde en fazla bu kadar büyüyor.
 GROW = 0.16
 
-# Düzen kartlarının simgesi (Lucide); her düzen kendi ritmini anlatıyor.
-PRESET_ICONS = {"pomodoro": "repeat", "flow": "wave", "deep": "target", "short": "zap", "custom": "sliders"}
-TILE_HEIGHT = 58
-PREVIEW_HEIGHT = 138
-# Önizleme şeridinde gösterilen tur sayısı (Pomodoro'nun bir döngüsü).
-CYCLE_ROUNDS = 4
-ACTIVE_RING = 168
+TILE_HEIGHT = 44
+TILE_COLUMNS = 3
+ACTIVE_RING = 124
 
 
 def _phase_color(timer: core.StudyTimer, p: dict) -> str:
@@ -66,20 +64,8 @@ def _px_font(base: QFont, px: float, weight: QFont.Weight = QFont.Weight.Normal,
     return f
 
 
-def _cycle(preset: core.Preset) -> list[tuple[str, int]]:
-    """Önizleme şeridinin parçaları: [("work", 25), ("rest", 5), ...]."""
-    parcalar: list[tuple[str, int]] = []
-    for tur in range(1, CYCLE_ROUNDS + 1):
-        parcalar.append(("work", preset.work))
-        if preset.long_every and tur % preset.long_every == 0 and preset.long_rest:
-            parcalar.append(("long", preset.long_rest))
-        elif preset.rest:
-            parcalar.append(("rest", preset.rest))
-    return parcalar
-
-
 class PresetTile(QAbstractButton):
-    """Düzen kartı: simge dairesi, ad ve "25 / 5 dk". Seçili olan vurgu renginde."""
+    """Küçük düzen karosu: ad ve "25 / 5 dk". Seçili olan vurgu renginde."""
 
     def __init__(self, kimlik: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -102,7 +88,7 @@ class PresetTile(QAbstractButton):
         self.update()
 
     def sizeHint(self) -> QSize:  # noqa: N802
-        return QSize(150, TILE_HEIGHT)
+        return QSize(88, TILE_HEIGHT)
 
     def paintEvent(self, event) -> None:  # noqa: N802
         p = PALETTES.get(self._mode, PALETTES["dark"])
@@ -115,122 +101,19 @@ class PresetTile(QAbstractButton):
         g.setBrush(QColor(zemin))
         cerceve = p["accent"] if secili else (p["border_strong"] if uzerinde else p["border"])
         g.setPen(QPen(QColor(cerceve), 1.5 if secili else 1))
-        g.drawRoundedRect(kutu, 12, 12)
+        g.drawRoundedRect(kutu, 8, 8)
 
-        # Simge dairesi
-        cap = 32
-        daire = QRectF(12, (self.height() - cap) / 2, cap, cap)
-        g.setPen(Qt.PenStyle.NoPen)
-        g.setBrush(QColor(p["accent"] if secili else p["surface"]))
-        g.drawEllipse(daire)
-        renk = p["text_inverse"] if secili else p["text_muted"]
-        simge = icon(PRESET_ICONS.get(self.kimlik, "clock"), renk, 16).pixmap(QSize(16, 16), self.devicePixelRatioF())
-        g.drawPixmap(QRectF(daire.center().x() - 8, daire.center().y() - 8, 16, 16), simge, QRectF(simge.rect()))
-
-        x = daire.right() + 10
-        alan = QRectF(x, 0, self.width() - x - 10, self.height())
-        g.setPen(QColor(p["accent"] if secili else p["text"]))
-        g.setFont(_px_font(self.font(), 13, QFont.Weight.DemiBold))
-        ust = QRectF(alan.x(), self.height() / 2 - 18, alan.width(), 18)
+        alan = QRectF(10, 0, self.width() - 20, self.height())
+        g.setPen(QColor(p["accent_text"] if secili else p["text"]))
+        g.setFont(_px_font(self.font(), 12, QFont.Weight.DemiBold))
+        ust = QRectF(alan.x(), self.height() / 2 - 17, alan.width(), 17)
         g.drawText(ust, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignBottom,
                    QFontMetrics(g.font()).elidedText(self._name, Qt.TextElideMode.ElideRight, int(ust.width())))
         g.setPen(QColor(p["text_muted"]))
-        g.setFont(_px_font(self.font(), 11.5))
-        alt = QRectF(alan.x(), self.height() / 2 + 2, alan.width(), 16)
+        g.setFont(_px_font(self.font(), 11))
+        alt = QRectF(alan.x(), self.height() / 2 + 1, alan.width(), 15)
         g.drawText(alt, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop,
                    QFontMetrics(g.font()).elidedText(self._line, Qt.TextElideMode.ElideRight, int(alt.width())))
-        g.end()
-
-
-class PresetPreview(QWidget):
-    """Seçili düzenin özeti: odak/mola oranı halkası, ad, açıklama ve dört
-    turluk döngü şeridi (odak mor, mola yeşil, uzun mola koyu yeşil)."""
-
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self._mode = "dark"
-        self._preset = core.PRESETS[0]
-        self._name = ""
-        self._line = ""
-        self._unit = ""
-        self._cycle_text = ""
-        self.setFixedHeight(PREVIEW_HEIGHT)
-
-    def set_preset(self, preset: core.Preset, name: str, line: str, unit: str, cycle_text: str) -> None:
-        self._preset, self._name, self._line, self._unit, self._cycle_text = preset, name, line, unit, cycle_text
-        self.update()
-
-    def set_mode(self, mode: str) -> None:
-        self._mode = mode
-        self.update()
-
-    def paintEvent(self, event) -> None:  # noqa: N802
-        p = PALETTES.get(self._mode, PALETTES["dark"])
-        pr = self._preset
-        g = QPainter(self)
-        g.setRenderHint(QPainter.RenderHint.Antialiasing)
-        kart = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-        g.setPen(QPen(QColor(p["border"]), 1))
-        g.setBrush(QColor(p["surface_alt"]))
-        g.drawRoundedRect(kart, 14, 14)
-
-        # Oran halkası: odak (vurgu) + mola (yeşil), aralarında küçük boşluk.
-        cap = 86
-        halka = QRectF(16, 16, cap, cap)
-        kalinlik = 9
-        g.setBrush(Qt.BrushStyle.NoBrush)
-        g.setPen(QPen(QColor(p["border"]), kalinlik))
-        g.drawEllipse(halka)
-        toplam = pr.work + pr.rest
-        bosluk = 6 if pr.rest else 0
-        odak = 360 * pr.work / toplam if toplam else 360
-        for renk, bas, aci in ((p["accent"], 90, odak), (p["success"], 90 - odak, 360 - odak)):
-            if aci <= bosluk:
-                continue
-            kalem = QPen(QColor(renk), kalinlik)
-            kalem.setCapStyle(Qt.PenCapStyle.RoundCap)
-            g.setPen(kalem)
-            g.drawArc(halka, round((bas - bosluk / 2) * 16), -round((aci - bosluk) * 16))
-        g.setPen(QColor(p["text"]))
-        g.setFont(_px_font(self.font(), 26, QFont.Weight.Bold, FONTS["display"]))
-        g.drawText(QRectF(halka.x(), halka.y() + 18, cap, 32), Qt.AlignmentFlag.AlignCenter, str(pr.work))
-        g.setPen(QColor(p["text_muted"]))
-        g.setFont(_px_font(self.font(), 10.5, QFont.Weight.DemiBold))
-        g.drawText(QRectF(halka.x(), halka.y() + 48, cap, 16), Qt.AlignmentFlag.AlignCenter, self._unit)
-
-        # Sağ: ad, satır, döngü şeridi.
-        x = halka.right() + 18
-        genislik = self.width() - x - 16
-        g.setPen(QColor(p["text"]))
-        g.setFont(_px_font(self.font(), 16, QFont.Weight.Bold, FONTS["display"]))
-        g.drawText(QRectF(x, 18, genislik, 24), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                   QFontMetrics(g.font()).elidedText(self._name, Qt.TextElideMode.ElideRight, int(genislik)))
-        g.setPen(QColor(p["text_muted"]))
-        g.setFont(_px_font(self.font(), 12))
-        g.drawText(QRectF(x, 44, genislik, 18), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                   QFontMetrics(g.font()).elidedText(self._line, Qt.TextElideMode.ElideRight, int(genislik)))
-
-        parcalar = _cycle(pr)
-        sure = sum(dk for _, dk in parcalar)
-        aralik = 3
-        serit_y = 76
-        kullanilir = genislik - aralik * (len(parcalar) - 1)
-        px = x
-        renkler = {"work": QColor(p["accent"]), "rest": QColor(p["success"]),
-                   "long": QColor(p["success"])}
-        for tur, dk in parcalar:
-            w = max(4.0, kullanilir * dk / sure) if sure else 0
-            renk = QColor(renkler[tur])
-            if tur == "rest":
-                renk.setAlphaF(0.55)
-            g.setPen(Qt.PenStyle.NoPen)
-            g.setBrush(renk)
-            g.drawRoundedRect(QRectF(px, serit_y, w, 10), 3, 3)
-            px += w + aralik
-        g.setPen(QColor(p["text_muted"]))
-        g.setFont(_px_font(self.font(), 11.5))
-        g.drawText(QRectF(x, serit_y + 16, genislik, 18), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                   self._cycle_text)
         g.end()
 
 
@@ -261,7 +144,7 @@ class ActiveRing(QWidget):
         g.setRenderHint(QPainter.RenderHint.Antialiasing)
         cap = ACTIVE_RING
         halka = QRectF((self.width() - cap) / 2, 4, cap, cap)
-        kalinlik = 10
+        kalinlik = 8
         g.setPen(QPen(QColor(p["surface_alt"]), kalinlik))
         g.drawEllipse(halka.adjusted(kalinlik / 2, kalinlik / 2, -kalinlik / 2, -kalinlik / 2))
         renk = QColor(p["text_muted"] if self._paused else self._color)
@@ -272,11 +155,11 @@ class ActiveRing(QWidget):
             g.drawArc(halka.adjusted(kalinlik / 2, kalinlik / 2, -kalinlik / 2, -kalinlik / 2),
                       90 * 16, -round(360 * 16 * self._ratio))
         g.setPen(QColor(p["text_muted"] if self._paused else p["text"]))
-        g.setFont(_px_font(self.font(), 38, QFont.Weight.Bold, FONTS["display"]))
-        g.drawText(QRectF(halka.x(), halka.y() + cap / 2 - 30, cap, 46), Qt.AlignmentFlag.AlignCenter, self._clock)
+        g.setFont(_px_font(self.font(), 28, QFont.Weight.Bold, FONTS["display"]))
+        g.drawText(QRectF(halka.x(), halka.y() + cap / 2 - 24, cap, 36), Qt.AlignmentFlag.AlignCenter, self._clock)
         g.setPen(QColor(renk))
-        g.setFont(_px_font(self.font(), 11, QFont.Weight.Bold))
-        g.drawText(QRectF(halka.x(), halka.y() + cap / 2 + 18, cap, 18), Qt.AlignmentFlag.AlignCenter, self._phase)
+        g.setFont(_px_font(self.font(), 10, QFont.Weight.Bold))
+        g.drawText(QRectF(halka.x(), halka.y() + cap / 2 + 12, cap, 16), Qt.AlignmentFlag.AlignCenter, self._phase)
         g.end()
 
 
@@ -464,20 +347,7 @@ class TimerPanel(Popover):
         duzen.setContentsMargins(SPACING["md"], SPACING["sm"], SPACING["md"], SPACING["md"])
         duzen.setSpacing(SPACING["sm"])
 
-        self._hint = QLabel()
-        self._hint.setProperty("role", "popover-text")
-        self._hint.setWordWrap(True)
-        duzen.addWidget(self._hint)
-
-        # Seçili düzenin önizlemesi: oran halkası + döngü şeridi.
-        self._preview = PresetPreview()
-        duzen.addWidget(self._preview)
-        self._about = QLabel()
-        self._about.setProperty("role", "timer-about")
-        self._about.setWordWrap(True)
-        duzen.addWidget(self._about)
-
-        # Düzen kartları: dördü ikili ızgarada, "kendi düzenin" tam genişlik.
+        # Düzen karoları üçlü ızgarada; seçilenin açıklaması ipucunda.
         izgara = QGridLayout()
         izgara.setHorizontalSpacing(SPACING["xs"])
         izgara.setVerticalSpacing(SPACING["xs"])
@@ -490,10 +360,7 @@ class TimerPanel(Popover):
             kart.clicked.connect(lambda _=False, k=kimlik: self._choose(k))
             self._group.addButton(kart)
             self._preset_buttons[kimlik] = kart
-            if kimlik == "custom":
-                izgara.addWidget(kart, sira // 2, 0, 1, 2)
-            else:
-                izgara.addWidget(kart, sira // 2, sira % 2)
+            izgara.addWidget(kart, sira // TILE_COLUMNS, sira % TILE_COLUMNS)
         duzen.addLayout(izgara)
 
         self._custom = QWidget()
@@ -512,14 +379,12 @@ class TimerPanel(Popover):
         for dakika in core.CUSTOM_BREAK_CHOICES:
             self._break_box.addItem("", dakika)
         for kutu in (self._work_box, self._break_box):
-            kutu.setFixedWidth(100)
             kutu.currentIndexChanged.connect(self._custom_changed)
         ozel.addWidget(self._work_label)
-        ozel.addWidget(self._work_box)
+        ozel.addWidget(self._work_box, 1)
         ozel.addSpacing(SPACING["sm"])
         ozel.addWidget(self._break_label)
-        ozel.addWidget(self._break_box)
-        ozel.addStretch(1)
+        ozel.addWidget(self._break_box, 1)
         duzen.addWidget(self._custom)
 
         duzen.addSpacing(2)
@@ -625,14 +490,6 @@ class TimerPanel(Popover):
             return self._language.t("timer.tile_line", work=p.work, rest=p.rest)
         return self._language.t("timer.tile_line_norest", work=p.work)
 
-    def _duration(self, minutes: int) -> str:
-        saat, dk = divmod(minutes, 60)
-        if saat and dk:
-            return self._language.t("timer.hours_minutes", h=saat, m=dk)
-        if saat:
-            return self._language.t("timer.hours", h=saat)
-        return self._minutes(dk)
-
     def _render_setup(self) -> None:
         t = self._language.t
         secili = self._store.setting(core.PRESET_KEY, core.DEFAULT_PRESET)
@@ -647,10 +504,8 @@ class TimerPanel(Popover):
         self._break_box.setCurrentIndex(max(0, self._break_box.findData(ozel.rest)))
         self._custom_loading = False
         sec = core.preset(self._store, secili)
-        toplam = sum(dk for _, dk in _cycle(sec))
-        self._preview.set_preset(sec, t(f"timer.preset.{secili}"), self._preset_line(sec), t("timer.focus_unit"),
-                                 t("timer.cycle", rounds=CYCLE_ROUNDS, time=self._duration(toplam)))
-        self._about.setText(t(f"timer.about.{secili}"))
+        for kimlik, kart in self._preset_buttons.items():
+            kart.setToolTip(t(f"timer.about.{kimlik}"))
         self._start.setText(" " + t("timer.start_with", minutes=sec.work))
         self._today_setup.set_text(self._today_text(), self._store.focus_today()[1] > 0)
 
@@ -701,11 +556,11 @@ class TimerPanel(Popover):
         self._pages.setFixedHeight(sayfa.sizeHint().height())
         self.fit_height(self._title.sizeHint().height() + 1 + sayfa.sizeHint().height())
 
-    def show_above(self, anchor: QWidget) -> None:
+    def _open(self) -> None:
         self._render_setup()
         self._refresh()
         self._fit()
-        super().show_above(anchor)
+        super()._open()
 
     def set_mode(self, mode: str) -> None:
         self._mode = mode
@@ -715,7 +570,7 @@ class TimerPanel(Popover):
             kutu.set_arrow_color(p["text_muted"])
         for kart in self._preset_buttons.values():
             kart.set_mode(mode)
-        for parca in (self._preview, self._ring, self._today_setup, self._today_active):
+        for parca in (self._ring, self._today_setup, self._today_active):
             parca.set_mode(mode)
         self._start.setIcon(icon("play", p["text_inverse"], 15))
         self._refresh()
@@ -723,7 +578,6 @@ class TimerPanel(Popover):
     def retranslate(self) -> None:
         t = self._language.t
         self._title.setText(t("timer.title"))
-        self._hint.setText(t("timer.hint"))
         self._start.setText(t("timer.start"))
         self._work_label.setText(t("timer.work"))
         self._break_label.setText(t("timer.break"))

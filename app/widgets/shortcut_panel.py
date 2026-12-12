@@ -1,6 +1,8 @@
 """Klavye kısayolları paneli.
 
-Sadaktaki klavye düğmesine (ya da `F1`) basınca yukarı açılıyor. Kısayollar bir yerde yazılı olmasa kimse
+Sadaktaki klavye düğmesine (ya da `F1`) basınca sadağın yanında açılıyor;
+iki sütunda, kaydırmadan sığıyor (Alican 12 Aralık: menünün üstünde
+açılmasın, küçük ve işlevsel olsun). Kısayollar bir yerde yazılı olmasa kimse
 bilmiyordu: `Ctrl+K` arama, `Ctrl+N` not, `Ctrl+Enter` kodu çalıştırma
 hiçbir ekranda görünmüyordu.
 
@@ -12,7 +14,7 @@ from __future__ import annotations
 
 import sys
 
-from PySide6.QtCore import QPoint, QSize, Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -26,9 +28,11 @@ from PySide6.QtWidgets import (
 from ..core.language import LanguageManager
 from ..resources.icons import icon
 from ..resources.theme.tokens import PALETTES, SPACING
-from .popover import ANCHOR_GAP, ARROW_HEIGHT, EDGE_GAP, Popover
+from .popover import EDGE_GAP, Popover
 
-PANEL_WIDTH = 330
+PANEL_WIDTH = 600
+# Sol sütunda genel kısayollar, sağda ekranlara özgü olanlar.
+LEFT_GROUPS = ("general",)
 
 # (grup anahtarı, [(tuşlar, açıklama anahtarı)])
 # Tuşlar olduğu gibi yazılıyor; çevrilmiyorlar.
@@ -99,11 +103,13 @@ class ShortcutPanel(Popover):
 
         self._body = QWidget()
         self._body.setProperty("role", "bare")
-        self._rows = QVBoxLayout(self._body)
-        self._rows.setContentsMargins(
-            SPACING["md"], SPACING["sm"], SPACING["md"], SPACING["md"]
-        )
-        self._rows.setSpacing(SPACING["xs"])
+        sutunlar = QHBoxLayout(self._body)
+        sutunlar.setContentsMargins(SPACING["md"], SPACING["sm"], SPACING["md"], SPACING["md"])
+        sutunlar.setSpacing(SPACING["lg"])
+        self._columns = (QVBoxLayout(), QVBoxLayout())
+        for sutun in self._columns:
+            sutun.setSpacing(0)
+            sutunlar.addLayout(sutun, 1)
         # Liste uzayınca (Video grubu, 23 Ekim) 1280×800 pencerede panel
         # pencereden taşıyordu; sığmayan kısım kendi içinde kayıyor.
         self._scroll = QScrollArea()
@@ -120,22 +126,23 @@ class ShortcutPanel(Popover):
         self.retranslate()
 
     def _build(self) -> None:
-        for index, (grup, satirlar) in enumerate(SHORTCUTS):
+        for grup, satirlar in SHORTCUTS:
+            sutun = self._columns[0 if grup in LEFT_GROUPS else 1]
             baslik = QLabel()
             baslik.setProperty("role", "shortcut-group")
-            if index:
-                baslik.setContentsMargins(0, SPACING["sm"], 0, 0)
-            self._rows.addWidget(baslik)
+            baslik.setContentsMargins(0, SPACING["sm"] if sutun.count() else 0, 0, 2)
+            sutun.addWidget(baslik)
             self._labels.append((baslik, f"shortcut.group.{grup}"))
-
             for tuslar, anahtar in satirlar:
-                self._rows.addWidget(self._row(tuslar, anahtar))
+                sutun.addWidget(self._row(tuslar, anahtar))
+        for sutun in self._columns:
+            sutun.addStretch(1)
 
     def _row(self, keys: list[str], anahtar: str) -> QWidget:
         satir = QWidget()
         satir.setProperty("role", "bare")
         duzen = QHBoxLayout(satir)
-        duzen.setContentsMargins(0, 2, 0, 2)
+        duzen.setContentsMargins(0, 1, 0, 1)
         duzen.setSpacing(SPACING["xs"])
 
         aciklama = QLabel()
@@ -148,19 +155,18 @@ class ShortcutPanel(Popover):
             etiket = QLabel(key_text(tus))
             etiket.setProperty("role", "key")
             etiket.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            duzen.addWidget(etiket)
+            duzen.addWidget(etiket, 0, Qt.AlignmentFlag.AlignVCenter)
         return satir
 
-    def show_above(self, anchor: QWidget) -> None:
+    def _open(self) -> None:
         ust = self._title.sizeHint().height() + 1
         istenen = ust + self._body.sizeHint().height()
         parent = self.parentWidget()
         if parent is not None:
-            # Düğmenin üstünde kalan yer: kenar payı, düğmeyle aradaki boşluk ve ok.
-            tepe = parent.mapFromGlobal(anchor.mapToGlobal(QPoint(0, 0))).y()
-            istenen = min(istenen, tepe - EDGE_GAP - ANCHOR_GAP - ARROW_HEIGHT)
+            # Pencereye sığmayan kısım kendi içinde kayıyor.
+            istenen = min(istenen, parent.height() - 2 * EDGE_GAP)
         self.fit_height(max(ust + 80, istenen))
-        super().show_above(anchor)
+        super()._open()
 
     def retranslate(self) -> None:
         self._title.setText(self._language.t("shortcut.title"))
