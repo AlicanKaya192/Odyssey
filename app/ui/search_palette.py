@@ -11,7 +11,13 @@ bölüme götüren sonuç soluk ve "Kilitli" diye çiziliyor, basılınca bir
 şey olmuyor: açılmayan bir yere göndermek kafa karıştırıyordu.
 
 Satırlar bir çizim yardımcısıyla (`_ResultDelegate`) çiziliyor: simge, ad,
-altında yer ya da metnin eşleşen parçası, sağda türü.
+altında yer ya da metnin eşleşen parçası, sağda türü. Adın aranan kısmı
+altın ve kalın.
+
+Alanın altında tür çipleri (Tümü, Bölüm, Alıştırma, Terim, Not, Ekran) ve
+yanlarında kaç sonuç olduğu; sonucu olmayan çip gizli. Tab ve Shift+Tab
+çipler arasında dolaşıyor. "Tümü" en iyi 8 sonucu, bir tür ise o türün
+50 sonucuna kadarını kaydırılabilir listede gösteriyor.
 """
 
 from __future__ import annotations
@@ -34,13 +40,14 @@ from PySide6.QtWidgets import (
 )
 
 from ..core.language import LanguageManager
-from ..core.search import SearchItem, SearchResult, search
+from ..core.search import SearchItem, SearchResult, fold, search
 from ..resources.icons import icon
 from ..resources.theme.tokens import PALETTES, SPACING
 from ..widgets.effects import apply_shadow, refresh_shadow
 from ..widgets import motion
 from ..widgets.empty_state import EmptyState
 from ..widgets.pop_effect import pop_in, pop_out
+from ..widgets.terminal_view import UnderlineTabs
 from ..resources.logos import logo_key, logo_pixmap
 from ..resources.theme.motion import out_cubic, spring
 
@@ -66,7 +73,44 @@ KIND_ICONS = {
     "term": "book-open",
 }
 
+# Tür çipleri: anahtar ve kapsadığı sonuç türleri (`None`: hepsi).
+FILTERS: tuple[tuple[str, frozenset[str] | None], ...] = (
+    ("all", None),
+    ("section", frozenset({"section", "lesson", "course_note", "track"})),
+    ("exercise", frozenset({"exercise"})),
+    ("term", frozenset({"term"})),
+    ("note", frozenset({"note"})),
+    ("screen", frozenset({"screen", "command"})),
+)
+# "Tümü" dışındaki bir türde gösterilen en çok sonuç.
+FILTER_LIMIT = 50
+ALL_LIMIT = 8
+
 ROLE_RESULT = Qt.ItemDataRole.UserRole
+
+
+def match_spans(title: str, query: str) -> list[tuple[int, int]]:
+    """Adda aranan kelimelerin geçtiği yerler (başlangıç, bitiş), birleşik.
+
+    Katlama harf başına olduğu için katlanmış adın yerleri asıl adda da
+    geçerli; uzunluk değişmişse (beklenmez) vurgu yapılmıyor.
+    """
+    katli = fold(title)
+    if len(katli) != len(title):
+        return []
+    yerler: list[tuple[int, int]] = []
+    for kelime in fold(query).split():
+        bas = katli.find(kelime)
+        while bas >= 0:
+            yerler.append((bas, bas + len(kelime)))
+            bas = katli.find(kelime, bas + len(kelime))
+    birlesik: list[tuple[int, int]] = []
+    for bas, son in sorted(yerler):
+        if birlesik and bas <= birlesik[-1][1]:
+            birlesik[-1] = (birlesik[-1][0], max(birlesik[-1][1], son))
+        else:
+            birlesik.append((bas, son))
+    return birlesik
 
 
 class _ResultDelegate(QStyledItemDelegate):
@@ -77,6 +121,7 @@ class _ResultDelegate(QStyledItemDelegate):
         self.palette = PALETTES["light"]
         self.kind_labels: dict[str, str] = {}
         self.locked_text = ""
+        self.query = ""
         self.catalog = None
         # Sıralı giriş saati (ms); `None` ise satırlar yerinde.
         self.enter_clock: QElapsedTimer | None = None
@@ -133,13 +178,11 @@ class _ResultDelegate(QStyledItemDelegate):
         baslik_font.setPixelSize(14)
         baslik_font.setWeight(QFont.Weight.DemiBold)
         painter.setFont(baslik_font)
-        painter.setPen(QColor(p["text_muted"] if kilitli else p["text"]))
         ust = QRect(x, rect.center().y() - 18, genislik, 19)
-        painter.drawText(
-            ust,
-            int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
-            painter.fontMetrics().elidedText(item.title, Qt.TextElideMode.ElideRight, genislik),
-        )
+        baslik = painter.fontMetrics().elidedText(item.title, Qt.TextElideMode.ElideRight, genislik)
+        yerler = [] if kilitli else match_spans(item.title, self.query)
+        self._draw_title(painter, ust, baslik, yerler, QColor(p["text_muted"] if kilitli else p["text"]),
+                         QColor(p["accent_text"]))
 
         ikinci = self.locked_text if kilitli else (sonuc.snippet or item.subtitle)
         painter.setFont(kucuk)
@@ -162,6 +205,38 @@ class _ResultDelegate(QStyledItemDelegate):
             painter.drawText(hap, int(Qt.AlignmentFlag.AlignCenter), tur)
         painter.restore()
 
+    @staticmethod
+    def _draw_title(painter: QPainter, rect: QRect, text: str, spans: list[tuple[int, int]],
+                    color: QColor, mark: QColor) -> None:
+        """Adı parça parça çizer: aranan kısımlar altın ve kalın."""
+        hiza = int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        if not spans:
+            painter.setPen(color)
+            painter.drawText(rect, hiza, text)
+            return
+        duz = QFont(painter.font())
+        kalin = QFont(duz)
+        kalin.setWeight(QFont.Weight.Bold)
+        parcalar: list[tuple[str, bool]] = []
+        konum = 0
+        for bas, son in spans:
+            bas, son = min(bas, len(text)), min(son, len(text))
+            if bas > konum:
+                parcalar.append((text[konum:bas], False))
+            if son > bas:
+                parcalar.append((text[bas:son], True))
+            konum = max(konum, son)
+        if konum < len(text):
+            parcalar.append((text[konum:], False))
+        x = rect.left()
+        for parca, vurgulu in parcalar:
+            painter.setFont(kalin if vurgulu else duz)
+            painter.setPen(mark if vurgulu else color)
+            genislik = painter.fontMetrics().horizontalAdvance(parca)
+            painter.drawText(QRect(x, rect.top(), max(0, rect.right() - x + 1), rect.height()), hiza, parca)
+            x += genislik
+        painter.setFont(duz)
+
 
 class _ResultList(QListWidget):
     """Sonuç listesi: seçili satırın zemini satırlar arasında yayla kayar."""
@@ -180,7 +255,7 @@ class _ResultList(QListWidget):
         item = self.item(row)
         if item is None:
             return
-        hedef = QRectF(self.visualItemRect(item)).adjusted(8, 0, -8, 0)
+        hedef = self._row_rect(item)
         if self._sel.isEmpty():
             self._set_sel(hedef)
             return
@@ -193,7 +268,14 @@ class _ResultList(QListWidget):
         item = self.currentItem()
         if item is not None:
             motion.stop(self, "sel")
-            self._set_sel(QRectF(self.visualItemRect(item)).adjusted(8, 0, -8, 0))
+            self._set_sel(self._row_rect(item))
+
+    def _row_rect(self, item: QListWidgetItem) -> QRectF:
+        # Genişlik listenin görünen alanından: liste ilk açılışta satırları
+        # yeniden yerleştirmeden önce eski (geniş) satır genişliğini veriyordu
+        # ve zemin kutunun sağından taşıyordu.
+        satir = self.visualItemRect(item)
+        return QRectF(8, satir.top(), self.viewport().width() - 16, satir.height())
 
     def reset_selection(self) -> None:
         motion.stop(self, "sel")
@@ -227,6 +309,9 @@ class SearchPalette(QWidget):
         self._provider: Callable[[], list[SearchItem]] | None = None
         self._is_locked: Callable[[dict], bool] = lambda _target: False
         self._items: list[SearchItem] = []
+        # Seçili tür çipi ve şu an görünen çiplerin anahtarları.
+        self._filter = "all"
+        self._shown_filters: list[str] = ["all"]
         self.hide()
 
         self._card = QFrame(self)
@@ -253,6 +338,18 @@ class SearchPalette(QWidget):
         esc.setProperty("role", "kbd")
         row.addWidget(esc, 0, Qt.AlignmentFlag.AlignVCenter)
         column.addWidget(top)
+
+        # Tür çipleri: alanın hizasında, altında ince çizgiyle.
+        cipler = QWidget()
+        cipler.setProperty("role", "bare")
+        cip_satiri = QHBoxLayout(cipler)
+        cip_satiri.setContentsMargins(52, 0, 16, 0)
+        cip_satiri.setSpacing(0)
+        self._tabs = UnderlineTabs(pad=0, gap=18)
+        self._tabs.changed.connect(self._pick_filter)
+        cip_satiri.addWidget(self._tabs)
+        cip_satiri.addStretch(1)
+        column.addWidget(cipler)
 
         self._rule = QFrame()
         self._rule.setProperty("role", "divider")
@@ -290,7 +387,7 @@ class SearchPalette(QWidget):
         alt.setContentsMargins(16, 9, 16, 9)
         alt.setSpacing(4)
         self._hint_labels: list[QLabel] = []
-        for tuslar in (("↑", "↓"), ("Enter",), ("Esc",)):
+        for tuslar in (("↑", "↓"), ("Enter",), ("Tab",), ("Esc",)):
             for tus in tuslar:
                 k = QLabel(tus)
                 k.setProperty("role", "kbd")
@@ -325,6 +422,7 @@ class SearchPalette(QWidget):
         self._field.clear()
         self._field.blockSignals(False)
         self._closing = False
+        self._filter = "all"
         self._update()
         self.show()
         self.raise_()
@@ -385,11 +483,28 @@ class SearchPalette(QWidget):
     def _update(self) -> None:
         sorgu = self._field.text()
         if sorgu.strip():
-            sonuclar = search(sorgu, self._items)
+            hepsi = search(sorgu, self._items, limit=len(self._items))
+        else:
+            hepsi = [SearchResult(item, 0) for item in self._items]
+        self._delegate.query = sorgu if sorgu.strip() else ""
+
+        sayilar = {
+            anahtar: len(hepsi) if turler is None else sum(1 for s in hepsi if s.item.kind in turler)
+            for anahtar, turler in FILTERS
+        }
+        self._shown_filters = [anahtar for anahtar, _ in FILTERS if anahtar == "all" or sayilar[anahtar]]
+        if self._filter not in self._shown_filters:
+            self._filter = "all"
+        self._show_tabs(sayilar)
+
+        turler = dict(FILTERS)[self._filter]
+        if turler is not None:
+            sonuclar = [s for s in hepsi if s.item.kind in turler][:FILTER_LIMIT]
+        elif sorgu.strip():
+            sonuclar = hepsi[:ALL_LIMIT]
         else:
             # Boşken prototipteki gibi: patikalar, ekranlar, en fazla 8 satır.
-            sonuclar = [SearchResult(item, 0) for item in self._items
-                        if item.kind in ("track", "screen")][:8]
+            sonuclar = [s for s in hepsi if s.item.kind in ("track", "screen")][:ALL_LIMIT]
 
         self._list.clear()
         self._list.reset_selection()
@@ -415,6 +530,29 @@ class SearchPalette(QWidget):
             self._list.setCurrentRow(0)
             self._list.setFixedHeight(min(len(sonuclar), MAX_ROWS) * ROW_HEIGHT + SPACING["sm"])
         self._place()
+
+    def _show_tabs(self, counts: dict[str, int]) -> None:
+        t = self._language.t
+        # Sayılar yalnızca bir şey aranınca: boşken dizinin büyüklüğü bir şey söylemiyor.
+        sayili = bool(self._field.text().strip())
+
+        def ek(anahtar: str) -> str:
+            if not sayili:
+                return ""
+            return f"{FILTER_LIMIT}+" if counts[anahtar] > FILTER_LIMIT else str(counts[anahtar])
+
+        self._tabs.set_items([(t(f"search.filter.{anahtar}"), ek(anahtar)) for anahtar in self._shown_filters])
+        self._tabs.set_current(self._shown_filters.index(self._filter), notify=False)
+
+    def _pick_filter(self, index: int) -> None:
+        if 0 <= index < len(self._shown_filters):
+            self._filter = self._shown_filters[index]
+            self._update()
+            self._field.setFocus()
+
+    def _cycle_filter(self, step: int) -> None:
+        sira = (self._shown_filters.index(self._filter) + step) % len(self._shown_filters)
+        self._pick_filter(sira)
 
     def _place(self) -> None:
         genislik = min(CARD_WIDTH, self.width() - SPACING["xxl"] * 2)
@@ -454,6 +592,12 @@ class SearchPalette(QWidget):
             if key == Qt.Key.Key_Escape:
                 self.close_palette()
                 return True
+            if key == Qt.Key.Key_Tab:
+                self._cycle_filter(1)
+                return True
+            if key == Qt.Key.Key_Backtab:
+                self._cycle_filter(-1)
+                return True
         return super().eventFilter(obj, event)
 
     def mousePressEvent(self, event) -> None:  # noqa: N802
@@ -481,16 +625,20 @@ class SearchPalette(QWidget):
         self._list.palette_colors = palette
         renk = palette["accent_mark"]
         self._glass.setPixmap(icon("search", renk, 22).pixmap(22, 22))
+        self._tabs.set_colors(palette["text"], palette["text_muted"], palette["text_subtle"])
         refresh_shadow(self._card, mode, strong=True)
         self._list.viewport().update()
 
     def retranslate(self) -> None:
         t = self._language.t
         self._field.setPlaceholderText(t("search.placeholder"))
-        for yazi, anahtar in zip(self._hint_labels, ("search.hint_select", "search.hint_open", "search.hint_close")):
+        for yazi, anahtar in zip(self._hint_labels, ("search.hint_select", "search.hint_open", "search.hint_filter",
+                                                       "search.hint_close")):
             yazi.setText(t(anahtar))
         self._delegate.kind_labels = {
             kind: t(f"search.kind.{kind}")
             for kind in ("section", "lesson", "course_note", "exercise", "note", "screen", "track", "command", "term")
         }
         self._delegate.locked_text = t("search.locked")
+        if self.isVisible():
+            self._update()
