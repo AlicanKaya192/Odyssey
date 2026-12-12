@@ -204,7 +204,7 @@ class WhatsNewDialog(QDialog):
         if kalan:
             daha = QLabel(t("whatsnew.more", count=kalan))
             daha.setProperty("role", "whatsnew-more")
-            daha.setStyleSheet(f"color: {renk['accent']}; font-weight: 600; padding-top: 4px;")
+            daha.setStyleSheet(f"color: {renk['accent_text']}; font-weight: 600; padding-top: 4px;")
             govde.addWidget(daha)
 
         govde.addSpacing(SPACING["md"])
