@@ -23,6 +23,10 @@ lecture note does not mean downloading the whole application again.
 
 ---
 
+## [2.0.1] — Unreleased
+
+---
+
 ## [2.0.0] — 12 December 2026
 
 ### Changed
