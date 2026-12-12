@@ -1,10 +1,9 @@
 """Rozet duvarı.
 
 Her rozet bir simge ve adından oluşuyor. Kazanılanlar dolu, kazanılmayanlar
-soluk. Profilde "Kazanılanlar / Tümü" sekmeleri var; "Tümü"nde kilitliler de
-görünüyor: neyin kazanılabileceğini görmek işe yarıyor — üstüne gelince nasıl
-alınacağı yazıyor. Duvar kendisine verilen listeyi altı sütunlu sayfalarda
-gösteriyor.
+soluk. **Kilitliler de gösteriliyor**: neyin kazanılabileceğini görmek,
+yalnızca kazanılanları görmekten daha çok işe yarıyor — üstüne gelince nasıl
+alınacağı yazıyor.
 
 Simgeler `app/resources/icons.py` içindeki SVG setinden geliyor. Önce
 unicode karakterler kullanılmıştı; o modülün kendi kuralı emoji ve özel
@@ -20,27 +19,35 @@ from PySide6.QtWidgets import QFrame, QGridLayout, QLabel, QVBoxLayout, QWidget
 
 from ..resources.medals import TIER_ACCENTS, medal_pixmap
 from ..resources.theme.motion import bounce
-from ..resources.theme.tokens import PALETTES
+from ..resources.theme.tokens import PALETTES, SPACING
 from . import motion
 from .fade_stack import BACK, FORWARD, grab_clear, play_swap
 
-# Madalyanın boyu (prototip `.profil .rozet img`, 1280×800'e sığan son hâli: 46 px).
-MEDAL = 46
+# Madalyanın boyu (ui-taslak.md E3: profil duvarında 72 px).
+MEDAL = 72
 
-# Izgara prototipteki gibi altı sütun; hücre genişliği kartın genişliğinden.
-COLUMNS = 6
+# Bir rozetin adıyla birlikte kapladığı genişlik.
+#
+# Ad iki satıra sarabiliyor ama **tek kelimelik adlar saramıyor**:
+# "Alışkanlık" tek satırda 120 piksel istiyor ve 96 piksellik hücrede
+# kırpılıyordu. Genişlik en uzun tek kelimeye göre seçildi.
+CELL_WIDTH = 124
 # Çipin yüksekliği **sabit**: `QGridLayout` sıra yüksekliğini bir çipin
 # `sizeHint`'inden alıyor ve içerik uzunluğuna göre değişen bir yükseklik
-# duvarı zıplatıyordu. Prototipte sıra adımı 78 px: madalya alanı 58 (hareket
-# payıyla) + tek satır ad 18 + 2.
-CELL_HEIGHT = 78
-# Ad tek satır: uzun adlar ("Gömmeler ve Dil Modelleri Ustası") üç nokta ile
-# kısalıyor, tamamı ipucunda. İki satır sıra adımını büyütüp profili
-# 1280×800'de taşırıyordu.
+# duvarı zıplatıyordu.
+#
+# Ölçüldü: en uzun rozet adı ("Makine Öğrenmesi Ustası") iki satıra sarıp
+# 32 piksel istiyor; daire 56 ve aradaki boşluk 4 ile toplam 92. 120 bunun
+# üstünde, yani yeni bir rozet adı biraz daha uzun olsa da kırpılmıyor.
+CELL_HEIGHT = 128
+MIN_COLUMNS = 3
 
-# Bir sayfada kaç sıra rozet duruyor: kimlik paneliyle aynı boydaki kartta
-# dört sıra sığıyor; sığmayanlar sonraki sayfaya geçiyor.
-ROWS = 4
+# Bir sayfada kaç sıra rozet duruyor.
+#
+# Duvar artık profil kartının yanında, onun boyunda bir kartın içinde;
+# sığmayanlar aşağı taşmak yerine sonraki sayfaya geçiyor. Sıra sayısı
+# sabit, sütun sayısı genişliğe göre hesaplanıyor.
+ROWS = 2
 
 
 class MedalMark(QWidget):
@@ -146,8 +153,7 @@ class BadgeChip(QWidget):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setFixedHeight(CELL_HEIGHT)
-        self.setMinimumWidth(MEDAL + 16)
+        self.setFixedSize(CELL_WIDTH, CELL_HEIGHT)
         self.setAttribute(Qt.WidgetAttribute.WA_Hover, True)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -157,8 +163,8 @@ class BadgeChip(QWidget):
         self.name = QLabel()
         self.name.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         self.name.setProperty("role", "badge-name")
+        self.name.setWordWrap(True)
         self.name.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
-        self._title = ""
         layout.addWidget(self.name)
         # "YENİ" etiketi: son ziyaretten beri kazanılan rozette.
         self.new_tag = QLabel(self)
@@ -194,8 +200,7 @@ class BadgeChip(QWidget):
         self.circle.show()
         self.name.show()
         self.circle.set_medal(badge, badge.earned)
-        self._title = title
-        self._fit_name()
+        self.name.setText(title)
         self.name.setProperty("earned", badge.earned)
         self.name.style().unpolish(self.name)
         self.name.style().polish(self.name)
@@ -204,18 +209,10 @@ class BadgeChip(QWidget):
         self.setToolTip(tooltip)
         self.new_tag.hide()
 
-    def _fit_name(self) -> None:
-        olcu = self.name.fontMetrics()
-        self.name.setText(olcu.elidedText(self._title, Qt.TextElideMode.ElideRight, max(0, self.width() - 4)))
-
-    def resizeEvent(self, event) -> None:  # noqa: N802
-        super().resizeEvent(event)
-        self._fit_name()
-
     def show_new(self, text: str) -> None:
         self.new_tag.setText(text)
         self.new_tag.adjustSize()
-        self.new_tag.move((self.width() + MEDAL) // 2 - self.new_tag.width() // 2, 0)
+        self.new_tag.move(self.width() - self.new_tag.width() - 14, 2)
         self.new_tag.show()
         self.new_tag.raise_()
         self.circle.celebrate()
@@ -232,14 +229,14 @@ class BadgeWall(QWidget):
         self._layout = QGridLayout(self)
         self._layout.setContentsMargins(0, 0, 0, 0)
         self._layout.setHorizontalSpacing(8)
-        self._layout.setVerticalSpacing(0)
+        self._layout.setVerticalSpacing(SPACING["lg"])
         self._badges: list = []
         self._chips: list[BadgeChip] = []
         self._columns = 0
         self._page = 0
         self._title_maker = None
         self._tooltip_maker = None
-        self._colors = (PALETTES["dark"]["on_accent"], PALETTES["light"]["text_muted"])
+        self._colors = (PALETTES["dark"]["text_inverse"], PALETTES["dark"]["text_muted"])
 
     def set_badges(self, badges: list, title_maker, tooltip_maker, colors) -> None:
         """Rozetleri ve metinleri yeniler.
@@ -267,7 +264,9 @@ class BadgeWall(QWidget):
             self._apply_all()
 
     def _fit_columns(self) -> int:
-        return COLUMNS
+        # Prototipte 5 sütun × 2 satır (`.bpage`), dar aralıkla.
+        adim = CELL_WIDTH + 8
+        return max(MIN_COLUMNS, min(5, (self.width() + 8) // adim))
 
     # --- sayfalar ---------------------------------------------------------
 
@@ -340,11 +339,16 @@ class BadgeWall(QWidget):
         # ipuçlarını ve stil durumunu da sıfırlıyordu.
         for index in range(sutun * ROWS):
             chip = BadgeChip()
-            # Sütunlar eşit genişlikte (prototip `repeat(6, 1fr)`).
-            self._layout.addWidget(chip, index // sutun, index % sutun, Qt.AlignmentFlag.AlignTop)
+            # Sütunlar bir kaydırılıyor: 0 ve son sütun boş kalıp esneme
+            # payını paylaşıyor, aradaki rozetler ortaya oturuyor. Sola
+            # yaslıyken sağda tek parça bir boşluk kalıyordu.
+            self._layout.addWidget(
+                chip, index // sutun, 1 + index % sutun, Qt.AlignmentFlag.AlignTop
+            )
             self._chips.append(chip)
-        for sira in range(sutun):
-            self._layout.setColumnStretch(sira, 1)
+
+        self._layout.setColumnStretch(0, 1)
+        self._layout.setColumnStretch(sutun + 1, 1)
 
         # Sıra yüksekliği sabitleniyor.
         #

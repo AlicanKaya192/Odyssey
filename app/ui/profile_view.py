@@ -196,6 +196,10 @@ class PagerDots(QWidget):
             x += w + 6
 
 
+# Profil sütununun en geniş hâli: 1280 px pencerede kenar paylarından kalan.
+PROFILE_MAX = 1280 - PAGE["left"] - PAGE["right"]
+
+
 class ProfileView(QWidget):
     """Kullanıcının profili, ilerleme özeti ve etkinlik geçmişi."""
 
@@ -240,11 +244,13 @@ class ProfileView(QWidget):
         row.setContentsMargins(PAGE["left"], 14, PAGE["right"], 10)
         self._page_row = row
         # Kenar boşlukları `tokens.PAGE`; yanlardaki esneyen boşluk yalnız kap
-        # 1600 px'i aşınca açılıyor.
+        # `PROFILE_MAX`'ı aşınca açılıyor.
         row.addStretch(0)
 
         column = QWidget()
-        column.setMaximumWidth(PAGE["max"])
+        # Geniş pencerede de 1280 px'teki genişlik (Alican 12 Aralık: rozet
+        # duvarı ve takvim çok genişliyordu; eski tasarımdaki gibi olsun).
+        column.setMaximumWidth(PROFILE_MAX)
         column.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self._column = QVBoxLayout(column)
         self._column.setContentsMargins(0, 0, 0, 0)
@@ -1079,5 +1085,8 @@ class ProfileView(QWidget):
         self._legend_more.setText(t("profile.activity_more"))
 
         # Prototip `.isi`: yalnız ay adları, gün adları yok.
-        self._graph.set_labels([t(f"month.{i}") for i in range(1, 13)])
+        self._graph.set_labels(
+            [t(f"month.{i}") for i in range(1, 13)],
+            [t(f"weekday.{i}") for i in range(7)],
+        )
         self._paint_graph()
