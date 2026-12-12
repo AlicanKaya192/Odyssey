@@ -46,6 +46,15 @@ LINE_HEIGHT_PERCENT = 165
 # ayar bununla çarpılıyor.
 BASE_TEXT_PX = FONT_SIZES["sm"]
 
+# Alıştırma editörü (prototip `.satirlar-kod`): iki temada da koyu kod
+# panelinde, 14 px, satır aralığı 1,85, 44 px numara sütunu, imleç altın.
+PANEL_LINE_HEIGHT_PERCENT = 185
+PANEL_TEXT_PX = 14
+PANEL_GUTTER = 44
+PANEL_GUTTER_PAD = 14
+# Kod panelinin yazıları her zaman koyu temanın renkleri.
+PANEL_INK = "dark"
+
 LANGUAGE_PYTHON = "python"
 LANGUAGE_SQL = "tsql"
 # Çok dosyalı alıştırmaların öbür dosyaları; renk desenleri `core/highlight.py`.
@@ -191,6 +200,7 @@ class _RuleHighlighter(QSyntaxHighlighter):
         super().__init__(document)
         self._rules: list[tuple[object, QTextCharFormat, int]] = []
         self._span_format = QTextCharFormat()
+        self._base: QTextCharFormat | None = None
         self.set_mode(mode)
 
     def _build(self, mode: str) -> tuple[list, QTextCharFormat]:
@@ -201,7 +211,18 @@ class _RuleHighlighter(QSyntaxHighlighter):
         self._rules, self._span_format = self._build(mode)
         self.rehighlight()
 
+    def set_base_color(self, color: str | None) -> None:
+        """Kurala uymayan yazının rengi (`None`: editörün kendi rengi).
+
+        Kod panelinde imleç altın olsun diye editörün yazı rengi altın; düz
+        yazı bu renkle boyanıyor.
+        """
+        self._base = _char_format(color) if color else None
+        self.rehighlight()
+
     def highlightBlock(self, text: str) -> None:  # noqa: N802 (Qt adlandırması)
+        if self._base is not None:
+            self.setFormat(0, len(text), self._base)
         for pattern, fmt, group in self._rules:
             for match in pattern.finditer(text):
                 start, end = match.span(group) if group else match.span()
@@ -304,6 +325,8 @@ class PatternHighlighter(_RuleHighlighter):
         return [], QTextCharFormat()
 
     def highlightBlock(self, text: str) -> None:  # noqa: N802
+        if self._base is not None:
+            self.setFormat(0, len(text), self._base)
         for match in LINE_PATTERNS[self.language].finditer(text):
             fmt = self._formats.get(match.lastgroup or "")
             if fmt is not None and match.end() > match.start():
@@ -659,6 +682,10 @@ class CodeEditor(CodeEditing, QTextEdit):
     def __init__(self, parent: QWidget | None = None, mode: str = "light") -> None:
         super().__init__(parent)
         self._mode = mode
+        # Kod panelinde mi (alıştırma editörü; `set_panel`): yazılar koyu
+        # temanın renkleri, satır aralığı ve boy prototipteki gibi.
+        self._panel = False
+        self._line_height = LINE_HEIGHT_PERCENT
         self._language = LANGUAGE_PYTHON
         self._spacing_queued = False
         # Son çalıştırmada hata veren satır (0'dan sayılan blok numarası).
@@ -698,7 +725,33 @@ class CodeEditor(CodeEditing, QTextEdit):
             return
         self._language = language
         self._highlighter.setDocument(None)
-        self._highlighter = HIGHLIGHTERS[language](self.document(), self._mode)
+        self._highlighter = HIGHLIGHTERS[language](self.document(), self._ink())
+        self._apply_base_color()
+
+    # --- kod paneli ---------------------------------------------------------
+
+    def set_panel(self, on: bool = True) -> None:
+        """Alıştırma editörü: iki temada da koyu kod panelinde (taslak §10).
+
+        Zemin kabın (`code_panel`); yazı, satır numarası ve renklendirme koyu
+        temanın renkleriyle. İmleç altın: Qt imleci editörün yazı rengiyle
+        çiziyor, bu yüzden editörün rengi altın ve düz yazı renklendiricinin
+        taban rengiyle (kod yazısı) boyanıyor.
+        """
+        self._panel = on
+        self._line_height = PANEL_LINE_HEIGHT_PERCENT if on else LINE_HEIGHT_PERCENT
+        self._highlighter.set_mode(self._ink())
+        self._apply_base_color()
+        self.apply_text_scale(text_scale.scale())
+        self._apply_line_spacing()
+        self._highlight_current_line()
+
+    def _ink(self) -> str:
+        """Yazıların renk teması: kod panelinde her zaman koyu."""
+        return PANEL_INK if self._panel else self._mode
+
+    def _apply_base_color(self) -> None:
+        self._highlighter.set_base_color(PALETTES[PANEL_INK]["code_text"] if self._panel else None)
 
     # --- satır aralığı ----------------------------------------------------
 
@@ -745,14 +798,14 @@ class CodeEditor(CodeEditing, QTextEdit):
             fmt = block.blockFormat()
             if (
                 int(fmt.lineHeightType()) != target
-                or int(fmt.lineHeight()) != LINE_HEIGHT_PERCENT
+                or int(fmt.lineHeight()) != self._line_height
             ):
                 if cursor is None:
                     cursor = QTextCursor(self.document())
                     cursor.joinPreviousEditBlock()
                 cursor.setPosition(block.position())
                 new_fmt = QTextBlockFormat()
-                new_fmt.setLineHeight(LINE_HEIGHT_PERCENT, target)
+                new_fmt.setLineHeight(self._line_height, target)
                 cursor.mergeBlockFormat(new_fmt)
             block = block.next()
         if cursor is not None:
@@ -841,6 +894,8 @@ class CodeEditor(CodeEditing, QTextEdit):
 
     def line_number_width(self) -> int:
         digits = max(2, len(str(max(1, self.document().blockCount()))))
+        if self._panel:
+            return max(PANEL_GUTTER, PANEL_GUTTER_PAD + 6 + self.fontMetrics().horizontalAdvance("9") * digits)
         return 20 + self.fontMetrics().horizontalAdvance("9") * digits
 
     def _update_margin(self) -> None:
@@ -852,7 +907,16 @@ class CodeEditor(CodeEditing, QTextEdit):
         Boy kendi stil kuralıyla veriliyor: genel `QTextEdit[role="code"]`
         kuralındaki `font-size` `setFont`'u eziyor.
         """
-        self.setStyleSheet(f"QTextEdit {{ font-size: {round(BASE_TEXT_PX * scale)}px; }}")
+        if self._panel:
+            # Yazı rengi imlecin rengi (altın); kodun kendisi renklendiricinin
+            # taban rengiyle boyanıyor (`set_panel`).
+            self.setStyleSheet(
+                f"QTextEdit {{ font-size: {round(PANEL_TEXT_PX * scale)}px;"
+                f" color: {PALETTES[PANEL_INK]['accent']};"
+                f" selection-background-color: {PALETTES[PANEL_INK]['surface_3']};"
+                f" selection-color: {PALETTES[PANEL_INK]['code_text']}; }}")
+        else:
+            self.setStyleSheet(f"QTextEdit {{ font-size: {round(BASE_TEXT_PX * scale)}px; }}")
         self.ensurePolished()
         self.setTabStopDistance(self.fontMetrics().horizontalAdvance(" ") * INDENT_WIDTH)
         self._update_margin()
@@ -870,10 +934,14 @@ class CodeEditor(CodeEditing, QTextEdit):
         `QTextEdit`'te `firstVisibleBlock()` yok; blokların yerleri belge
         düzeninden okunup kaydırma miktarı çıkarılıyor.
         """
-        palette = PALETTES.get(self._mode, PALETTES["light"])
+        palette = PALETTES.get(self._ink(), PALETTES["light"])
         painter = QPainter(self._line_area)
         if self.property("card") != "true":
             painter.fillRect(event.rect(), QColor(palette["code_bg"]))
+        # Kod panelinde numaralar sönük (prototip `.no`), sağdan 14 px içeride.
+        soluk = (mix(palette["text_subtle"], PALETTES[self._mode]["code_panel"], 0.45) if self._panel
+                 else palette["text_muted"])
+        sag_bosluk = PANEL_GUTTER_PAD if self._panel else 10
 
         document = self.document()
         layout = document.documentLayout()
@@ -898,7 +966,7 @@ class CodeEditor(CodeEditing, QTextEdit):
                         else palette["danger"] if hatali
                         else palette["text"]
                         if block.blockNumber() == current
-                        else palette["text_muted"]
+                        else soluk
                     )
                 )
                 if izlenen:
@@ -923,7 +991,7 @@ class CodeEditor(CodeEditing, QTextEdit):
                 painter.drawText(
                     0,
                     int(top),
-                    self._line_area.width() - 10,
+                    self._line_area.width() - sag_bosluk,
                     int(rect.height()),
                     Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
                     str(block.blockNumber() + 1),

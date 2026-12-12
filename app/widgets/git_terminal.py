@@ -6,8 +6,8 @@ ekleniyor. Üstte alıştırmanın hedefleri (✓ tutanlar, ○ kalanlar); her
 komuttan sonra güncelleniyor. Yukarı / aşağı ok önceki komutlar, Ctrl+L
 ekranı temizler (`clear` da).
 
-Terminalin renkleri iki temada da aynı koyu (alıştırma terminaliyle aynı,
-`terminal_view.COLORS`).
+Terminalin renkleri iki temada da aynı koyu (alıştırmanın çıktı paneliyle
+aynı, `terminal_view.COLORS`); hedef listesi de onunla aynı bileşen.
 """
 
 from __future__ import annotations
@@ -27,17 +27,17 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..resources.theme.tokens import FONTS, TERMINAL
+from ..resources.theme.tokens import FONTS
 from . import text_scale
-from .terminal_view import COLORS
+from .terminal_view import COLORS, GoalsList
 
 # Benzeticinin renk adları → terminal renkleri (Git Bash'e yakın).
 LINE_COLORS = {
     "green": COLORS["ok"],
     "red": COLORS["fail"],
     "yellow": COLORS["warn"],
-    "cyan": TERMINAL["cyan"],
-    "bold": TERMINAL["bold"],
+    "cyan": COLORS["cyan"],
+    "bold": COLORS["bold"],
     "": COLORS["text"],
 }
 # Temanın tek adlı kod yazı tipi: ad listesi Qt'ye yazı tiplerini taratıyor
@@ -115,13 +115,10 @@ class GitTerminal(QFrame):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
 
+        # Düz başlık; sahte pencere ışıkları yok (taslak §1 iz 8).
         bar = QHBoxLayout()
         bar.setContentsMargins(16, 10, 12, 10)
         bar.setSpacing(8)
-        for renk in (COLORS["fail"], COLORS["warn"], COLORS["ok"]):
-            nokta = QLabel("●")
-            nokta.setStyleSheet(f"color: {renk}; font-size: 11px; background: transparent;")
-            bar.addWidget(nokta)
         self._title = QLabel("Terminal")
         self._title.setStyleSheet(f"color: {COLORS['title']}; font-weight: 700; background: transparent;")
         bar.addWidget(self._title)
@@ -137,9 +134,14 @@ class GitTerminal(QFrame):
         bar.addWidget(self.clear_button)
         layout.addLayout(bar)
 
-        self._goals = QLabel()
-        self._goals.setWordWrap(True)
-        self._goals.setTextFormat(Qt.TextFormat.RichText)
+        # Python alıştırmasının Hedefler sekmesiyle aynı liste (taslak §10).
+        self._goals = GoalsList(padding=(16, 10, 16, 10))
+        self._goals.setObjectName("gitGoals")
+        self._goals.setStyleSheet(
+            f"QScrollArea#gitGoals {{ background: {COLORS['goals_bg']}; border: none;"
+            f" border-top: 1px solid {COLORS['border']}; border-bottom: 1px solid {COLORS['border']}; }}"
+        )
+        self._goals.hide()
         layout.addWidget(self._goals)
 
         self._screen = QTextEdit()
@@ -166,10 +168,6 @@ class GitTerminal(QFrame):
     def apply_text_scale(self, scale: float) -> None:
         """Yazı boyu ayarı: hedefler, ekran ve komut satırı (başlık şeridi aynı kalıyor)."""
         px = round(BASE_TEXT_PX * scale)
-        self._goals.setStyleSheet(
-            f"color: {COLORS['text']}; background: {TERMINAL['goals_bg']}; border-top: 1px solid {COLORS['border']};"
-            f" border-bottom: 1px solid {COLORS['border']}; padding: 10px 16px; font-size: {px}px;"
-        )
         self._screen.setStyleSheet(
             f"QTextEdit {{ background: {COLORS['bg']}; color: {COLORS['text']}; border: none;"
             f" padding: 8px 14px; font-family: {MONO}; font-size: {px}px; }}"
@@ -178,7 +176,7 @@ class GitTerminal(QFrame):
                                    " font-weight: 700; background: transparent;")
         self._input.setStyleSheet(
             f"QLineEdit {{ background: transparent; color: {COLORS['text']}; border: none;"
-            f" font-family: {MONO}; font-size: {px}px; selection-background-color: {TERMINAL['input_selection']}; }}"
+            f" font-family: {MONO}; font-size: {px}px; selection-background-color: {COLORS['input_selection']}; }}"
         )
 
     @staticmethod
@@ -208,13 +206,7 @@ class GitTerminal(QFrame):
         if not goals:
             self._goals.hide()
             return
-        satirlar = [f"<span style='color:{COLORS['dim']}; font-weight:700;'>{html.escape(title)}</span>"]
-        for text, ok in goals:
-            isaret = (f"<span style='color:{COLORS['ok']};'>✓</span>" if ok
-                      else f"<span style='color:{COLORS['dim']};'>○</span>")
-            renk = COLORS["dim"] if ok else COLORS["text"]
-            satirlar.append(f"{isaret}&nbsp; <span style='color:{renk};'>{html.escape(text)}</span>")
-        self._goals.setText("<br>".join(satirlar))
+        self._goals.set_goals(title, [(text, "done" if ok else "pending", "") for text, ok in goals])
         self._goals.show()
 
     def clear_screen(self) -> None:
@@ -247,7 +239,7 @@ class GitTerminal(QFrame):
     def write_command(self, prompt: str, command: str) -> None:
         self._append_html(
             f"<span style='color:{COLORS['prompt']}; font-weight:700;'>{html.escape(prompt)}</span> "
-            f"<span style='color:{TERMINAL['bold']}; white-space:pre-wrap;'>{html.escape(command)}</span>"
+            f"<span style='color:{COLORS['bold']}; white-space:pre-wrap;'>{html.escape(command)}</span>"
         )
 
     def write_lines(self, lines: list[tuple[str, str]]) -> None:

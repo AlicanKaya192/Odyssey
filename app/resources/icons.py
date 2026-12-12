@@ -39,6 +39,13 @@ PATHS: dict[str, str] = {
     # Sadak: üç ok tüyü ve kılıf.
     "ui-quiver": ('<path d="M8 21 16 6"/><path d="m16 6 1-3 2 1M13 21l7-12"/>'
                   '<path d="m20 9 1-3 1 1M5 21l6-11"/><path d="m11 10 .5-3 2 .8"/><path d="M4 21h10"/>'),
+    # Alıştırma editörünün dosya çubuğu ve çıktı paneli (prototip `dosya`,
+    # `adimlar`, `tekrar`, `daha`, `oynat`).
+    "ui-file": '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>',
+    "ui-steps": '<path d="M4 18h4v-4h4v-4h4V6h4"/>',
+    "ui-restart": '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+    "ui-more": '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+    "ui-play": '<path d="M7 5v14l12-7z"/>',
     # --- tema ------------------------------------------------------------
     "sun": (
         '<circle cx="12" cy="12" r="4"/>'

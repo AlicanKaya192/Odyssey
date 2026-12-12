@@ -1,12 +1,12 @@
-"""Alıştırma ilerleme şeridi (ui-taslak.md C6, F4).
+"""Alıştırma noktaları (taslak §10, prototip `.noktalar`).
 
-Numaralar tek tek kutu olarak duruyordu (`1 ✓  2  3`). Şimdi aralarında
-çizgi olan yuvarlak adımlar: çözülen adım patika renginde dolu ve içinde
-onay, açık olan halkalı, aradaki çizgi iki uç da çözüldüyse dolu.
+Bölüm çubuğunun altındaki şeridin sağında her alıştırma için numaralı bir
+nokta: biten altın dolu, şu anki 2 px mavi halka, kalanlar ince çizgili ve
+soluk numaralı. Renkler durum belirtecinden (`tokens.STATUS`); patika rengi
+yalnız logoda kaldığı için noktalara karışmıyor.
 
-Bir adım yeni çözüldüğünde onay esneyerek (`bounce`) beliriyor ve sonraki
-adıma giden çizgi dolarak uzuyor. Hangisinin yeni olduğu bir önceki çizimle
-karşılaştırılarak bulunuyor.
+Bir alıştırma yeni çözüldüğünde noktası esneyerek (`bounce`) doluyor; hangisinin
+yeni olduğu bir önceki çizimle karşılaştırılarak bulunuyor.
 """
 
 from __future__ import annotations
@@ -16,12 +16,14 @@ from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from ..resources.theme.motion import bounce
-from ..resources.theme.tokens import PALETTES, mix
+from ..resources.theme.tokens import STATUS, status_colors
 from . import motion, tips
-from .effects import theme_palette
+from .effects import theme_mode, theme_palette
 
-DOT = 34
-GAP = 28
+DOT = 22
+GAP = 6
+# Açık temada altın dolgu yüzeyden az ayrılıyor; kenarına koyu altın çizgi.
+LIGHT_EDGE = 1.0
 
 
 class Stepper(QWidget):
@@ -32,7 +34,6 @@ class Stepper(QWidget):
         self._done: list[bool] = []
         self._current = 0
         self._tips: list[str] = []
-        self._color = QColor(PALETTES["dark"]["accent"])
         self._fresh = -1
         self._pop = 1.0
         self._hover = -1
@@ -50,8 +51,7 @@ class Stepper(QWidget):
     pop = Property(float, _get_pop, _set_pop)
 
     def set_color(self, color: str) -> None:
-        self._color = QColor(color)
-        self.update()
+        """Eski arayüz: noktalar artık patika rengini kullanmıyor (durum belirteci)."""
 
     def reset(self) -> None:
         """Başka bir bölüme geçilince: önceki durum karşılaştırılmasın."""
@@ -77,14 +77,14 @@ class Stepper(QWidget):
 
     def sizeHint(self) -> QSize:  # noqa: N802
         n = max(1, len(self._done))
-        return QSize(n * DOT + (n - 1) * GAP + 8, DOT + 8)
+        return QSize(n * DOT + (n - 1) * GAP + 2, DOT + 2)
 
     def _center(self, i: int) -> QPointF:
-        return QPointF(4 + DOT / 2 + i * (DOT + GAP), 4 + DOT / 2)
+        return QPointF(1 + DOT / 2 + i * (DOT + GAP), 1 + DOT / 2)
 
     def _index_at(self, pos) -> int:
         for i in range(len(self._done)):
-            if (QPointF(pos) - self._center(i)).manhattanLength() < DOT * 0.7:
+            if (QPointF(pos) - self._center(i)).manhattanLength() < DOT * 0.75:
                 return i
         return -1
 
@@ -108,59 +108,35 @@ class Stepper(QWidget):
     def paintEvent(self, event) -> None:  # noqa: N802
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        mod = theme_mode()
         renk = theme_palette()
-        bos = QColor(renk["surface_alt"])
-        vurgu = QColor(renk["accent"])
-        n = len(self._done)
-        # Çizgiler: iki ucu da çözülmüşse dolu. Yeni çözülende dolarak uzuyor.
-        for i in range(n - 1):
-            a, b = self._center(i), self._center(i + 1)
-            x0, x1 = a.x() + DOT / 2 + 2, b.x() - DOT / 2 - 2
-            p.setPen(QPen(bos, 2))
-            p.drawLine(QPointF(x0, a.y()), QPointF(x1, a.y()))
-            if self._done[i] and self._done[i + 1]:
-                oran = 1.0
-                if self._fresh in (i, i + 1):
-                    oran = max(0.0, min(1.0, self._pop))
-                p.setPen(QPen(self._color, 2))
-                p.drawLine(QPointF(x0, a.y()), QPointF(x0 + (x1 - x0) * oran, a.y()))
+        bitti = status_colors("done", mod)
+        simdi = status_colors("current", mod)
         f = QFont(self.font())
-        f.setPixelSize(13)
-        f.setWeight(QFont.Weight.Bold)
+        f.setPixelSize(11)
+        f.setWeight(QFont.Weight(650))
         p.setFont(f)
-        for i in range(n):
+        for i in range(len(self._done)):
             c = self._center(i)
             r = DOT / 2
-            if self._hover == i:
-                r += 1.5
-            daire = QRectF(c.x() - r, c.y() - r, 2 * r, 2 * r)
+            olcek = bounce(self._pop) if i == self._fresh else 1.0
+            daire = QRectF(c.x() - r * olcek, c.y() - r * olcek, 2 * r * olcek, 2 * r * olcek)
             if self._done[i]:
-                if i == self._current:
-                    halka = QColor(self._color)
-                    halka.setAlphaF(0.35)
-                    p.setPen(QPen(halka, 3))
-                    p.setBrush(Qt.BrushStyle.NoBrush)
-                    p.drawEllipse(daire.adjusted(-3, -3, 3, 3))
-                p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(self._color)
-                p.drawEllipse(daire)
-                olcek = bounce(self._pop) if i == self._fresh else 1.0
-                p.save()
-                p.translate(c)
-                p.scale(olcek, olcek)
-                p.setPen(QPen(QColor(PALETTES["dark"]["on_accent"]), 2.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
-                              Qt.PenJoinStyle.RoundJoin))
-                p.drawPolyline([QPointF(-5.5, 0.5), QPointF(-1.5, 4.5), QPointF(6, -4)])
-                p.restore()
+                p.setPen(QPen(QColor(bitti["mark"]), LIGHT_EDGE) if mod == "light" else Qt.PenStyle.NoPen)
+                p.setBrush(QColor(bitti["fill"]))
+                p.drawEllipse(daire.adjusted(0.5, 0.5, -0.5, -0.5))
+                yazi = bitti["on"]
             elif i == self._current:
-                p.setPen(QPen(vurgu, 2))
-                p.setBrush(QColor(mix(renk["bg"], renk["accent"], 0.16)))
-                p.drawEllipse(daire.adjusted(1, 1, -1, -1))
-                p.setPen(vurgu)
-                p.drawText(daire, Qt.AlignmentFlag.AlignCenter, str(i + 1))
+                genislik = STATUS["current"]["ring_width"]
+                p.setPen(QPen(QColor(simdi["ring"]), genislik))
+                p.setBrush(Qt.BrushStyle.NoBrush)
+                p.drawEllipse(daire.adjusted(genislik / 2, genislik / 2, -genislik / 2, -genislik / 2))
+                yazi = simdi["ring"]
             else:
-                p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(bos)
-                p.drawEllipse(daire)
-                p.setPen(QColor(renk["text_muted"]))
-                p.drawText(daire, Qt.AlignmentFlag.AlignCenter, str(i + 1))
+                kenar = renk["text"] if self._hover == i else renk["border_strong"]
+                p.setPen(QPen(QColor(kenar), 1.5))
+                p.setBrush(Qt.BrushStyle.NoBrush)
+                p.drawEllipse(daire.adjusted(0.75, 0.75, -0.75, -0.75))
+                yazi = renk["text_subtle"]
+            p.setPen(QColor(yazi))
+            p.drawText(daire, Qt.AlignmentFlag.AlignCenter, str(i + 1))

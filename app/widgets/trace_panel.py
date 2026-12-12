@@ -9,8 +9,8 @@ Sıfırdan öğrenen biri döngünün içinde değişkenin nasıl değiştiğini
 canlandıramıyor; burada her adımda hangi değişkenin **yeni** geldiğini ve
 hangisinin **değiştiğini** renkle görüyor.
 
-Terminalin yerinde açılıyor ve onun koyu renklerini kullanıyor: aynı yer,
-aynı görünüm. Klavye: ← → adım, Home / End baş ve son, Esc kapatır.
+Çıktı panelinin üçüncü sekmesinde açılıyor ve onun koyu renklerini
+kullanıyor. Klavye: ← → adım, Home / End baş ve son, Esc kapatır.
 
 **İki kaynak** (Alican: kod yazmamış, soruyu anlamamış ya da yanlış yazmış
 biri doğru yolun nasıl ilerlediğini göremiyordu): "Kendi kodum" editördeki
@@ -39,7 +39,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..resources.icons import icon
-from ..resources.theme.tokens import FONTS, TERMINAL
+from ..resources.theme.tokens import FONTS
 from .code_editor import CodeEditor
 from .terminal_view import COLORS
 
@@ -74,8 +74,7 @@ class TracePanel(QFrame):
         super().__init__(parent)
         self.setObjectName("trace")
         self.setStyleSheet(
-            f"QFrame#trace {{ background:{COLORS['bg']};"
-            f" border:1px solid {COLORS['border']}; border-radius:16px; }}"
+            f"QFrame#trace {{ background:{COLORS['bg']}; border:none; border-radius:0; }}"
         )
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self._t = lambda key, **kw: key
@@ -105,6 +104,8 @@ class TracePanel(QFrame):
         self._title.setStyleSheet(
             f"background:transparent; color:{COLORS['title']}; font-size:12.5px; font-weight:600;"
         )
+        # Panelin sekmesi zaten "Adım adım" diyor; başlık iki kez yazılmasın.
+        self._title.hide()
         bar_layout.addWidget(self._title)
         self._counter = QLabel()
         self._counter.setStyleSheet(f"background:transparent; color:{COLORS['dim']}; font-size:12px;")
@@ -217,7 +218,7 @@ class TracePanel(QFrame):
         alan.setStyleSheet(
             f"QTextEdit {{ background:transparent; color:{COLORS['text']}; border:none;"
             f" border-radius:0; padding:2px 6px; font-family:{FONTS['mono']}; font-size:13px;"
-            f" selection-background-color:{TERMINAL['selection']}; }}"
+            f" selection-background-color:{COLORS['selection']}; }}"
         )
         return baslik, alan
 
