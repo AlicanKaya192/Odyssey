@@ -23,6 +23,40 @@ lecture note does not mean downloading the whole application again.
 
 ---
 
+## [2.0.0] — Unreleased
+
+### Changed
+- **A new design.** Odyssey has been redesigned from scratch: graphite
+  ground, a gold accent, flat surfaces; the same identity in the light and
+  the dark theme. Path colours now stay in the path logos.
+- **The menu lives in the bottom left.** The side rail and the bottom bar
+  are gone; every screen is in the quiver button in the bottom left (`Ctrl+J`,
+  screens `Ctrl+1`–`Ctrl+5`). Each screen has a title, a back link and search
+  (`Ctrl+K`) at the top. The version, the GitHub stars and the update link
+  are in About and Settings.
+- **A new opening.** The centaur gallops in and draws its bow, the stars of
+  Sagittarius light up over it, the arrow flies and the Odyssey title
+  appears. About three seconds; press `Esc` to skip it.
+- **Learning Path.** The "Continue where you left off" card shows the four
+  steps of the section (lesson, lesson notes, quiz, exercises) at a glance;
+  beside it, "This week": every finished section is a star in Sagittarius.
+  Paths are grouped in two columns, each with a short description.
+- **Exercise screen.** The brief on the left (Brief, My attempts, Hints), the
+  code on the right in a dark panel. The new **Goals** tab next to the output
+  shows every condition of the exercise one by one: passed or not.
+- **Quiz.** A question map and the time left on the right; code questions
+  show the code in its own panel, and the options carry their key letters.
+- **Profile.** A plain identity card, earned and all badges in separate
+  tabs, and how far you are from the next badge.
+- **Celebration cards** now appear just below the top bar, in the middle; in
+  the bottom right they clashed with the quiver button and the exercise
+  output panel.
+- My Notes is now called Notes; in Roadmaps and About a list on the left
+  replaces the tabs. The exit, update and "What's new?" windows, the tour and
+  the share card have been redrawn for the new design.
+
+---
+
 ## [1.10.0] — Unreleased
 
 ### Added

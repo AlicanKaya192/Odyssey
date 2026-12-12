@@ -21,6 +21,38 @@ düzeltildiğinde uygulamanın tamamı yeniden indirilmiyor.
 
 ---
 
+## [2.0.0] — Yayınlanmadı
+
+### Değişti
+- **Yeni tasarım.** Odyssey baştan yeniden tasarlandı: grafit zemin, altın
+  vurgu, düz yüzeyler; açık ve koyu temada aynı kimlik. Patikaların renkleri
+  yalnızca logolarında kalıyor.
+- **Menü sol altta.** Sol şerit ve alt çubuk kalktı; bütün ekranlar sol
+  alttaki sadak düğmesinde (`Ctrl+J`, ekranlar `Ctrl+1`–`Ctrl+5`). Her ekranın
+  üstünde başlık, geri bağlantısı ve arama (`Ctrl+K`) var. Sürüm, GitHub
+  yıldızı ve güncelleme bağlantısı Hakkında ile Ayarlar'da.
+- **Yeni açılış.** Sentor dörtnala gelip yayını geriyor, üzerinde Yay
+  takımyıldızının yıldızları yanıyor, ok uçuyor ve Odyssey yazısı beliriyor.
+  Yaklaşık üç saniye; `Esc` ile geçilebilir.
+- **Öğrenme Yolu.** "Kaldığın yer" kartı bölümün dört adımını (anlatım, ders
+  notu, sınav, alıştırma) tek bakışta gösteriyor; yanında "Bu hafta": biten
+  her bölüm Yay takımyıldızında bir yıldız. Patikalar gruplara ayrılmış iki
+  sütunda, her birinin kısa açıklamasıyla.
+- **Alıştırma ekranı.** Yönerge solda (Yönerge, Denemelerim, İpuçları), kod
+  sağda koyu panelde. Çıktının yanındaki yeni **Hedefler** sekmesi
+  alıştırmanın her koşulunu tek tek gösteriyor: geçti mi, kaldı mı.
+- **Sınav.** Sağda soru haritası ve kalan süre; kodlu sorularda kod ayrı bir
+  panelde, şıklar tuş harfleriyle.
+- **Profil.** Sade kimlik kartı, kazanılan ve bütün rozetler ayrı sekmelerde,
+  sıradaki rozete ne kadar kaldığı.
+- **Kutlama kartları** artık üst çubuğun hemen altında, ortada çıkıyor; sağ
+  altta sadak düğmesiyle ve alıştırmanın çıktı paneliyle çakışıyordu.
+- Notlarım'ın adı Notlar oldu; Rotalar ile Hakkında'da sekmelerin yerini
+  soldaki liste aldı. Çıkış, güncelleme ve "Neler yeni?" pencereleri,
+  tanıtım turu ve paylaşım kartı yeni tasarıma göre yeniden çizildi.
+
+---
+
 ## [1.10.0] — Yayınlanmadı
 
 ### Eklendi
