@@ -2,9 +2,11 @@
 
 Baloncuğa basınca yukarı doğru hap düğmeler açılıyor: Yol, Rotalar,
 Mülakat, Notlar, Profil; ayraç; Ayarlar, Sürüm notları, Hakkında; ayraç;
-araç satırı (zamanlayıcı, başvuru kartım, kısayollar, ara). Menü kişi
-kapatana kadar açık kalıyor: bir hapa ya da sayfaya tıklamak kapatmıyor,
-yalnız baloncuk ve Ctrl+J kapatıyor. Açıkken sayfa yerinde kalıyor; menü
+araç satırı (zamanlayıcı, başvuru kartım, kısayollar, ara). Bir hapa
+tıklamak menüyü kapatmıyor; menünün dışına tıklamak, baloncuk ve Ctrl+J
+kapatıyor (Alican 12 Aralık: "bir yere tıklayınca kapansın"). Dışarıdaki
+tıklamayı menü açıkken sayfanın üstünü kaplayan görünmez katman (`_Catcher`)
+alıyor; tıklanan yer bir düğmeyse o da çalışıyor. Açıkken sayfa yerinde kalıyor; menü
 sayfanın üstünde yüzüyor.
 
 Görünüş ve açılış prototiple birebir (Alican 10 Aralık: "beğendiğim şekli
@@ -30,7 +32,7 @@ from dataclasses import dataclass, field
 
 from PySide6.QtCore import QEvent, QObject, QPointF, QRect, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPen, QPixmap
-from PySide6.QtWidgets import QAbstractButton, QWidget
+from PySide6.QtWidgets import QAbstractButton, QApplication, QWidget
 
 from ..core.language import LanguageManager
 from ..resources.icons import icon
@@ -150,6 +152,25 @@ class _Hit(QAbstractButton):
         self._owner._hover(self.key, False)
 
 
+class _Catcher(QWidget):
+    """Menü açıkken sayfayı kaplayan görünmez katman: tıklanınca menü kapanır."""
+
+    def __init__(self, owner: "QuiverMenu", parent: QWidget) -> None:
+        super().__init__(parent)
+        self._owner = owner
+        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.hide()
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802
+        """Menüyü kapatır; tıklanan yer bir düğmeyse o da çalışır (popover gibi)."""
+        self._owner.set_open(False)
+        event.accept()
+        hedef = QApplication.widgetAt(event.globalPosition().toPoint())
+        if isinstance(hedef, QAbstractButton) and hedef is not self._owner.bubble:
+            hedef.click()
+
+
 class _Canvas(QWidget):
     """Bütün sadağı çizen, fareyi geçiren katman."""
 
@@ -198,6 +219,7 @@ class QuiverMenu(QObject):
         self._icons: dict[tuple[str, str, int], QPixmap] = {}
 
         self._items = self._build_items()
+        self._catcher = _Catcher(self, host)
         self._canvas = _Canvas(self, host)
         self._hits: dict[str, _Hit] = {}
         for item in self._items:
@@ -269,6 +291,7 @@ class QuiverMenu(QObject):
             hit = self._hits.get(item.key)
             if hit is not None:
                 hit.setGeometry(item.rect.toRect())
+        self._catcher.setGeometry(self._host.rect())
         ust = min(i.rect.top() for i in self._items)
         self._canvas.setGeometry(
             QRect(0, int(ust) - CANVAS_PAD, EDGE + WIDTH + CANVAS_PAD,
@@ -278,6 +301,7 @@ class QuiverMenu(QObject):
 
     def raise_(self) -> None:
         """Sadağı sayfanın ve geçiş katmanlarının üstüne çıkarır."""
+        self._catcher.raise_()
         self._canvas.raise_()
         for hit in self._hits.values():
             hit.raise_()
@@ -308,6 +332,7 @@ class QuiverMenu(QObject):
         self._opening = value
         for hit in self._hits.values():
             hit.setVisible(value and not self._suppressed)
+        self._catcher.setVisible(value and not self._suppressed)
         self.bubble.setToolTip(self._language.t("quiver.bubble"))
         self.raise_()
         if animate and motion.enabled():
@@ -336,6 +361,7 @@ class QuiverMenu(QObject):
     def set_suppressed(self, hidden: bool) -> None:
         """Odak kipi: sadak tamamen gizlenir, durumu korunur."""
         self._suppressed = hidden
+        self._catcher.setVisible(self._open and not hidden)
         self._canvas.setVisible(not hidden)
         self.bubble.setVisible(not hidden)
         for hit in self._hits.values():
