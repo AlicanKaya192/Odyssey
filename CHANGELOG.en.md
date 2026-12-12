@@ -23,7 +23,7 @@ lecture note does not mean downloading the whole application again.
 
 ---
 
-## [2.0.0] — Unreleased
+## [2.0.0] — 12 December 2026
 
 ### Changed
 - **A new design.** Odyssey has been redesigned from scratch: graphite

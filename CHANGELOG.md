@@ -21,7 +21,7 @@ düzeltildiğinde uygulamanın tamamı yeniden indirilmiyor.
 
 ---
 
-## [2.0.0] — Yayınlanmadı
+## [2.0.0] — 12 Aralık 2026
 
 ### Değişti
 - **Yeni tasarım.** Odyssey baştan yeniden tasarlandı: grafit zemin, altın
