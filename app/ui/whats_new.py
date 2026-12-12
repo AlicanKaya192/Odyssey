@@ -27,6 +27,7 @@ from . import modal
 LIMIT = 5
 WIDTH = 620
 BANNER_RATIO = 480 / 1600
+BANNER_FIGURE = (481.0, 269.0, 303.0, 261.0)  # x, y, genişlik, yükseklik
 _BOLD = re.compile(r"^\*\*(.+?)\*\*\s*(.*)$", re.S)
 
 
@@ -78,114 +79,58 @@ def highlights(language: str, limit: int = LIMIT) -> list[tuple[str, str]]:
 
 
 def paint_update_banner(p: QPainter, w: float, h: float, version_text: str) -> None:
-    """Pencerenin üst bandı: sentor, menderes bordürleri, "Odyssey" ve sürüm.
+    """Pencerenin üst bandı: solda açılışın son karesindeki sentor ve Yay
+    takımyıldızı, sağda "Odyssey" ve sürüm satırı; temanın düz zemininde.
 
-    README banner'ı 1600 × 480 için ölçülmüştü; küçültülünce bordürler
-    taşıyor, zemin çizgisiyle çakışıyor ve yazı yerinden kayıyordu (Alican).
-    Burada her ölçü bandın yüksekliğinden; bordürler tam birim ve ortalı.
+    README banner'ı (açılışın son karesinin geniş bandı) buraya sığmıyor:
+    620 piksel genişlikte alt yazı 7 pikselde kalıyordu. Burada figür bandın
+    yüksekliğine göre ölçekleniyor, yazı sağdaki alanda ortalı.
     """
-    import random
-
     from PySide6.QtCore import QPointF
-    from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPen, QRadialGradient
+    from PySide6.QtGui import QColor, QFont, QFontMetricsF
 
-    from ..resources import appicon as A
     from ..resources.theme.tokens import FONTS
+    from ..widgets.effects import theme_palette
+    from . import intro as I
 
-    I = A._colors()  # noqa: SLF001
-    zemin = QRadialGradient(QPointF(w * .30, h * .30), w * .8)
-    zemin.setColorAt(0.0, I.GROUND_IN)
-    zemin.setColorAt(0.5, I.GROUND_MID)
-    zemin.setColorAt(1.0, I.GROUND_OUT)
-    p.fillRect(QRectF(0, 0, w, h), zemin)
+    pal = theme_palette()
+    p.fillRect(QRectF(0, 0, w, h), QColor(pal["bg"]))
 
-    def menderes(ust: float, yukseklik: float, birim: float, kalem: float) -> None:
-        kenar = h * .09
-        adet = int((w - 2 * kenar) // birim)
-        sol = (w - adet * birim + birim * .25) / 2
-        A._meander(p, sol, ust, adet * birim, birim, yukseklik, A._alpha(I.INK, .85), kalem)  # noqa: SLF001
+    # Sentorla takımyıldızın çizilen kutusu sahne biriminde (1280 x 800
+    # düzeninde ölçüldü); bandın %80'i kadar yüksek, dikeyde ortalı.
+    x0, y0, kw, kh = BANNER_FIGURE
+    k = h * .80 / kh
+    pay = h * .16
+    p.save()
+    p.setClipRect(QRectF(0, 0, w, h))
+    p.translate(pay - x0 * k, (h - kh * k) / 2 - y0 * k)
+    p.scale(k, k)
+    sahne = I.IntroScene(pal, I.IntroTexts("", "", "", "", ""), reduced=True)
+    sahne._paint_still(p, k * (p.device().devicePixelRatioF() if p.device() else 1.0))  # noqa: SLF001
+    p.restore()
 
-    birim, cizgi = h * .075, max(1.4, h * .011)
-    ust_bordur = h * .07
-    menderes(ust_bordur, h * .055, birim, cizgi)
-
-    # Yıldızlar yalnızca gökte, bordürle zemin arasında.
-    yer = h * .80
-    rnd = random.Random(7)
-    p.setPen(Qt.PenStyle.NoPen)
-    for _ in range(26):
-        x, y = rnd.uniform(0, w), rnd.uniform(h * .17, h * .55)
-        r = rnd.uniform(.7, 1.6)
-        p.setBrush(A._alpha(I.SPARK, rnd.uniform(.25, .6)))  # noqa: SLF001
-        p.drawEllipse(QPointF(x, y), r, r)
-
-    for oran, yuk, renk in ((.40, h * .10, A._alpha(I.HILL, .45)), (.55, h * .06, A._alpha(I.HILL, .7))):  # noqa: SLF001
-        tepe = QPainterPath(QPointF(0, yer))
-        adim, xx = w * oran, -w * oran * .3
-        while xx < w + adim:
-            tepe.cubicTo(xx + adim * .2, yer - yuk, xx + adim * .4, yer - yuk * 1.15, xx + adim * .55, yer - yuk * .3)
-            tepe.cubicTo(xx + adim * .7, yer, xx + adim * .85, yer - yuk * .6, xx + adim, yer)
-            xx += adim
-        tepe.lineTo(w, yer + 2)
-        tepe.lineTo(0, yer + 2)
-        tepe.closeSubpath()
-        p.fillPath(tepe, renk)
-    p.fillRect(QRectF(0, yer, w, h - yer), A._alpha(I.GROUND_OUT, .55))  # noqa: SLF001
-    p.setPen(QPen(I.INK, max(1.5, h * .014)))
-    p.drawLine(QPointF(0, yer), QPointF(w, yer))
-    # Alt bordür zemin şeridinin tam ortasında.
-    alt_y = h * .055
-    menderes(yer + (h - yer - alt_y) / 2, alt_y, birim, cizgi)
-
-    # Sentor: sol tarafta, ay diskinin önünde, toynaklar zemin çizgisinde.
-    olcek = h * .56 / (A.FIG_BOTTOM - A.FIG_TOP)
-    fx = w * .06 - A.FIG_LEFT * olcek
-    ay = QPointF(fx + 400 * olcek, yer - 250 * olcek)
-    r = 150 * olcek
-    hale = QRadialGradient(ay, r * 2)
-    hale.setColorAt(0, A._alpha(I.SPARK, .3))  # noqa: SLF001
-    hale.setColorAt(1, A._alpha(I.SPARK, 0))  # noqa: SLF001
-    p.fillRect(QRectF(0, 0, w, h), hale)
-    p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(A._alpha(I.RING_LIGHT, .5))  # noqa: SLF001
-    p.drawEllipse(ay, r, r)
-    A._figure(p, fx, yer + 3 * olcek, olcek, True)  # noqa: SLF001
-    sentor_sag = fx + A.FIG_RIGHT * olcek
-
-    # Yazı bloğu: sentorun sağındaki alanın ortasında; bordürle zemin
-    # çizgisi arasında dikey olarak ortalı. Başlık, altında kısa bir
-    # menderes, altında sürüm.
-    alan_sol, alan_sag = sentor_sag + h * .10, w - h * .12
-    alan_ust, alan_alt = ust_bordur + h * .055 + h * .05, yer - h * .05
-    orta = (alan_sol + alan_sag) / 2
-
-    aile = FONTS["display"].split(",")[0].strip().strip('"')
-    baslik = QFont(aile)
-    baslik.setPixelSize(int(h * .26))
-    baslik.setWeight(QFont.Weight.DemiBold)
-    baslik.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, h * .01)
+    sol = pay + kw * k + h * .10
+    orta = (sol + w - h * .12) / 2
+    baslik = QFont(FONTS["display"].split(",")[0].strip().strip('"'))
+    baslik.setPixelSize(int(h * .24))
+    baslik.setWeight(QFont.Weight(650))
+    baslik.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, h * .24 * I.TITLE_SPACING)
     surum = QFont(FONTS["ui"].split(",")[0].strip().strip('"'))
-    surum.setPixelSize(int(h * .095))
-    surum.setWeight(QFont.Weight.Bold)
-    surum.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, h * .008)
+    surum.setPixelSize(max(11, int(h * .075)))
+    surum.setWeight(QFont.Weight.DemiBold)
+    surum.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, h * .006)
     mb, ms = QFontMetricsF(baslik), QFontMetricsF(surum)
-    bosluk, mend_y = h * .045, h * .045
-    blok = mb.ascent() + mb.descent() * .6 + bosluk + mend_y + bosluk + ms.ascent()
-    taban = alan_ust + (alan_alt - alan_ust - blok) / 2 + mb.ascent()
+    bosluk = h * .05
+    blok = mb.ascent() + mb.descent() + bosluk + ms.ascent()
+    taban = (h - blok) / 2 + mb.ascent()
 
     p.setFont(baslik)
-    p.setPen(I.INK)
-    gb = mb.horizontalAdvance("Odyssey")
-    p.drawText(QPointF(orta - gb / 2, taban), "Odyssey")
-    mend_ust = taban + mb.descent() * .6 + bosluk
-    m_birim = h * .062
-    m_adet = max(1, int(gb // m_birim))
-    A._meander(p, orta - m_adet * m_birim / 2 + m_birim * .125, mend_ust, m_adet * m_birim,  # noqa: SLF001
-               m_birim, mend_y, I.INK, max(1.4, h * .012))
+    p.setPen(QColor(pal["text"]))
+    p.drawText(QPointF(orta - mb.horizontalAdvance("Odyssey") / 2, taban), "Odyssey")
     p.setFont(surum)
-    p.setPen(QColor(I.INK))
-    gs = ms.horizontalAdvance(version_text)
-    p.drawText(QPointF(orta - gs / 2, mend_ust + mend_y + bosluk + ms.ascent()), version_text)
+    p.setPen(QColor(pal["accent_text"]))
+    p.drawText(QPointF(orta - ms.horizontalAdvance(version_text) / 2, taban + mb.descent() + bosluk + ms.ascent()),
+               version_text)
 
 
 class _Banner(QWidget):

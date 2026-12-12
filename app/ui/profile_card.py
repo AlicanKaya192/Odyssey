@@ -4,7 +4,7 @@ Alican istedi: kişi seviyesini, unvanını, rozetlerini ve son bir yıldaki
 çalışmasını (GitHub'daki katkı tablosu gibi) LinkedIn gibi bir yerde
 paylaşabilsin. Sol altta Odyssey'in, sağ altta kişinin kendi GitHub adresi
 (profil düzenleme penceresinde giriliyor). Kart 1200 × 780 piksel; temadan
-bağımsız, açılışın morunda. Her şey bilgisayarda çiziliyor, hiçbir yere
+bağımsız, koyu temanın düz zemininde, altın vurguyla. Her şey bilgisayarda çiziliyor, hiçbir yere
 gönderilmiyor.
 """
 

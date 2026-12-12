@@ -11,6 +11,9 @@ Açılış animasyonunun dili (`app/ui/intro.py`) güncellemede de sürüyor:
 
 Sahne kendi boyutuna göre ölçekleniyor; figürün boyu yüksekliğe bağlı.
 Görünmezken ve pencere küçültülmüşken zamanlayıcı duruyor.
+
+Boya yeni kimlikten (taslak §2.5): temanın düz zemini, tek renk sentor,
+altın merkezli hedef; mor zemin, menderes ve parıltı yok.
 """
 
 from __future__ import annotations
@@ -18,14 +21,14 @@ from __future__ import annotations
 import math
 import random
 import time
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen, QRadialGradient
+from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from ..widgets import centaur as C
-from .intro import GROUND_IN, GROUND_MID, GROUND_OUT, HILL, INCISE, INK, INK_FAR, RING_LIGHT, SPARK, STYLE
+from ..widgets.effects import theme_palette
 
 GALLOP_PERIOD = 0.42
 RUN_SPEED = 520.0         # figür biriminde zeminin akış hızı (px/sn)
@@ -48,26 +51,26 @@ def _alpha(color: QColor, a: float) -> QColor:
     return c
 
 
-def _meander(p: QPainter, x0: float, top: float, width: float, unit: float, height: float,
-             color: QColor) -> None:
-    """Menderes şeridi (açılıştaki bordürün küçüğü): kancalar ve taban çizgisi."""
-    kalem = QPen(color, 1.6)
-    kalem.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
-    p.setPen(kalem)
-    p.setBrush(Qt.BrushStyle.NoBrush)
-    yol = QPainterPath()
-    x = x0
-    while x < x0 + width:
-        yol.moveTo(x, top + height)
-        yol.lineTo(x, top)
-        yol.lineTo(x + unit * .75, top)
-        yol.lineTo(x + unit * .75, top + height * .72)
-        yol.lineTo(x + unit * .3, top + height * .72)
-        yol.lineTo(x + unit * .3, top + height * .36)
-        x += unit
-    yol.moveTo(x0, top + height)
-    yol.lineTo(x0 + width, top + height)
-    p.drawPath(yol)
+@dataclass(frozen=True)
+class SceneColors:
+    """Sahnelerin boyası, uygulanan temadan (çıkış sahnesi de kullanıyor)."""
+
+    ground: QColor      # gök ve yer: temanın zemini
+    hill: QColor        # tepeler
+    line: QColor        # yer çizgisi
+    dust: QColor        # toz, rüzgâr, yıldız
+    gold: QColor        # hedefin merkezi, vuruş halkası
+    fig: QColor
+    style: C.Style
+
+    @classmethod
+    def current(cls) -> "SceneColors":
+        pal = theme_palette()
+        fig = QColor(pal["centaur"])
+        style = C.Style(fig=fig, far=QColor(pal["centaur_far"]), incise=QColor(pal["centaur_line"]),
+                        string=fig, arrow=fig, tip=fig)
+        return cls(ground=QColor(pal["bg"]), hill=QColor(pal["border"]), line=QColor(pal["border_strong"]),
+                   dust=QColor(pal["text_subtle"]), gold=QColor(pal["accent"]), fig=fig, style=style)
 
 
 class UpdateScene(QWidget):
@@ -180,18 +183,14 @@ class UpdateScene(QWidget):
         shape.addRoundedRect(QRectF(self.rect()), self._radius, self._radius)
         p.setClipPath(shape)
 
-        g = QRadialGradient(QPointF(w * .45, h * .3), w * .75)
-        g.setColorAt(0.0, GROUND_IN)
-        g.setColorAt(0.55, GROUND_MID)
-        g.setColorAt(1.0, GROUND_OUT)
-        p.fillRect(QRectF(0, 0, w, h), g)
+        r = SceneColors.current()
+        p.fillRect(QRectF(0, 0, w, h), r.ground)
 
         akis = self._scroll * s
-        self._paint_hills(p, w, ground, s, akis * .35)
-        p.fillRect(QRectF(0, ground, w, h - ground), _alpha(GROUND_OUT, .45))
-        p.setPen(QPen(INK, 2.2))
+        self._paint_hills(p, w, ground, s, akis * .35, r.hill)
+        p.setPen(QPen(r.line, 1.6))
         p.drawLine(QPointF(0, ground), QPointF(w, ground))
-        kalem = QPen(_alpha(INK, .5), 1.4)
+        kalem = QPen(_alpha(r.line, .7), 1.4)
         kalem.setCapStyle(Qt.PenCapStyle.RoundCap)
         p.setPen(kalem)
         adim = 64.0
@@ -200,27 +199,22 @@ class UpdateScene(QWidget):
             j = (int((x + akis) / adim) * 37) % 17
             p.drawLine(QPointF(x + j, ground + 9 + j % 7), QPointF(x + j + 15, ground + 9 + j % 7))
             x += adim
-        # alt kenarda menderes, zeminle birlikte akıyor
-        p.save()
-        p.translate(-(akis % 24.0), 0)
-        _meander(p, 4, h - 16, w + 48, 24.0, 9, _alpha(INK, .8))
-        p.restore()
 
-        self._paint_target(p, target, ground, s)
+        self._paint_target(p, target, ground, s, r)
         if self._mode == "run":
-            self._paint_wind(p, w, h)
-            self._paint_dust(p, fig_x, ground, s, akis)
+            self._paint_wind(p, w, h, r.dust)
+            self._paint_dust(p, fig_x, ground, s, r.dust)
 
         pose = self._pose()
         p.save()
         p.translate(fig_x, ground - C.GROUND * s)
         p.scale(s, s)
-        C.draw_centaur(p, pose, STYLE)
+        C.draw_centaur(p, pose, r.style)
         p.restore()
-        self._paint_arrow(p, pose, fig_x, ground, s, target)
+        self._paint_arrow(p, pose, fig_x, ground, s, target, r)
         p.end()
 
-    def _paint_hills(self, p: QPainter, w: float, ground: float, s: float, shift: float) -> None:
+    def _paint_hills(self, p: QPainter, w: float, ground: float, s: float, shift: float, color: QColor) -> None:
         path = QPainterPath()
         per = 520 * s
         x = -(shift % per) - per
@@ -232,35 +226,34 @@ class UpdateScene(QWidget):
         path.lineTo(x, ground + 4)
         path.lineTo(-per * 2, ground + 4)
         path.closeSubpath()
-        p.fillPath(path, _alpha(HILL, .5))
+        p.fillPath(path, _alpha(color, .6))
 
-    def _paint_wind(self, p: QPainter, w: float, h: float) -> None:
+    def _paint_wind(self, p: QPainter, w: float, h: float, color: QColor) -> None:
         guc = self._speed
-        for yk, faz, hiz, boy, acik in self._streaks:
+        for yk, faz, hiz, boy, _acik in self._streaks:
             yol = w + boy + 60
             x = w + 30 - ((self._t * 900 * hiz + faz * yol) % yol)
             y = h * yk
-            renk = SPARK if acik else INK
             a0, a1 = QPointF(x, y), QPointF(x + boy, y)
             grad = QLinearGradient(a0, a1)
-            grad.setColorAt(0, _alpha(renk, .28 * guc))
-            grad.setColorAt(1, _alpha(renk, 0))
+            grad.setColorAt(0, _alpha(color, .35 * guc))
+            grad.setColorAt(1, _alpha(color, 0))
             kalem = QPen(grad, 1.6)
             kalem.setCapStyle(Qt.PenCapStyle.RoundCap)
             p.setPen(kalem)
             p.drawLine(a0, a1)
         p.setPen(Qt.PenStyle.NoPen)
 
-    def _paint_dust(self, p: QPainter, fig_x: float, ground: float, s: float, akis: float) -> None:
+    def _paint_dust(self, p: QPainter, fig_x: float, ground: float, s: float, color: QColor) -> None:
         p.setPen(Qt.PenStyle.NoPen)
         for i in range(6):
             k = ((self._t * 1.6 + i / 6) % 1.0)
             x = fig_x + 232 * s - k * 70 * s
             r = (3 + 12 * k) * s * 1.6
-            p.setBrush(_alpha(INK, .22 * (1 - k) * self._speed))
+            p.setBrush(_alpha(color, .22 * (1 - k) * self._speed))
             p.drawEllipse(QPointF(x, ground - 3 - 8 * k * s), r, r * .7)
 
-    def _paint_target(self, p: QPainter, c: QPointF, ground: float, s: float) -> None:
+    def _paint_target(self, p: QPainter, c: QPointF, ground: float, s: float, renk: SceneColors) -> None:
         r = TARGET_R * s
         geri = 0.0
         hit = self._hit_time()
@@ -268,38 +261,29 @@ class UpdateScene(QWidget):
             k = self._t - hit
             geri = 5 * math.exp(-k / .12) * math.cos(2 * math.pi * 7 * k)
         cx, cy = c.x() + geri, c.y()
-        kalem = QPen(INK_FAR, 5 * s * 1.6)
+        kalem = QPen(renk.style.far, 5 * s * 1.6)
         kalem.setCapStyle(Qt.PenCapStyle.RoundCap)
         p.setPen(kalem)
         p.drawLine(QPointF(cx + 3, cy), QPointF(cx + 7, ground))
-        kalem.setColor(INK)
+        kalem.setColor(renk.fig)
         p.setPen(kalem)
         p.drawLine(QPointF(cx, cy), QPointF(cx - r * .8, ground))
         p.drawLine(QPointF(cx, cy), QPointF(cx + r * .72, ground))
         p.setPen(Qt.PenStyle.NoPen)
-        for oran, renk in ((1.0, INK), (.82, RING_LIGHT), (.66, INK), (.48, RING_LIGHT), (.3, INK), (.14, RING_LIGHT)):
-            p.setBrush(renk)
+        # Halkalar sentorun rengi ve zemin; merkez altın (okçuluk hedefi gibi).
+        for oran, dolgu in ((1.0, renk.fig), (.82, renk.ground), (.66, renk.fig), (.48, renk.ground),
+                            (.3, renk.gold)):
+            p.setBrush(dolgu)
             p.drawEllipse(QPointF(cx, cy), r * oran, r * oran)
-        p.setBrush(INK)
-        p.drawEllipse(QPointF(cx, cy), max(1.5, r * .055), max(1.5, r * .055))
-        p.setBrush(INCISE)
-        for k in range(28):
-            a = k * 2 * math.pi / 28
-            p.drawEllipse(QPointF(cx + math.cos(a) * r * .91, cy + math.sin(a) * r * .91), 1.1, 1.1)
         if hit is not None:
             k = self._t - hit
             p.setBrush(Qt.BrushStyle.NoBrush)
             for gecikme in (0.0, .1):
                 q = (k - gecikme) / .55
                 if 0 <= q <= 1:
-                    p.setPen(QPen(_alpha(SPARK, .8 * (1 - q)), 2.6 * (1 - q) + .6))
+                    p.setPen(QPen(_alpha(renk.gold, .8 * (1 - q)), 2.6 * (1 - q) + .6))
                     yaricap = r * .3 + r * 2.2 * _ease_out(q)
                     p.drawEllipse(QPointF(cx, cy), yaricap, yaricap)
-            if k < .16:
-                parlama = QRadialGradient(QPointF(cx, cy), r * 2.4)
-                parlama.setColorAt(0, _alpha(SPARK, .5 * (1 - k / .16)))
-                parlama.setColorAt(1, _alpha(SPARK, 0))
-                p.fillRect(QRectF(cx - r * 2.5, cy - r * 2.5, r * 5, r * 5), parlama)
 
     def _hit_time(self) -> float | None:
         if self._shoot_at is None:
@@ -307,7 +291,8 @@ class UpdateScene(QWidget):
         at = self._shoot_at + DRAW_TIME + FLIGHT_TIME
         return at if self._t >= at else None
 
-    def _paint_arrow(self, p: QPainter, pose: C.Pose, fig_x: float, ground: float, s: float, target: QPointF) -> None:
+    def _paint_arrow(self, p: QPainter, pose: C.Pose, fig_x: float, ground: float, s: float, target: QPointF,
+                     renk: SceneColors) -> None:
         """Bırakılan ok: kertikten hedefin merkezine; saplanınca titriyor."""
         if self._shoot_at is None or not pose.released:
             self._release = None
@@ -339,12 +324,12 @@ class UpdateScene(QWidget):
         derin = 10.0 if k >= 1 else 0.0
         nock = (-u[0] * (C.ARROW_LENGTH - derin), -u[1] * (C.ARROW_LENGTH - derin))
         if k >= 1:
-            kalem = QPen(INK, 3.0)
+            kalem = QPen(renk.fig, 3.0)
             kalem.setCapStyle(Qt.PenCapStyle.RoundCap)
             p.setPen(kalem)
             p.drawLine(QPointF(*nock), QPointF(-u[0] * 2, -u[1] * 2))
             p.setPen(Qt.PenStyle.NoPen)
-            C.draw_fletching(p, nock, u, INK)
+            C.draw_fletching(p, nock, u, renk.fig)
         else:
-            C.draw_arrow(p, nock, u, C.ARROW_LENGTH, STYLE)
+            C.draw_arrow(p, nock, u, C.ARROW_LENGTH, renk.style)
         p.restore()

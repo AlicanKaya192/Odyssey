@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
     QDialog,
     QFrame,
@@ -40,12 +40,12 @@ from PySide6.QtWidgets import (
 )
 
 from ..core.language import LanguageManager
-from ..resources.theme.tokens import PALETTES, SPACING, TOUR_MASCOT
+from ..resources.theme.tokens import PALETTES, SPACING
 from ..widgets import centaur as C
 from ..widgets import motion
 from . import modal
 from .farewell_scene import FarewellScene
-from .intro import STYLE
+from .update_scene import SceneColors
 
 SEEN_KEY = "tour_seen"
 CARD_WIDTH = 380
@@ -157,23 +157,24 @@ class MascotBadge(QWidget):
         p = PALETTES.get(self._mode, PALETTES["dark"])
         g = QPainter(self)
         g.setRenderHint(QPainter.RenderHint.Antialiasing)
+        # Düz zemin ve 1 px çizgi, tek renk sentor (taslak §2.5).
+        renk = SceneColors.current()
         r = QRectF(1, 1, MASCOT - 2, MASCOT - 2)
-        degrade = QLinearGradient(r.topLeft(), r.bottomRight())
-        degrade.setColorAt(0, QColor(TOUR_MASCOT))
-        degrade.setColorAt(1, QColor(p["accent"]))
         yol = QPainterPath()
         yol.addEllipse(r)
-        g.fillPath(yol, degrade)
+        g.fillPath(yol, QColor(p["surface_alt"]))
+        g.setPen(QPen(QColor(p["border"]), 1))
+        g.drawPath(yol)
         g.setClipPath(yol)
-        # Zemin çizgisi
         zemin = MASCOT * 0.86
-        g.fillRect(QRectF(0, zemin, MASCOT, MASCOT - zemin), QColor(0, 0, 0, 40))
+        g.setPen(QPen(renk.line, 1.2))
+        g.drawLine(QPointF(0, zemin), QPointF(MASCOT, zemin))
         t = time.monotonic() - self._t0 if motion.enabled() else 0.6
         poz = self._poser.pose(t)
         s = (zemin - 4) / (C.GROUND - 118.0)
         g.translate(MASCOT / 2 - 318 * s, zemin - C.GROUND * s)
         g.scale(s, s)
-        C.draw_centaur(g, poz, STYLE, line=1.6)
+        C.draw_centaur(g, poz, renk.style, line=1.6)
         g.end()
 
 

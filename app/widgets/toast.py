@@ -1,7 +1,12 @@
-"""Sağ altta beliren kutlama kartları.
+"""Üst çubuğun altında, ortada beliren kutlama kartları.
 
-Bölüm bitince ve rozet kazanılınca pencerenin sağ alt köşesinde bir kart
-çıkıyor. Önceden alt şeritteki zilde bir bildirim listesi birikiyordu;
+Bölüm bitince ve rozet kazanılınca bir kart çıkıyor. Yeni tasarımda (taslak
+§4.3, §6) kart sağ alttan üst çubuğun altına, ortaya taşındı: sağ altta
+sadak düğmesi ve alıştırmanın çıktı paneliyle çakışıyordu. Boya düz: yüzey,
+1 px çizgi, tek ışık kaynaklı gölge, altın vurgu; renkli ışıma ve parıltı yok.
+Patika rengi yalnız logoda.
+
+İlk sürümde (25 Eylül) kart sağ altta çıkıyordu. Önceden alt şeritteki zilde bir bildirim listesi birikiyordu;
 kimse açıp bakmıyordu, kutlama da o an değil günler sonra fark ediliyordu
 (Alican, 25 Eylül: "zil kalksın, bitirince sağ altta çıksın").
 
@@ -17,20 +22,19 @@ Kart **tamamen elle çiziliyor**, alt widget yok. İki sebebi var:
 
 Hareketler:
 
-* giriş: sağdan kayarak ve belirerek (`OutCubic`);
+* giriş: yukarıdan kayarak ve belirerek (`OutCubic`);
 * simge: küçükten büyüyüp esneyerek yerine oturuyor (yay, `bounce`),
-  arkasından bir halka dalgası ve rozetlerde dağılan küçük parıltılar.
+  arkasından altın bir halka dalgası (ok hedefe saplanınca olduğu gibi).
   Rozet kartında rozetin madalyası, bölüm kartında patikanın logosu var
   (0.9.0); ikisi de profildeki ve yoldaki çizimle aynı;
 * Ayarlar › Animasyonlar kapalıysa kart hareketsiz belirir, süre yine işler;
 * alt kenardaki ince çizgi kalan süreyi gösteriyor; fare kartın üstündeyken
   süre duruyor, çıkınca kaldığı yerden devam ediyor;
-* çıkış: sağa kayıp sönerek. Yukarıdaki kartlar boşalan yere iniyor.
+* çıkış: yukarı kayıp sönerek. Alttaki kartlar boşalan yere çıkıyor.
 """
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
 
 from PySide6.QtCore import (
@@ -45,7 +49,7 @@ from PySide6.QtCore import (
     QTimer,
     Signal,
 )
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QLinearGradient, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QWidget
 
 from ..resources.icons import pixmap
@@ -53,13 +57,13 @@ from ..resources.logos import logo_pixmap
 from ..resources.medals import medal_pixmap
 from ..resources.theme.motion import bounce
 from . import motion
-from ..resources.theme.tokens import CELEBRATION, PALETTES
+from ..resources.theme.tokens import PALETTES
 
 CARD_WIDTH = 360
 CARD_HEIGHT = 96
 # Gölgenin kartın dışına taştığı pay.
 SHADOW = 14
-# Girişte kartın ne kadar sağdan geldiği.
+# Girişte kartın ne kadar yukarıdan geldiği.
 SLIDE = 48
 CIRCLE = 50
 # Madalya ve logo kartta biraz daha büyük çiziliyor (dairenin yerine).
@@ -175,7 +179,7 @@ class Toast(QWidget):
     # --- giriş, yer değiştirme, çıkış --------------------------------------
 
     def enter(self, target: QPoint) -> None:
-        """Hedefin sağından kayarak ve belirerek gelir."""
+        """Hedefin üstünden kayarak ve belirerek gelir."""
         if not motion.enabled():
             # Hareketsiz: kart yerinde belirir, halka ve parıltı yok; süre işler.
             self.move(target)
@@ -184,12 +188,12 @@ class Toast(QWidget):
             self._fade, self._pop, self._pulse = 1.0, 1.0, 1.0
             self._timer_anim.start()
             return
-        self.move(target + QPoint(SLIDE, 0))
+        self.move(target - QPoint(0, SLIDE))
         self.show()
         self.raise_()
 
         kay = QPropertyAnimation(self, b"pos", self)
-        kay.setStartValue(target + QPoint(SLIDE, 0))
+        kay.setStartValue(target - QPoint(0, SLIDE))
         kay.setEndValue(target)
         kay.setDuration(420)
         kay.setEasingCurve(QEasingCurve.Type.OutCubic)
@@ -244,7 +248,7 @@ class Toast(QWidget):
         self._move_anim.start()
 
     def dismiss(self) -> None:
-        """Sağa kayıp sönerek kapanır."""
+        """Yukarı kayıp sönerek kapanır."""
         if self._closing:
             return
         self._closing = True
@@ -254,7 +258,7 @@ class Toast(QWidget):
 
         kay = QPropertyAnimation(self, b"pos", self)
         kay.setStartValue(self.pos())
-        kay.setEndValue(self.pos() + QPoint(SLIDE, 0))
+        kay.setEndValue(self.pos() - QPoint(0, SLIDE))
         kay.setDuration(260)
         kay.setEasingCurve(QEasingCurve.Type.InCubic)
         son = QPropertyAnimation(self, b"fade", self)
@@ -349,18 +353,6 @@ class Toast(QWidget):
         painter.setPen(QPen(QColor(p["border"]), 1))
         painter.drawPath(yol)
 
-        # Kartın solunda simgenin renginde hafif bir ışıma.
-        vurgu = QColor(self.data.color)
-        isik = QLinearGradient(kart.left(), 0, kart.left() + 140, 0)
-        vurgu.setAlpha(46 if koyu else 30)
-        isik.setColorAt(0.0, vurgu)
-        vurgu.setAlpha(0)
-        isik.setColorAt(1.0, vurgu)
-        painter.save()
-        painter.setClipPath(yol)
-        painter.fillRect(kart, isik)
-        painter.restore()
-
         # Simge dairesi.
         merkez = QPointF(kart.left() + 18 + CIRCLE / 2, kart.center().y() - 2)
         self._paint_icon(painter, merkez)
@@ -375,10 +367,7 @@ class Toast(QWidget):
         ust.setWeight(QFont.Weight.Bold)
         ust.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 1.1)
         painter.setFont(ust)
-        # Açık temada kademe renginin açık tonu (bronz, altın) zeminde
-        # okunmuyordu; orada koyulaştırılmış ana renk.
-        ust_renk = QColor(self.data.color2 or self.data.color) if koyu else QColor(self.data.color).darker(135)
-        painter.setPen(ust_renk)
+        painter.setPen(QColor(p["accent_text"]))
         painter.drawText(QRectF(sol, kart.top() + 16, genislik, 16),
                          Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
                          QFontMetrics(ust).elidedText(self.data.eyebrow, Qt.TextElideMode.ElideRight, int(genislik)))
@@ -418,39 +407,24 @@ class Toast(QWidget):
         iz = QRectF(kart.left(), kart.bottom() - 3, kart.width(), 3)
         painter.fillRect(iz, QColor(p["surface_alt"]))
         dolu = QRectF(iz.left(), iz.top(), iz.width() * self._remaining, iz.height())
-        cizgi = QLinearGradient(dolu.left(), 0, dolu.right(), 0)
-        cizgi.setColorAt(0.0, QColor(self.data.color))
-        cizgi.setColorAt(1.0, QColor(self.data.color2 or self.data.color))
-        painter.fillRect(dolu, cizgi)
+        painter.fillRect(dolu, QColor(p["accent"]))
         painter.restore()
         painter.end()
 
     def _paint_icon(self, painter: QPainter, merkez: QPointF) -> None:
+        p = PALETTES.get(self._mode, PALETTES["dark"])
         r = CIRCLE / 2
-        renk = QColor(self.data.color)
-        renk2 = QColor(self.data.color2 or self.data.color)
+        altin = QColor(p["accent"])
 
-        # Halka dalgası: dairenin çevresinden dışa açılıp sönüyor.
+        # Halka dalgası: dairenin çevresinden dışa açılıp sönüyor (seviye
+        # kartında yeni bir yıldızın yanması).
         if 0.0 < self._pulse < 1.0:
-            halka = QColor(renk)
-            halka.setAlphaF(0.55 * (1 - self._pulse))
+            halka = QColor(altin)
+            halka.setAlphaF(0.6 * (1 - self._pulse))
             painter.setPen(QPen(halka, 2))
             painter.setBrush(Qt.BrushStyle.NoBrush)
             yaricap = r + 4 + 16 * self._pulse
             painter.drawEllipse(merkez, yaricap, yaricap)
-
-        # Rozetlerde dağılan küçük parıltılar.
-        if self.data.kind in ("badge", "level", "tag") and 0.0 < self._pulse < 1.0:
-            painter.setPen(Qt.PenStyle.NoPen)
-            for i in range(8):
-                aci = i * math.pi / 4 + math.pi / 8
-                uzak = r + 6 + 22 * self._pulse
-                nokta = QPointF(merkez.x() + math.cos(aci) * uzak, merkez.y() + math.sin(aci) * uzak)
-                tane = QColor(renk2 if i % 2 else renk)
-                tane.setAlphaF(max(0.0, 1 - self._pulse) * 0.9)
-                painter.setBrush(tane)
-                boy = 2.6 * (1 - 0.5 * self._pulse)
-                painter.drawEllipse(nokta, boy, boy)
 
         olcek = max(0.0, bounce(self._pop))
         if self._art is not None:
@@ -466,31 +440,16 @@ class Toast(QWidget):
         painter.save()
         painter.translate(merkez)
         painter.scale(olcek, olcek)
-
-        # Dairenin arkasında yumuşak bir ışık.
-        isik = QColor(renk)
-        isik.setAlpha(60)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(isik)
-        painter.drawEllipse(QPointF(0, 2), r + 3, r + 3)
-
-        degrade = QLinearGradient(-r, -r, r, r)
-        degrade.setColorAt(0.0, renk)
-        degrade.setColorAt(1.0, renk2)
-        painter.setBrush(degrade)
+        painter.setBrush(altin)
         painter.drawEllipse(QPointF(0, 0), r, r)
-
-        # Üstte ince bir parlaklık.
-        parlak = QColor(255, 255, 255, 38)
-        painter.setBrush(parlak)
-        painter.drawEllipse(QPointF(0, -r * 0.35), r * 0.72, r * 0.5)
 
         if self.data.text:
             yazi = QFont(self.font())
             yazi.setPixelSize(21 if len(self.data.text) < 3 else 17)
             yazi.setWeight(QFont.Weight.Black)
             painter.setFont(yazi)
-            painter.setPen(QColor(PALETTES["dark"]["on_accent"]))
+            painter.setPen(QColor(p["on_accent"]))
             painter.drawText(QRectF(-r, -r, 2 * r, 2 * r), Qt.AlignmentFlag.AlignCenter, self.data.text)
             painter.setPen(Qt.PenStyle.NoPen)
         else:
@@ -502,12 +461,13 @@ class Toast(QWidget):
         painter.restore()
 
     def _paint_check(self, painter: QPainter, konum: QPointF) -> None:
-        """Yeşil daire içinde onay: bölüm tamamlandı."""
+        """Tamamlandı işareti (durum belirteci `done`): altın daire, koyu tik."""
+        p = PALETTES.get(self._mode, PALETTES["dark"])
         k = 10.0
-        painter.setBrush(QColor(CELEBRATION["check"]))
-        painter.setPen(QPen(QColor(PALETTES.get(self._mode, PALETTES["dark"])["surface"]), 2.5))
+        painter.setBrush(QColor(p["accent"]))
+        painter.setPen(QPen(QColor(p["surface"]), 2.5))
         painter.drawEllipse(konum, k, k)
-        painter.setPen(QPen(QColor(PALETTES["dark"]["on_success"]), 2.2, Qt.PenStyle.SolidLine,
+        painter.setPen(QPen(QColor(p["on_accent"]), 2.2, Qt.PenStyle.SolidLine,
                             Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
         painter.drawPolyline([
             konum + QPointF(-4.5, 0), konum + QPointF(-1.2, 3.3), konum + QPointF(4.8, -3.2),
@@ -515,10 +475,10 @@ class Toast(QWidget):
 
 
 class ToastManager:
-    """Kartları yığar: en yeni en altta, yukarıdakiler boşalan yere iner.
+    """Kartları yığar: en yeni en üstte, alttakiler boşalan yere çıkar.
 
-    `anchor` çağrıldığında `(sağ kenar, alt kenar)` döndüren bir işlev:
-    kartlar bu noktanın sol üstüne diziliyor (alt şeridin hemen üstü).
+    `anchor` çağrıldığında `(orta, üst kenar)` döndüren bir işlev: kartlar
+    bu noktanın altına, ortalı diziliyor (üst çubuğun hemen altı).
     En fazla üç kart görünüyor; fazlası sırada bekliyor.
     """
 
@@ -560,15 +520,15 @@ class ToastManager:
         toast = Toast(data, self._mode, self._close_tip(), self._host)
         toast.closed.connect(self._on_closed)
         toast.activated.connect(self._on_activated)
-        # Yeni kart en alta geliyor; öncekiler bir basamak yukarı kayıyor.
+        # Yeni kart en üste geliyor; öncekiler bir basamak aşağı kayıyor.
         self._visible.insert(0, toast)
         self._restack(animate=True, skip=toast)
         toast.enter(self._slot(0))
 
     def _slot(self, index: int) -> QPoint:
-        sag, alt = self._anchor()
-        x = sag - CARD_WIDTH - SHADOW
-        y = alt - (index + 1) * CARD_HEIGHT - index * GAP - SHADOW
+        orta, ust = self._anchor()
+        x = orta - CARD_WIDTH // 2 - SHADOW
+        y = ust + index * (CARD_HEIGHT + GAP) - SHADOW
         return QPoint(int(x), int(y))
 
     def _restack(self, animate: bool, skip: Toast | None = None) -> None:
@@ -583,7 +543,7 @@ class ToastManager:
             toast.raise_()
 
     def reposition(self) -> None:
-        """Pencere boyutu değişince kartlar köşeye yapışık kalsın."""
+        """Pencere boyutu değişince kartlar ortada kalsın."""
         self._restack(animate=False)
 
     def _on_closed(self, toast: Toast) -> None:

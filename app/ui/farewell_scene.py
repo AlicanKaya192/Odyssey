@@ -1,10 +1,12 @@
 """Çıkış penceresinin sahnesi: alacakaranlıkta el sallayan sentor.
 
-Açılış animasyonu sabahın morunda başlıyor; çıkış akşamın morunda bitiyor.
-Gökyüzü koyulaşmış, hilal doğmuş, yıldızlar parıldıyor. Sentor yayını
+Gökte hilal ve yıldızlar; sentor yayını
 indirmiş, çeken elini başının üstüne kaldırıp sallıyor; arada bir ön
 toynağıyla yeri eşeliyor. Başka hiçbir yerde olmayan bir duruş (Alican:
 "farklı modelle").
+
+Boya yeni kimlikten (taslak §2.5): temanın düz zemini, tek renk sentor,
+düz hilal; mor gök, menderes ve parıltı yok.
 
 Döngü kısa (`CYCLE`): kutu çoğu zaman birkaç saniye açık kalıyor, el
 sallama ilk yarım saniyede başlıyor ki görülmeden kapanmasın.
@@ -18,23 +20,15 @@ import time
 from dataclasses import replace
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
-from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen, QRadialGradient
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
-from ..resources.theme.tokens import FAREWELL
 from ..widgets import centaur as C
-from .intro import GROUND_OUT, HILL, INK, SPARK, STYLE
-from .update_scene import _alpha, _meander
+from .update_scene import SceneColors, _alpha
 
 CYCLE = 5.2               # sn: el sallama + eşeleme + dinlenme
 FIG_TOP = 128.0           # figürün en üstü (kalkık el), figür biriminde
 FIG_CENTER = 330.0        # figürün yatay ortası, figür biriminde
-
-# Akşam gökyüzü: tepede gece, ufukta uygulamanın morunun son ışığı.
-SKY_TOP = QColor(FAREWELL["sky_top"])
-SKY_MID = QColor(FAREWELL["sky_mid"])
-SKY_LOW = QColor(FAREWELL["sky_low"])
-MOON = QColor(FAREWELL["moon"])
 
 # Kalkık ön toynak: diz katlanmış, toynak karnın altına doğru.
 PAW_LEG = (26.0, 34.0, -98.0, -6.0, 8.0)
@@ -123,17 +117,14 @@ class FarewellScene(QWidget):
         ground = h - 30.0
         s = (ground - 10.0) / (C.GROUND - FIG_TOP)
 
-        sky = QLinearGradient(QPointF(0, 0), QPointF(0, ground))
-        sky.setColorAt(0.0, SKY_TOP)
-        sky.setColorAt(0.6, SKY_MID)
-        sky.setColorAt(1.0, SKY_LOW)
-        p.fillRect(QRectF(0, 0, w, h), sky)
+        r = SceneColors.current()
+        p.fillRect(QRectF(0, 0, w, h), r.ground)
 
-        self._paint_stars(p, t, w, ground)
-        self._paint_moon(p, QPointF(w * .8, h * .3), h * .15)
+        self._paint_stars(p, t, w, ground, r.dust)
+        self._paint_moon(p, QPointF(w * .8, h * .3), h * .15, r.style.far)
 
         # uzak ve yakın tepeler
-        for oran, yuk, renk in ((.55, 34, _alpha(HILL, .55)), (.8, 20, _alpha(INK, .35))):
+        for oran, yuk, saydam in ((.55, 34, .45), (.8, 20, .8)):
             yol = QPainterPath(QPointF(0, ground))
             adim = w * oran
             x = -adim * .3
@@ -144,49 +135,30 @@ class FarewellScene(QWidget):
             yol.lineTo(w, ground + 2)
             yol.lineTo(0, ground + 2)
             yol.closeSubpath()
-            p.fillPath(yol, renk)
+            p.fillPath(yol, _alpha(r.hill, saydam))
 
-        p.fillRect(QRectF(0, ground, w, h - ground), _alpha(GROUND_OUT, .55))
-        p.setPen(QPen(INK, 2.2))
+        p.setPen(QPen(r.line, 1.6))
         p.drawLine(QPointF(0, ground), QPointF(w, ground))
-        _meander(p, 4, h - 16, w, 24.0, 9, _alpha(INK, .8))
 
         pose = self.pose(t)
         fig_x = w * .36 - FIG_CENTER * s
-        # Figürün altında ay ışığı: siyah figür koyu gökte kaybolmasın.
-        isik = QRadialGradient(QPointF(fig_x + FIG_CENTER * s, ground - 90 * s), 230 * s)
-        isik.setColorAt(0, _alpha(SKY_LOW, .55))
-        isik.setColorAt(1, _alpha(SKY_LOW, 0))
-        p.fillRect(QRectF(0, 0, w, ground), isik)
-
         p.save()
         p.translate(fig_x, ground - C.GROUND * s)
         p.scale(s, s)
-        C.draw_centaur(p, pose, STYLE)
+        C.draw_centaur(p, pose, r.style)
         p.restore()
         p.end()
 
-    def _paint_stars(self, p: QPainter, t: float, w: float, ground: float) -> None:
+    def _paint_stars(self, p: QPainter, t: float, w: float, ground: float, color: QColor) -> None:
         p.setPen(Qt.PenStyle.NoPen)
         for xo, yo, boy, evre, hiz in self._stars:
-            parilti = .45 + .55 * (.5 + .5 * math.sin(t * hiz * 2.2 + evre))
-            p.setBrush(_alpha(SPARK, .85 * parilti))
-            merkez = QPointF(xo * w, yo * ground)
-            p.drawEllipse(merkez, boy, boy)
-            if boy > 1.4:
-                # iri yıldızlarda ince bir haç parıltısı
-                p.setPen(QPen(_alpha(SPARK, .35 * parilti), .8))
-                p.drawLine(merkez + QPointF(-boy * 3, 0), merkez + QPointF(boy * 3, 0))
-                p.drawLine(merkez + QPointF(0, -boy * 3), merkez + QPointF(0, boy * 3))
-                p.setPen(Qt.PenStyle.NoPen)
+            yanip_sonme = .45 + .55 * (.5 + .5 * math.sin(t * hiz * 2.2 + evre))
+            p.setBrush(_alpha(color, .85 * yanip_sonme))
+            p.drawEllipse(QPointF(xo * w, yo * ground), boy, boy)
 
-    def _paint_moon(self, p: QPainter, c: QPointF, r: float) -> None:
-        hale = QRadialGradient(c, r * 3.2)
-        hale.setColorAt(0, _alpha(MOON, .28))
-        hale.setColorAt(1, _alpha(MOON, 0))
-        p.fillRect(QRectF(c.x() - r * 3.2, c.y() - r * 3.2, r * 6.4, r * 6.4), hale)
+    def _paint_moon(self, p: QPainter, c: QPointF, r: float, color: QColor) -> None:
         dolu = QPainterPath()
         dolu.addEllipse(c, r, r)
         golge = QPainterPath()
         golge.addEllipse(c + QPointF(r * .45, -r * .2), r * .92, r * .92)
-        p.fillPath(dolu.subtracted(golge), MOON)
+        p.fillPath(dolu.subtracted(golge), color)

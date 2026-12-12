@@ -797,8 +797,10 @@ class MainWindow(QMainWindow):
     # --- kutlama kartları -------------------------------------------------
 
     def _toast_anchor(self) -> tuple[int, int]:
-        """Kartların dizildiği köşe: pencerenin sağ altının biraz içi."""
-        return self._central.width() - 12, self._central.height() - 16
+        """Kartların dizildiği yer: üst çubuğun hemen altında, ortada (taslak §4.3)."""
+        from .header import HEADER_HEIGHT
+
+        return self._central.width() // 2, HEADER_HEIGHT + 12
 
     def _toast(self, veri: ToastData) -> None:
         if not self._toast_ready:

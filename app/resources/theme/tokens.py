@@ -341,26 +341,20 @@ HERO = {
     "glow": (99, 70, 229, 150),
 }
 
-# Çıkış sahnesi: tepede gece, ufukta vurgu morunun son ışığı.
-FAREWELL = {
-    "sky_top": "#150F3A",
-    "sky_mid": "#33278F",
-    "sky_low": "#6A5BE6",
-    "moon": "#F1EEFF",
-}
-
-# Paylaşım kartı (PNG): mor gece zemini, tema ne olursa olsun.
+# Paylaşım kartı (PNG): tema ne olursa olsun koyu temanın düz zemini, altın
+# vurgu (taslak §2.2: gradyan yok; üst ve alt aynı renk).
+_KART = ISABET["dark"]
 SHARE_CARD = {
-    "bg_top": "#2A2160",
-    "bg_bottom": "#121026",
-    "accent": "#8B84FF",
-    "text": "#F4F3FF",
-    "muted": "#B9B4E6",
-    "activity_top": "#C9C2FF",
-    "medal_slot": "#3B3180",
-    "label": "#D9D6FF",
-    "bar_start": "#6D63F5",
-    "bar_end": "#B6A8FF",
+    "bg_top": _KART["ground"],
+    "bg_bottom": _KART["ground"],
+    "accent": _KART["gold"],
+    "text": _KART["text"],
+    "muted": _KART["text2"],
+    "activity_top": _KART["gold"],
+    "medal_slot": _KART["surface2"],
+    "label": _KART["text2"],
+    "bar_start": _KART["gold"],
+    "bar_end": _KART["gold"],
 }
 
 # Çözüm kartı (PNG).
@@ -374,24 +368,17 @@ SPLASH = {
     "glow": "#7C3AED",
 }
 
-# Tanıtım turundaki maskot dairesinin açık ucu.
-TOUR_MASCOT = "#B9B3FF"
-
 # Video oynatıcı: altyazı ve oynatıcı zemini.
 VIDEO = {
     "subtitle": "#fff",
     "frame": "#000",
 }
 
-# Başvuru kartının dışa aktarılan belgesi (PDF / HTML).
+# Başvuru kartının dışa aktarılan belgesi (PDF / HTML): beyaz kâğıtta açık
+# temanın koyu altını ve yüzeyi.
 CARD_EXPORT = {
-    "heading": "#5b3cc4",
-    "code_bg": "#f3f1f8",
-}
-
-# Kutlama kartı: bölüm bitince köşedeki tik.
-CELEBRATION = {
-    "check": "#22C55E",
+    "heading": ISABET["light"]["gold_text"],
+    "code_bg": ISABET["light"]["surface"],
 }
 
 # Terminal ve Git / kabuk benzeticisi: iki temada da koyu.
