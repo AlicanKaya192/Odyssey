@@ -63,6 +63,9 @@ LETTERS = "ABCDEFGH"
 QUIZ_COLUMN = 720
 QUIZ_SIDE = 220
 QUIZ_GAP = 56
+# Soru sütunu ile yan sütunun birlikte durduğu blok; geniş pencerede ortalanıyor
+# (Alican 12 Aralık: sayfalar çok solda kalıyordu).
+QUIZ_MAX = PAGE["left"] + QUIZ_COLUMN + QUIZ_GAP + QUIZ_SIDE + PAGE["right"]
 QUIZ_TOP = 36
 QUIZ_BOTTOM = 40
 
@@ -609,7 +612,7 @@ class QuizView(QWidget):
         dis.setContentsMargins(0, 0, 0, 0)
         kap = QWidget()
         kap.setProperty("role", "bare")
-        kap.setMaximumWidth(PAGE["max"])
+        kap.setMaximumWidth(QUIZ_MAX)
         satir = QHBoxLayout(kap)
         satir.setContentsMargins(PAGE["left"], QUIZ_TOP, PAGE["right"], QUIZ_BOTTOM)
         dis.addWidget(kap)
@@ -689,7 +692,7 @@ class QuizView(QWidget):
         dis.setContentsMargins(0, 0, 0, 0)
         kap = QWidget()
         kap.setProperty("role", "bare")
-        kap.setMaximumWidth(PAGE["max"])
+        kap.setMaximumWidth(QUIZ_MAX)
         satir = QHBoxLayout(kap)
         satir.setContentsMargins(PAGE["left"], QUIZ_TOP, PAGE["right"], QUIZ_BOTTOM)
         satir.setSpacing(0)

@@ -22,6 +22,12 @@ SECTION_TOC_WIDTH = 236
 SECTION_GAP = 56
 # Sayfanın altındaki boşluk (prototip `.ders` `padding-bottom: 96px`).
 SECTION_BOTTOM = 96
+# Makale ile yan listenin birlikte durduğu bloğun en geniş hâli: 1280 px
+# pencerede bugünkü yerleşimin kendisi (88 + 760 + 128 + 236 + 56). Daha
+# geniş pencerede blok ortalanıyor; önce 1600 px'e kadar açılıyor, makale
+# solda kalıp yan listeyle arası 460 px'e çıkıyordu (Alican 12 Aralık:
+# "bu kadar sola git demedim").
+SECTION_MAX = PAGE["left"] + READING_WIDTH + 128 + SECTION_TOC_WIDTH + PAGE["right"]
 
 
 def build_css(mode: str) -> str:
@@ -97,7 +103,7 @@ aside.toc {{ grid-column: 3; padding-left: 48px; }}
 .page.section {{
     grid-template-columns: minmax(0, {READING_WIDTH}px) {SECTION_TOC_WIDTH}px;
     justify-content: space-between; column-gap: {SECTION_GAP}px;
-    max-width: {PAGE['max']}px; margin: 0 auto;
+    max-width: {SECTION_MAX}px; margin: 0 auto; box-sizing: border-box;
     padding: {PAGE['top']}px {PAGE['right']}px {SECTION_BOTTOM}px {PAGE['left']}px;
 }}
 .page.section .content {{ grid-column: 1; }}
