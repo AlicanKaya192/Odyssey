@@ -413,7 +413,10 @@ class SettingsDialog(QDialog):
         widget.setProperty("role", "bare")
         layout = QVBoxLayout(widget)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(SPACING["md"])
+        # Sabit boyutlu pencerede (800×540) sayfalar kaydırma çubuğu
+        # çıkarmasın: başlık ve gruplar arası 12 (16'da Bildirimler 18,
+        # Depolama 50 px taşıyordu, ölçüldü).
+        layout.setSpacing(12)
         return widget, layout
 
     def _group(self, rows: list[QWidget]) -> QFrame:
@@ -438,7 +441,7 @@ class SettingsDialog(QDialog):
         button.clicked.connect(self.accept)
         self._close_buttons.append(button)
         row = QHBoxLayout()
-        row.setContentsMargins(0, 20 - SPACING["md"], 0, 0)
+        row.setContentsMargins(0, 0, 0, 0)
         row.addStretch(1)
         row.addWidget(button)
         layout = page.layout()
@@ -585,6 +588,8 @@ class SettingsDialog(QDialog):
         self._reminder_time_row = SettingRow(self._reminder_time)
 
         self._reminder_test = QPushButton()
+        # Satırdaki düğme prototipteki gibi 36 px çerçeveli (`.dg-hayalet`).
+        self._reminder_test.setProperty("variant", "outline")
         self._reminder_test.setCursor(Qt.CursorShape.PointingHandCursor)
         self._reminder_test.clicked.connect(self._on_reminder_test)
         self._reminder_test_row = SettingRow(self._reminder_test)
@@ -596,9 +601,11 @@ class SettingsDialog(QDialog):
         layout.addWidget(self._reminder_group)
 
         # Kutlama kartlarının sesi program açıkken çalıyor; hatırlatmalarla
-        # ilgisi yok, o yüzden ayrı bir kartta.
+        # ilgisi yok, kendi grubunda. Kartlar kalktığı için gruplar arasında
+        # yalnızca boşluk kalıyordu; sayfa taşmasın diye boşluk daha dar.
         self._sound_row = SettingRow()
         self._sound_row.switch.toggled.connect(self._on_sound)
+        layout.addSpacing(-6)
         layout.addWidget(self._group([self._sound_row]))
         layout.addStretch(1)
         return sayfa
@@ -622,6 +629,8 @@ class SettingsDialog(QDialog):
 
         def dugme(slot) -> QPushButton:
             button = QPushButton()
+            # Prototip `.dg-hayalet`: 36 px; olağan 44 px'lik düğme sayfayı taşırıyordu.
+            button.setProperty("variant", "outline")
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.clicked.connect(slot)
             return button
@@ -655,7 +664,7 @@ class SettingsDialog(QDialog):
         # kartla 471 piksel gerekiyordu, görünen alan 416). Rust satırı gelince 6 (447 > 435, ölçüldü).
         for row in (self._sql_row, self._rust_row, self._docker_row, self._docker_base_row,
                     self._docker_cache_row, self._docker_autostop_row):
-            row.layout().setContentsMargins(18, 6, 18, 6)
+            row.layout().setContentsMargins(0, 4, 0, 4)
         layout.addWidget(self._group([self._docker_row, self._docker_base_row,
                                       self._docker_cache_row, self._docker_autostop_row]))
         layout.addStretch(1)
