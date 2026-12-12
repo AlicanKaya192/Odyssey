@@ -1622,7 +1622,8 @@ class MainWindow(QMainWindow):
         self._journey_header.set_back(
             not en_ustte,
             self._language.t(
-                "path.back_tracks" if self._journey.back_goes_to_tracks else "path.back"
+                # Prototip: "← Patikalar".
+                "header.tracks" if self._journey.back_goes_to_tracks else "path.back"
             ),
         )
 
