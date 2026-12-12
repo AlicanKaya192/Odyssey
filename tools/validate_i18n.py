@@ -23,6 +23,9 @@ PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
 # Türkçe referans kabul ediliyor: içerik önce Türkçe yazılıyor.
 REFERENCE = "tr"
+# Yalnızca Türkçenin ekleri ("2026'da", "4'ten"): İngilizcede karşılığı
+# olmadığından öteki dilde bulunmamaları hata sayılmıyor.
+REFERENCE_ONLY = {"ek", "suffix"}
 
 
 def load(language: str) -> dict[str, str]:
@@ -54,8 +57,8 @@ def main() -> int:
             problems.append(f"[{language}] fazladan anahtar: {key}")
 
         for key in sorted(set(reference) & set(catalog)):
-            expected = set(PLACEHOLDER.findall(reference[key]))
-            actual = set(PLACEHOLDER.findall(catalog[key]))
+            expected = set(PLACEHOLDER.findall(reference[key])) - REFERENCE_ONLY
+            actual = set(PLACEHOLDER.findall(catalog[key])) - REFERENCE_ONLY
             if expected != actual:
                 problems.append(
                     f"[{language}] '{key}' yer tutucuları uyuşmuyor: "
