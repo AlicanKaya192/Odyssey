@@ -82,7 +82,7 @@ def _inline_html(code: str, palette: dict) -> str:
     """
     return (
         f'<span style="font-family:{MONO}; '
-        f'background-color:{palette["code_bg"]}; color:{palette["accent"]};">'
+        f'background-color:{palette["code_bg"]}; color:{palette["accent_text"]};">'
         f"&nbsp;{code}&nbsp;</span>"
     )
 

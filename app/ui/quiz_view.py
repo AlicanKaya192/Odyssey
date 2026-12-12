@@ -42,20 +42,29 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..core.highlight import highlight_code, language_for_tag
 from ..core.language import LanguageManager
 from ..core.quiz_shuffle import prepare
 from ..core.quiz_spots import WEAK_LIMIT, QuizSpots
 from .attempt_history import REVIEW_NOTE, REVIEW_SPOT, quiz_answers, quiz_markdown, when
 from ..resources.icons import icon, pixmap
 from ..resources.theme.motion import DISTANCE, bounce, out_cubic
-from ..resources.theme.tokens import PALETTES, SPACING, mix
+from ..resources.theme.tokens import PAGE, PALETTES, SPACING, mix, status_colors
 from ..widgets import motion, richtext
 from ..widgets.common import Card
 from ..widgets.effects import theme_mode, theme_palette
 from ..widgets.fade_stack import FORWARD, FadeStack
-from ..widgets.timer_ring import TimerRing, format_clock
+from ..widgets.timer_ring import format_clock
 
 LETTERS = "ABCDEFGH"
+
+# Soru ekranının ölçüleri (prototip `.sinav`): soru sütunu en çok 720, sağ
+# sütun 220, arası en az 56; üstte 36, altta 40 px.
+QUIZ_COLUMN = 720
+QUIZ_SIDE = 220
+QUIZ_GAP = 56
+QUIZ_TOP = 36
+QUIZ_BOTTOM = 40
 
 
 class OptionTile(QFrame):
@@ -82,8 +91,10 @@ class OptionTile(QFrame):
         # koyu parçalar bırakıyordu.
         self.setProperty("role", "bare")
 
+        # Prototip `.sik`: 30 px tuş sütunu, metin, 22 px işaret sütunu;
+        # aralar 12, iç boşluk 10 / 14.
         row = QHBoxLayout(self)
-        row.setContentsMargins(52, 12, 16, 12)
+        row.setContentsMargins(56, 10, 48, 10)
         row.setSpacing(0)
         self.label = QLabel()
         self.label.setWordWrap(True)
@@ -91,7 +102,7 @@ class OptionTile(QFrame):
         self.label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.label.setStyleSheet("background: transparent;")
         row.addWidget(self.label, 1)
-        self.setMinimumHeight(50)
+        self.setMinimumHeight(54)
 
     def _prop(name):  # noqa: N805
         def get(self):
@@ -120,9 +131,7 @@ class OptionTile(QFrame):
         self._result = result
         self._enabled = False
         self.setCursor(Qt.CursorShape.ArrowCursor)
-        if result == "right":
-            motion.animate_property(self, "sweep", 1.0, "long", "out", start=0.0)
-        elif result == "wrong":
+        if result == "wrong":
             self._home_x = self.x()
             motion.animate_property(self, "shake", 1.0, 300, "linear", start=0.0,
                                     on_done=lambda: self.move(self._home_x, self.y()))
@@ -139,59 +148,61 @@ class OptionTile(QFrame):
             self.picked.emit(self._index)
 
     def paintEvent(self, event) -> None:  # noqa: N802
+        """Prototip `.sik`: yüzey zemini, 1 px çizgi, 8 px köşe; solda tuş
+        görünümünde harf (`.kap`). Doğru şık altın kenar ve zemin, sağında
+        durum işareti; yanlış seçilen kırmızı (`.dogru`, `.yanlis`)."""
         p = theme_palette()
         g = QPainter(self)
         g.setRenderHint(QPainter.RenderHint.Antialiasing)
-        r = QRectF(self.rect()).adjusted(1, 1, -1, -1)
-        yol = QPainterPath()
-        yol.addRoundedRect(r, 14, 14)
-        zemin = QColor(p["surface_alt"])
+        r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        zemin = QColor(p["surface"])
         cerceve = QColor(p["border_strong"] if self._hover and self._enabled else p["border"])
         if self._selected and not self._result:
-            zemin = QColor(mix(p["surface_alt"], p["accent"], 0.10))
-            cerceve = QColor(p["accent"])
-        if self._result == "wrong":
-            zemin = QColor(p["danger_soft"])
-            cerceve = QColor(p["danger"])
+            zemin = QColor(p["surface_alt"])
+            cerceve = QColor(p["border_strong"])
         if self._result == "right":
-            cerceve = QColor(p["success"])
-        g.fillPath(yol, zemin)
-        if self._sweep > 0:
-            yesil = QColor(p["success"])
-            yesil.setAlphaF(0.16)
-            g.save()
-            g.setClipPath(yol)
-            g.fillRect(QRectF(r.left(), r.top(), r.width() * out_cubic(min(1.0, self._sweep)), r.height()), yesil)
-            g.restore()
-        g.setPen(QPen(cerceve, 1.5))
-        g.drawPath(yol)
-
-        # Harf rozeti.
-        kutu = QRectF(14, self.height() / 2 - 13, 26, 26)
-        rozet = QColor(p["field"])
-        yazi = QColor(p["text_muted"])
-        olcek = 1.0
-        if self._result == "right":
-            rozet, yazi = QColor(p["success"]), QColor(p["on_success"])
+            zemin, cerceve = QColor(p["accent_soft"]), QColor(p["accent_mark"])
         elif self._result == "wrong":
-            rozet, yazi = QColor(p["danger"]), QColor(p["on_danger"])
-        elif self._selected:
-            rozet, yazi = QColor(p["accent"]), QColor(p["on_accent"])
-            olcek = bounce(self._pop)
-        g.save()
-        g.translate(kutu.center())
-        g.scale(olcek, olcek)
-        g.setPen(Qt.PenStyle.NoPen)
-        g.setBrush(rozet)
-        g.drawRoundedRect(QRectF(-13, -13, 26, 26), 8, 8)
+            zemin, cerceve = QColor(p["danger_soft"]), QColor(p["danger"])
+        g.setBrush(zemin)
+        g.setPen(QPen(cerceve, 1))
+        g.drawRoundedRect(r, 8, 8)
+
+        # Tuş görünümündeki harf (prototip `.kap`): 11 px, alt kenarı kalın.
         f = QFont(self.font())
-        f.setPixelSize(12)
-        f.setWeight(QFont.Weight.Bold)
+        f.setPixelSize(11)
+        f.setWeight(QFont.Weight.DemiBold)
         g.setFont(f)
-        g.setPen(yazi)
-        g.drawText(QRectF(-13, -13, 26, 26), Qt.AlignmentFlag.AlignCenter,
-                   self.letter or LETTERS[self._index])
-        g.restore()
+        harf = self.letter or LETTERS[self._index]
+        genislik = max(18.0, g.fontMetrics().horizontalAdvance(harf) + 10.0)
+        kutu = QRectF(14, self.height() / 2 - 9, genislik, 18)
+        if self._selected and not self._result:
+            olcek = bounce(self._pop)
+            g.save()
+            g.translate(kutu.center())
+            g.scale(olcek, olcek)
+            g.translate(-kutu.center())
+        g.setBrush(QColor(p["surface"]))
+        g.setPen(QPen(QColor(p["border_strong"]), 1))
+        g.drawRoundedRect(kutu.adjusted(0.5, 0.5, -0.5, -0.5), 4, 4)
+        g.drawLine(QPointF(kutu.left() + 3, kutu.bottom() - 0.5), QPointF(kutu.right() - 3, kutu.bottom() - 0.5))
+        g.setPen(QColor(p["text"] if self._selected or self._result == "right" else p["text_muted"]))
+        g.drawText(kutu, Qt.AlignmentFlag.AlignCenter, harf)
+        if self._selected and not self._result:
+            g.restore()
+
+        # Doğru şıkkın sağında durum işareti (altın dolu daire + tik).
+        if self._result == "right":
+            renk = status_colors("done", theme_mode())
+            daire = QRectF(self.width() - 14 - 18, self.height() / 2 - 9, 18, 18)
+            g.setPen(Qt.PenStyle.NoPen)
+            g.setBrush(QColor(renk["fill"]))
+            g.drawEllipse(daire)
+            g.setPen(QPen(QColor(renk["on"]), 1.8, Qt.PenStyle.SolidLine,
+                          Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+            c = daire.center()
+            g.drawPolyline([QPointF(c.x() - 3.6, c.y()), QPointF(c.x() - 1.0, c.y() + 2.6),
+                            QPointF(c.x() + 3.8, c.y() - 2.6)])
 
 
 class QuestionCard(QFrame):
@@ -200,8 +211,12 @@ class QuestionCard(QFrame):
     answered = Signal(bool)  # doğru mu
     picked = Signal()        # şık seçildi ("Cevapla" etkinleşsin)
 
-    def __init__(self, index: int, question: dict, language: LanguageManager, mode: str = "light") -> None:
+    def __init__(self, index: int, question: dict, language: LanguageManager, mode: str = "light",
+                 split_code: bool = False) -> None:
         super().__init__()
+        # Sınavda sorudaki kod soru yazısından ayrı, koyu kod panelinde
+        # (prototip `.sinav pre.kod`); yoksa 22 px'lik soru boyunu alıyordu.
+        self._split_code = split_code
         self._question = question
         self._language = language
         self._mode = mode
@@ -209,45 +224,56 @@ class QuestionCard(QFrame):
         self._total = 0
         self._selected: int | None = None
         self._answered = False
+        # Sınavda şıkka tıklamak cevaplıyor (prototip); klavyede 1-4 seçer,
+        # Enter onaylar. Mülakat provası kendi akışında seçip onaylatıyor.
+        self.answer_on_click = False
         self.setProperty("role", "bare")
 
+        # Prototip: soru ile şıklar arası 22, şıklar arası 8 px.
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(SPACING["sm"] + 1)
+        layout.setSpacing(8)
 
         self._text = QLabel()
         self._text.setWordWrap(True)
         self._text.setTextFormat(Qt.TextFormat.RichText)
         self._text.setProperty("role", "question")
         layout.addWidget(self._text)
-        layout.addSpacing(SPACING["sm"])
+        self._code = QLabel()
+        self._code.setTextFormat(Qt.TextFormat.RichText)
+        self._code.setProperty("role", "quiz-code")
+        self._code.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self._code.hide()
+        layout.addSpacing(22 - 8)
+        layout.addWidget(self._code)
+        layout.addSpacing(16 - 8)
 
         self._tiles: list[OptionTile] = []
         options = language.pick(question.get("options"), []) or []
         for position, _ in enumerate(options):
             tile = OptionTile(position)
-            tile.picked.connect(self._pick)
+            tile.picked.connect(self._on_tile)
             self._tiles.append(tile)
             layout.addWidget(tile)
 
-        # Açıklama ampullü, dolgulu bir kutuda; cevaplanınca belirir.
+        # Açıklama (prototip `.aciklama-k`): üstte kalın "💡 ..." satırı,
+        # altında açıklama; cevaplanınca belirir.
         self._feedback = QFrame()
         self._feedback.setProperty("role", "qwhy")
         self._feedback.hide()
-        fb = QHBoxLayout(self._feedback)
-        fb.setContentsMargins(SPACING["md"], 12, SPACING["md"], 12)
-        fb.setSpacing(SPACING["sm"])
-        ampul = QLabel("💡")
-        ampul.setFixedWidth(20)
-        ampul.setAlignment(Qt.AlignmentFlag.AlignTop)
-        fb.addWidget(ampul)
+        fb = QVBoxLayout(self._feedback)
+        fb.setContentsMargins(16, 14, 16, 14)
+        fb.setSpacing(4)
+        self._feedback_title = QLabel()
+        self._feedback_title.setProperty("role", "qwhy-title")
+        fb.addWidget(self._feedback_title)
         self._feedback_text = QLabel()
         self._feedback_text.setWordWrap(True)
         self._feedback_text.setTextFormat(Qt.TextFormat.RichText)
         self._feedback_text.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self._feedback_text.setProperty("role", "qwhy-text")
         fb.addWidget(self._feedback_text, 1)
-        layout.addSpacing(SPACING["xs"])
+        layout.addSpacing(14 - 8)
         layout.addWidget(self._feedback)
         self.retranslate()
 
@@ -266,6 +292,11 @@ class QuestionCard(QFrame):
     @property
     def is_answered(self) -> bool:
         return self._answered
+
+    def _on_tile(self, index: int) -> None:
+        self._pick(index)
+        if self.answer_on_click:
+            self.reveal()
 
     def _pick(self, index: int) -> None:
         if self._answered:
@@ -297,14 +328,23 @@ class QuestionCard(QFrame):
         bas = (self._language.t("quiz.correct") if self.is_correct
                else self._language.t("quiz.correct_is", letter=LETTERS[dogru] if 0 <= dogru < len(LETTERS) else "?"))
         aciklama = self._language.pick(self._question.get("explanation")) or ""
-        renk = PALETTES.get(self._mode, PALETTES["light"])["text"]
-        self._feedback_text.setText(
-            f"<b style='color:{renk}'>{bas}</b> " + richtext.render(aciklama, self._mode))
+        self._feedback_title.setText(f"💡 {bas}")
+        self._feedback_text.setText(richtext.render(aciklama, self._mode))
 
     def retranslate(self, total: int = 0) -> None:
         self._total = total or self._total
-        metin = richtext.render(self._language.pick(self._question.get("text")), self._mode)
-        self._text.setText(f"{self._index + 1}. {metin}")
+        ham = self._language.pick(self._question.get("text")) or ""
+        kod = richtext.FENCE_PATTERN.search(ham) if self._split_code else None
+        if kod is not None:
+            # Kod bloğu ayrı panelde, iki temada da koyu renklerle.
+            renk = PALETTES["dark"]["code_text"]
+            self._code.setText(
+                f'<pre style="font-family:{richtext.MONO}; color:{renk}; margin:0; line-height:165%;">'
+                f'{highlight_code(kod.group(2).rstrip(chr(10)), language_for_tag(kod.group(1)), "dark")}</pre>')
+            ham = (ham[:kod.start()] + ham[kod.end():]).strip()
+        self._code.setVisible(kod is not None)
+        # Sıra numarası sayaçta ("Soru 4 / 10"), soru metninde değil.
+        self._text.setText(richtext.render(ham, self._mode))
         options = self._language.pick(self._question.get("options"), []) or []
         for tile, option in zip(self._tiles, options):
             tile.label.setText(richtext.render(option, self._mode))
@@ -316,34 +356,79 @@ class QuestionCard(QFrame):
         self.retranslate(self._total)
 
 
-class ProgressDots(QWidget):
-    """Soru noktaları: sıradaki vurgulu, cevaplananlar yeşil/kırmızı."""
+class QuizMap(QWidget):
+    """Soru haritası (prototip `.harita`): beşli sıralarda 30 px kareler;
+    doğru altın, yanlış kırmızı, şu anki 2 px mavi çerçeve, kalanlar çizgili."""
+
+    COLUMNS = 5
+    CELL = 30
+    GAP = 6
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._marks: list[str] = []
         self._current = 0
-        self.setFixedHeight(6)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
     def set_state(self, marks: list[str], current: int) -> None:
         self._marks, self._current = list(marks), current
+        sira = max(1, math.ceil(len(self._marks) / self.COLUMNS))
+        self.setFixedHeight(sira * self.CELL + (sira - 1) * self.GAP)
         self.update()
 
     def paintEvent(self, event) -> None:  # noqa: N802
-        n = len(self._marks)
-        if not n:
+        if not self._marks:
             return
         p = theme_palette()
         g = QPainter(self)
         g.setRenderHint(QPainter.RenderHint.Antialiasing)
-        bosluk = 6
-        w = (self.width() - bosluk * (n - 1)) / n
+        f = QFont(self.font())
+        f.setPixelSize(12)
+        f.setWeight(QFont.Weight(650))
+        g.setFont(f)
+        w = (self.width() - self.GAP * (self.COLUMNS - 1)) / self.COLUMNS
         for i, mark in enumerate(self._marks):
-            renk = {"ok": p["success"], "bad": p["danger"]}.get(mark) or (p["accent"] if i == self._current else p["surface_alt"])
-            g.setPen(Qt.PenStyle.NoPen)
-            g.setBrush(QColor(renk))
-            g.drawRoundedRect(QRectF(i * (w + bosluk), 0, w, 5), 2.5, 2.5)
+            x = (i % self.COLUMNS) * (w + self.GAP)
+            y = (i // self.COLUMNS) * (self.CELL + self.GAP)
+            kutu = QRectF(x, y, w, self.CELL).adjusted(0.5, 0.5, -0.5, -0.5)
+            if mark == "ok":
+                zemin, cizgi, yazi, kalin = p["accent"], p["accent_mark"], p["on_accent"], 1.0
+            elif mark == "bad":
+                zemin, cizgi, yazi, kalin = p["danger"], p["danger"], p["on_danger"], 1.0
+            elif i == self._current:
+                zemin, cizgi, yazi, kalin = None, p["now"], p["now"], 2.0
+            else:
+                zemin, cizgi, yazi, kalin = None, p["border_strong"], p["text_subtle"], 1.0
+            g.setBrush(QColor(zemin) if zemin else Qt.BrushStyle.NoBrush)
+            g.setPen(QPen(QColor(cizgi), kalin))
+            g.drawRoundedRect(kutu.adjusted(kalin / 2, kalin / 2, -kalin / 2, -kalin / 2), 6, 6)
+            g.setPen(QColor(yazi))
+            g.drawText(kutu, Qt.AlignmentFlag.AlignCenter, str(i + 1))
+
+
+class ClockBar(QWidget):
+    """Kalan sürenin inen ince çizgisi (prototip `.sure-iz`): 3 px, üçüncü
+    yüzey üstünde metin renginde."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._ratio = 1.0
+        self.setFixedHeight(3)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+
+    def set_ratio(self, ratio: float) -> None:
+        self._ratio = max(0.0, min(1.0, ratio))
+        self.update()
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        p = theme_palette()
+        g = QPainter(self)
+        g.setRenderHint(QPainter.RenderHint.Antialiasing)
+        g.setPen(Qt.PenStyle.NoPen)
+        g.setBrush(QColor(p["surface_3"]))
+        g.drawRoundedRect(QRectF(self.rect()), 1.5, 1.5)
+        g.setBrush(QColor(p["text"]))
+        g.drawRoundedRect(QRectF(0, 0, self.width() * self._ratio, self.height()), 1.5, 1.5)
 
 
 class ScoreRing(QWidget):
@@ -392,33 +477,6 @@ class ScoreRing(QWidget):
         g.setFont(f)
         g.setPen(QColor(p["text_muted"]))
         g.drawText(QRectF(0, self.height() / 2 + 12, self.width(), 18), Qt.AlignmentFlag.AlignCenter, self._caption)
-
-
-class QuizMedallion(QWidget):
-    """Başlangıç kartının tepesindeki simgeli madalyon (rozet ve seviye
-    kartlarındaki gibi): vurgu renginde yumuşak daire, içinde pano simgesi."""
-
-    SIZE = 64
-
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.setFixedSize(self.SIZE, self.SIZE)
-
-    def paintEvent(self, event) -> None:  # noqa: N802
-        p = theme_palette()
-        g = QPainter(self)
-        g.setRenderHint(QPainter.RenderHint.Antialiasing)
-        g.setPen(Qt.PenStyle.NoPen)
-        dis = QColor(p["accent"])
-        dis.setAlpha(36)
-        g.setBrush(dis)
-        g.drawEllipse(QRectF(0, 0, self.SIZE, self.SIZE))
-        ic = QColor(p["accent"])
-        ic.setAlpha(70)
-        g.setBrush(ic)
-        g.drawEllipse(QRectF(9, 9, self.SIZE - 18, self.SIZE - 18))
-        simge = pixmap("clipboard-check", p["accent"], 26)
-        g.drawPixmap(int((self.SIZE - 26) / 2), int((self.SIZE - 26) / 2), simge)
 
 
 class StatTile(QFrame):
@@ -541,159 +599,159 @@ class QuizView(QWidget):
         return alan
 
     def _build_start_page(self) -> QWidget:
-        card = Card(mode=self._mode, padding=30)
-        card.setProperty("variant", "qcard")
-        self._start_card = card
-        # Diğer ekranların kartları gibi (rozet, seviye, neler yeni): üstte
-        # madalyon, başlık, ne olacağını anlatan kısa yazı (0.9.2).
-        card.body.addWidget(QuizMedallion(), 0, Qt.AlignmentFlag.AlignHCenter)
-        card.body.addSpacing(SPACING["sm"])
+        """Başlangıç (taslak §12): ortadaki kart, madalyon, halka sayaç ve
+        çipler kalktı. Soru ekranının sol sütununda başlık, kısa yazı, soru
+        sayısı · süre · geçme notu tek satır, önceki denemelerin özeti ve tek
+        "Sınava başla" düğmesi."""
+        sayfa = QWidget()
+        sayfa.setProperty("role", "bare")
+        dis = QHBoxLayout(sayfa)
+        dis.setContentsMargins(0, 0, 0, 0)
+        kap = QWidget()
+        kap.setProperty("role", "bare")
+        kap.setMaximumWidth(PAGE["max"])
+        satir = QHBoxLayout(kap)
+        satir.setContentsMargins(PAGE["left"], QUIZ_TOP, PAGE["right"], QUIZ_BOTTOM)
+        dis.addWidget(kap)
+        sol = QWidget()
+        sol.setProperty("role", "bare")
+        sol.setMaximumWidth(QUIZ_COLUMN)
+        duzen = QVBoxLayout(sol)
+        duzen.setContentsMargins(0, 0, 0, 0)
+        duzen.setSpacing(0)
+        satir.addWidget(sol, 1)
+        satir.addStretch(0)
+        satir.addSpacing(QUIZ_GAP + QUIZ_SIDE)
+
         self._start_title = QLabel()
-        self._start_title.setProperty("role", "qcard-title")
-        self._start_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        card.body.addWidget(self._start_title)
+        self._start_title.setProperty("role", "question")
+        duzen.addWidget(self._start_title)
+        duzen.addSpacing(6)
         self._start_text = QLabel()
         self._start_text.setProperty("role", "muted")
         self._start_text.setWordWrap(True)
-        self._start_text.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        card.body.addWidget(self._start_text)
-        card.body.addSpacing(SPACING["sm"])
-
-        # Soru sayısı, süre ve geçme puanı üç çipte (önce tek cümleydi).
-        cips = QHBoxLayout()
-        cips.setSpacing(SPACING["sm"])
-        cips.addStretch(1)
-        self._chip_count = QPushButton()
-        self._chip_time = QPushButton()
-        self._chip_pass = QPushButton()
-        for c, v in ((self._chip_count, "chip"), (self._chip_time, "chip"), (self._chip_pass, "chip-accent")):
-            c.setProperty("variant", v)
-            c.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            c.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-            cips.addWidget(c)
-        cips.addStretch(1)
-        card.body.addLayout(cips)
-        # Alçak pencerede (1280×800) kart kaydırma çubuğu çıkarıyordu
-        # (68 px, 28 Ekim); bu iki boşluk ve sayfa kenarı orada daralıyor
-        # (`resizeEvent`).
-        self._start_gaps = [QSpacerItem(0, SPACING["lg"]), QSpacerItem(0, 22)]
-        card.body.addItem(self._start_gaps[0])
-
-        self._preview_ring = TimerRing(132, 9)
-        card.body.addWidget(self._preview_ring, 0, Qt.AlignmentFlag.AlignHCenter)
-        card.body.addItem(self._start_gaps[1])
-
+        duzen.addWidget(self._start_text)
+        duzen.addSpacing(14)
+        # Soru sayısı · süre · geçme notu: tek satır (önce üç çipti).
+        self._start_meta = QLabel()
+        self._start_meta.setProperty("role", "quiz-number")
+        duzen.addWidget(self._start_meta)
+        duzen.addSpacing(6)
         self._previous_label = QLabel()
         self._previous_label.setWordWrap(True)
-        self._previous_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._previous_label.hide()
-        card.body.addWidget(self._previous_label)
-        # Önceki denemeler varsa özet: en iyi, son, kaç deneme.
-        self._start_stats_row = QWidget()
-        self._start_stats_row.setProperty("role", "bare")
-        satir = QHBoxLayout(self._start_stats_row)
-        satir.setContentsMargins(0, 0, 0, 0)
-        satir.setSpacing(SPACING["sm"])
-        self._start_stats = [StatTile() for _ in range(3)]
-        for kutu in self._start_stats:
-            satir.addWidget(kutu, 1)
-        self._start_stats_row.hide()
-        card.body.addWidget(self._start_stats_row)
-        card.body.addSpacing(SPACING["sm"])
+        duzen.addWidget(self._previous_label)
+        # Önceki denemeler varsa özet satırı: en iyi, son, kaç deneme.
+        self._start_summary = QLabel()
+        self._start_summary.setProperty("role", "quiz-number")
+        self._start_summary.hide()
+        duzen.addWidget(self._start_summary)
+        duzen.addSpacing(22)
 
+        dugmeler = QHBoxLayout()
+        dugmeler.setSpacing(10)
         self._start_button = QPushButton()
         self._start_button.setProperty("variant", "primary")
         self._start_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self._start_button.clicked.connect(self._start)
-        card.body.addWidget(self._start_button)
+        dugmeler.addWidget(self._start_button)
         # Geçmiş denemeler: hangi soruya ne cevap verildi, doğrusu ne.
         self._history_button = QPushButton()
         self._history_button.setProperty("variant", "ghost")
         self._history_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self._history_button.clicked.connect(lambda: self._open_review(0))
         self._history_button.hide()
-        card.body.addWidget(self._history_button)
+        dugmeler.addWidget(self._history_button)
+        dugmeler.addStretch(1)
+        duzen.addLayout(dugmeler)
+        duzen.addSpacing(14)
         self._start_keys = QLabel()
-        self._start_keys.setProperty("role", "muted")
-        self._start_keys.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        card.body.addSpacing(SPACING["xs"])
-        card.body.addWidget(self._start_keys)
-        sayfa = self._centered(card, 460)
-        self._start_outer = sayfa.layout()
-        self._start_short = False
+        self._start_keys.setProperty("role", "quiz-note")
+        duzen.addWidget(self._start_keys)
+        duzen.addStretch(1)
         return sayfa
 
-    def resizeEvent(self, event) -> None:  # noqa: N802
-        super().resizeEvent(event)
-        # Olağan düzenin boyu bir kez ölçülüp saklanıyor (gidip gelmesin).
-        alan = self._stack.widget(0)
-        if not self._start_short:
-            self._start_need = alan.widget().sizeHint().height()
-        kisa = alan.viewport().height() < self._start_need
-        if kisa == self._start_short:
-            return
-        self._start_short = kisa
-        kenar = SPACING["sm"] if kisa else SPACING["xl"]
-        self._start_outer.setContentsMargins(SPACING["xl"], kenar, SPACING["xl"], kenar)
-        for bosluk, olagan in zip(self._start_gaps, (SPACING["lg"], 22)):
-            bosluk.changeSize(0, SPACING["sm"] if kisa else olagan)
-        self._start_card.body.setContentsMargins(*(4 * [22 if kisa else 30]))
-        self._start_card.body.invalidate()
-
     def _build_quiz_page(self) -> QWidget:
+        """Soru ekranı (prototip `.sinav`): solda 720 px'e kadar soru, sağda
+        220 px sütunda kalan süre, inen çizgi, soru haritası ve klavye notu."""
         page = QWidget()
         layout = QVBoxLayout(page)
         layout.setContentsMargins(0, 0, 0, 0)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._scroll = scroll
 
-        card = Card(mode=self._mode, padding=30)
-        card.setProperty("variant", "qcard")
-        self._question_card = card
-        ust = QHBoxLayout()
-        ust.setSpacing(12)
-        # "Soru 3 / 10": çubuktaki bölmeleri saymak gerekmesin.
-        self._q_number = QLabel()
-        self._q_number.setProperty("role", "qtime")
-        ust.addWidget(self._q_number)
-        self._dots = ProgressDots()
-        ust.addWidget(self._dots, 1)
-        # Kalan süre kartın içinde, saat simgesiyle (önce sağ üstte ayrı bir
-        # halkaydı; prototipte sayaç sorunun başında duruyor).
-        self._clock_icon = QLabel()
-        self._clock_icon.setFixedSize(15, 15)
-        ust.addWidget(self._clock_icon)
-        self._counter = QLabel()
-        self._counter.setProperty("role", "qtime")
-        ust.addWidget(self._counter)
-        card.body.addLayout(ust)
-        card.body.addSpacing(18 - SPACING["sm"])
+        icerik = QWidget()
+        icerik.setProperty("role", "bare")
+        dis = QHBoxLayout(icerik)
+        dis.setContentsMargins(0, 0, 0, 0)
+        kap = QWidget()
+        kap.setProperty("role", "bare")
+        kap.setMaximumWidth(PAGE["max"])
+        satir = QHBoxLayout(kap)
+        satir.setContentsMargins(PAGE["left"], QUIZ_TOP, PAGE["right"], QUIZ_BOTTOM)
+        satir.setSpacing(0)
+        dis.addWidget(kap)
 
-        # Sorular yığında; sonraki soru sağdan kayarak geliyor. Yığın kartın
-        # zeminini göstermeli: genel `QWidget` kuralı onu sayfa zemininde
-        # boyuyor ve kartın ortasında koyu bir dikdörtgen kalıyordu.
+        sol = QWidget()
+        sol.setProperty("role", "bare")
+        sol.setMaximumWidth(QUIZ_COLUMN)
+        sol_duzen = QVBoxLayout(sol)
+        sol_duzen.setContentsMargins(0, 0, 0, 0)
+        sol_duzen.setSpacing(0)
+        self._q_number = QLabel()
+        self._q_number.setProperty("role", "quiz-number")
+        sol_duzen.addWidget(self._q_number)
+        sol_duzen.addSpacing(10)
+        # Sorular yığında; sonraki soru sağdan kayarak geliyor.
         self._questions_stack = FadeStack(drop_old=True)
         self._questions_stack.setProperty("role", "bare")
-        card.body.addWidget(self._questions_stack)
-
+        sol_duzen.addWidget(self._questions_stack)
+        # Cevaptan sonra "Sonraki soru"; prototipte şıkka tıklamak cevaplıyor.
         alt = QHBoxLayout()
-        # Klavyeyle cevaplanabildiğini söyleyen küçük not (fare şart değil).
-        self._keys_hint = QLabel()
-        self._keys_hint.setProperty("role", "muted")
-        alt.addWidget(self._keys_hint, 0, Qt.AlignmentFlag.AlignVCenter)
         alt.addStretch(1)
         self._answer_button = QPushButton()
         self._answer_button.setProperty("variant", "primary")
         self._answer_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self._answer_button.clicked.connect(self._on_answer)
         alt.addWidget(self._answer_button)
-        card.body.addSpacing(SPACING["md"])
-        card.body.addLayout(alt)
+        sol_duzen.addSpacing(16)
+        sol_duzen.addLayout(alt)
+        sol_duzen.addStretch(1)
+        satir.addWidget(sol, 1)
+        satir.addStretch(0)
+        satir.addSpacing(QUIZ_GAP)
 
-        holder = self._centered(card, 640)
-        scroll.setWidget(holder)
+        yan = QWidget()
+        yan.setProperty("role", "bare")
+        yan.setFixedWidth(QUIZ_SIDE)
+        yan_duzen = QVBoxLayout(yan)
+        yan_duzen.setContentsMargins(0, 0, 0, 0)
+        yan_duzen.setSpacing(0)
+        self._clock_label = QLabel()
+        self._clock_label.setProperty("role", "quiz-clock-label")
+        yan_duzen.addWidget(self._clock_label)
+        self._counter = QLabel()
+        self._counter.setProperty("role", "quiz-clock")
+        yan_duzen.addWidget(self._counter)
+        yan_duzen.addSpacing(8)
+        self._clock_bar = ClockBar()
+        yan_duzen.addWidget(self._clock_bar)
+        yan_duzen.addSpacing(22)
+        self._dots = QuizMap()
+        yan_duzen.addWidget(self._dots)
+        yan_duzen.addSpacing(18)
+        # Klavyeyle cevaplanabildiğini söyleyen not (prototip `.alt-not`).
+        self._keys_hint = QLabel()
+        self._keys_hint.setProperty("role", "quiz-note")
+        self._keys_hint.setTextFormat(Qt.TextFormat.RichText)
+        yan_duzen.addWidget(self._keys_hint)
+        yan_duzen.addStretch(1)
+        satir.addWidget(yan, 0, Qt.AlignmentFlag.AlignTop)
+
+        scroll.setWidget(icerik)
         layout.addWidget(scroll)
         return page
 
@@ -840,17 +898,15 @@ class QuizView(QWidget):
         # Başlangıç kartında özet: en iyi puan, son puan, deneme sayısı.
         # Yarıda bırakılan denemenin puanı sayılmıyor.
         biten = [d for d in denemeler if not d.get("abandoned")]
-        self._start_stats_row.setVisible(bool(biten))
+        self._start_summary.setVisible(bool(biten))
         if biten:
+            # Tek satır: büyük sayı kutuları kalktı (taslak §1, üç büyük sayı).
             t = self._language.t
             en_iyi = max(int(d.get("score", 0)) for d in biten)
-            son = biten[0]
-            ton = "success" if son.get("passed") else "danger"
-            for kutu, (deger, ad, renk) in zip(self._start_stats, (
-                    (str(en_iyi), t("quiz.stat_best"), "success" if en_iyi >= self._pass_score else "text"),
-                    (str(int(son.get("score", 0))), t("quiz.stat_last"), ton),
-                    (str(len(biten)), t("quiz.stat_attempts"), "text"))):
-                kutu.set_values(deger, ad, renk)
+            son = int(biten[0].get("score", 0))
+            self._start_summary.setText(" · ".join((
+                f"{t('quiz.stat_best')} {en_iyi}", f"{t('quiz.stat_last')} {son}",
+                f"{len(biten)} {t('quiz.stat_attempts')}")))
         # Özet varken "önceki denemende %X" satırı tekrar olur.
         if biten:
             self._previous_label.hide()
@@ -938,16 +994,7 @@ class QuizView(QWidget):
         self._stack.setCurrentIndex(0)
         self.running_changed.emit(False)
         self._sync_history_button()
-        self._preview_ring.set_untimed(self._untimed)
-        self._preview_ring.set_total(self._time_limit)
         self.retranslate()
-        if self.isVisible():
-            self._preview_ring.play_fill()
-
-    def showEvent(self, event) -> None:  # noqa: N802
-        super().showEvent(event)
-        if self._stack.currentIndex() == 0:
-            self._preview_ring.play_fill()
 
     def _clear(self) -> None:
         self._finished = False
@@ -967,7 +1014,8 @@ class QuizView(QWidget):
         # olduğu karıştırmadan sonra da bilinsin.
         sirali = [dict(q, _index=i) for i, q in enumerate(self._questions)]
         for index, question in enumerate(prepare(sirali)):
-            card = QuestionCard(index, question, self._language, self._mode)
+            card = QuestionCard(index, question, self._language, self._mode, split_code=True)
+            card.answer_on_click = True
             card.answered.connect(self._on_answered)
             card.picked.connect(self._sync_question_ui)
             self._cards.append(card)
@@ -992,17 +1040,18 @@ class QuizView(QWidget):
         self._render_clock()
 
     def _render_clock(self) -> None:
-        """Karttaki saat: kalan süre, azalınca uyarı ve tehlike renginde."""
+        """Sağ sütundaki kalan süre ve inen çizgi; son %10'da tehlike renginde."""
         p = PALETTES.get(self._mode, PALETTES["light"])
-        if self._untimed or not self._time_limit:
+        sureli = not self._untimed and bool(self._time_limit)
+        self._clock_bar.setVisible(sureli)
+        if not sureli:
             self._counter.setText(self._language.t("quiz.chip_untimed"))
-            renk = p["text_muted"]
-        else:
-            self._counter.setText(format_clock(self._left))
-            oran = self._left / self._time_limit
-            renk = p["danger"] if oran <= 0.1 else p["warning"] if oran <= 0.25 else p["text_muted"]
-        self._counter.setStyleSheet(f"color: {renk};")
-        self._clock_icon.setPixmap(pixmap("clock", renk, 15))
+            self._counter.setStyleSheet("")
+            return
+        self._counter.setText(format_clock(self._left))
+        oran = self._left / self._time_limit
+        self._clock_bar.set_ratio(oran)
+        self._counter.setStyleSheet(f"color: {p['danger']};" if oran <= 0.1 else "")
 
     def _sync_question_ui(self) -> None:
         self._dots.set_state(self._marks, self._current)
@@ -1013,9 +1062,9 @@ class QuizView(QWidget):
         if card.is_answered:
             son = self._current == len(self._cards) - 1
             self._answer_button.setText(self._language.t("quiz.see_result" if son else "quiz.next") + ("" if son else "  →"))
-        else:
-            self._answer_button.setText(self._language.t("quiz.answer"))
-        self._answer_button.setEnabled(card.is_answered or card.selected is not None)
+        # Cevaplamadan önce düğme yok: şıkka tıklamak ya da Enter cevaplıyor.
+        self._answer_button.setVisible(card.is_answered)
+        self._answer_button.setEnabled(True)
 
     def keyPressEvent(self, event) -> None:  # noqa: N802
         """1-4 ya da A-D şık seçer, Enter / boşluk cevaplar ya da ilerletir.
@@ -1041,7 +1090,7 @@ class QuizView(QWidget):
                 event.accept()
                 return
             if tus in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
-                if self._answer_button.isEnabled():
+                if card.is_answered or card.selected is not None:
                     self._on_answer()
                 event.accept()
                 return
@@ -1202,15 +1251,11 @@ class QuizView(QWidget):
 
     def set_mode(self, mode: str) -> None:
         self._mode = mode
-        for card in (self._start_card, self._question_card, self._result_card):
-            card.set_mode(mode)
+        self._result_card.set_mode(mode)
         palette = PALETTES.get(mode, PALETTES["light"])
-        self._preview_ring.set_colors(palette["surface_alt"], palette["accent"], palette["warning"],
-                                      palette["danger"], palette["text"], palette["accent_second"])
-        self._preview_ring.set_caption_color(palette["text_muted"])
         for card in self._cards:
             card.set_mode(mode)
-        for kutu in self._start_stats + self._result_stats:
+        for kutu in self._result_stats:
             kutu.apply_palette()
         if self._review_view is not None:
             self._review_view.set_mode(mode)
@@ -1219,10 +1264,6 @@ class QuizView(QWidget):
 
     def _paint_chips(self) -> None:
         p = PALETTES.get(self._mode, PALETTES["light"])
-        for chip, name, renk in ((self._chip_count, "clipboard", p["text_muted"]),
-                                 (self._chip_time, "clock", p["text_muted"]),
-                                 (self._chip_pass, "target", p["accent"])):
-            chip.setIcon(icon(name, renk, 14))
         self._start_button.setIcon(icon("play", p["on_accent"], 16))
         self._retry_button.setIcon(icon("refresh", p["text"], 16))
         if self._cards and self._stack.currentIndex() == 1:
@@ -1237,7 +1278,9 @@ class QuizView(QWidget):
 
     def retranslate(self) -> None:
         t = self._language.t
-        self._keys_hint.setText(t("quiz.keys_hint"))
+        # Prototip `.alt-not`: tuşlar kalın, iki satır.
+        self._keys_hint.setText(f"<b>1</b>–<b>4</b> {t('quiz.keys_pick')}<br><b>Enter</b> {t('quiz.keys_confirm')}")
+        self._clock_label.setText(t("quiz.time_left"))
         self._retry_button.setText("  " + t("quiz.retry"))
         self._review_button.setText(t("quiz_history.review_wrong"))
         self._review_back_button.setText("←  " + t("common.back"))
@@ -1250,11 +1293,11 @@ class QuizView(QWidget):
         self._start_title.setText(t("quiz.ready_title"))
         self._start_text.setText(t("quiz.ready_text"))
         self._start_keys.setText(t("quiz.keys_hint"))
-        self._preview_ring.set_caption(t("quiz.ring_time"))
-        self._chip_count.setText(" " + t("quiz.chip_questions", count=len(self._questions)))
         zamanli = self._time_limit and not self._untimed
-        self._chip_time.setText(" " + (format_clock(self._time_limit) if zamanli else t("quiz.chip_untimed")))
-        self._chip_pass.setText(" " + t("quiz.chip_pass", pass_score=self._pass_score))
+        self._start_meta.setText(" · ".join((
+            t("quiz.chip_questions", count=len(self._questions)),
+            format_clock(self._time_limit) if zamanli else t("quiz.chip_untimed"),
+            t("quiz.chip_pass", pass_score=self._pass_score))))
         self._paint_chips()
         if self._previous_score is None:
             self._previous_label.hide()
