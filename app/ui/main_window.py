@@ -1649,9 +1649,14 @@ class MainWindow(QMainWindow):
             # Yoldayken başlık modülün adını göstersin; "Öğrenme Yolu" yazmak
             # kullanıcıya hangi modülde olduğunu söylemiyor.
             chapter = self._catalog.chapter(self._journey.path.chapter_id)
+            # Üst satır prototipteki gibi grup ve bölüm sayısı: "Temeller · 19 bölüm".
+            grup = self._language.pick(self._journey.group_title)
+            ust = (
+                self._language.t("header.track_meta", group=grup, count=len(chapter.sections))
+                if grup and chapter else self._language.t("nav.path")
+            )
             self._journey_header.set_titles(
-                self._language.pick(chapter.title) if chapter else "",
-                self._language.t("nav.path"),
+                self._language.pick(chapter.title) if chapter else "", ust
             )
         elif not en_ustte:
             # Modül listesindeyken patikanın adı yazıyor.
