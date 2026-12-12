@@ -18,7 +18,7 @@ import threading
 import time
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QEvent, QPoint, QThread, Qt, QTimer
+from PySide6.QtCore import QEvent, QThread, Qt, QTimer
 from PySide6.QtGui import QColor
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
@@ -30,7 +30,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..core.language import keys
 from ..core import animations, text_size
 from ..core.catalog import Catalog
 from ..widgets import motion, text_scale
@@ -53,14 +52,13 @@ from .about_view import SECTIONS as ABOUT_SECTIONS, AboutView
 from .exit_dialog import ExitDialog
 from .modal import Backdrop
 from . import titlebar
-from ..resources.theme.tokens import CONFETTI, RAIL_WIDTH
-from .footer import Footer
+from ..resources.theme.tokens import CONFETTI
 from .journey_view import JourneyView
 from .notebook_view import NotebookView
 from .search_palette import SearchPalette
 from ..core.search import SearchItem, cached_index, content_signature, plain
 from .profile_view import ProfileView
-from .rail import Rail, RailToggle
+from .quiver import QuiverMenu
 from .release_view import ReleaseView, latest_version as latest_release
 from .roadmap_view import RoadmapView
 from .settings_dialog import SettingsDialog
@@ -129,6 +127,10 @@ SCREEN_PRESENCE = {
     "about": "presence.about",
     "releases": "presence.releases",
 }
+
+
+# Sadağın açık / kapalı durumu (yeniden açılışta aynı kalıyor).
+QUIVER_KEY = "quiver_open"
 
 
 def _subbar(control: QWidget) -> HairlineFrame:
@@ -206,43 +208,11 @@ class MainWindow(QMainWindow):
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
-        body = QWidget()
-        from PySide6.QtWidgets import QHBoxLayout
-
-        row = QHBoxLayout(body)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(0)
-
-        self._rail = Rail(language)
-        self._rail.navigate.connect(self._navigate)
-        row.addWidget(self._rail)
-
-        # Şeridi açıp kapatan tutamak (Ctrl+M). Düzene girmiyor, şeridin
-        # kenarının üstünde duruyor; konumu `_place_rail_toggle` veriyor.
+        # İçerik tek sütun (yeni tasarım §3): sol şerit ve alt şerit kalktı;
+        # bütün menü sol alttaki sadakta, sayfanın üstünde yüzüyor.
         self._central = central
-        self._rail_toggle = RailToggle(central)
-        self._rail_toggle.clicked.connect(self._toggle_rail)
-        self._rail_animation = None
-        if store.setting("rail_collapsed", "") == "1":
-            self._rail.setFixedWidth(0)
-            self._rail.hide()
-            self._rail_toggle.set_collapsed(True)
-
-        # İçerik ile telif şeridi alt alta; şerit soldaki ikon şeridinin
-        # sağında kalıyor, böylece ikon şeridi tepeden tabana kesintisiz.
-        content = QWidget()
-        column = QVBoxLayout(content)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(0)
-
         self._stack = FadeStack()
-        column.addWidget(self._stack, 1)
-
-        self._footer = Footer(language)
-        column.addWidget(self._footer)
-
-        row.addWidget(content, 1)
-        root.addWidget(body)
+        root.addWidget(self._stack, 1)
         self._build_step("iskelet")
 
         self._build_screens()
@@ -285,19 +255,33 @@ class MainWindow(QMainWindow):
         # Bölüm sonuçlarında patika logosu için katalog.
         self._search._delegate.catalog = self._catalog  # noqa: SLF001
         self._search.activated.connect(self._on_search)
+        # Her başlıktaki arama kutusu aynı aramayı açıyor (Ctrl+K).
+        for header in (self._journey_header, self._profile_header, self._roadmap_header,
+                       self._interview_header, self._notebook_header, self._about_header,
+                       self._releases_header):
+            header.search_clicked.connect(self._search.toggle)
+
+        # Sadak: bütün menü sol altta, kişi kapatana kadar açık (durum saklanıyor).
+        self._quiver = QuiverMenu(language, central)
+        self._quiver.navigate.connect(self._navigate)
+        self._quiver.tool.connect(self._on_quiver_tool)
+        self._quiver.set_open(store.setting(QUIVER_KEY, "") == "1", animate=False)
+        self._quiver.toggled.connect(
+            lambda acik: self._store.set_setting(QUIVER_KEY, "1" if acik else "0"))
 
         self._install_shortcuts()
 
-        self._footer.shortcuts_clicked.connect(self._toggle_shortcuts)
-        self._footer.reference_clicked.connect(self._toggle_reference)
-        self._footer.set_stars(github_stars.cached(self._store))
+        # GitHub yıldızı Hakkında'da: önce son bilinen sayı, sonra güncel olanı.
+        self._stars = github_stars.cached(self._store)
 
-        # Çalışma zamanlayıcısı: alt şeritte küçük sayaç, tıklayınca panel.
+        # Çalışma zamanlayıcısı: çalışırken başlık şeridinde aramanın solunda
+        # küçük sayaç (boşken yer kaplamıyor); sadakta da düğmesi var.
         self._timer = timer_core.StudyTimer(store, parent=self)
-        self._timer_chip = TimerChip(self._timer, language)
+        self._timer_chip = TimerChip(self._timer, language, central)
         self._timer_chip.clicked.connect(self._toggle_timer)
-        self._footer.add_timer(self._timer_chip)
-        self._timer.changed.connect(self._footer._balance)  # noqa: SLF001
+        self._timer_chip.hide()
+        self._timer.changed.connect(self._place_timer_chip)
+        self._stack.currentChanged.connect(lambda _i: self._place_timer_chip())
         self._timer.phase_finished.connect(self._on_timer_phase)
         self._timer_panel = TimerPanel(self._timer, store, language, self)
         self._build_step("arama_zamanlayici")
@@ -325,8 +309,6 @@ class MainWindow(QMainWindow):
         # Bulunan son güncelleme; şeritteki duyuruya tıklanınca gereken
         # bilgi burada duruyor.
         self._update_info = None
-
-        self._footer.update_clicked.connect(self._on_footer_update)
 
         # Uygulama günlerce açık kalabiliyor; o oturumda da üç saatte bir
         # bakılıyor. Zamanlayıcı yalnızca denetimi tetikliyor, kararı yine
@@ -382,7 +364,6 @@ class MainWindow(QMainWindow):
         # Profil
         self._profile = ProfileView(self._catalog, self._language, self._store)
         self._profile.saved.connect(self._journey.refresh)
-        self._profile.saved.connect(self._rail.refresh_avatar)
         self._profile.settings_requested.connect(self._open_settings)
         self._profile_header = ScreenHeader(self._language)
         self._profile_screen = Screen(self._profile_header, self._profile)
@@ -473,6 +454,8 @@ class MainWindow(QMainWindow):
         topic.card_added.connect(self._refresh_reference)
         mode = self._theme.effective_mode
         topic.set_mode(mode)
+        topic.header.search_clicked.connect(self._search.toggle)
+        topic.reference_requested.connect(self._toggle_reference)
         topic.retranslate()
         self._stack.insertWidget(1, topic)
         return topic
@@ -546,10 +529,18 @@ class MainWindow(QMainWindow):
 
     def _build_about(self) -> AboutView:
         about = AboutView(self._language, store=self._store, catalog=self._catalog)
+        about.set_meta(self._about_meta())
+        about.update_requested.connect(self._on_footer_update)
         about.review_changed.connect(self._journey.refresh)
         self._about_segments.changed.connect(about.show_index)
         about.section_changed.connect(lambda _: self._update_headers())
         return about
+
+    def _about_meta(self) -> dict:
+        """Hakkında'nın altındaki satır: sürüm, telif, GitHub yıldızı, güncelleme."""
+        bilgi = getattr(self, "_update_info", None)
+        return {"stars": getattr(self, "_stars", None),
+                "update": bilgi.version if bilgi is not None else ""}
 
     def warm_up(self) -> None:
         """Bütün ekranları bir kez çizdirir.
@@ -723,7 +714,8 @@ class MainWindow(QMainWindow):
             return
 
         self._update_info = info
-        self._footer.set_update(info.version, info.url)
+        if "about" in self._views:
+            self._views["about"].set_meta(self._about_meta())
 
         # Duyuru penceresi sürüm başına bir kez ve yalnızca açılışta:
         # ders okurken ya da sınav çözerken önüne kutu çıkmıyor.
@@ -735,7 +727,7 @@ class MainWindow(QMainWindow):
         self._show_update_notice(info)
 
     def _on_footer_update(self) -> None:
-        """Şeritteki duyuruya tıklandı.
+        """Sürüm numarasının yanındaki duyuruya tıklandı (Hakkında, Ayarlar).
 
         Kutu **her zaman** açılıyor: "sürüm başına bir kez" kuralı yalnızca
         kendiliğinden çıkan duyuru için. Kullanıcı tıkladıysa görmek
@@ -806,9 +798,8 @@ class MainWindow(QMainWindow):
     # --- kutlama kartları -------------------------------------------------
 
     def _toast_anchor(self) -> tuple[int, int]:
-        """Kartların dizildiği köşe: alt şeridin sağ üst ucunun biraz içi."""
-        nokta = self._footer.mapTo(self._central, QPoint(self._footer.width(), 0))
-        return nokta.x() - 12, nokta.y() - 8
+        """Kartların dizildiği köşe: pencerenin sağ altının biraz içi."""
+        return self._central.width() - 12, self._central.height() - 16
 
     def _toast(self, veri: ToastData) -> None:
         if not self._toast_ready:
@@ -968,7 +959,9 @@ class MainWindow(QMainWindow):
         if count < 0 or self._shutting_down:
             return
         github_stars.remember(self._store, count)
-        self._footer.set_stars(count)
+        self._stars = count
+        if "about" in self._views:
+            self._views["about"].set_meta(self._about_meta())
 
     def changeEvent(self, event) -> None:  # noqa: N802
         # Tarayıcıda yıldız verip geri dönen kişi sayıyı hemen güncel görsün.
@@ -981,19 +974,22 @@ class MainWindow(QMainWindow):
         super().changeEvent(event)
 
     def _refresh_release_dot(self) -> None:
-        """Şeritteki sürüm notu noktası.
+        """Sadaktaki sürüm notu noktası (kapalıyken baloncukta).
 
         Nokta süs değil: `CHANGELOG.md`'deki en yeni sürüm, kullanıcının en
         son baktığı sürümden farklıysa çıkıyor.
         """
         latest = latest_release(self._language)
         seen = self._store.setting("seen_version", "")
-        self._rail.set_notification("releases", bool(latest) and latest != seen)
+        self._quiver.set_notification("releases", bool(latest) and latest != seen)
 
     def _install_shortcuts(self) -> None:
         QShortcut(QKeySequence("Ctrl+,"), self, self._open_settings)
         QShortcut(QKeySequence("Ctrl+K"), self, self._search.toggle)
-        QShortcut(QKeySequence("Ctrl+M"), self, self._toggle_rail)
+        # Ekranlar Ctrl+1…5 (Mac'te Qt bunu ⌘'ye çeviriyor), sadak Ctrl+J.
+        for numara, ekran in enumerate(("journey", "roadmap", "interview", "notes", "profile"), 1):
+            QShortcut(QKeySequence(f"Ctrl+{numara}"), self, lambda e=ekran: self._navigate(e))
+        QShortcut(QKeySequence("Ctrl+J"), self, self._quiver.toggle)
         QShortcut(QKeySequence(Qt.Key.Key_F1), self, self._toggle_shortcuts)
         QShortcut(QKeySequence(Qt.Key.Key_F11), self, self.toggle_focus_mode)
         QShortcut(QKeySequence(Qt.Key.Key_Escape), self, self._escape)
@@ -1014,7 +1010,7 @@ class MainWindow(QMainWindow):
         acik = self._topic_view is not None and self._stack.currentWidget() is self._topic_view
         bolum = self._topic_view.section if acik else None
         anahtar = (bolum.chapter_id, bolum.id) if bolum is not None else self._store.last_visited()
-        self._reference.reposition(self._footer.height() if self._footer.isVisible() else 0)
+        self._reference.reposition(0)
         self._reference.open_for(anahtar)
 
     def _refresh_reference(self) -> None:
@@ -1037,7 +1033,7 @@ class MainWindow(QMainWindow):
         if self._shortcut_panel.isVisible():
             self._shortcut_panel.close()
             return
-        self._shortcut_panel.show_above(self._footer.shortcut_button)
+        self._shortcut_panel.show_above(self._quiver_anchor("shortcuts"))
 
     # --- tanıtım turu ------------------------------------------------------
 
@@ -1055,6 +1051,8 @@ class MainWindow(QMainWindow):
         if self._reference is not None:
             self._reference.close_drawer()
         self.tour_active = True
+        # Tur sadağı açıyor; bitince kişinin bıraktığı hâline dönüyor.
+        sadak_acikti = self._quiver.is_open
         katman = TourOverlay(self._language, steps_for(self), self._theme.effective_mode, self._central)
         self._tour = katman
 
@@ -1063,6 +1061,7 @@ class MainWindow(QMainWindow):
             self._tour = None
             mark(self._store, "done" if tamam else "skipped")
             self._navigate("journey")
+            self._quiver.set_open(sadak_acikti, animate=False)
 
         katman.finished.connect(bitti)
         katman.start()
@@ -1081,7 +1080,7 @@ class MainWindow(QMainWindow):
         if not acik:
             topic.show_section(chapter_id, section_id)
             self._stack.slide_to(topic, _FORWARD)
-            self._rail.set_current("journey")
+            self._quiver.set_current("journey")
         self._tour_screen = ""
         if pane in topic._panes:  # noqa: SLF001
             topic._segments.set_current(topic._panes.index(pane))  # noqa: SLF001
@@ -1092,7 +1091,8 @@ class MainWindow(QMainWindow):
         if self._timer_panel.isVisible():
             self._timer_panel.close()
             return
-        self._timer_panel.show_above(self._timer_chip)
+        anchor = self._timer_chip if self._timer_chip.isVisible() else self._quiver_anchor("timer")
+        self._timer_panel.show_above(anchor)
 
     def _on_timer_phase(self, phase: str) -> None:
         """Odak ya da mola bitti: kart, ses ve (pencere öndeyse değilse)
@@ -1268,20 +1268,17 @@ class MainWindow(QMainWindow):
         if durum is None:
             if self._stack.currentWidget() is not self._topic_view:
                 return
-            self._focus_state = {"maximized": self.isMaximized(), "fullscreen": self.isFullScreen(),
-                                 "rail": self._rail.isVisible(), "toggle": self._rail_toggle.isVisible(),
-                                 "footer": self._footer.isVisible()}
-            for parca in (self._rail, self._rail_toggle, self._footer):
-                parca.hide()
+            self._focus_state = {"maximized": self.isMaximized(), "fullscreen": self.isFullScreen()}
+            self._quiver.set_suppressed(True)
+            self._timer_chip.hide()
             self._topic.set_focus_mode(True)
             self.showFullScreen()
             self._show_focus_hint()
             return
         self._focus_state = None
         self._topic.set_focus_mode(False)
-        self._rail.setVisible(durum["rail"])
-        self._rail_toggle.setVisible(durum["toggle"])
-        self._footer.setVisible(durum["footer"])
+        self._quiver.set_suppressed(False)
+        self._place_timer_chip()
         if not durum["fullscreen"]:
             self.showMaximized() if durum["maximized"] else self.showNormal()
         hint = getattr(self, "_focus_hint", None)
@@ -1327,7 +1324,7 @@ class MainWindow(QMainWindow):
         elif key == "shortcuts":
             QTimer.singleShot(0, self._toggle_shortcuts)
         elif key == "rail":
-            self._toggle_rail()
+            self._quiver.toggle()
 
     def _on_search(self, target: dict) -> None:
         """Arama kutusunda seçilen sonuca gider."""
@@ -1446,9 +1443,9 @@ class MainWindow(QMainWindow):
             self._slide_screen(self._releases_screen)
             # Bakıldı: bildirim noktası sönsün ve bir daha çıkmasın.
             self._store.set_setting("seen_version", self._releases.latest_version())
-            self._rail.set_notification("releases", False)
+            self._quiver.set_notification("releases", False)
 
-        self._rail.set_current(key)
+        self._quiver.set_current(key)
         # Bu geçişlerin hepsi bölümden çıkmak demek; Discord'da bölüm adı
         # kalırsa kullanıcı çoktan başka ekrandayken orada donmuş görünüyor.
         self._presence_screen = key
@@ -1478,7 +1475,7 @@ class MainWindow(QMainWindow):
         # görüntüsü üstte duruyor.
         self._stack.slide_to(self._topic, FORWARD,
                              wait=lambda basla: self._topic.when_ready(basla, 400))
-        self._rail.set_current("journey")
+        self._quiver.set_current("journey")
 
     def _open_track(self, track_id: str) -> None:
         """Rotadaki "Patikaya git": Öğrenme Yolu'nda o patikayı açar."""
@@ -1704,6 +1701,9 @@ class MainWindow(QMainWindow):
         # Ayarlar pencere kapandıktan sonra açılıyor (kip pencere açıkken
         # tur arkada kalırdı).
         dialog.tour_requested.connect(lambda: QTimer.singleShot(250, self.start_tour))
+        if self._update_info is not None:
+            dialog.set_update(self._update_info.version)
+        dialog.update_requested.connect(lambda: (dialog.accept(), self._on_footer_update()))
         # İçe aktarılan ilerleme açılışta yerine konuyor: program yeniden başlıyor.
         dialog.restart_requested.connect(lambda: QTimer.singleShot(150, self.restart_app))
         # Süre ayarı da aynı şekilde: açık bir sınav varsa sayaç o an
@@ -1760,8 +1760,7 @@ class MainWindow(QMainWindow):
         # koyu, çubuk açık kalıp ekran ikiye bölünmüş gibi duruyordu.
         titlebar.apply(self, mode)
 
-        self._rail.set_mode(mode)
-        self._rail_toggle.set_mode(mode)
+        self._quiver.set_mode(mode)
         self._stack.set_background(PALETTES[mode]["bg"])
         self._journey.set_mode(mode)
         self._journey_header.set_mode(mode)
@@ -1779,7 +1778,6 @@ class MainWindow(QMainWindow):
         self._profile_header.set_mode(mode)
         self._about_header.set_mode(mode)
         self._releases_header.set_mode(mode)
-        self._footer.set_mode(mode)
         self._toasts.set_mode(mode)
         self._shortcut_panel.set_mode(mode)
         self._timer_panel.set_mode(mode)
@@ -1790,10 +1788,8 @@ class MainWindow(QMainWindow):
 
     def retranslate(self) -> None:
         self.setWindowTitle(self._language.t("app.title"))
-        self._rail.retranslate()
-        self._rail_toggle.setToolTip(keys(f"{self._language.t('nav.toggle_menu')}  (Ctrl+M)"))
+        self._quiver.retranslate()
         self._refresh_progress()
-        self._footer.retranslate()
         self._journey.retranslate()
         if self._topic_view is not None:
             self._topic_view.retranslate()
@@ -1810,65 +1806,39 @@ class MainWindow(QMainWindow):
         # yeniden üretmezse orada eski dil kalıyor.
         self._refresh_presence()
 
-    # --- sol şerit: aç / kapat -------------------------------------------
+    # --- sadak ve başlıktaki sayaç ----------------------------------------
 
-    def _toggle_rail(self) -> None:
-        """Sol şeridi kısa bir kaymayla gizler ya da gösterir; durum saklanıyor."""
-        from PySide6.QtCore import QEasingCurve, QVariantAnimation
+    def _on_quiver_tool(self, key: str) -> None:
+        """Sadağın araç satırı: zamanlayıcı, başvuru kartım, kısayollar, ara."""
+        {"timer": self._toggle_timer, "reference": self._toggle_reference,
+         "shortcuts": self._toggle_shortcuts, "search": self._search.toggle}[key]()
 
-        kapanacak = self._rail.isVisible() and self._rail.width() > 0
-        self._store.set_setting("rail_collapsed", "1" if kapanacak else "")
-        self._rail_toggle.set_collapsed(kapanacak)
-        if not kapanacak:
-            self._rail.show()
+    def _quiver_anchor(self, key: str) -> QWidget:
+        """Panelin tutunacağı düğme: sadak açıksa araç, kapalıysa baloncuk."""
+        hedef = self._quiver.widget_for(key) if self._quiver.is_open else None
+        return hedef or self._quiver.bubble
 
-        if self._rail_animation is not None:
-            self._rail_animation.stop()
-        anim = QVariantAnimation(self)
-        anim.setDuration(180)
-        anim.setStartValue(self._rail.width() if self._rail.isVisible() else 0)
-        anim.setEndValue(0 if kapanacak else RAIL_WIDTH)
-        anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+    def _current_header(self):
+        ekran = self._stack.currentWidget()
+        return getattr(ekran, "header", None)
 
-        def adim(value) -> None:
-            self._rail.setFixedWidth(int(value))
-            self._place_rail_toggle()
-
-        def bitti() -> None:
-            if kapanacak:
-                # Gizli şeridin düğmeleri Tab ile odak almasın.
-                self._rail.hide()
-            self._place_rail_toggle()
-
-        anim.valueChanged.connect(adim)
-        anim.finished.connect(bitti)
-        anim.start()
-        self._rail_animation = anim
-
-    def _place_rail_toggle(self) -> None:
-        """Tutamağı şeridin sağ kenarının ortasına (kapalıyken pencere
-        kenarına) yerleştirir."""
-        toggle = self._rail_toggle
-        # Menü panelinin sağ kenarına oturuyor (panel şeridin içinde, kenardan içeride).
-        genislik = self._rail.dock_right() if self._rail.isVisible() and self._rail.width() > 0 else 0
-        x = max(0, genislik - toggle.width() // 2)
-        # Dikeyde arama simgesinin tam ortasına hizalı: şeridin ortasına
-        # göre konunca simgeden birkaç piksel kayık ve orantısız duruyordu.
-        # Şerit gizliyken son bilinen hiza kullanılıyor.
-        if self._rail.isVisible() and self._rail.height() > 0:
-            dugme = self._rail.anchor_button()
-            merkez = dugme.mapTo(self._central, dugme.rect().center()).y()
-            self._rail_toggle_center = merkez
-        merkez = getattr(self, "_rail_toggle_center", None)
-        if merkez is None:
-            ust = self._rail.mapTo(self._central, self._rail.rect().topLeft()).y()
-            merkez = ust + (self._rail.height() or self._central.height()) // 2
-        toggle.move(x, round(merkez - toggle.height() / 2))
-        toggle.raise_()
+    def _place_timer_chip(self) -> None:
+        """Zamanlayıcı çalışırken sayacı başlıktaki düğmelerin soluna koyar."""
+        header = self._current_header()
+        bos = self._timer.phase == "idle" or getattr(self, "_focus_state", None) is not None
+        if header is None or bos:
+            self._timer_chip.hide()
+            return
+        sol = header.mapTo(self._central, header.controls_rect().topLeft())
+        merkez = header.mapTo(self._central, header.controls_rect().center()).y()
+        self._timer_chip.move(sol.x() - 8 - self._timer_chip.width(),
+                              round(merkez - self._timer_chip.height() / 2))
+        self._timer_chip.show()
+        self._timer_chip.raise_()
 
     def showEvent(self, event) -> None:  # noqa: N802
         super().showEvent(event)
-        self._place_rail_toggle()
+        self._place_timer_chip()
         if not self._toast_ready:
             # Açılış animasyonu bitsin, sonra bekleyen kartlar gelsin.
             QTimer.singleShot(1200, self._flush_toasts)
@@ -1900,7 +1870,7 @@ class MainWindow(QMainWindow):
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
-        self._place_rail_toggle()
+        self._place_timer_chip()
         # Üstte duran katmanlar pencerenin tamamını kaplıyor; pencereyle
         # birlikte büyüyorlar.
         if self._search.isVisible():
@@ -1908,7 +1878,7 @@ class MainWindow(QMainWindow):
         self._shortcut_panel.reposition()
         self._timer_panel.reposition()
         if self._reference is not None:
-            self._reference.reposition(self._footer.height() if self._footer.isVisible() else 0)
+            self._reference.reposition(0)
         tur = getattr(self, "_tour", None)
         if tur is not None:
             tur.reposition()

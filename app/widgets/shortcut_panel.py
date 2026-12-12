@@ -1,6 +1,6 @@
 """Klavye kısayolları paneli.
 
-Alt şeritteki klavye düğmesine (ya da `F1`) basınca yukarı açılıyor. Kısayollar bir yerde yazılı olmasa kimse
+Sadaktaki klavye düğmesine (ya da `F1`) basınca yukarı açılıyor. Kısayollar bir yerde yazılı olmasa kimse
 bilmiyordu: `Ctrl+K` arama, `Ctrl+N` not, `Ctrl+Enter` kodu çalıştırma
 hiçbir ekranda görünmüyordu.
 
@@ -38,7 +38,8 @@ SHORTCUTS = [
         (["Ctrl", "N"], "shortcut.note"),
         (["Ctrl", "R"], "shortcut.reference"),
         (["Ctrl", ","], "shortcut.settings"),
-        (["Ctrl", "M"], "shortcut.menu"),
+        (["Ctrl", "J"], "shortcut.menu"),
+        (["Ctrl", "1–5"], "shortcut.screens"),
         (["F11"], "shortcut.focus"),
         (["F1"], "shortcut.list"),
         (["Esc"], "shortcut.back"),

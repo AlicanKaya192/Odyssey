@@ -28,8 +28,10 @@ ekranda ortada.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QRadialGradient
+import sys
+
+from PySide6.QtCore import QRect, QRectF, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -46,12 +48,23 @@ from ..core.language import LanguageManager, upper
 from ..resources.icons import icon
 from ..resources.theme.tokens import PALETTES, SPACING
 
-HEADER_HEIGHT = 108
+# Yeni tasarım (taslak §3, kural #16): şerit kalıyor, 108'den 96 px'e iniyor.
+HEADER_HEIGHT = 96
 
 # Başlığın altındaki kısa vurgu çizgisi. Başlık kadar uzun olursa altı çizili
 # bir bağlantıya benziyor; kısa tutulunca süs olarak okunuyor.
-ACCENT_LINE_WIDTH = 44
+ACCENT_LINE_WIDTH = 40
 ACCENT_LINE_HEIGHT = 3
+
+# Prototipte bağlam satırı ile başlık, başlık ile çizgi arası.
+EYEBROW_GAP = 4
+LINE_GAP = 8
+
+# Sağdaki arama kutusu (derste yalnız simge) ve düğmelerin arası.
+SEARCH_SIZE = QSize(240, 32)
+SEARCH_COMPACT = QSize(34, 32)
+SEARCH_ICON = 15
+RIGHT_GAP = 8
 
 # Uzun başlıklar ("Türevin Uygulamaları: En Büyük ve En Küçük") iki yan
 # bölgenin arasına sığmayınca etiket metni iki ucundan kırpıyordu. Önce yazı
@@ -103,6 +116,7 @@ class ScreenHeader(QFrame):
     """Başlık şeridi."""
 
     back_clicked = Signal()
+    search_clicked = Signal()
 
     def __init__(self, language: LanguageManager, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -135,6 +149,8 @@ class ScreenHeader(QFrame):
         outer.addWidget(self._right, 0)
 
         self.set_mode(self._mode)
+        self.retranslate()
+        language.language_changed.connect(lambda _code: self.retranslate())
 
     def _side_widths(self) -> tuple[int, int]:
         """Sol ve sağ bölgenin **içeriğinin** doğal genişliği.
@@ -149,8 +165,8 @@ class ScreenHeader(QFrame):
         # sayılıyordu ve bölgeler hiç dengelenmiyordu.
         sol = 0 if self._back.isHidden() else self._back.sizeHint().width()
 
-        sag = 0
-        görünen = 0
+        sag = self._search.width() if not self._search.isHidden() else 0
+        görünen = 1 if sag else 0
         for index in range(self._slot.count()):
             widget = self._slot.itemAt(index).widget()
             if widget is not None and not widget.isHidden():
@@ -173,28 +189,8 @@ class ScreenHeader(QFrame):
         self._right.setMinimumWidth(right)
 
     def paintEvent(self, event) -> None:  # noqa: N802
-        # Prototipteki sayfa üstü ışıma (`.screen::before`): başlığın üstünden
-        # ekranın renginde, aşağı doğru sönen yumuşak bir ışık.
+        # Düz zemin (gradyan ve ışıma yok, taslak §2.2); altında 1 px çizgi.
         super().paintEvent(event)
-        palette = PALETTES.get(self._mode, PALETTES["light"])
-        renk = QColor(self._accent or palette["accent"])
-        g = QPainter(self)
-        g.setRenderHint(QPainter.RenderHint.Antialiasing)
-        merkez = QPointF(self.width() / 2, -60)
-        isik = QRadialGradient(merkez, 600)
-        alfa = 0.126 if self._mode == "dark" else 0.084
-        renk.setAlphaF(alfa)
-        isik.setColorAt(0.0, renk)
-        renk.setAlphaF(0.0)
-        isik.setColorAt(1.0, renk)
-        g.save()
-        # Elips (600×220): dikeyde sıkıştırılmış daire.
-        g.translate(merkez)
-        g.scale(1.0, 220 / 600)
-        g.translate(-merkez)
-        g.fillRect(QRectF(0, -60, self.width(), 600 * 600 / 220), isik)
-        g.restore()
-        g.end()
         paint_hairline(self, "bottom")
 
     def showEvent(self, event) -> None:  # noqa: N802
@@ -299,8 +295,8 @@ class ScreenHeader(QFrame):
         toplam = self.width() - margins.left() - margins.right() - 4 * SPACING["md"]
 
         font = QFont(self._title.font())
-        font.setWeight(QFont.Weight.Bold)
-        font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, -0.3)
+        font.setWeight(QFont.Weight(650))
+        font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, -0.26)
 
         ortali = True
         oda = toplam - 2 * max(sol, sag)
@@ -343,7 +339,8 @@ class ScreenHeader(QFrame):
         row.setSpacing(0)
 
         self._back = QPushButton()
-        self._back.setProperty("variant", "ghost")
+        self._back.setProperty("variant", "back")
+        self._back.setIconSize(QSize(16, 16))
         self._back.setCursor(Qt.CursorShape.PointingHandCursor)
         self._back.clicked.connect(self.back_clicked)
         self._back.hide()
@@ -357,13 +354,14 @@ class ScreenHeader(QFrame):
         holder.setProperty("role", "bare")
         column = QVBoxLayout(holder)
         column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(3)
+        column.setSpacing(0)
         column.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self._eyebrow = QLabel()
         self._eyebrow.setProperty("role", "eyebrow")
         self._eyebrow.setAlignment(Qt.AlignmentFlag.AlignCenter)
         column.addWidget(self._eyebrow, 0, Qt.AlignmentFlag.AlignHCenter)
+        column.addSpacing(EYEBROW_GAP)
 
         # Boyut ve ağırlık QSS'te: uygulama stil şablonu piksel cinsinden
         # yazı boyutu veriyor, buradan setPointSize ile verilen değer piksele
@@ -375,7 +373,7 @@ class ScreenHeader(QFrame):
 
         self._line = AccentLine()
         self._line.setFixedSize(ACCENT_LINE_WIDTH, ACCENT_LINE_HEIGHT)
-        column.addSpacing(SPACING["xs"])
+        column.addSpacing(LINE_GAP)
         column.addWidget(self._line, 0, Qt.AlignmentFlag.AlignHCenter)
 
         return holder
@@ -385,13 +383,59 @@ class ScreenHeader(QFrame):
         holder.setProperty("role", "bare")
         row = QHBoxLayout(holder)
         row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(SPACING["sm"])
+        row.setSpacing(RIGHT_GAP)
         row.addStretch(1)
 
         self._slot = QHBoxLayout()
-        self._slot.setSpacing(SPACING["sm"])
+        self._slot.setSpacing(RIGHT_GAP)
         row.addLayout(self._slot)
+
+        # Arama kutusu: simge, "Ara" ve kısayol etiketi; derste yalnız simge.
+        self._search = QPushButton()
+        self._search.setProperty("variant", "header-search")
+        self._search.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._search.setIconSize(QSize(SEARCH_ICON, SEARCH_ICON))
+        self._search.setFixedSize(SEARCH_SIZE)
+        self._search.clicked.connect(self.search_clicked)
+        kutu = QHBoxLayout(self._search)
+        kutu.setContentsMargins(0, 0, 8, 0)
+        kutu.addStretch(1)
+        self._search_key = QLabel("⌘K" if sys.platform == "darwin" else "Ctrl K")
+        self._search_key.setProperty("role", "header-key")
+        self._search_key.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        kutu.addWidget(self._search_key, 0, Qt.AlignmentFlag.AlignVCenter)
+        row.addWidget(self._search, 0, Qt.AlignmentFlag.AlignVCenter)
+        self._compact = False
         return holder
+
+    @property
+    def search_button(self) -> QPushButton:
+        """Arama kutusu (tur bu düğmeyi gösteriyor)."""
+        return self._search
+
+    def controls_rect(self) -> QRect:
+        """Sağdaki düğmelerin kapladığı alan; zamanlayıcı sayacı soluna konuyor."""
+        alan = self._search.geometry()
+        for index in range(self._slot.count()):
+            widget = self._slot.itemAt(index).widget()
+            if widget is not None and not widget.isHidden():
+                alan = alan.united(widget.geometry())
+        return QRect(self._right.mapTo(self, alan.topLeft()), alan.size())
+
+    def set_search_compact(self, compact: bool) -> None:
+        """Derste arama yalnız simge (prototip: sağda Kartım ve Not al var)."""
+        self._compact = compact
+        self._search.setFixedSize(SEARCH_COMPACT if compact else SEARCH_SIZE)
+        self._search_key.setVisible(not compact)
+        self._search.setStyleSheet("padding: 0px; text-align: center;" if compact else "")
+        self.retranslate()
+        self._balance()
+
+    def retranslate(self) -> None:
+        metin = self._language.t("header.search")
+        self._search.setText("" if self._compact else f" {metin}")
+        self._search.setToolTip(metin)
+        self._search.setAccessibleName(metin)
 
     # --- içerik -----------------------------------------------------------
 
@@ -446,5 +490,6 @@ class ScreenHeader(QFrame):
     def set_mode(self, mode: str) -> None:
         self._mode = mode
         palette = PALETTES.get(mode, PALETTES["light"])
-        self._back.setIcon(icon("arrow-left", palette["text"], 18))
+        self._back.setIcon(icon("ui-back", palette["text_muted"], 16, stroke=1.75))
+        self._search.setIcon(icon("ui-search", palette["text_subtle"], SEARCH_ICON, stroke=1.75))
         self._apply_accent()

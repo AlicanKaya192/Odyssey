@@ -19,6 +19,26 @@ from .theme.tokens import ICON_DEFAULT
 
 # Her ikon 24x24 tuval üzerine çizilmiş yollardan oluşuyor.
 PATHS: dict[str, str] = {
+    # --- yeni tasarım: sadak ve başlık şeridi (prototip, çizgi 1,75) --------
+    "ui-compass": '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+    "ui-route": ('<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/>'
+                 '<path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/>'),
+    "ui-briefcase": ('<rect x="3" y="7" width="18" height="13" rx="2"/>'
+                     '<path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>'),
+    "ui-note": '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+    "ui-user": '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+    "ui-sliders": ('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/>'
+                   '<circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'),
+    "ui-info": '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
+    "ui-timer": '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
+    "ui-card": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h10M7 14h6"/>',
+    "ui-keyboard": ('<rect x="2" y="6" width="20" height="12" rx="2"/>'
+                    '<path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>'),
+    "ui-search": '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+    "ui-back": '<path d="M19 12H5M11 18l-6-6 6-6"/>',
+    # Sadak: üç ok tüyü ve kılıf.
+    "ui-quiver": ('<path d="M8 21 16 6"/><path d="m16 6 1-3 2 1M13 21l7-12"/>'
+                  '<path d="m20 9 1-3 1 1M5 21l6-11"/><path d="m11 10 .5-3 2 .8"/><path d="M4 21h10"/>'),
     # --- tema ------------------------------------------------------------
     "sun": (
         '<circle cx="12" cy="12" r="4"/>'

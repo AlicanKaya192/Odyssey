@@ -468,11 +468,17 @@ def steps_for(win) -> list[Step]:  # noqa: C901 — adım listesi uzun ama düz
     def section(section_id: str, pane: str):
         return lambda: win._tour_open_section(PY_CHAPTER, section_id, pane)
 
-    rail = win._rail
+    quiver = win._quiver
     journey = win._journey
     profile = win._profile
-    footer = win._footer
     topic = win._topic
+
+    def sadak(*keys: str):
+        """Sadak adımı: menü açılıyor (tur bitince eski hâline dönüyor)."""
+        return lambda: [quiver.widget_for(key) for key in keys]
+
+    def sadagi_ac() -> None:
+        quiver.set_open(True, animate=False)
 
     def ilk_bolum() -> str:
         bolumler = win._catalog.chapter(PY_CHAPTER).sections
@@ -517,7 +523,8 @@ def steps_for(win) -> list[Step]:  # noqa: C901 — adım listesi uzun ama düz
 
     return [
         Step("tour.s_welcome_title", "tour.s_welcome_text", prepare=nav("journey"), wait=350),
-        Step("tour.s_rail_title", "tour.s_rail_text", targets=lambda: [rail]),
+        Step("tour.s_rail_title", "tour.s_rail_text", prepare=sadagi_ac, wait=150,
+             targets=sadak("bubble", "journey", "roadmap", "interview", "notes", "profile")),
         Step("tour.s_hero_title", "tour.s_hero_text", targets=hero),
         Step("tour.s_tracks_title", "tour.s_tracks_text", prepare=sayfa_basi, wait=150, targets=patikalar),
         Step("tour.s_cs50_title", "tour.s_cs50_text", prepare=cs50_goster, wait=150, targets=cs50_karti),
@@ -549,16 +556,15 @@ def steps_for(win) -> list[Step]:  # noqa: C901 — adım listesi uzun ama düz
         Step("tour.s_roadmap_title", "tour.s_roadmap_text", prepare=nav("roadmap"), wait=700,
              targets=lambda: [win._roadmap]),
         Step("tour.s_interview_title", "tour.s_interview_text", prepare=nav("interview"), wait=450,
-             targets=lambda: [rail._buttons.get("interview"), win._interview]),
+             targets=lambda: [quiver.widget_for("interview"), win._interview]),
         Step("tour.s_notes_title", "tour.s_notes_text", prepare=nav("notes"), wait=700,
              targets=lambda: [win._notebook]),
         Step("tour.s_search_title", "tour.s_search_text", prepare=nav("journey"), wait=450,
-             targets=lambda: [rail._buttons.get("search")]),
-        Step("tour.s_timer_title", "tour.s_timer_text", targets=lambda: [footer.timer_chip]),
-        Step("tour.s_reference_title", "tour.s_reference_text", targets=lambda: [footer.reference_button]),
-        Step("tour.s_shortcuts_title", "tour.s_shortcuts_text", targets=lambda: [footer.shortcut_button]),
-        Step("tour.s_settings_title", "tour.s_settings_text", targets=lambda: [rail._buttons.get("settings")]),
-        Step("tour.s_about_title", "tour.s_about_text",
-             targets=lambda: [rail._buttons.get("releases"), rail._buttons.get("about")]),
+             targets=lambda: [win._journey_header.search_button, quiver.widget_for("search")]),
+        Step("tour.s_timer_title", "tour.s_timer_text", prepare=sadagi_ac, targets=sadak("timer")),
+        Step("tour.s_reference_title", "tour.s_reference_text", targets=sadak("reference")),
+        Step("tour.s_shortcuts_title", "tour.s_shortcuts_text", targets=sadak("shortcuts")),
+        Step("tour.s_settings_title", "tour.s_settings_text", targets=sadak("settings")),
+        Step("tour.s_about_title", "tour.s_about_text", targets=sadak("releases", "about")),
         Step("tour.s_end_title", "tour.s_end_text", targets=hero),
     ]

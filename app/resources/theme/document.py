@@ -701,6 +701,11 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
 /* Hakkında: altı kartlık Ekstra İçerikler sayfası 1080p ekranda ~65 px
  * taşıyıp kaydırma çubuğu çıkarıyordu; alt boşluk ve kart içi sıkılaştı. */
 .page.narrow.about {{ padding-bottom: 28px; }}
+/* Bilgi'nin en altı: sürüm, telif, GitHub yıldızı (alt şerit kalktı). */
+.about .aboutmeta {{ margin-top: 28px; padding-top: 14px; border-top: 1px solid {p['border']};
+    color: {p['text_subtle']}; font-size: 13px; }}
+.about .aboutmeta a {{ color: {p['accent_text']}; text-decoration: none; }}
+.about .aboutmeta a:hover {{ text-decoration: underline; }}
 .about .linkcard {{ padding: 16px 22px; }}
 .about .linkcard p {{ margin-top: 6px; }}
 .about .linkcard .url {{ margin-top: 8px; }}

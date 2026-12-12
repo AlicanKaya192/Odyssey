@@ -40,7 +40,7 @@ from ..core.quiz_timing import untimed_quiz
 from ..core.progress import ProgressStore
 from ..core.unlock import is_unlocked
 from ..resources.icons import icon
-from ..resources.theme.tokens import PALETTES, SPACING, mix
+from ..resources.theme.tokens import PALETTES, SPACING
 from ..widgets.effects import apply_shadow, refresh_shadow
 from ..widgets.fade_stack import FadeStack
 from ..widgets.stepper import Stepper
@@ -66,6 +66,8 @@ class TopicView(QWidget):
 
     # Okuma odağı düğmesi: ana pencere tam ekrana geçsin.
     focus_mode_requested = Signal()
+    # Başlıktaki "Kartım": başvuru kartı (Ctrl+R).
+    reference_requested = Signal()
 
     back_requested = Signal()
     progress_changed = Signal()
@@ -133,30 +135,40 @@ class TopicView(QWidget):
 
         # "Bu sayfada sorun mu var?": tarayıcıda önceden doldurulmuş GitHub
         # hata bildirimi (`core/report.py`). Program bir şey göndermiyor.
+        # Prototipte yok; Alican 12 Aralık: arama simgesiyle aynı biçimde kalsın.
         self._report_button = QPushButton()
-        self._report_button.setProperty("variant", "ghost")
+        self._report_button.setProperty("variant", "header-icon")
         self._report_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._report_button.setIconSize(QSize(17, 17))
-        self._report_button.setFixedSize(38, 38)
+        self._report_button.setIconSize(QSize(15, 15))
+        self._report_button.setFixedSize(34, 32)
         self._report_button.clicked.connect(self._report)
         self.header.add_widget(self._report_button)
 
         # Okuma odağı (F11): ana pencere tam ekrana geçip bölüm dışındaki her
         # şeyi gizliyor (`MainWindow.toggle_focus_mode`).
         self._focus_button = QPushButton()
-        self._focus_button.setProperty("variant", "ghost")
+        self._focus_button.setProperty("variant", "header-icon")
         self._focus_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._focus_button.setIconSize(QSize(17, 17))
-        self._focus_button.setFixedSize(38, 38)
+        self._focus_button.setIconSize(QSize(15, 15))
+        self._focus_button.setFixedSize(34, 32)
         self._focus_button.clicked.connect(lambda: self.focus_mode_requested.emit())
         self.header.add_widget(self._focus_button)
 
+        # Prototip: sakin "Kartım" ve çizgili "Not al"; arama yalnız simge.
+        self._card_button = QPushButton()
+        self._card_button.setProperty("variant", "header-quiet")
+        self._card_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._card_button.setIconSize(QSize(16, 16))
+        self._card_button.clicked.connect(lambda: self.reference_requested.emit())
+        self.header.add_widget(self._card_button)
+
         self._note_button = QPushButton()
-        self._note_button.setProperty("variant", "ghost")
+        self._note_button.setProperty("variant", "header-outline")
         self._note_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._note_button.setIconSize(QSize(18, 18))
+        self._note_button.setIconSize(QSize(16, 16))
         self._note_button.clicked.connect(lambda: self.toggle_note())
         self.header.add_widget(self._note_button)
+        self.header.set_search_compact(True)
 
         layout.addWidget(self.header)
         layout.addWidget(self._subbar)
@@ -1094,20 +1106,11 @@ class TopicView(QWidget):
         self._stack.set_background(PALETTES[mode]["bg"])
         self._mode = mode
         self.header.set_mode(mode)
-        renk = PALETTES[mode]["accent_mark"]
-        self._report_button.setIcon(icon("flag", PALETTES[mode]["text_muted"], 17))
-        self._focus_button.setIcon(icon("frame", PALETTES[mode]["text_muted"], 17))
-        self._note_button.setIcon(icon("notebook", renk, 18))
-        # Prototip `.notebtn`: notların yeşili, ince çerçeveli düğme.
         palette = PALETTES[mode]
-        self._note_button.setStyleSheet(
-            f"QPushButton {{ color: {renk}; background: transparent; font-weight: 600;"
-            f" font-size: 13px; padding: 8px 12px; border-radius: 10px;"
-            f" border: 1px solid {mix(renk, palette['border'], 0.7)}; }}"
-            f"QPushButton:hover, QPushButton[active=\"true\"] {{"
-            f" background: {mix(renk, palette['bg'], 0.88)}; }}"
-            f"QPushButton:disabled {{ color: {palette['text_muted']};"
-            f" border-color: {palette['border']}; }}")
+        self._report_button.setIcon(icon("flag", palette["text_subtle"], 15, stroke=1.75))
+        self._focus_button.setIcon(icon("frame", palette["text_subtle"], 15, stroke=1.75))
+        self._card_button.setIcon(icon("ui-card", palette["text_muted"], 16, stroke=1.75))
+        self._note_button.setIcon(icon("ui-note", palette["text"], 16, stroke=1.75))
         self._note_panel.set_mode(mode)
         refresh_shadow(self._note_panel, "dark", True)
         self._video.set_mode(mode)
@@ -1130,9 +1133,14 @@ class TopicView(QWidget):
         self._notes.set_advance_label(labels[sonraki] if sonraki else None)
         self._refresh_advance_labels()
 
-        self.header.set_back(True, self._language.t("path.back_to_path"))
+        # Prototip: geri bağlantısı bölümün modülünün adını taşıyor.
+        modul = self._catalog.chapter(self._section.chapter_id) if self._section is not None else None
+        self.header.set_back(True, self._language.pick(modul.title) if modul is not None
+                             else self._language.t("path.back_to_path"))
 
         t = self._language.t
+        self._card_button.setText(f" {t('header.my_card')}")
+        self._card_button.setToolTip(keys("Ctrl+R"))
         self._note_button.setText(f" {t('notebook.take_note')}")
         self._note_button.setToolTip(t("notebook.quiz_locked") if self._quiz.in_progress else keys("Ctrl+N"))
         from ..widgets import tips

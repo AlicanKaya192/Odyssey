@@ -317,6 +317,8 @@ class SettingsDialog(QDialog):
     lock_changed = Signal()
     # Öğrenme › Tanıtım turu: pencere kapanıyor, tur başlıyor.
     tour_requested = Signal()
+    # Sürüm numarasının yanındaki "Yeni sürüm" bağlantısı.
+    update_requested = Signal()
     # Veri › İçe aktar: dosya hazırlandı, program yeniden başlamalı
     # (veritabanı açılmadan önce yerine konuyor).
     restart_requested = Signal()
@@ -402,6 +404,8 @@ class SettingsDialog(QDialog):
         self._version = QLabel(f"Odyssey {APP_VERSION}")
         self._version.setProperty("role", "modal-version")
         self._version.setContentsMargins(12, 0, 0, 0)
+        self._version.setWordWrap(True)
+        self._version.linkActivated.connect(lambda _: self.update_requested.emit())
         side_layout.addWidget(self._version)
         outer.addWidget(side)
 
@@ -828,6 +832,21 @@ class SettingsDialog(QDialog):
         layout.addWidget(self._group([self._update_row, self._check_row]))
         layout.addStretch(1)
         return sayfa
+
+    def set_update(self, version: str) -> None:
+        """Yeni sürüm bulunduysa bağlantısı sürüm numarasının altında."""
+        from html import escape
+
+        if not version:
+            self._version.setText(f"Odyssey {APP_VERSION}")
+            return
+        from ..widgets.effects import theme_palette
+
+        renk = theme_palette()["accent_text"]
+        metin = escape(self._language.t("update.available", version=version))
+        self._version.setText(
+            f"Odyssey {APP_VERSION}<br><a href='update' style='color:{renk}; text-decoration:none;'>"
+            f"{metin}</a>")
 
     def show_page(self, name: str) -> None:
         """Pencere bu sayfada açılsın (başka bir ekrandan gelen bağlantı)."""

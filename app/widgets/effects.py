@@ -53,6 +53,11 @@ def _shadow_pixmap(w: int, h: int, radius: float, blur: int, rgba: tuple, ratio:
     return pix
 
 
+def shadow_pixmap(w: int, h: int, radius: float, blur: int, rgba: tuple, ratio: float) -> QPixmap:
+    """Kendi gölgesini çizen katmanlar için aynı yumuşak gölge (önbellekli)."""
+    return _shadow_pixmap(w, h, radius, blur, rgba, ratio)
+
+
 def _host_for(target: QWidget) -> QWidget | None:
     """Gölgenin durduğu widget: hedefin üstü; kart kaldırılan bir yuvadaysa
     (LiftSlot, kartın boyunda) gölge taşabilsin diye bir üstü."""

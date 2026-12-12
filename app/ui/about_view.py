@@ -77,6 +77,8 @@ class AboutView(QWidget):
     review_changed = Signal()
     # Bilgi sayfasının sayıları arka planda sayıldı (kaynaktan çalışınca).
     _counts_ready = Signal()
+    # Sürüm satırındaki "Yeni sürüm" bağlantısı.
+    update_requested = Signal()
 
     def __init__(self, language: LanguageManager, parent: QWidget | None = None,
                  store=None, catalog: Catalog | None = None) -> None:
@@ -89,6 +91,8 @@ class AboutView(QWidget):
         self._data = load_about()
         self._faq = load_faq()
         self._section = SECTIONS[0]
+        # Alt şeritten gelen satır: yıldız sayısı ve bulunan yeni sürüm.
+        self._meta: dict = {"stars": None, "update": ""}
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -145,6 +149,8 @@ class AboutView(QWidget):
         "Tekrar kutusuna ekle" terimi kutuya koyar ya da çıkarır."""
         if action.startswith("open:"):
             QDesktopServices.openUrl(QUrl(action[len("open:"):]))
+        elif action == "update":
+            self.update_requested.emit()
         elif action.startswith(REVIEW_TERM) and self._store is not None:
             self.toggle_review_term(action[len(REVIEW_TERM):])
 
@@ -200,6 +206,37 @@ class AboutView(QWidget):
             f'<div class="page narrow about{giris}"><div class="content">{body}</div></div>'
         )
 
+    def set_meta(self, meta: dict) -> None:
+        """Sürüm satırının verisi: `{"stars": int | None, "update": "1.11.0"}`."""
+        if meta == self._meta:
+            return
+        self._meta = dict(meta)
+        self.refresh(force=True)
+
+    def _meta_html(self) -> str:
+        """Bilgi'nin en altı: sürüm, telif ve GitHub yıldızı (alt şerit kalktı).
+
+        Yeni sürüm bulunduysa bağlantısı sürüm numarasının yanında.
+        """
+        from datetime import date
+
+        from ..core.github_stars import REPO_PAGE
+        from ..version import APP_VERSION
+
+        t = self._language.t
+        parcalar = [html.escape(f"{t('app.title')} {APP_VERSION}")]
+        if self._meta.get("update"):
+            metin = t("update.available", version=self._meta["update"])
+            parcalar.append(f'<a href="app:update">{html.escape(metin)}</a>')
+        sahip = f"© {date.today().year} {self._data.get('author', {}).get('name', '')}".strip()
+        parcalar += [html.escape(sahip), html.escape(t("about.mit"))]
+        sayi = self._meta.get("stars")
+        ipucu = (t("footer.star_tooltip_count", count=sayi) if isinstance(sayi, int) and sayi >= 0
+                 else t("footer.star_tooltip"))
+        yildiz = f"★ {sayi} GitHub" if isinstance(sayi, int) and sayi >= 0 else "★ GitHub"
+        parcalar.append(f'<a href="app:open:{REPO_PAGE}" title="{html.escape(ipucu)}">{yildiz}</a>')
+        return f'<p class="aboutmeta">{" · ".join(parcalar)}</p>'
+
     def _author_html(self) -> str:
         author = self._data.get("author", {})
         name = author.get("name", "")
@@ -245,8 +282,8 @@ class AboutView(QWidget):
                 return markdown.markdown(
                     self._fill_counts(path.read_text(encoding="utf-8")),
                     extensions=MARKDOWN_EXTENSIONS,
-                )
-        return ""
+                ) + self._meta_html()
+        return self._meta_html()
 
     def _fill_counts(self, text: str) -> str:
         if self._catalog is None:

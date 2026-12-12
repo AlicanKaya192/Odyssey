@@ -82,7 +82,59 @@ def in_out_cubic(t: float) -> float:
     return 4 * t ** 3 if t < 0.5 else 1 - (-2 * t + 2) ** 3 / 2
 
 
+# --- Yeni tasarım prototipinin eğrileri -----------------------------------
+# Sadak ve başlık şeridi prototiple birebir bu eğrilerle oynuyor (yeni
+# tasarım `stil.css`: `--e-yay`, `--e-cikis`). Yay, prototipte CSS `linear()`
+# noktalarıyla verilmiş: hızlı yükselip %4 taşıyor ve oturuyor.
+SETTLE_POINTS = (
+    (0.0, 0.0), (0.06, 0.25), (0.13, 0.58), (0.21, 0.84), (0.30, 1.01),
+    (0.37, 1.04), (0.46, 1.02), (0.60, 1.0), (1.0, 1.0),
+)
+
+
+def settle(t: float) -> float:
+    """Prototipin yayı (`--e-yay`): noktalar arası doğrusal."""
+    if t <= 0.0:
+        return 0.0
+    if t >= 1.0:
+        return 1.0
+    for (x0, y0), (x1, y1) in zip(SETTLE_POINTS, SETTLE_POINTS[1:]):
+        if t <= x1:
+            return y0 + (y1 - y0) * (t - x0) / (x1 - x0)
+    return 1.0
+
+
+def cubic_bezier(x1: float, y1: float, x2: float, y2: float) -> Callable[[float], float]:
+    """CSS `cubic-bezier()` eğrisi: zamandan ilerlemeye."""
+    def koordinat(s: float, a: float, b: float) -> float:
+        return 3 * (1 - s) ** 2 * s * a + 3 * (1 - s) * s * s * b + s ** 3
+
+    def egri(t: float) -> float:
+        if t <= 0.0:
+            return 0.0
+        if t >= 1.0:
+            return 1.0
+        alt, ust = 0.0, 1.0
+        for _ in range(40):
+            orta = (alt + ust) / 2
+            if koordinat(orta, x1, x2) < t:
+                alt = orta
+            else:
+                ust = orta
+        return koordinat((alt + ust) / 2, y1, y2)
+
+    return egri
+
+
+# Prototipin çıkış eğrisi (`--e-cikis`) ve CSS'in varsayılan `ease`'i.
+soft_out = cubic_bezier(0.22, 0.8, 0.3, 1.0)
+css_ease = cubic_bezier(0.25, 0.1, 0.25, 1.0)
+
+
 EASING = {
+    "settle": settle,
+    "soft_out": soft_out,
+    "ease": css_ease,
     "out": out_cubic,
     "in": in_cubic,
     "inout": in_out_cubic,
