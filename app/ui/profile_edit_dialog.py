@@ -31,7 +31,7 @@ from PySide6.QtWidgets import (
 
 from ..core.avatar import IMAGE_SUFFIXES, clear_avatar, has_avatar, load_avatar, save_avatar
 from ..core.language import LanguageManager
-from ..resources.theme.tokens import PALETTES, SPACING
+from ..resources.theme.tokens import SPACING
 from ..widgets.avatar import AvatarView
 from . import modal
 from .modal import Backdrop  # noqa: F401  (dışarıdan buradan alınıyordu)
@@ -198,8 +198,7 @@ class ProfileEditDialog(QDialog):
         self._avatar.set_initials(harfler)
         self._avatar.set_photo(load_avatar())
 
-        palette = PALETTES.get(self._mode, PALETTES["light"])
-        self._avatar.set_colors(palette["accent"], palette["on_accent"])
+        self._avatar.set_mode(self._mode)
 
         var = has_avatar()
         self._photo_button.setText(

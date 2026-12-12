@@ -49,14 +49,15 @@ from ..core.language import LanguageManager
 from ..core.progress import ProgressStore
 from ..paths import content_dir
 from ..resources.icons import icon
-from ..resources.theme.tokens import PALETTES, SPACING, mix
+from ..resources.medals import medal_pixmap
+from ..resources.theme.tokens import PAGE, PALETTES, SPACING, mix
 from ..widgets.activity_graph import ActivityGraph
 from ..widgets.avatar import AvatarView
 from ..widgets.badge_wall import BadgeWall
 from ..widgets import motion
 from ..widgets.segmented import SegmentedControl
-from ..widgets.effects import apply_shadow, refresh_shadow
-from ..widgets.common import Card
+from ..widgets.terminal_view import UnderlineTabs
+from .journey_view import ablative
 
 
 # Rozet duvarının sayfa okları ve "1 / 2" yazısı.
@@ -64,20 +65,16 @@ from ..widgets.common import Card
 PAGE_ICON = 16
 PAGE_LABEL_PX = 13
 
-# Üst karttaki fotoğrafın çapı.
-AVATAR_SIZE = 140  # 124 px daire + 8 px halka payı
+# Kimlik kartındaki fotoğrafın çapı (prototip `.kimlik .av`, 1280×800'e
+# sığan son hâli 76 px).
+AVATAR_SIZE = 76
 # Kısa ekranda (`ProfileView._fit_density`).
-AVATAR_SIZE_COMPACT = 108
+AVATAR_SIZE_COMPACT = 64
 
 # Sol sütunun genişliği. Artık yalnızca gösteriyor — düzenleme ayrı bir
 # pencerede olduğu için buraya form sığdırmak gerekmiyor.
-IDENTITY_WIDTH = 380
+IDENTITY_WIDTH = 320
 
-# Profil sayfasının genişliği. `CONTENT_WIDTH` (820) okuma metni için
-# ayarlanmış bir ölçü; burası bir gösterge paneli ve o genişlikte
-# istatistik etiketleri kırpılıyordu ("Üst üste çalışılan gün" tek
-# satırda 234 piksel istiyor).
-PROFILE_WIDTH = 1116
 
 
 class WeekStrip(QWidget):
@@ -219,6 +216,9 @@ class ProfileView(QWidget):
         self._store = store
         self._mode = "light"
         self._badge_list: list = []
+        self._badge_filter = "earned"
+        self._badge_progress: dict = {}
+        self._tracks_done = self._tracks_total = 0
         self._levels = level_core.Update(level_core.level_state(0))
         self._tag_list = level_core.load_tags(content_dir() / "tags.json")
 
@@ -237,16 +237,18 @@ class ProfileView(QWidget):
 
         container = QWidget()
         row = QHBoxLayout(container)
-        row.setContentsMargins(32, 32, 32, 32)
+        row.setContentsMargins(PAGE["left"], 14, PAGE["right"], 10)
         self._page_row = row
-        row.addStretch(1)
+        # Kenar boşlukları `tokens.PAGE`; yanlardaki esneyen boşluk yalnız kap
+        # 1600 px'i aşınca açılıyor.
+        row.addStretch(0)
 
         column = QWidget()
-        column.setMaximumWidth(PROFILE_WIDTH)
+        column.setMaximumWidth(PAGE["max"])
         column.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self._column = QVBoxLayout(column)
         self._column.setContentsMargins(0, 0, 0, 0)
-        self._column.setSpacing(26)
+        self._column.setSpacing(16)
 
         # Üst alan iki sütun: solda kimlik, sağda rozetler.
         #
@@ -257,7 +259,7 @@ class ProfileView(QWidget):
         # duvarı onun yerine geçti ve sığmayanlar için sayfa geçişi
         # kazandı.
         ust = QHBoxLayout()
-        ust.setSpacing(26)
+        ust.setSpacing(24)
 
         kimlik = self._build_identity()
         kimlik.setFixedWidth(IDENTITY_WIDTH)
@@ -268,8 +270,8 @@ class ProfileView(QWidget):
         self._column.addWidget(self._build_activity())
         self._column.addStretch(1)
 
-        row.addWidget(column, 100)
-        row.addStretch(1)
+        row.addWidget(column, 1)
+        row.addStretch(0)
         scroll.setWidget(container)
         layout.addWidget(scroll)
 
@@ -277,55 +279,83 @@ class ProfileView(QWidget):
 
     # --- kimlik kartı -----------------------------------------------------
 
+    def _panel(self, padding: tuple[int, int, int, int]) -> QFrame:
+        """Düz kart (prototip `.kart`): yüzey, 1 px çizgi, 12 px köşe; gölge
+        yok (taslak §2.4). İçerik `body` düzeninde."""
+        kart = QFrame()
+        kart.setProperty("role", "journey-panel")
+        govde = QVBoxLayout(kart)
+        govde.setContentsMargins(*padding)
+        govde.setSpacing(0)
+        kart.body = govde
+        return kart
+
     def _build_identity(self) -> QWidget:
-        """Kimlik kartı (prototip `.pcard`): avatar, ad, unvan, başlangıç,
-        seviye ve XP çubuğu, "Profili düzenle"."""
-        card = Card(mode=self._mode, padding=28)
+        """Kimlik kartı (prototip `.profil .kimlik`): avatar, ad, unvan,
+        başlangıç; çizgilerle ayrılmış iki sayı (unvan, biten patika); seviye
+        ve XP çubuğu; "Paylaşım kartı" ve "Profili düzenle"."""
+        card = self._panel((22, 22, 22, 22))
         self._identity_card = card
         sag = card.body
-        sag.setSpacing(6)
-        # İçerik kartın yüksekliğinde dikey ortalı (kart rozet kartı kadar uzuyor).
-        sag.addStretch(1)
 
         self._avatar = AvatarView(AVATAR_SIZE)
         self._avatar.clicked.connect(self._open_editor)
         sag.addWidget(self._avatar, 0, Qt.AlignmentFlag.AlignHCenter)
-        sag.addSpacing(4)
+        self._spacer(sag, 12, 6)
 
         self._name_label = QLabel()
         self._name_label.setProperty("role", "pcard-name")
         self._name_label.setWordWrap(True)
         self._name_label.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         sag.addWidget(self._name_label)
-
-        # Unvan: tıklanınca unvan penceresi açılıyor. Seçili unvan yoksa
-        # kesik çerçeveli "Unvan seç".
+        sag.addSpacing(4)
+        # Unvan: altın yazı; tıklanınca unvan penceresi. Seçili unvan yoksa
+        # "Unvan seç".
         self._tag_button = QPushButton()
-        self._tag_button.setProperty("variant", "tag-chip")
+        self._tag_button.setProperty("variant", "tag-link")
         self._tag_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self._tag_button.clicked.connect(self._open_tags)
-        sag.addSpacing(2)
         sag.addWidget(self._tag_button, 0, Qt.AlignmentFlag.AlignHCenter)
-        sag.addSpacing(2)
-
+        sag.addSpacing(4)
         self._started = QLabel()
         self._started.setProperty("role", "pcard-since")
         self._started.setWordWrap(True)
         self._started.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         sag.addWidget(self._started)
+        self._spacer(sag, 18, 8)
 
-        # Paylaşım kartı: seviye, unvan, sayılar ve rozetler tek bir PNG'de
-        # (`ui/profile_card.py`).
-        self._card_button = QPushButton()
-        self._card_button.setProperty("variant", "ghost")
-        self._card_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._card_button.clicked.connect(self._save_card)
-        sag.addWidget(self._card_button, 0, Qt.AlignmentFlag.AlignHCenter)
+        # İki sayı (prototip `.kimlik .sayilar`): üstte ve altta çizgi, arada
+        # dikey çizgi.
+        sag.addWidget(self._divider())
+        sayilar = QHBoxLayout()
+        sayilar.setContentsMargins(0, 0, 0, 0)
+        sayilar.setSpacing(0)
+        self._identity_stats: list[tuple[QLabel, QLabel]] = []
+        for index in range(2):
+            if index:
+                dikey = QFrame()
+                dikey.setProperty("role", "divider-v")
+                dikey.setFixedWidth(1)
+                sayilar.addWidget(dikey)
+            hucre = QVBoxLayout()
+            hucre.setContentsMargins(0, 14, 0, 14)
+            hucre.setSpacing(2)
+            deger = QLabel()
+            deger.setProperty("role", "pstat-value")
+            deger.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+            ad = QLabel()
+            ad.setProperty("role", "pstat-label")
+            ad.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+            hucre.addWidget(deger)
+            hucre.addWidget(ad)
+            sayilar.addLayout(hucre, 1)
+            self._identity_stats.append((deger, ad))
+        sag.addLayout(sayilar)
+        sag.addWidget(self._divider())
+        self._spacer(sag, 18, 8)
 
-        self._spacer(sag, 10, 4)
+        # Seviye ve o seviyenin içindeki XP.
         satir = QHBoxLayout()
-        # Seviye ve o seviyenin içindeki XP. Burada önce genel ilerleme
-        # yüzdesi vardı; aynı yüzde Öğrenme Yolu'nda duruyor.
         self._progress_caption = QLabel()
         self._progress_caption.setProperty("role", "pcard-level")
         self._progress_percent = QLabel()
@@ -334,16 +364,33 @@ class ProfileView(QWidget):
         satir.addStretch(1)
         satir.addWidget(self._progress_percent)
         sag.addLayout(satir)
+        sag.addSpacing(8)
         self._progress = ProgressBar()
         sag.addWidget(self._progress)
+        self._spacer(sag, 22, 10)
 
-        self._spacer(sag, 12, 6)
+        # Paylaşım kartı: seviye, unvan, sayılar ve rozetler tek bir PNG'de
+        # (`ui/profile_card.py`).
+        self._card_button = QPushButton()
+        self._card_button.setProperty("variant", "outline")
+        self._card_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._card_button.clicked.connect(self._save_card)
+        sag.addWidget(self._card_button)
+        sag.addSpacing(6)
         self._edit_button = QPushButton()
+        self._edit_button.setProperty("variant", "text-muted")
         self._edit_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self._edit_button.clicked.connect(self._open_editor)
         sag.addWidget(self._edit_button)
         sag.addStretch(1)
         return card
+
+    @staticmethod
+    def _divider() -> QFrame:
+        cizgi = QFrame()
+        cizgi.setProperty("role", "divider")
+        cizgi.setFixedHeight(1)
+        return cizgi
 
     # --- yoğunluk ----------------------------------------------------------
 
@@ -374,13 +421,12 @@ class ProfileView(QWidget):
     def _apply_density(self, compact: bool) -> None:
         self._compact = compact
         # Sıkı değerler 1280×800'e göre (3 Kasım): orada sayfa 40 px taşıyordu.
-        kenar = 10 if compact else 32
-        self._page_row.setContentsMargins(32, kenar, 32, kenar)
-        self._column.setSpacing(12 if compact else 26)
-        self._identity_card.body.setContentsMargins(*(4 * [16 if compact else 28]))
+        self._page_row.setContentsMargins(PAGE["left"], 6 if compact else 14, PAGE["right"], 6 if compact else 10)
+        self._column.setSpacing(10 if compact else 16)
+        self._identity_card.body.setContentsMargins(*(4 * [14 if compact else 22]))
         self._avatar.setFixedSize(*(2 * [AVATAR_SIZE_COMPACT if compact else AVATAR_SIZE]))
-        self._badges_card.body.setContentsMargins(24, 12 if compact else 22, 24, 12 if compact else 22)
-        yatay, dikey = (18, 10) if compact else (24, 24)
+        self._badges_card.body.setContentsMargins(22, 10 if compact else 20, 22, 10 if compact else 20)
+        yatay, dikey = (18, 10) if compact else (22, 18)
         self._activity_card.body.setContentsMargins(yatay, dikey, yatay, dikey)
         for bosluk, olagan, siki in self._spacers:
             bosluk.changeSize(0, siki if compact else olagan, QSizePolicy.Policy.Minimum,
@@ -391,72 +437,102 @@ class ProfileView(QWidget):
     # --- rozetler ---------------------------------------------------------
 
     def _build_badges(self) -> QWidget:
-        card = QFrame()
-        card.setProperty("surface", "card")
-        apply_shadow(card, self._mode)
+        """Rozet kartı (prototip `.profil .rozetler`): başlık, sayı ve
+        "Kazanılanlar · Tümü" sekmeleri; altı sütunlu duvar; en altta
+        "Sıradaki" satırı. Altındaki üç büyük sayı kalktı (taslak §1)."""
+        card = self._panel((22, 20, 22, 20))
         self._badges_card = card
-        govde = QVBoxLayout(card)
-        govde.setContentsMargins(24, 22, 24, 22)
-        govde.setSpacing(0)
-        card.body = govde
+        govde = card.body
 
-        # Başlık satırı (prototip `.bwall .hd`): ad, sağda oklar.
         ust = QHBoxLayout()
-        ust.setSpacing(12)
+        ust.setSpacing(10)
         self._badges_title = QLabel()
         self._badges_title.setProperty("role", "card-head")
         ust.addWidget(self._badges_title)
+        self._badges_count = QLabel()
+        self._badges_count.setProperty("role", "pcard-since")
+        ust.addWidget(self._badges_count)
+        ust.addSpacing(12 - 10)
+        self._badge_tabs = UnderlineTabs(pad=0, gap=16)
+        self._badge_tabs.changed.connect(self._on_badge_tab)
+        ust.addWidget(self._badge_tabs, 0, Qt.AlignmentFlag.AlignVCenter)
         ust.addStretch(1)
         self._badge_prev = self._page_button("chevron-left", -1)
         self._badge_next = self._page_button("chevron-right", 1)
         ust.addWidget(self._badge_prev)
         ust.addWidget(self._badge_next)
         govde.addLayout(ust)
-        self._spacer(govde, 14, 4)
+        self._spacer(govde, 10, 4)
 
         self._badge_wall = BadgeWall()
         self._badge_wall.paging_changed.connect(self._refresh_paging)
         govde.addWidget(self._badge_wall)
-
-        # Sayfa noktaları rozetlerin altında, ortada; açık sayfanın noktası
-        # uzun ve vurgu renginde, sayfa değişince yayla uzayıp kısalıyor.
         self._badge_page_label = PagerDots()
-        self._spacer(govde, 12, 4)
         govde.addWidget(self._badge_page_label, 0, Qt.AlignmentFlag.AlignHCenter)
-
-        # Rozet / gün seri / bölüm: rozetlerin altında ince çizgiyle ayrılmış
-        # ayrı bir bölüm (Alican: kimlik kartında boşluk bırakıyordu, rozet
-        # kartında da altta boşluk kalıyordu).
-        self._spacer(govde, 18, 6)
-        cizgi = QFrame()
-        cizgi.setProperty("role", "divider")
-        cizgi.setFixedHeight(1)
-        govde.addWidget(cizgi)
-        self._spacer(govde, 18, 6)
-        sag = govde
-        # Üç küçük sayı (prototip `.minis`).
-        minis = QHBoxLayout()
-        minis.setSpacing(8)
-        self._minis: dict[str, tuple[QLabel, QLabel]] = {}
-        for anahtar in ("badges", "streak", "sections"):
-            kutu = QFrame()
-            kutu.setProperty("role", "mini")
-            ic = QVBoxLayout(kutu)
-            ic.setContentsMargins(6, 10, 6, 10)
-            ic.setSpacing(0)
-            deger = QLabel()
-            deger.setProperty("role", "mini-value")
-            deger.setAlignment(Qt.AlignmentFlag.AlignHCenter)
-            ad = QLabel()
-            ad.setProperty("role", "mini-label")
-            ad.setAlignment(Qt.AlignmentFlag.AlignHCenter)
-            ic.addWidget(deger)
-            ic.addWidget(ad)
-            minis.addWidget(kutu, 1)
-            self._minis[anahtar] = (deger, ad)
-        sag.addLayout(minis)
         govde.addStretch(1)
+        self._spacer(govde, 12, 6)
+
+        # Sıradaki rozet (prototip `.siradaki`): soluk madalya, adı, nasıl
+        # kazanılacağı ve ilerlemesi.
+        self._next_row = QFrame()
+        self._next_row.setProperty("role", "next-badge")
+        satir = QHBoxLayout(self._next_row)
+        satir.setContentsMargins(14, 10, 14, 10)
+        satir.setSpacing(14)
+        self._next_medal = QLabel()
+        self._next_medal.setFixedSize(44, 44)
+        satir.addWidget(self._next_medal)
+        metin = QVBoxLayout()
+        metin.setSpacing(2)
+        self._next_title = QLabel()
+        self._next_title.setProperty("role", "next-badge-title")
+        self._next_text = QLabel()
+        self._next_text.setProperty("role", "next-badge-text")
+        metin.addWidget(self._next_title)
+        metin.addWidget(self._next_text)
+        satir.addLayout(metin, 1)
+        self._next_bar = ProgressBar()
+        self._next_bar.setFixedWidth(160)
+        satir.addWidget(self._next_bar, 0, Qt.AlignmentFlag.AlignVCenter)
+        govde.addWidget(self._next_row)
         return card
+
+    def _on_badge_tab(self, index: int) -> None:
+        self._badge_filter = "all" if index == 1 else "earned"
+        self._fill_wall()
+
+    def _fill_wall(self) -> None:
+        """Duvar seçili sekmenin rozetleriyle: kazanılanlar ya da hepsi."""
+        p = PALETTES.get(self._mode, PALETTES["light"])
+        liste = (self._badge_list if self._badge_filter == "all"
+                 else [b for b in self._badge_list if b.earned])
+        self._badge_wall.set_badges(
+            liste,
+            lambda b: self._language.pick(b.title),
+            self._badge_tooltip,
+            (p["text_inverse"], p["text_muted"]),
+        )
+        self._badge_wall.set_page(0)
+        self._refresh_paging()
+
+    def _render_next_badge(self) -> None:
+        """İlerlemesi sayılabilen kazanılmamış rozetlerden bitmeye en yakını."""
+        t = self._language.t
+        adaylar = [
+            (simdi / hedef, b, simdi, hedef)
+            for b in self._badge_list
+            if not b.earned and b.id in self._badge_progress
+            for simdi, hedef in [self._badge_progress[b.id]]
+            if hedef
+        ]
+        self._next_row.setVisible(bool(adaylar))
+        if not adaylar:
+            return
+        oran, rozet, simdi, hedef = max(adaylar, key=lambda a: a[0])
+        self._next_title.setText(t("profile.next_badge", name=self._language.pick(rozet.title)))
+        self._next_text.setText(f"{self._language.pick(rozet.description)} · {simdi} / {hedef}")
+        self._next_bar.set_ratio(oran)
+        self._next_medal.setPixmap(medal_pixmap(*(list(rozet.medal) + ["bronze"])[:2], rozet.icon, 44, earned=False))
 
     def _page_button(self, icon_name: str, step: int) -> QPushButton:
         """Rozet duvarının sayfa oku."""
@@ -493,8 +569,6 @@ class ProfileView(QWidget):
             renk = p["text"]
             button.setIcon(icon(button.property("icon_name"), renk, PAGE_ICON))
             button.setIconSize(QSize(17, 17))
-        self._edit_button.setIcon(icon("pencil", p["text"], 16))
-        self._card_button.setIcon(icon("download", p["text_muted"], 15))
 
     def _nice_date(self, iso: str) -> str:
         """`2026-09-30` → "30 Eylül 2026" / "30 September 2026"."""
@@ -530,7 +604,7 @@ class ProfileView(QWidget):
     # --- etkinlik ---------------------------------------------------------
 
     def _build_activity(self) -> QWidget:
-        card = Card(mode=self._mode, padding=24)
+        card = self._panel((22, 18, 22, 18))
         self._activity_card = card
 
         bas = QHBoxLayout()
@@ -642,7 +716,8 @@ class ProfileView(QWidget):
         yil = self._graph.year
         gun = sum(1 for v in self._store.activity_for_year(yil).values() if v)
         self._activity_summary.setText(
-            self._language.t("profile.activity_days", count=gun, year=yil)
+            # "2026'da 33 gün": bulunma eki ayrılma ekinden ("dan" → "da").
+            self._language.t("profile.activity_days", count=gun, year=yil, suffix=ablative(yil)[:-1])
         )
 
     def _activity_tooltip(self, day: date, count: int) -> str:
@@ -690,6 +765,13 @@ class ProfileView(QWidget):
         self._badge_list = badge_core.collect(
             self._catalog, self._store, content_dir() / "badges.json"
         )
+        self._badge_progress = badge_core.progress(self._catalog, self._store)
+        biten = badge_core.completed_sections(self._catalog, self._store)
+        patikalar = [tr for tr in self._catalog.tracks if any(c.sections for c in tr.chapters)]
+        self._tracks_total = len(patikalar)
+        self._tracks_done = sum(
+            1 for tr in patikalar
+            if all((c.id, s.id) in biten for c in tr.chapters for s in c.sections))
 
         # Profil ekranına her dönüşte rozet duvarı 1. sayfadan başlasın; son
         # ziyaretten beri kazanılan rozet varsa onun sayfasından.
@@ -729,7 +811,8 @@ class ProfileView(QWidget):
             metin = f"{gun.day} {t(f'month_long.{gun.month}')} {gun.year}"
         else:
             metin = f"{t(f'month_long.{gun.month}')} {gun.day}, {gun.year}"
-        self._started.setText(t("profile.member_since", date=metin))
+        # "26 Ağustos 2026'dan beri": ek yılın okunuşuna uyuyor.
+        self._started.setText(t("profile.member_since", date=metin, suffix=ablative(gun.year)))
 
     # --- düzenleme --------------------------------------------------------
 
@@ -929,17 +1012,12 @@ class ProfileView(QWidget):
         )
         self._avatar.set_initials(harfler)
         self._avatar.set_photo(load_avatar())
-        palette = PALETTES.get(self._mode, PALETTES["light"])
-        self._avatar.set_colors(palette["accent"], palette["on_accent"])
-        self._avatar.set_ring(palette["surface"], palette["accent"], palette["accent_second"])
+        self._avatar.set_mode(self._mode)
 
     # --- tema ve dil ------------------------------------------------------
 
     def set_mode(self, mode: str) -> None:
         self._mode = mode
-        self._identity_card.set_mode(mode)
-        refresh_shadow(self._badges_card, mode)
-        self._activity_card.set_mode(mode)
         self._refresh_avatar()
         self._paint_graph()
         # Rozet ipuçları zengin metin ve sayfa okları birer `QIcon`;
@@ -968,8 +1046,10 @@ class ProfileView(QWidget):
 
     def retranslate(self) -> None:
         t = self._language.t
-        self._edit_button.setText("  " + t("profile.edit_title"))
-        self._card_button.setText(" " + t("card.save"))
+        self._edit_button.setText(t("profile.edit_title"))
+        self._card_button.setText(" " + t("profile.share_card"))
+        renkler = PALETTES.get(self._mode, PALETTES["light"])
+        self._card_button.setIcon(icon("ui-download", renkler["text"], 15))
         self._render_started()
         self._refresh_avatar()
         self._refresh_name()
@@ -979,29 +1059,25 @@ class ProfileView(QWidget):
 
         self._badges_title.setText(t("profile.badges"))
         kazanilan = sum(1 for b in self._badge_list if b.earned)
-        for anahtar, deger, ad in (
-            ("badges", f"{kazanilan}/{len(self._badge_list)}", t("profile.mini_badges")),
-            ("streak", str(self._store.streak()), t("profile.mini_streak")),
-            ("sections", str(self._completed), t("profile.mini_sections")),
-        ):
-            self._minis[anahtar][0].setText(deger)
-            self._minis[anahtar][1].setText(ad)
+        self._badges_count.setText(f"{kazanilan} / {len(self._badge_list)}")
         p = PALETTES.get(self._mode, PALETTES["light"])
-        self._badge_wall.set_badges(
-            self._badge_list,
-            lambda b: self._language.pick(b.title),
-            self._badge_tooltip,
-            (p["text_inverse"], p["text_muted"]),
-        )
-        self._refresh_paging()
+        self._badge_tabs.set_colors(p["text"], p["text_muted"], p["text_subtle"])
+        self._badge_tabs.set_items([(t("profile.badges_earned_tab"), ""), (t("profile.badges_all_tab"), "")])
+        self._badge_tabs.set_current(1 if self._badge_filter == "all" else 0, notify=False)
+        self._fill_wall()
+        self._render_next_badge()
+        # Kimlik kartındaki iki sayı: kazanılan unvan, biten patika.
+        for (deger, ad), (sayi, toplam, anahtar) in zip(self._identity_stats, (
+                (len(self._levels.tags), len(self._tag_list), "profile.titles_count"),
+                (self._tracks_done, self._tracks_total, "profile.tracks_done"))):
+            deger.setText(f"{sayi} / {toplam}")
+            ad.setText(t(anahtar))
 
         self._activity_title.setText(t("profile.activity"))
         self._refresh_activity_summary()
         self._legend_less.setText(t("profile.activity_less"))
         self._legend_more.setText(t("profile.activity_more"))
 
-        self._graph.set_labels(
-            [t(f"month.{i}") for i in range(1, 13)],
-            [t(f"weekday.{i}") for i in range(7)],
-        )
+        # Prototip `.isi`: yalnız ay adları, gün adları yok.
+        self._graph.set_labels([t(f"month.{i}") for i in range(1, 13)])
         self._paint_graph()

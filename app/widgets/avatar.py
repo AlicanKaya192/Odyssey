@@ -1,7 +1,11 @@
 """Yuvarlak profil fotoğrafı düğmesi.
 
 Fotoğraf varsa onu, yoksa adın baş harflerini gösteriyor. Ad da yoksa bir
-kamera işareti çıkıyor — tıklanabilir olduğunu belli etmek için.
+artı işareti çıkıyor — tıklanabilir olduğunu belli etmek için.
+
+Görünüm prototipin `.profil .kimlik .av` kuralı: altının yumuşak zemininde
+altın yazıyla baş harfler, çevresinde 2 px altın çerçeve; gradyan ve halka
+boşluğu yok. Renkler temadan (`set_mode`).
 
 Kendi çizimini kendisi yapıyor: yuvarlak kırpma QSS ile yapılamıyor,
 `border-radius` görsele değil yalnızca widget'ın zeminine uygulanıyor.
@@ -10,14 +14,17 @@ Kendi çizimini kendisi yapıyor: yuvarlak kırpma QSS ile yapılamıyor,
 from __future__ import annotations
 
 from PySide6.QtCore import QRectF, Qt, Signal
-from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QPixmap, QLinearGradient
+from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QWidget
 
 from ..resources.theme.tokens import PALETTES
 
-# Fotoğrafın üstüne gelince beliren ince halka: tıklanabilir olduğunu
-# söylüyor. Sürekli çizilirse süs gibi duruyor.
-HOVER_RING = 2
+# Çerçevenin kalınlığı (prototip `border: 2px solid var(--vurgu-isaret)`).
+FRAME = 2
+# Üzerine gelince çerçeve kalınlaşıyor: tıklanabilir olduğunu söylüyor.
+HOVER_FRAME = 3
+# Baş harflerin boyu dairenin çapına oranla (prototip 76 px dairede 28 px).
+INITIALS_RATIO = 0.37
 
 
 class AvatarView(QWidget):
@@ -29,13 +36,10 @@ class AvatarView(QWidget):
         super().__init__(parent)
         self._pixmap: QPixmap | None = None
         self._initials = ""
-        self._accent = QColor(PALETTES["light"]["accent"])
-        self._text = QColor(PALETTES["light"]["on_accent"])
         self._hover = False
         self._interactive = True
-        # Halka: 5 px kart renginde boşluk, 3 px vurgu halkası (profil kartı).
-        self._ring: tuple[QColor, QColor, QColor] | None = None
-
+        self._fill = self._text = self._frame = QColor()
+        self.set_mode("light")
         self.setFixedSize(size, size)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
@@ -49,16 +53,11 @@ class AvatarView(QWidget):
         self._initials = text.strip()[:2].upper()
         self.update()
 
-    def set_colors(self, accent: str, text: str) -> None:
-        self._accent = QColor(accent)
-        self._text = QColor(text)
-        self.update()
-
-    def set_ring(self, gap: str, ring: str, second: str) -> None:
-        """Dışta halka ve içte vurgu → ikinci vurgu geçişi (prototip `.pav`)."""
-        halka = QColor(ring)
-        halka.setAlphaF(0.45)
-        self._ring = (QColor(gap), halka, QColor(second))
+    def set_mode(self, mode: str) -> None:
+        renk = PALETTES.get(mode, PALETTES["light"])
+        self._fill = QColor(renk["accent_soft"])
+        self._text = QColor(renk["accent_text"])
+        self._frame = QColor(renk["accent_mark"])
         self.update()
 
     def set_interactive(self, value: bool) -> None:
@@ -94,13 +93,7 @@ class AvatarView(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
 
-        alan = QRectF(self.rect()).adjusted(1, 1, -1, -1)
-        if self._ring is not None:
-            _bosluk, halka, _ikinci = self._ring
-            painter.setPen(QPen(halka, 3))
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.drawEllipse(alan.adjusted(1.5, 1.5, -1.5, -1.5))
-            alan = alan.adjusted(8, 8, -8, -8)
+        alan = QRectF(self.rect())
         daire = QPainterPath()
         daire.addEllipse(alan)
 
@@ -122,30 +115,18 @@ class AvatarView(QWidget):
             painter.setClipping(False)
         else:
             painter.setPen(Qt.PenStyle.NoPen)
-            if self._ring is not None:
-                gecis = QLinearGradient(alan.topLeft(), alan.bottomRight())
-                gecis.setColorAt(0, self._accent)
-                gecis.setColorAt(1, self._ring[2])
-                painter.setBrush(QBrush(gecis))
-            else:
-                painter.setBrush(QBrush(self._accent))
+            painter.setBrush(self._fill)
             painter.drawPath(daire)
-
             painter.setPen(self._text)
             font = QFont(self.font())
-            font.setPixelSize(max(12, int(alan.height() * 0.36)))
-            font.setWeight(QFont.Weight.Bold)
+            font.setPixelSize(max(12, round(alan.height() * INITIALS_RATIO)))
+            font.setWeight(QFont.Weight.DemiBold)
             painter.setFont(font)
-            painter.drawText(
-                alan,
-                Qt.AlignmentFlag.AlignCenter,
-                self._initials or "+",
-            )
+            painter.drawText(alan, Qt.AlignmentFlag.AlignCenter, self._initials or "+")
 
-        if self._hover and self._interactive:
-            kalem = QPen(self._accent, HOVER_RING)
-            painter.setPen(kalem)
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.drawEllipse(alan.adjusted(1, 1, -1, -1))
-
+        kalinlik = HOVER_FRAME if self._hover and self._interactive else FRAME
+        painter.setPen(QPen(self._frame, kalinlik))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        yari = kalinlik / 2
+        painter.drawEllipse(alan.adjusted(yari, yari, -yari, -yari))
         painter.end()

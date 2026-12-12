@@ -40,6 +40,8 @@ PATHS: dict[str, str] = {
     "ui-play": '<path d="M7 5v14l12-7z"/>',
     "ui-repeat": '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
     "ui-next": '<path d="m9 18 6-6-6-6"/>',
+    # Mülakat ve profil (prototip `indir`).
+    "ui-download": '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
     # Sadak: üç ok tüyü ve kılıf.
     "ui-quiver": ('<path d="M8 21 16 6"/><path d="m16 6 1-3 2 1M13 21l7-12"/>'
                   '<path d="m20 9 1-3 1 1M5 21l6-11"/><path d="m11 10 .5-3 2 .8"/><path d="M4 21h10"/>'),
@@ -49,7 +51,6 @@ PATHS: dict[str, str] = {
     "ui-steps": '<path d="M4 18h4v-4h4v-4h4V6h4"/>',
     "ui-restart": '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
     "ui-more": '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
-    "ui-play": '<path d="M7 5v14l12-7z"/>',
     # --- tema ------------------------------------------------------------
     "sun": (
         '<circle cx="12" cy="12" r="4"/>'

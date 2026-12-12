@@ -28,18 +28,16 @@ from . import tips
 # yılın dışında kalan kutular çizilmiyor.
 WEEKS = 53
 
-# Izgara ölçüleri.
-#
-# Hücre boyutu kartın genişliğine göre hesaplanıyor. Alt ve üst sınır var:
-# çok küçülünce günler fareyle seçilemiyor, çok büyüyünce ızgara duvara
-# dönüyor.
-# Ölçüldü: 9-10 piksel karelerde günler hem okunmuyor hem fareyle
-# seçilemiyordu.
-MIN_CELL = 12
-MAX_CELL = 16
-GAP = 3
-TOP_LABEL = 18
-LEFT_LABEL = 30
+# Izgara ölçüleri (prototip `.isi` ve `.aylar`, profil 1280×800'e sığan son
+# hâli): hücre 15 px geniş, 11 px yüksek; sütun arası 4, sıra arası 3 px. Ay
+# adları üstte, gün adı yok.
+CELL_WIDTH = 15
+CELL_HEIGHT = 11
+GAP_X = 4
+GAP_Y = 3
+TOP_LABEL = 16
+MONTH_PX = 11.5
+RADIUS = 2
 
 # Bir günde kaç iş yapıldığına göre koyuluk basamakları.
 LEVELS = (1, 2, 4)
@@ -53,7 +51,6 @@ class ActivityGraph(QWidget):
         self._counts: dict[str, int] = {}
         self._days: list[date | None] = []
         self._month_names: list[str] = []
-        self._weekday_names: list[str] = []
         self._tooltip_maker = None
         self._hovered: date | None = None
         self._year = date.today().year
@@ -63,26 +60,10 @@ class ActivityGraph(QWidget):
         self._scale = [QColor(acik["accent_soft"]), QColor(acik["accent_hover"]), QColor(acik["accent"])]
         self._text = QColor(acik["text_muted"])
 
-        self._cell = MIN_CELL
-
         self.setMouseTracking(True)
         self._build_days()
-        self._apply_cell(MIN_CELL)
-        self.setMinimumWidth(LEFT_LABEL + WEEKS * (MIN_CELL + GAP))
-
-    # --- ölçü -------------------------------------------------------------
-
-    @property
-    def _step(self) -> int:
-        return self._cell + GAP
-
-    def _apply_cell(self, cell: int) -> None:
-        self._cell = max(MIN_CELL, min(MAX_CELL, cell))
-        self.setFixedHeight(TOP_LABEL + 7 * self._step)
-
-    def resizeEvent(self, event) -> None:  # noqa: N802
-        self._apply_cell((self.width() - LEFT_LABEL) // WEEKS - GAP)
-        super().resizeEvent(event)
+        self.setFixedSize(WEEKS * (CELL_WIDTH + GAP_X) - GAP_X,
+                          TOP_LABEL + 7 * (CELL_HEIGHT + GAP_Y) - GAP_Y)
 
     # --- veri -------------------------------------------------------------
 
@@ -115,10 +96,9 @@ class ActivityGraph(QWidget):
         self._counts = counts
         self.update()
 
-    def set_labels(self, months: list[str], weekdays: list[str]) -> None:
-        """Ay ve gün adlarını dile göre alır."""
+    def set_labels(self, months: list[str]) -> None:
+        """Ay adlarını dile göre alır."""
         self._month_names = months
-        self._weekday_names = weekdays
         self.update()
 
     def set_tooltip_maker(self, maker) -> None:
@@ -145,14 +125,14 @@ class ActivityGraph(QWidget):
     def _cell_rect(self, index: int) -> QRectF:
         hafta, gun = divmod(index, 7)
         return QRectF(
-            LEFT_LABEL + hafta * self._step,
-            TOP_LABEL + gun * self._step,
-            self._cell, self._cell,
+            hafta * (CELL_WIDTH + GAP_X),
+            TOP_LABEL + gun * (CELL_HEIGHT + GAP_Y),
+            CELL_WIDTH, CELL_HEIGHT,
         )
 
     def _day_at(self, x: float, y: float):
-        hafta = int((x - LEFT_LABEL) // self._step)
-        gun = int((y - TOP_LABEL) // self._step)
+        hafta = int(x // (CELL_WIDTH + GAP_X))
+        gun = int((y - TOP_LABEL) // (CELL_HEIGHT + GAP_Y))
         if not (0 <= hafta < WEEKS and 0 <= gun < 7):
             return None
         index = hafta * 7 + gun
@@ -192,7 +172,7 @@ class ActivityGraph(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
         kucuk = QFont(self.font())
-        kucuk.setPixelSize(10)
+        kucuk.setPointSizeF(MONTH_PX * 0.75)
         painter.setFont(kucuk)
         painter.setPen(self._text)
 
@@ -210,18 +190,9 @@ class ActivityGraph(QWidget):
             yazilan.add(bas.month)
             if self._month_names:
                 painter.drawText(
-                    int(LEFT_LABEL + hafta * self._step),
-                    TOP_LABEL - 6,
+                    int(hafta * (CELL_WIDTH + GAP_X)),
+                    TOP_LABEL - 5,
                     self._month_names[bas.month - 1],
-                )
-
-        # Gün adları: kalabalık olmasın diye bir atlayarak.
-        if self._weekday_names:
-            for gun_index in (0, 2, 4):
-                painter.drawText(
-                    0,
-                    int(TOP_LABEL + gun_index * self._step + self._cell - 2),
-                    self._weekday_names[gun_index],
                 )
 
         painter.setPen(Qt.PenStyle.NoPen)
@@ -234,6 +205,6 @@ class ActivityGraph(QWidget):
                 continue
             basamak = self._level(self._counts.get(gun.isoformat(), 0))
             painter.setBrush(self._empty if basamak == 0 else self._scale[basamak - 1])
-            painter.drawRoundedRect(self._cell_rect(index), 3, 3)
+            painter.drawRoundedRect(self._cell_rect(index), RADIUS, RADIUS)
 
         painter.end()
