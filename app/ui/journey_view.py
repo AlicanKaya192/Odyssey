@@ -965,7 +965,8 @@ class TrackRow(QFrame):
         self._name.setText(pick(self._track.title))
         self._count.setText(f"{self._completed} / {self._total}")
         aciklama = pick(self._track.description)
-        self._desc.setText(self._reason() if self._track.locked else aciklama)
+        kisa = pick(self._track.tagline)
+        self._desc.setText(self._reason() if self._track.locked else kisa)
         on_kosul = self._shows_prerequisite()
         self._pre.setVisible(on_kosul)
         if self._prerequisite is not None:

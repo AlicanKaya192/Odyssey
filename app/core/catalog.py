@@ -672,6 +672,11 @@ class Track:
         return self.raw.get("description", {})
 
     @property
+    def tagline(self) -> dict[str, str]:
+        """Patika satırındaki kısa açıklama; yoksa uzun açıklama."""
+        return self.raw.get("tagline") or self.description
+
+    @property
     def color(self) -> str:
         return self.raw.get("color", TRACK_FALLBACK)
 
