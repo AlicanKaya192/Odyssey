@@ -1,8 +1,9 @@
 """Bir bölümün ekranı: konu anlatımı, ders notları, sınav ve alıştırmalar.
 
-Sekme çubuğu yerine segmented control kullanılıyor. Yalnızca o bölümde
-gerçekten var olan parçalar gösteriliyor: ders notu olmayan bir bölümde
-"Ders Notları" seçeneği hiç çıkmıyor.
+Başlığın altında 48 px bölüm çubuğu (`widgets/section_tabs.py`): her
+sekmenin yanında o adımın durumu, altında ilerleme çizgisi. Yalnızca o
+bölümde gerçekten var olan parçalar gösteriliyor: ders notu olmayan bir
+bölümde "Ders notu" sekmesi hiç çıkmıyor.
 
 Bölümde birden fazla alıştırma varsa aralarında geçiş düğmeleri beliriyor.
 
@@ -16,7 +17,7 @@ Panelden bütün notlara da ulaşılıyor; **sınav sürerken panel kapalı**
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QCursor, QKeySequence, QShortcut
@@ -44,8 +45,8 @@ from ..resources.theme.tokens import PALETTES, SPACING
 from ..widgets.effects import apply_shadow, refresh_shadow
 from ..widgets.fade_stack import BACK, FORWARD, NONE, FadeStack
 from ..widgets.stepper import Stepper
-from ..widgets.common import SegmentedControl
 from ..widgets.document_view import DocumentView
+from ..widgets.section_tabs import SectionTabs, TabStatus
 from .exercise_view import ExerciseView
 from .header import ScreenHeader
 from .lesson_view import LessonView
@@ -121,17 +122,10 @@ class TopicView(QWidget):
         self.header = ScreenHeader(language)
         self.header.back_clicked.connect(self.back_requested)
 
-        # Sekmeler başlığın altında, ortalanmış bir şeritte (ui-taslak.md F1).
-        # Sağdaydılar ve uzun bölüm adlarında başlıkla çakışıyorlardı.
-        self._segments = SegmentedControl()
+        # Bölüm çubuğu başlığın altında, sekmeler ortada; her sekmede o
+        # adımın durumu (`widgets/section_tabs.py`).
+        self._segments = SectionTabs()
         self._segments.changed.connect(self._show_pane)
-        self._subbar = QFrame()
-        self._subbar.setProperty("role", "subbar")
-        alt = QHBoxLayout(self._subbar)
-        alt.setContentsMargins(SPACING["lg"], SPACING["sm"] + 2, SPACING["lg"], SPACING["sm"] + 2)
-        alt.addStretch(1)
-        alt.addWidget(self._segments)
-        alt.addStretch(1)
 
         # "Bu sayfada sorun mu var?": tarayıcıda önceden doldurulmuş GitHub
         # hata bildirimi (`core/report.py`). Program bir şey göndermiyor.
@@ -171,11 +165,11 @@ class TopicView(QWidget):
         self.header.set_search_compact(True)
 
         layout.addWidget(self.header)
-        layout.addWidget(self._subbar)
+        layout.addWidget(self._segments)
 
         # Sekmeler arası kısa çapraz sönme (ui-taslak.md C4).
         self._stack = FadeStack(subtle=True)
-        self._lesson = LessonView(language, track_reading=True, glossary=True)
+        self._lesson = LessonView(language, track_reading=True, glossary=True, section_page=True)
         self._notes = NotesView(language)
         self._pdf = PdfView(language)
         self._quiz = QuizView(language)
@@ -303,17 +297,14 @@ class TopicView(QWidget):
         self._group = next(iter(self._groups), "exercise")
         self._exercises = self._groups.get(self._group, [])
         self._exercise_index = 0
-        # Sekme çizgisi patika renginde; yeni bölümde adım şeridi baştan
-        # (önceki bölümün çözümleri "yeni çözüldü" diye oynamasın).
-        chapter = self._catalog.chapter(chapter_id)
-        self._segments.set_accent(chapter.color if chapter else None)
+        # Yeni bölümde adım şeridi baştan (önceki bölümün çözümleri "yeni
+        # çözüldü" diye oynamasın).
         self._stepper.reset()
         self._panes = []
         self._note_ids = []
 
         language_code = self._language.language
         state = self._store.section_state(chapter_id, section_id, self._all_exercises)
-        completed = state.status(section.requires_quiz, section.requires_exercises) == "completed"
 
         video = None
         for block in section.blocks:
@@ -323,7 +314,7 @@ class TopicView(QWidget):
                 self._panes.append("video")
 
             elif block.type == "lesson":
-                self._load_lesson(block, completed)
+                self._load_lesson(block, state)
                 self._panes.append("lesson")
 
             elif block.type == "notes":
@@ -376,7 +367,7 @@ class TopicView(QWidget):
         # ekliyordu (20 Ekim'de ölçüldü).
         self.retranslate(panes=False)
         # Sekme adları kurulduktan sonra: onaylar yeni sekmelere yazılsın.
-        self._update_progress_box(state)
+        self._show_progress(state)
         self._segments.set_current(0, notify=False)
         self._show_pane(0)
 
@@ -412,15 +403,30 @@ class TopicView(QWidget):
         if not anchor:
             self._lesson.scroll_to("")
 
-    def _load_lesson(self, block, completed: bool) -> None:
+    def _load_lesson(self, block, state) -> None:
         """Ders metnini seçili dilde yükler."""
         resolved = block.file_for(self._language.language)
         self._lesson_language = self._language.language
         self._lesson.show_lesson(
             resolved.path if resolved else None,
             resolved.is_fallback if resolved else False,
-            completed=completed,
+            completed_note=self._completed_note(state),
         )
+
+    def _completed_note(self, state) -> str:
+        """Başlığın altındaki "Bu bölümü 2 Ekim'de bitirdin" satırı; bitmemişse boş.
+
+        Tarih bölümün ilk tamamlandığı an (`completed_at`); eski kayıtlarda
+        yoksa tarihsiz cümle.
+        """
+        if self._section is None or state.status(
+                self._section.requires_quiz, self._section.requires_exercises) != "completed":
+            return ""
+        t = self._language.t
+        if not state.completed_at:
+            return t("section.completed_line")
+        gun = datetime.fromisoformat(state.completed_at).date()
+        return t("section.completed_on", date=f"{gun.day} {t(f'month_on.{gun.month}')}")
 
     def _reload_lesson_language(self) -> None:
         """Dil değiştiyse ders metnini yeniden okur.
@@ -441,13 +447,9 @@ class TopicView(QWidget):
         state = self._store.section_state(
             self._section.chapter_id, self._section.id, self._all_exercises
         )
-        completed = state.status(
-            self._section.requires_quiz, self._section.requires_exercises
-        ) == "completed"
-
         for block in self._section.blocks:
             if block.type == "lesson":
-                self._load_lesson(block, completed)
+                self._load_lesson(block, state)
                 break
 
     def refresh_quiz_timing(self) -> None:
@@ -989,56 +991,53 @@ class TopicView(QWidget):
         state = self._store.section_state(
             self._section.chapter_id, self._section.id, self._all_exercises
         )
-        self._update_progress_box(state)
+        self._show_progress(state)
 
-    def _update_progress_box(self, state) -> None:
-        """Sağdaki ilerleme kutusunu gerçek duruma göre yazar.
+    def _show_progress(self, state) -> None:
+        """Bölümün ilerlemesini sekmelere yazar: işaret, durum, çizgi.
 
-        Her parça kendi durumunu gösteriyor: bitmişse ✓, bitmemişse ○.
-        Önceden bölüm açılır açılmaz ders "okundu" sayıldığı için hiçbir şey
-        yapılmadan tik görünüyordu.
+        Bilgi önce ders sayfasının sağındaki "Bölüm ilerlemesi" kartındaydı;
+        yeni tasarımda sekmelerde (aynı sayı iki yerde gösterilmiyor). Her
+        adım kendi durumunu gösteriyor; bölümü açmak dersi okunmuş saymıyor.
         """
         if self._section is None:
             return
 
-        steps: list[tuple[str, bool, str]] = []
-
-        if "lesson" in self._panes:
-            steps.append((self._language.t("progress.lesson"), bool(state.lesson_read), ""))
-
         okunan = self._store.notes_read(self._section.chapter_id, self._section.id)
-        notlar_bitti = bool(self._note_ids) and all(i in okunan for i in self._note_ids)
         if "notes" in self._panes:
-            sayi = sum(1 for i in self._note_ids if i in okunan)
-            steps.append((self._language.t("progress.notes"), notlar_bitti,
-                          f"{sayi}/{len(self._note_ids)}" if len(self._note_ids) > 1 else ""))
             self._notes.set_read(okunan)
 
-        if "quiz" in self._panes:
-            score = f"{state.quiz_score}" if state.quiz_score is not None else ""
-            steps.append((self._language.t("progress.quiz"), bool(state.quiz_passed), score))
-
-        # Alıştırma ve Problem Seti ayrı satır (tek grupta eskisi gibi tek satır).
-        cozulen = {}
+        durumlar = {
+            "lesson": self._done_status(bool(state.lesson_read)),
+            "notes": self._notes_status(okunan),
+            "quiz": TabStatus(bool(state.quiz_passed),
+                              "" if state.quiz_score is None else str(state.quiz_score),
+                              1.0 if state.quiz_passed else 0.0),
+        }
+        # Alıştırma ve Problem Seti ayrı sekme; tek grupta sayı bölüm durumundan.
         for grup, liste in self._groups.items():
             if len(self._groups) == 1:
-                cozulen[grup] = state.exercises_solved
+                cozulen = state.exercises_solved
             else:
-                cozulen[grup] = sum(1 for e in liste if self._store.exercise_solved(
+                cozulen = sum(1 for e in liste if self._store.exercise_solved(
                     self._section.chapter_id, self._section.id, e.id))
-            ad = self._language.t("progress.pset" if grup == "pset" else "progress.exercises")
-            steps.append((ad, cozulen[grup] >= len(liste), f"{cozulen[grup]}/{len(liste)}"))
+            durumlar[grup] = TabStatus(cozulen >= len(liste), f"{cozulen}/{len(liste)}", cozulen / len(liste))
 
-        self._lesson.set_progress(steps)
-        # Sekmelerde tamamlanma onayı (ui-taslak.md F1).
-        bitti = {
-            "lesson": bool(state.lesson_read),
-            # Notlar hep işaretsiz kalıyordu: okunduklarına dair kayıt yoktu (29 Eylül).
-            "notes": notlar_bitti,
-            "quiz": bool(state.quiz_passed),
-            **{grup: cozulen[grup] >= len(liste) for grup, liste in self._groups.items()},
-        }
-        self._segments.set_done([bitti.get(name, False) for name in self._panes])
+        # Video ve PDF'in ilerlemesi tutulmuyor: durumsuz, çizgisiz.
+        self._segments.set_status([durumlar.get(name, TabStatus()) for name in self._panes])
+
+    @staticmethod
+    def _done_status(done: bool) -> TabStatus:
+        """Yalnız bitti/bitmedi bilinen adım: işaret ve dolu ya da boş çizgi."""
+        return TabStatus(done, "", 1.0 if done else 0.0)
+
+    def _notes_status(self, read: set[str]) -> TabStatus:
+        """Ders notları: kaçı sonuna kadar okundu (tek notta sayı yazılmıyor)."""
+        toplam = len(self._note_ids)
+        sayi = sum(1 for i in self._note_ids if i in read)
+        if toplam <= 1:
+            return self._done_status(toplam == 1 and sayi == 1)
+        return TabStatus(sayi == toplam, f"{sayi}/{toplam}", sayi / toplam)
 
     # --- olaylar ----------------------------------------------------------
 
@@ -1079,7 +1078,7 @@ class TopicView(QWidget):
         """Okuma odağında bölüm başlığı ve sekme şeridi gizleniyor."""
         self._focus_on = on
         self.header.setVisible(not on)
-        self._subbar.setVisible(not on)
+        self._segments.setVisible(not on)
         if not on:
             self._video.exit_fullscreen()
 
@@ -1129,9 +1128,6 @@ class TopicView(QWidget):
         """Dile bağlı metinler; `panes=False` sekmelerin içine dokunmuyor."""
         labels = self._pane_labels()
         self._segments.set_labels([labels[name] for name in self._panes])
-        simgeler = {"video": "play", "lesson": "book", "notes": "file-text", "pdf": "file-text", "quiz": "clipboard",
-                    "exercise": "sigma" if self._all_problems() else "terminal", "pset": "clipboard-check"}
-        self._segments.set_icons([simgeler.get(name, "") for name in self._panes])
 
         # Son ders notunun altındaki düğme, notlardan sonra ne geliyorsa
         # onun adını taşıyor. Dil değişince etiketi de değişiyor.

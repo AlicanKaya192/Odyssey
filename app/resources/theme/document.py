@@ -12,13 +12,24 @@ tutuluyor. Renkler ve ölçüler `tokens.py`'den geliyor, elle yazılmıyor.
 from __future__ import annotations
 
 from .motion import css_variables
-from .tokens import FONTS, PALETTES, READING_WIDTH, SYNTAX, TOC_WIDTH
+from .tokens import FONTS, PAGE, PALETTES, READING_WIDTH, SYNTAX, TOC_WIDTH, mix
+
+# Bölüm sayfasının sağ kenarındaki "Bu sayfada" sütunu (prototip
+# `.icindekiler`, `grid-template-columns: minmax(0, 760px) 236px`).
+# `TOC_WIDTH` (308) eski ortalı düzenin; ortak dosya olduğu için burada.
+SECTION_TOC_WIDTH = 236
+# Makale ile yan liste arasındaki en küçük boşluk (prototip `gap: 56px`).
+SECTION_GAP = 56
+# Sayfanın altındaki boşluk (prototip `.ders` `padding-bottom: 96px`).
+SECTION_BOTTOM = 96
 
 
 def build_css(mode: str) -> str:
     """Belge stilini seçili temaya göre üretir."""
     p = PALETTES.get(mode, PALETTES["light"])
-    s = SYNTAX.get(mode, SYNTAX["light"])
+    # Kod bloğu iki temada da koyu zeminde (`code_panel`, prototip
+    # `--kod-zemin`); renkleri de koyu zeminin sözdizimi.
+    s = SYNTAX["dark"]
 
     return f"""
 /* Kod renkleri sınıfla veriliyor, satır içi renkle değil. Böylece tema
@@ -81,12 +92,23 @@ body {{
 
 aside.toc {{ grid-column: 3; padding-left: 48px; }}
 
+/* Bölüm ekranı, geniş düzen (taslak §15; prototip `.ders`): makale 760 px
+ * ile sol kenarda, "Bu sayfada" sağ kenarda; kap en çok 1600 px. */
+.page.section {{
+    grid-template-columns: minmax(0, {READING_WIDTH}px) {SECTION_TOC_WIDTH}px;
+    justify-content: space-between; column-gap: {SECTION_GAP}px;
+    max-width: {PAGE['max']}px; margin: 0 auto;
+    padding: {PAGE['top']}px {PAGE['right']}px {SECTION_BOTTOM}px {PAGE['left']}px;
+}}
+.page.section .content {{ grid-column: 1; }}
+.page.section aside.toc {{ grid-column: 2; padding-left: 0; }}
+
 /* Sayfa kayarken başlık listesi yerinde kalsın; asıl derdi bu çözüyor. */
-.toc-inner {{ position: sticky; top: 24px; }}
-/* Uzun başlık listesi pencereden taşınca ilerleme kutusu görünmez oluyordu
-   (CS50 haftası, 15 başlık): liste kendi içinde kayıyor, kutu hep altta. */
-.toc-inner {{ display: flex; flex-direction: column; max-height: calc(100vh - 48px); }}
-.toc-inner .h, .toc-inner .prog {{ flex: none; }}
+.toc-inner {{ position: sticky; top: {PAGE['top']}px; }}
+/* Uzun başlık listesi pencereden taşınca (CS50 haftası, 15 başlık) liste
+   kendi içinde kayıyor. */
+.toc-inner {{ display: flex; flex-direction: column; max-height: calc(100vh - {2 * PAGE['top']}px); }}
+.toc-inner .h {{ flex: none; }}
 .toc-links {{ flex: 0 1 auto; min-height: 60px; overflow-y: auto; }}
 /* `scrollbar-width` yazılmaz: Chromium onu görünce ::-webkit-scrollbar
    stilini bırakıp koyu temada da beyaz, oklu çubuk çiziyordu. */
@@ -94,53 +116,48 @@ aside.toc {{ grid-column: 3; padding-left: 48px; }}
 .toc-links::-webkit-scrollbar-button {{ display: none; height: 0; }}
 .toc-links::-webkit-scrollbar-thumb {{ border: 2px solid {p['bg']}; border-radius: 4px; }}
 
-.toc-inner .h {{
-    font-size: 11.5px; font-weight: 750; letter-spacing: 1px;
-    text-transform: uppercase; color: {p['text_muted']}; margin-bottom: 14px;
-}}
+/* Prototip `.icindekiler`: cümle düzeninde başlık, seçili satır metin
+ * renginde (altın değil; altın yalnız isabet). */
+.toc-inner .h {{ font-size: 13px; font-weight: 600; color: {p['text']}; margin-bottom: 8px; }}
 .toc-inner a {{
-    display: block; font-size: 13.5px; color: {p['text_muted']};
-    text-decoration: none; padding: 7px 0 7px 14px;
+    display: block; font-size: 13px; color: {p['text_muted']};
+    text-decoration: none; padding: 5px 0 5px 12px;
     border-left: 2px solid {p['border']}; line-height: 1.45;
 }}
-.toc-inner a.on {{ color: {p['accent_text']}; font-weight: 600; }}
+.toc-inner a.on {{ color: {p['text']}; border-left-color: {p['text']}; }}
+.toc-inner a .state-mark {{ margin-left: 8px; vertical-align: -3px; width: 15px; height: 15px; }}
 .toc-links {{ position: relative; }}
 .toc-links a {{ transition: color var(--t-micro) var(--out); }}
 /* Seçili başlığın işareti: kenar çizgisinin üstünde yayla kayar (C5). */
 .toc-mark {{
     position: absolute; left: 0; top: 0; width: 2px; height: 0; border-radius: 2px;
-    background: {p['accent']};
+    background: {p['text']};
     transition: transform var(--t-long) var(--spring), height var(--t-long) var(--spring);
 }}
 .content pre {{ position: relative; }}
+/* Kopyala düğmesi koyu kod panelinin üstünde: renkleri panelin metninden. */
 .content pre .cp {{
     position: absolute; right: 10px; top: 10px; width: 30px; height: 30px; border: 0;
-    border-radius: 8px; background: transparent; color: {p['text_muted']}; cursor: pointer;
-    display: grid; place-items: center; opacity: 0; transition: opacity var(--t-short) var(--out), background var(--t-micro);
+    border-radius: 8px; background: transparent; color: {mix(p['code_text'], p['code_panel'], 0.35)};
+    cursor: pointer; display: grid; place-items: center; opacity: 0;
+    transition: opacity var(--t-short) var(--out), background var(--t-micro);
 }}
 .content pre:hover .cp {{ opacity: 1; }}
-.content pre .cp:hover {{ background: {p['surface_hover']}; color: {p['text']}; }}
-.content pre .cp.done {{ opacity: 1; color: {p['accent_text']}; }}
+.content pre .cp:hover {{ background: {mix(p['code_panel'], p['code_text'], 0.12)}; color: {p['code_text']}; }}
+.content pre .cp.done {{ opacity: 1; color: {PALETTES['dark']['accent_text']}; }}
 .toc-inner a:hover {{ color: {p['text']}; }}
 
-/* Bölüm ilerlemesi (prototip `.progcard`): üç adım, bitenin dairesi yeşil. */
-.prog {{
-    margin-top: 22px; padding: 16px;
-    background: {p['surface']}; border: 1px solid {p['border']}; border-radius: 18px;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, {'.35' if mode == 'dark' else '.07'});
+/* Durum belirteci `done` (tokens.STATUS; prototip `.isaret.done`): altın
+ * dolu daire, koyu tik. Açık temada altın yüzeyden az ayrılıyor; kenarı
+ * koyu altınla (WCAG 1.4.11). */
+.state-mark {{ width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; flex: none; }}
+.state-mark.done {{ background: {p['accent']}; color: {p['on_accent']};
+    {f"box-shadow: inset 0 0 0 1px {p['accent_mark']};" if mode == 'light' else ''} }}
+.state-mark.done::after {{
+    content: ""; width: 8px; height: 4px; border: 2px solid currentColor; border-top: 0; border-right: 0;
+    transform: translateY(-1px) rotate(-45deg);
 }}
-.prog .h2 {{ font-size: 13px; font-weight: 600; color: {p['text_muted']}; margin-bottom: 12px; }}
-.steps3 {{ display: flex; flex-direction: column; gap: 10px; }}
-.step3 {{ display: flex; align-items: center; gap: 10px; font-size: 13px; color: {p['text']}; }}
-.step3 .o {{
-    width: 22px; height: 22px; border-radius: 50%; box-sizing: border-box;
-    border: 2px solid {p['border_strong']}; display: grid; place-items: center; flex: none;
-    transition: background var(--t-short) var(--out), border-color var(--t-short) var(--out);
-}}
-.step3.done .o {{ background: {p['success']}; border-color: {p['success']}; color: {p['on_success']}; }}
-.step3 .o svg {{ width: 13px; height: 13px; display: none; }}
-.step3.done .o svg {{ display: block; animation: pop var(--t-bounce) var(--bounce); }}
-.step3 small {{ margin-left: auto; font-size: 12px; color: {p['text_muted']}; }}
+.toc-inner a .state-mark.done::after {{ width: 6px; height: 3px; }}
 .bar {{ height: 7px; background: {p['border']}; border-radius: 4px; overflow: hidden; }}
 .bar i {{ display: block; height: 100%; background: {p['accent']}; border-radius: 4px; }}
 
@@ -164,12 +181,18 @@ aside.toc {{ grid-column: 3; padding-left: 48px; }}
 .content li {{ margin: 7px 0; }}
 .content a {{ color: {p['accent_text']}; }}
 .content strong {{ font-weight: 650; }}
+/* Bölüm sayfasının yazısı (prototip `.ders`): gövde 15,5 px, satır 1,65;
+ * başlıklarda iki ağırlık basamağı (650). */
+.page.section .content h1 {{ font-weight: 650; letter-spacing: -.01em; margin: 0 0 6px; line-height: 1.2; }}
+.page.section .content h2 {{ font-weight: 650; letter-spacing: -.01em; margin: 34px 0 10px; }}
+.page.section .content p {{ font-size: 15.5px; line-height: 1.65; margin: 0 0 14px; }}
 
 /* Terimler sözlüğü (core/glossary.py): terimin ilk geçtiği yer noktalı
- * altı çizgili; üzerine gelince (ya da odaklanınca) açıklama kartı. */
+ * altı çizgili (prototip `.terim`); üzerine gelince (ya da odaklanınca)
+ * açıklama kartı. */
 .term {{
     position: relative; cursor: help; outline: none;
-    border-bottom: 1.5px dotted {p['accent']};
+    border-bottom: 1px dotted {p['text_muted']};
 }}
 .term-card {{
     display: none; position: absolute; z-index: 30; left: -6px; top: calc(100% + 8px);
@@ -214,29 +237,38 @@ aside.toc {{ grid-column: 3; padding-left: 48px; }}
 .content .gl a.gl-review.on {{ color: {p['accent_text']}; border-color: {p['success']}; }}
 .content hr {{ border: none; border-top: 1px solid {p['border']}; margin: 32px 0; }}
 
+/* Başlığın altındaki 📖 ✏️ 📝 satırı ve "Bu bölümü bitirdin" tek satırı
+ * (prototip `.ders .meta`, `.ders .bitti`). */
 .meta {{
-    color: {p['text_muted']}; font-size: 13.5px;
-    margin-bottom: 30px; display: flex; gap: 16px; flex-wrap: wrap;
+    color: {p['text_muted']}; font-size: 13px;
+    margin-bottom: 22px; display: flex; gap: 16px; flex-wrap: wrap;
+}}
+.meta:has(+ .done-line) {{ margin-bottom: 4px; }}
+.done-line {{
+    display: flex; align-items: center; gap: 8px;
+    color: {p['text_muted']}; font-size: 13px; margin: 8px 0 22px;
 }}
 
 /* --- kod ------------------------------------------------------------ */
 
+/* Satır içi kod yüzey basamağında, metin renginde (prototip `.ders code`). */
 .content code {{
     font-family: {FONTS['mono']}; font-size: 13.5px;
-    background: {p['code_bg']}; padding: 2px 6px;
-    border-radius: 6px; color: {p['accent_text']};
+    background: {p['code_bg']}; padding: 1px 5px;
+    border-radius: 4px; color: inherit;
     /* Boşluksuz uzun satır içi kod (`Let's...implement...hello`) dar yönerge
        panelinde satırı taşırıyordu; sığmayınca kırılsın. */
     overflow-wrap: anywhere;
 }}
+/* Kod bloğu iki temada da koyu (prototip `pre.kod`, terminal alışkanlığı). */
 .content pre {{
     font-family: {FONTS['mono']}; font-size: 13.5px;
-    background: {p['code_bg']}; border: 1px solid {p['border']};
-    padding: 18px 20px; border-radius: 12px; margin: 18px 0;
-    overflow-x: auto; line-height: 1.65;
+    background: {p['code_panel']}; color: {p['code_text']};
+    padding: 16px 18px; border-radius: 8px; margin: 0 0 16px;
+    overflow-x: auto; line-height: 1.7;
 }}
 .content pre code {{
-    background: none; padding: 0; color: {p['text']};
+    background: none; padding: 0; color: {p['code_text']};
     border-radius: 0; font-size: 13.5px;
 }}
 
@@ -263,7 +295,9 @@ figure.fig img.out {{ display: block; max-width: 100%; height: auto; margin: 0 a
 .content table {{
     width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 14px;
     background: {p['surface']}; border-radius: 12px; overflow: hidden;
-    box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
+    /* Gölge yalnız yüzen katmanlarda (taslak §2.2); tablo 1 px çizgiyle ayrılır.
+       `border-collapse` köşeyi yuvarlatmadığı için çizgi halka olarak. */
+    box-shadow: 0 0 0 1px {p['border']};
 }}
 .content th {{
     background: {p['surface_alt']}; text-align: left;
@@ -318,10 +352,6 @@ figure.fig img.out {{ display: block; max-width: 100%; height: auto; margin: 0 a
 .banner.warn {{
     background: {p['warning_soft']}; border: 1px solid {p['warning']};
     color: {p['warning']};
-}}
-.banner.ok {{
-    background: {p['success_soft']}; border: 1px solid {p['success']};
-    color: {p['accent_text']};
 }}
 
 /* --- ders görselleri -------------------------------------------------
@@ -791,8 +821,6 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
 @keyframes glowOnce {{ 40% {{ box-shadow: 0 0 0 6px {p['accent_soft']}; }} }}
 /* Sıralı giriş: `.enter` kabının içindeki `.stg` öğeleri 40 ms arayla,
  * en fazla 8 öğe gecikir (B8). */
-/* Bölüm ilerlemesi çubuğu değişince dolarak ilerliyor (C4). */
-.prog .bar i {{ transition: width var(--t-count) var(--out); }}
 .enter .stg {{ animation: sIn var(--t-spring) var(--spring) both; animation-delay: calc(min(var(--n, 0), 7) * var(--stagger)); }}
 
 /* --- sürüm notları, Hakkında (C15) ---------------------------------------- */
