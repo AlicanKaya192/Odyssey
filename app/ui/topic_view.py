@@ -248,24 +248,23 @@ class TopicView(QWidget):
         numaralar birer düğme: hem "burada üç alıştırma var" bilgisini
         bakar bakmaz veriyor, hem de istediğine doğrudan atlatıyor.
         """
+        # Prototip `.alis-serit`: 44 px, altı çizgili; solda soluk sayaç,
+        # sağda numaralı noktalar. Alıştırmanın adı yalnız yönergede.
         self._switcher = QFrame()
-        self._switcher.setProperty("role", "topbar")
+        self._switcher.setProperty("role", "exercise-strip")
+        self._switcher.setFixedHeight(44)
         self._switcher.hide()
 
         layout = QHBoxLayout(self._switcher)
-        layout.setContentsMargins(
-            SPACING["lg"], SPACING["sm"], SPACING["lg"], SPACING["sm"]
-        )
-        layout.setSpacing(SPACING["sm"])
+        layout.setContentsMargins(20, 0, 20, 0)
+        layout.setSpacing(14)
 
         self._switcher_label = QLabel()
-        self._switcher_label.setProperty("role", "heading")
+        self._switcher_label.setProperty("role", "exercise-counter")
         layout.addWidget(self._switcher_label)
 
         layout.addStretch(1)
 
-        # İlerleme şeridi sağda: çözülenler patika renginde dolu ve onaylı,
-        # açık olan halkalı, aralarında çizgi (ui-taslak.md C6).
         self._stepper = Stepper()
         self._stepper.clicked.connect(self._go_exercise)
         layout.addWidget(self._stepper, 0, Qt.AlignmentFlag.AlignVCenter)

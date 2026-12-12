@@ -35,7 +35,7 @@ from PySide6.QtWidgets import QTextEdit, QWidget
 
 from . import text_scale
 from ..core.highlight import LINE_PATTERNS, SQL_FUNCTIONS, SQL_KEYWORDS, SQL_TYPES
-from ..resources.theme.tokens import FONT_SIZES, FONTS, PALETTES, SYNTAX
+from ..resources.theme.tokens import FONT_SIZES, FONTS, PALETTES, SYNTAX, mix
 
 INDENT = "    "  # Python'da girinti 4 boşluk
 INDENT_WIDTH = len(INDENT)
@@ -918,6 +918,14 @@ class CodeEditor(CodeEditing, QTextEdit):
         else:
             self.setStyleSheet(f"QTextEdit {{ font-size: {round(BASE_TEXT_PX * scale)}px; }}")
         self.ensurePolished()
+        if self._panel:
+            # Prototipteki 1,85 yazı boyuna göre (CSS `line-height`); Qt'nin
+            # oranı yazı tipinin kendi satır yüksekliğine göre işliyor, aynı
+            # 185 orada 30 px veriyordu (14 px yazıda 26 olmalı, ölçüldü).
+            dogal = QFontMetricsF(self.font()).lineSpacing()
+            hedef = PANEL_LINE_HEIGHT_PERCENT / 100 * PANEL_TEXT_PX * scale
+            self._line_height = max(100, round(hedef / dogal * 100)) if dogal else PANEL_LINE_HEIGHT_PERCENT
+            self._apply_line_spacing()
         self.setTabStopDistance(self.fontMetrics().horizontalAdvance(" ") * INDENT_WIDTH)
         self._update_margin()
 
@@ -936,7 +944,7 @@ class CodeEditor(CodeEditing, QTextEdit):
         """
         palette = PALETTES.get(self._ink(), PALETTES["light"])
         painter = QPainter(self._line_area)
-        if self.property("card") != "true":
+        if self.property("card") != "true" and not self._panel:
             painter.fillRect(event.rect(), QColor(palette["code_bg"]))
         # Kod panelinde numaralar sönük (prototip `.no`), sağdan 14 px içeride.
         soluk = (mix(palette["text_subtle"], PALETTES[self._mode]["code_panel"], 0.45) if self._panel

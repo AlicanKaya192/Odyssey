@@ -83,7 +83,7 @@ body {{
 
 .page.compact {{
     display: block;
-    padding: 24px 20px 40px;
+    padding: 18px 24px 40px;  /* prototip `.yonerge`: kenar 24 px */
 }}
 
 .content {{ grid-column: 2; min-width: 0; }}
@@ -624,6 +624,15 @@ figure.fig svg .dot3 {{ fill: {p['success']}; }}
 
 /* --- alıştırma yönergesi -------------------------------------------- */
 
+/* Zorluk (prototip `.zorluk`): üç nokta ve adı, ikincil renkte. */
+.diff {{ display: inline-flex; gap: 6px; align-items: center; margin: 0 0 14px;
+    font-size: 12.5px; color: {p['text_muted']}; }}
+.diff i {{ width: 7px; height: 7px; border-radius: 50%; box-sizing: border-box;
+    border: 1.5px solid {p['text_muted']}; display: inline-block; }}
+.diff i.d {{ background: {p['text_muted']}; }}
+/* Yönerge başlığı 22 px (prototip `.yonerge h2`). */
+.page.compact .content h1:first-child {{ font-size: 22px; font-weight: 700; line-height: 1.35; margin: 0 0 6px; }}
+.page.compact .content p {{ font-size: 14.5px; line-height: 1.6; }}
 .chips {{ display: flex; gap: 8px; margin: 10px 0 22px; flex-wrap: wrap; }}
 .chip {{
     font-size: 12px; font-weight: 650; padding: 5px 11px;

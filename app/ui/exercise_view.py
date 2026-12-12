@@ -13,8 +13,8 @@ Kod arka planda ayrı bir süreçte çalıştırılır; çalışırken arayüz d
 
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, Qt, QThread, Signal
-from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtCore import QSize, Qt, QThread, Signal
+from PySide6.QtGui import QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -35,6 +35,7 @@ from ..widgets.shortcut_panel import key_text
 from ..widgets.feedback import ButtonSpinner, EdgeFlash
 from ..core import pdf_preview, workspace_files
 from ..core.catalog import Exercise
+from ..core.goals import goals_for
 from ..core.grader import describe, summarise
 from ..core.language import LanguageManager
 from ..core.mistakes import explain
@@ -42,16 +43,15 @@ from ..core.progress import ProgressStore
 from ..core.runner import RunResult, run_code
 from ..core.stuck import STUCK_AFTER, failures_since_pass, find_spot
 from ..resources.icons import icon
-from ..resources.theme.tokens import PALETTES, SPACING
+from ..resources.theme.tokens import PALETTES, SPACING, mix
 from ..version import APP_VERSION
 from ..widgets.code_editor import CodeEditor
-from ..widgets.common import SegmentedControl
 from ..widgets.draw_pad import clean_drawing, empty_drawing
 from ..widgets.file_tabs import FileTabs
 from ..widgets.grip_splitter import GripSplitter
 from ..widgets.problem_panel import ProblemPanel
 from ..widgets.request_panel import RequestPanel
-from ..widgets.terminal_view import TerminalView, block, line
+from ..widgets.terminal_view import OutputPanel, UnderlineTabs, block, line
 from ..widgets.trace_panel import TracePanel
 from .attempt_history import exercise_markdown, run_detail
 from .git_exercise import GitWork, saved_commands
@@ -59,7 +59,7 @@ from .lesson_view import LessonView, render_markdown
 from .tables_window import TablesWindow
 
 # Zorluk göstergesi: dolu/boş daire. Renk körlüğü için renge ek olarak biçim.
-DIFFICULTY_LABELS = {1: "●○○", 2: "●●○", 3: "●●●"}
+DIFFICULTY_KEYS = {1: "exercise.level_easy", 2: "exercise.level_mid", 3: "exercise.level_hard"}
 
 
 def exercise_key(exercise: Exercise) -> str:
@@ -86,19 +86,23 @@ BRIEF_SOLUTIONS = 1
 PAGE_OUTPUT = 2
 PAGE_HISTORY = 3
 PAGE_REQUEST = 4
+PAGE_HINTS = 5
 # Sol paneldeki sekmelerin anahtarı → yığındaki sayfa.
 PAGES = {"prompt": BRIEF_PROMPT, "solutions": BRIEF_SOLUTIONS, "output": PAGE_OUTPUT,
-         "history": PAGE_HISTORY, "request": PAGE_REQUEST}
+         "history": PAGE_HISTORY, "request": PAGE_REQUEST, "hints": PAGE_HINTS}
 TAB_LABELS = {"prompt": "problem.tab_prompt", "solutions": "problem.tab_solutions",
               "output": "exercise.tab_output", "history": "history.tab",
-              "request": "request.tab"}
+              "request": "request.tab", "hints": "exercise.hints_tab"}
 
 # Nota eklenen kodun markdown etiketi (editör dili → kod bloğu etiketi).
 NOTE_TAGS = {"tsql": "sql", "shell": "bash", "text": "text"}
 
-# Terminal ile editör arasındaki ilk bölüşüm (piksel).
+# Terminal ile editör arasındaki ilk bölüşüm (piksel; prototip `.calisma`
+# alt satırı 260 px).
 EDITOR_SHARE = 560
-TERMINAL_SHARE = 240
+TERMINAL_SHARE = 260
+# Yönerge sütunu (prototip `.alis-govde`).
+BRIEF_WIDTH = 380
 
 # Terminaldeki düz yazı satırları bu genişlikte sarılıyor; satırlar
 # kaydırılmadığı için uzun bir açıklama yoksa ekrandan taşardı.
@@ -235,6 +239,63 @@ class SnapshotWorker(QThread):
         )
 
 
+class _BriefPanel(QFrame):
+    """Yönerge sütunu. Ayırıcının ilk bölüşümü bu boydan: kurulurken verilen
+    oran, içindeki belge kendi genişliğini isteyince kayboluyordu (yönerge
+    380 yerine 688 px açılıyordu, ölçüldü)."""
+
+    def sizeHint(self) -> QSize:  # noqa: N802 (Qt adlandırması)
+        return QSize(BRIEF_WIDTH, super().sizeHint().height())
+
+
+class RunButton(QPushButton):
+    """Çalıştır (prototip `.calistir`): altın, 30 px; yazının yanında "Ctrl ↵"
+    tuş görünümü. `setText` yazıyı değiştiriyor, tuş kutusu yerinde kalıyor."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setProperty("variant", "run")
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFixedHeight(30)
+        satir = QHBoxLayout(self)
+        satir.setContentsMargins(14, 0, 8, 0)
+        satir.setSpacing(8)
+        self._qicon = QIcon()
+        self._icon = QLabel()
+        self._label = QLabel()
+        self._label.setProperty("role", "run-label")
+        self._keys = QLabel(key_text("Ctrl") + " ↵")
+        self._keys.setProperty("role", "run-keys")
+        # İki uçta esneyen boşluk: "Çalışıyor"a göre genişleyen düğmede
+        # içerik ortada toplu kalıyor.
+        satir.addStretch(1)
+        for parca in (self._icon, self._label, self._keys):
+            parca.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            satir.addWidget(parca, 0, Qt.AlignmentFlag.AlignVCenter)
+        satir.addStretch(1)
+
+    def setText(self, text: str) -> None:  # noqa: N802 (Qt adlandırması)
+        self._label.setText(text.strip())
+        self.updateGeometry()
+
+    def text(self) -> str:
+        return self._label.text()
+
+    def setIcon(self, value: QIcon) -> None:  # noqa: N802
+        # Düğmenin kendi simgesi boş kalıyor; simge iç etikette (dönen yay da).
+        self._qicon = QIcon(value)
+        self._icon.setPixmap(value.pixmap(14, 14))
+
+    def icon(self) -> QIcon:
+        return QIcon(self._qicon)
+
+    def sizeHint(self) -> QSize:  # noqa: N802
+        return QSize(self.layout().sizeHint().width(), 30)
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        return self.sizeHint()
+
+
 class ExerciseView(QWidget):
     """Bir alıştırmanın tamamı."""
 
@@ -307,6 +368,10 @@ class ExerciseView(QWidget):
         # yok; çözümü gösteren yardımın kullanılıp kullanılmadığı sayılıyor.
         self._practice = False
         self._help_used = False
+        # Adım adım paneli (çıktı panelinin üçüncü sekmesi) açık mı.
+        self._tracing = False
+        # Hedefler sekmesinin dayandığı son çalıştırma (bu alıştırmanın).
+        self._last_result: RunResult | None = None
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -327,8 +392,8 @@ class ExerciseView(QWidget):
         self._git.solved.connect(self._on_git_solved)
         self._work_stack.addWidget(self._git)
         splitter.addWidget(self._work_stack)
-        # Maketteki oran: yönerge 340-430 arası, kalanı çalışma alanı.
-        splitter.setSizes([430, 770])
+        # Prototip `.alis-govde`: yönerge 380 px (`_BriefPanel` bu boyu
+        # istiyor), kalanı çalışma alanı.
         splitter.setStretchFactor(1, 1)
         layout.addWidget(splitter)
 
@@ -341,7 +406,7 @@ class ExerciseView(QWidget):
         widget'ı, yönerge ise HTML'di; iki ayrı motorun yazı tipleri ve
         boşlukları tutmadığı için ekran sıkışık ve orantısız duruyordu.
         """
-        panel = QFrame()
+        panel = _BriefPanel()
         panel.setProperty("surface", "plain")
 
         layout = QVBoxLayout(panel)
@@ -352,16 +417,16 @@ class ExerciseView(QWidget):
         # beliriyor. Çözüm sağdaki kâğıdın altına açıldığında kâğıdı
         # eziyordu (Alican bildirdi); solda açılınca kişi kendi kâğıdı sağda
         # dururken çözümü okuyup satır satır karşılaştırabiliyor.
-        self._brief_tabs = SegmentedControl()
+        # Prototip `.alt-sekme`: alt çizgili sekmeler, şeridin altı çizgili.
+        self._brief_tabs = UnderlineTabs(pad=0, gap=18)
         self._brief_tabs.changed.connect(self._on_brief_tab)
         tabs_row = QHBoxLayout()
-        tabs_row.setContentsMargins(SPACING["lg"], SPACING["sm"], SPACING["lg"], 0)
-        tabs_row.addWidget(self._brief_tabs)
+        tabs_row.setContentsMargins(24, 0, 24, 0)
+        tabs_row.addWidget(self._brief_tabs, 0, Qt.AlignmentFlag.AlignBottom)
         tabs_row.addStretch(1)
-        self._brief_tabs_holder = QWidget()
-        self._brief_tabs_holder.setProperty("role", "bare")
+        self._brief_tabs_holder = QFrame()
+        self._brief_tabs_holder.setProperty("role", "brief-tabs")
         self._brief_tabs_holder.setLayout(tabs_row)
-        self._brief_tabs_holder.hide()
         layout.addWidget(self._brief_tabs_holder)
 
         self._brief_stack = QStackedWidget()
@@ -382,6 +447,10 @@ class ExerciseView(QWidget):
         self._request_panel = RequestPanel(self._language)
         self._request_panel.send_requested.connect(self._send_request)
         self._brief_stack.addWidget(self._request_panel)
+        # İpuçları kendi sekmesinde (prototip `alis.ipucu`); kademeler aynı.
+        self._hints_view = LessonView(self._language, compact=True)
+        self._hints_view.action.connect(self._on_prompt_action)
+        self._brief_stack.addWidget(self._hints_view)
         layout.addWidget(self._brief_stack)
 
         return panel
@@ -394,37 +463,30 @@ class ExerciseView(QWidget):
     def _update_tabs(self, focus: str | None = None) -> None:
         """Sol paneldeki sekmeleri durumdan kurar; `focus` verilirse ona geçer.
 
-        Yönerge her zaman var. Problemde çözüm açılınca "Çözüm yolları", kod
+        Prototipteki gibi Yönerge · Denemelerim · İpuçları (ipucu yoksa
+        İpuçları yok); arkalarında gerektiğinde problemde "Çözüm yolları", kod
         alıştırmasında grafik ya da tutmayan çok satırlı çıktı varsa "Çıktı",
-        en az bir deneme kaydedildiyse "Denemelerim". Tek sekme kalırsa
-        sekme şeridi gizleniyor.
+        API alıştırmasında "İstek".
         """
         ex = self._exercise
-        anahtarlar = ["prompt"]
+        anahtarlar = ["prompt", "history"]
         if ex is not None:
+            if self._hints_html():
+                anahtarlar.append("hints")
             if ex.is_problem:
                 if self._revealed_solution:
                     anahtarlar.append("solutions")
-            elif ex.is_terminal:
-                pass
-            else:
-                if self._is_api_app():
-                    anahtarlar.append("request")
+            elif not ex.is_terminal:
                 if self._has_output:
                     anahtarlar.append("output")
-            if self._attempt_count:
-                anahtarlar.append("history")
+                if self._is_api_app():
+                    anahtarlar.append("request")
         if focus in anahtarlar:
             self._tab_current = focus
         if self._tab_current not in anahtarlar:
             self._tab_current = "prompt"
-        etiketler = [self._language.t(TAB_LABELS[k]) for k in anahtarlar]
-        if anahtarlar != self._tab_keys:
-            self._tab_keys = anahtarlar
-            self._brief_tabs.set_items(etiketler)
-        else:
-            self._brief_tabs.set_labels(etiketler)
-        self._brief_tabs_holder.setVisible(len(anahtarlar) > 1)
+        self._tab_keys = anahtarlar
+        self._brief_tabs.set_items([(self._language.t(TAB_LABELS[k]), "") for k in anahtarlar])
         self._brief_tabs.set_current(anahtarlar.index(self._tab_current), notify=False)
         self._brief_stack.setCurrentIndex(PAGES[self._tab_current])
 
@@ -436,7 +498,10 @@ class ExerciseView(QWidget):
             return
         denemeler = self._store.exercise_attempts(self._chapter_id, self._section_id, ex.id)
         self._attempt_count = len(denemeler)
-        if denemeler:
+        if not denemeler:
+            # Sekme her zaman duruyor (prototip); boşken bunu söylüyor.
+            self._history_view.show_text(self._language.t("history.empty"))
+        else:
             self._history_view.set_base_dir(ex.directory)
             self._history_view.show_text(
                 exercise_markdown(self._language, denemeler, "bash" if ex.is_terminal else ex.language, ex.is_problem)
@@ -463,7 +528,7 @@ class ExerciseView(QWidget):
                 ex = self._exercise
                 if ex is not None and not ex.is_problem and level >= len(ex.hints):
                     self._help_used = True
-            self._prompt.update_extra(self._extra_html())
+            self._update_extra()
             return
         if action == "lesson-spot":
             spot = self._stuck_spot()
@@ -550,13 +615,12 @@ class ExerciseView(QWidget):
         # Ölçek üç kademe; beklenmedik bir değer boş bir "Zorluk:" etiketi
         # bırakmasın, en yakın kademeye çekiliyor (içerik denetimi de bakıyor).
         difficulty = min(max(self._exercise.difficulty, 1), 3)
-        tone = {1: "easy", 2: "mid", 3: "hard"}.get(difficulty, "")
-        label = html.escape(
-            f"{self._language.t('exercise.difficulty')}: "
-            f"{DIFFICULTY_LABELS.get(difficulty, '')}"
-        )
+        # Prototip `.zorluk`: dolu ve boş noktalar, yanında adı ("orta").
+        noktalar = "".join('<i class="d"></i>' if i < difficulty else "<i></i>" for i in range(3))
+        ad = html.escape(self._language.t(DIFFICULTY_KEYS[difficulty]))
         return (
-            f'<div class="chips"><span class="chip {tone}">{label}</span></div>'
+            f'<div class="diff" title="{html.escape(self._language.t("exercise.difficulty"))}">'
+            f'{noktalar}<span>{ad}</span></div>'
         )
 
     def _refresh_prompt(self) -> None:
@@ -570,8 +634,10 @@ class ExerciseView(QWidget):
 
         self._prompt.set_base_dir(self._exercise.directory)
         self._prompt.show_text(
-            f"# {title}\n\n{self._chips_html()}\n\n{body}", extra=self._extra_html()
+            f"# {title}\n\n{self._chips_html()}\n\n{body}", extra=self._stuck_html()
         )
+        self._hints_view.set_base_dir(self._exercise.directory)
+        self._hints_view.show_text("", extra=self._hints_html())
 
     # --- takıldın mı? -------------------------------------------------------
 
@@ -633,77 +699,153 @@ class ExerciseView(QWidget):
             + "</div>"
         )
 
-    def _extra_html(self) -> str:
-        return self._stuck_html() + self._hints_html()
+    def _update_extra(self) -> None:
+        """Yönergenin altındaki "Takıldın mı?" kartı ve İpuçları sekmesi."""
+        self._prompt.update_extra(self._stuck_html())
+        self._hints_view.update_extra(self._hints_html())
 
     # --- sağ: editör ve sonuçlar -----------------------------------------
 
     def _build_work(self) -> QWidget:
-        """Sağ taraf: editör ve çalıştırma şeridi, altında terminal.
+        """Sağ taraf (prototip `.calisma`): üstte koyu kod paneli (dosya çubuğu
+        ve editör), altında sekmeli çıktı paneli (Çıktı · Hedefler · Adım adım).
 
-        İkisinin arasındaki ayırıcı sürüklenebiliyor (tutamağı görünür).
-        Terminal her zaman duruyor; sonuç için ayrıca bir panel açılmıyor.
+        İkisinin arasındaki ayırıcı sürüklenebiliyor. Editör ve çıktı iki
+        temada da koyu (taslak §10).
         """
-        top = QWidget()
-        top_layout = QVBoxLayout(top)
-        # Prototip `.work`: editör ve terminal kenarlardan boşluklu kartlar.
-        top_layout.setContentsMargins(8, 14, 18, 0)
-        top_layout.setSpacing(0)
-
-        # Editör kartı (prototip `.editor`): yuvarlak köşeli zemini kart
-        # boyuyor; editör saydam ve köşelere taşmasın diye içeriden boşluklu.
+        # Kod paneli (prototip `.duzenleyici`): kenara yapışık, köşesiz.
         self._editor_card = QFrame()
-        self._editor_card.setProperty("role", "editor-card")
+        self._editor_card.setProperty("role", "code-panel")
         kart = QVBoxLayout(self._editor_card)
-        kart.setContentsMargins(4, 6, 4, 6)
+        kart.setContentsMargins(0, 0, 0, 0)
         kart.setSpacing(0)
-        # Çok dosyalı alıştırmada üstte dosya sekmeleri, her dosyanın kendi
-        # editörü (geri alma geçmişi dosya başına). Tek dosyada yalnızca ana
-        # editör var ve sekmeler gizli.
-        self._file_tabs = FileTabs()
-        self._file_tabs.current_changed.connect(lambda name: self._show_file(name, focus=True))
-        self._file_tabs.hide()
-        kart.addWidget(self._file_tabs)
+        kart.addWidget(self._build_file_bar())
         self._editor_stack = QStackedWidget()
         self._editor_stack.setProperty("role", "bare")
         self._main_editor = self._new_editor()
         self._editor = self._main_editor
         self._editors: dict[str, CodeEditor] = {}
         self._editor_stack.addWidget(self._main_editor)
-        kart.addWidget(self._editor_stack)
+        kart.addWidget(self._editor_stack, 1)
         for tus, adim in (("Ctrl+PgDown", 1), ("Ctrl+PgUp", -1)):
             kisayol = QShortcut(QKeySequence(tus), self)
             kisayol.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
             kisayol.activated.connect(lambda adim=adim: self._file_tabs.step(adim))
-        self._editor_flash = EdgeFlash(self._editor_card, radius=16)
-        top_layout.addWidget(self._editor_card, 1)
-        top_layout.addWidget(self._build_runbar())
+        self._editor_flash = EdgeFlash(self._editor_card, radius=0)
 
-        self._terminal = TerminalView()
-        # Adım adım izleme terminalin yerinde açılıyor (aynı yer, aynı renkler).
+        # Çıktı paneli (prototip `.cikis`): sekmeler ve sağda tek birincil
+        # düğme, Çalıştır. Adım adım izleme üçüncü sekmede açılıyor.
+        self._output = OutputPanel()
+        self._terminal = self._output.terminal
+        self._goals = self._output.goals
+        self._goals.clicked.connect(self._on_goal_clicked)
         self._trace = TracePanel()
         self._trace.step_changed.connect(self._on_trace_step)
         self._trace.closed.connect(self.close_trace)
         self._trace.source_requested.connect(self._on_trace_source)
-        self._bottom_stack = QStackedWidget()
-        self._bottom_stack.addWidget(self._terminal)
-        self._bottom_stack.addWidget(self._trace)
-        alt = QWidget()
-        alt.setProperty("role", "bare")
-        alt_layout = QVBoxLayout(alt)
-        alt_layout.setContentsMargins(8, 0, 18, 14)
-        alt_layout.addWidget(self._bottom_stack)
+        self._output.add_page("trace", self._trace, hidden=True)
+        self._run_button = RunButton()
+        self._run_button.clicked.connect(self.run)
+        # Çalışırken düğmede dönen yay; sonuçta editörün kenarı yanıp söner (C6).
+        self._run_spinner = ButtonSpinner(self._run_button)
+        self._output.add_action(self._run_button)
 
         self._work_splitter = GripSplitter(Qt.Orientation.Vertical)
-        self._work_splitter.addWidget(top)
-        self._work_splitter.addWidget(alt)
+        self._work_splitter.addWidget(self._editor_card)
+        self._work_splitter.addWidget(self._output)
         self._work_splitter.setSizes([EDITOR_SHARE, TERMINAL_SHARE])
         self._work_splitter.setStretchFactor(0, 1)
         return self._work_splitter
 
+    def _build_file_bar(self) -> QWidget:
+        """Dosya çubuğu (prototip `.dosya-cubuk`): solda dosya sekmesi, sağda
+        sakin araçlar (Tablolar, Sunucu, Adım adım, Baştan başla, ⋯)."""
+        bar = QFrame()
+        bar.setObjectName("fileBar")
+        bar.setFixedHeight(38)
+        satir = QHBoxLayout(bar)
+        satir.setContentsMargins(0, 0, 8, 0)
+        satir.setSpacing(2)
+
+        # Tek dosyada adı, çok dosyada sekmeler (her dosyanın kendi editörü).
+        self._file_tab = QFrame()
+        self._file_tab.setObjectName("fileTab")
+        sekme = QHBoxLayout(self._file_tab)
+        sekme.setContentsMargins(16, 0, 16, 0)
+        sekme.setSpacing(8)
+        self._file_icon = QLabel()
+        self._file_label = QLabel()
+        self._file_label.setObjectName("fileName")
+        sekme.addWidget(self._file_icon)
+        sekme.addWidget(self._file_label)
+        satir.addWidget(self._file_tab)
+        self._file_tabs = FileTabs()
+        self._file_tabs.current_changed.connect(lambda name: self._show_file(name, focus=True))
+        self._file_tabs.hide()
+        satir.addWidget(self._file_tabs)
+        satir.addStretch(1)
+
+        # Yalnızca SQL alıştırmalarında: Python'da gösterilecek tablo yok.
+        self._tables_button = self._bar_tool(self._show_tables)
+        self._tables_button.hide()
+        # API 2: uygulamayı gerçekten açıp tarayıcıda `/docs` göstermek.
+        self._server_button = self._bar_tool(self._toggle_server)
+        self._server_spinner = ButtonSpinner(self._server_button, PALETTES["dark"]["text_muted"])
+        self._server_button.hide()
+        # Adım adım: yalnızca Python alıştırmalarında.
+        self._trace_button = self._bar_tool(self.start_trace)
+        self._trace_spinner = ButtonSpinner(self._trace_button, PALETTES["dark"]["text_muted"])
+        self._reset_button = self._bar_tool(self._reset)
+        # ⋯: kodu resim olarak paylaşmak (`ui/solution_card.py`).
+        self._share_button = self._bar_tool(self._show_share_menu)
+        for dugme in (self._tables_button, self._server_button, self._trace_button,
+                      self._reset_button, self._share_button):
+            satir.addWidget(dugme)
+        self._file_bar = bar
+        self._style_file_bar()
+        return bar
+
+    def _bar_tool(self, handler) -> QPushButton:
+        dugme = QPushButton()
+        dugme.setCursor(Qt.CursorShape.PointingHandCursor)
+        dugme.setIconSize(QSize(16, 16))
+        dugme.clicked.connect(lambda: handler())
+        return dugme
+
+    def _style_file_bar(self) -> None:
+        """Dosya çubuğu iki temada da koyu panelin renkleriyle (prototip:
+        #A8A59C araçlar, kod metni dosya adı, yarı saydam çizgiler)."""
+        d = PALETTES["dark"]
+        cizgi = mix(d["code_panel"], d["code_text"], 0.07)
+        self._file_bar.setStyleSheet(
+            f"QFrame#fileBar {{ background: transparent; border: none;"
+            f" border-bottom: 1px solid {cizgi}; border-radius: 0; }}"
+            f"QFrame#fileTab {{ background: {mix(d['code_panel'], d['code_text'], 0.03)};"
+            f" border: none; border-right: 1px solid {cizgi}; border-radius: 0;"
+            f" min-height: 37px; max-height: 37px; }}"
+            f"QLabel#fileName {{ color: {d['code_text']}; font-size: 13px; background: transparent; }}"
+            f"QPushButton {{ background: transparent; border: none; border-radius: 6px;"
+            f" color: {d['text_muted']}; padding: 0 8px; min-height: 28px; max-height: 28px;"
+            f" font-size: 13.5px; font-weight: 500; }}"
+            f"QPushButton:hover {{ background: {mix(d['code_panel'], d['code_text'], 0.06)};"
+            f" color: {d['code_text']}; }}"
+        )
+
+    def _on_goal_clicked(self, _index: int) -> None:
+        """Tutmayan hedefe tıklanınca editöre dönülüyor; hata satırı varsa orada."""
+        self._editor.setFocus()
+        satir = self._editor.error_line
+        if satir:
+            blok = self._editor.document().findBlockByNumber(satir - 1)
+            imlec = self._editor.textCursor()
+            imlec.setPosition(blok.position())
+            self._editor.setTextCursor(imlec)
+            self._editor.ensureCursorVisible()
+
     def _new_editor(self) -> CodeEditor:
         editor = CodeEditor(mode=self._mode)
-        editor.setProperty("card", "true")
+        # İki temada da koyu kod panelinde (taslak §10).
+        editor.set_panel(True)
         editor.run_requested.connect(self.run)
         editor.edited.connect(lambda: self._on_editor_edited(editor))
         return editor
@@ -736,6 +878,9 @@ class ExerciseView(QWidget):
             self._editors[item.name] = editor
         self._file_tabs.set_files([(item.name, item.language, item.readonly) for item in files])
         self._file_tabs.setVisible(exercise.is_multi_file)
+        # Tek dosyada adı sekme gibi duruyor (prototip "cozum.py").
+        self._file_label.setText(files[0].name if files else "")
+        self._file_tab.setVisible(not exercise.is_multi_file and bool(files))
         self._editor = self._main_editor
         self._editor_stack.setCurrentWidget(self._main_editor)
 
@@ -779,116 +924,6 @@ class ExerciseView(QWidget):
         # Çözüm açık mı; kayıtta da tutuluyor, bölüme dönünce açık kalsın.
         self._revealed_solution = False
         return self._problem
-
-    def _build_runbar(self) -> QWidget:
-        bar = QFrame()
-        bar.setProperty("role", "bare")
-
-        # Prototip `.runrow`: solda tuş kutucukları (Ctrl + Enter), sağda düğmeler.
-        layout = QHBoxLayout(bar)
-        layout.setContentsMargins(0, 10, 0, 10)
-        layout.setSpacing(10)
-
-        self._shortcut_hint = QWidget()
-        self._shortcut_hint.setProperty("role", "bare")
-        kisayol = QHBoxLayout(self._shortcut_hint)
-        kisayol.setContentsMargins(0, 0, 0, 0)
-        kisayol.setSpacing(4)
-        for parca in ("Ctrl", "+", "Enter"):
-            etiket = QLabel(key_text(parca))
-            etiket.setProperty("role", "kbd" if parca != "+" else "muted")
-            kisayol.addWidget(etiket, 0, Qt.AlignmentFlag.AlignVCenter)
-        layout.addWidget(self._shortcut_hint)
-        layout.addStretch(1)
-
-        # Yalnızca SQL alıştırmalarında görünüyor: Python alıştırmasında
-        # gösterilecek bir tablo yok.
-        self._tables_button = QPushButton()
-        self._tables_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._tables_button.clicked.connect(self._show_tables)
-        self._tables_button.hide()
-        layout.addWidget(self._tables_button)
-
-        # Kodu resim olarak paylaşmak (`ui/solution_card.py`): PNG kaydet ya da
-        # panoya kopyala. Yalnızca kod alıştırmalarında (çalıştır çubuğu orada).
-        self._share_button = QPushButton()
-        self._share_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._share_button.clicked.connect(self._show_share_menu)
-        layout.addWidget(self._share_button)
-
-        self._reset_button = QPushButton()
-        self._reset_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._reset_button.clicked.connect(self._reset)
-        layout.addWidget(self._reset_button)
-
-        # Adım adım: yalnızca Python alıştırmalarında (SQL'de satır satır
-        # izlenecek bir program yok).
-        self._trace_button = QPushButton()
-        self._trace_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._trace_button.clicked.connect(self.start_trace)
-        self._trace_spinner = ButtonSpinner(self._trace_button)
-        layout.addWidget(self._trace_button)
-
-        # API 2: uygulamayı gerçekten açıp tarayıcıda `/docs` göstermek.
-        self._server_button = QPushButton()
-        self._server_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._server_button.clicked.connect(self._toggle_server)
-        self._server_spinner = ButtonSpinner(self._server_button)
-        self._server_button.hide()
-        layout.addWidget(self._server_button)
-
-        self._run_button = QPushButton()
-        self._run_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._run_button.setProperty("variant", "primary")
-        self._run_button.clicked.connect(self.run)
-        # Çalışırken düğmede dönen yay; sonuçta editörün çerçevesi yanıp söner (C6).
-        self._run_spinner = ButtonSpinner(self._run_button)
-        layout.addWidget(self._run_button)
-
-        self._runbar = bar
-        self._fitting_runbar = False
-        bar.installEventFilter(self)
-        return bar
-
-    def eventFilter(self, watched, event) -> bool:  # noqa: N802 (Qt adlandırması)
-        if watched is self._runbar and event.type() == QEvent.Type.Resize:
-            self._fit_runbar()
-        return super().eventFilter(watched, event)
-
-    def _fit_runbar(self) -> None:
-        """Dar pencerede çubuk sırayla küçülüyor, düğmeler kırpılmasın.
-
-        1080 piksellik pencerede API 2'nin çubuğu (sunucu düğmesiyle) zaten
-        taşıyordu, Paylaş gelince Python'unki de taşıdı (27 Ekim, ölçüldü).
-        Önce yalnızca bilgi veren "Ctrl + Enter" gizleniyor; yetmezse Paylaş
-        ve Baştan başla yalnızca simgeye iniyor (adları ipucunda). Geniş
-        pencerede hepsi yazılı: yalnızca simge Paylaş'ı anlatmıyordu.
-        """
-        if self._fitting_runbar:
-            return
-        self._fitting_runbar = True
-        t = self._language.t
-        yazilar = {self._share_button: t("solution_card.button"), self._reset_button: t("exercise.reset")}
-        self._shortcut_hint.setVisible(True)
-        for dugme, yazi in yazilar.items():
-            dugme.setText("  " + yazi)
-        adimlar = [lambda: self._shortcut_hint.setVisible(False),
-                   lambda: self._share_button.setText(""),
-                   lambda: self._reset_button.setText("")]
-        for adim in adimlar:
-            if self._runbar.width() >= self._runbar_needed():
-                break
-            adim()
-        self._reset_button.setToolTip(t("exercise.reset") if not self._reset_button.text() else "")
-        self._fitting_runbar = False
-
-    def _runbar_needed(self) -> int:
-        """Çubuktaki görünür parçaların doğal genişlikleri ve aralıkları."""
-        spacing = self._runbar.layout().spacing()
-        parcalar = [w for w in (self._shortcut_hint, self._tables_button, self._share_button,
-                                self._reset_button, self._trace_button, self._server_button,
-                                self._run_button) if not w.isHidden()]
-        return sum(max(w.sizeHint().width(), w.minimumWidth()) + spacing for w in parcalar)
 
     # --- çözüm kartı ------------------------------------------------------
 
@@ -1061,7 +1096,6 @@ class ExerciseView(QWidget):
         # API 2: önceki alıştırmanın sunucusu kapanıyor, istek paneli sıfırlanıyor.
         self.stop_server()
         self._server_button.setVisible(self._is_api_app())
-        self._fit_runbar()
         self._request_panel.reset(self._first_path())
         self.close_trace()
         if self._tables_window is not None:
@@ -1225,6 +1259,36 @@ class ExerciseView(QWidget):
         self._terminal.set_welcome(self._welcome_html())
         self._terminal.clear()
         self._set_output(False)
+        self._last_result = None
+        self._refresh_goals()
+        self._output.show_page("output")
+
+    # --- hedefler ------------------------------------------------------------
+
+    def _refresh_goals(self) -> None:
+        """Hedefler sekmesi (taslak §10): denetimler önceden ○, çalıştırınca
+        ✓ ya da ✕; sekmenin yanında tutan / toplam."""
+        ex = self._exercise
+        denetimler = ex.checks if ex is not None and not ex.is_problem and not ex.is_terminal else []
+        self._output.set_page_visible("goals", bool(denetimler))
+        if not denetimler:
+            return
+        sonuc = self._last_result
+        sonuclar = sonuc.checks if sonuc is not None and sonuc.checks else None
+        hedefler = goals_for(denetimler, sonuclar, self._language)
+        tutan = sum(1 for _ad, durum, _n in hedefler if durum == "done")
+        kalan = len(hedefler) - tutan
+        t = self._language.t
+        if sonuc is None:
+            ozet = t("goals.summary_pending")
+        elif sonuclar is None:
+            ozet = t("goals.summary_error")
+        elif kalan == 0:
+            ozet = t("goals.summary_done")
+        else:
+            ozet = t("goals.summary_one") if kalan == 1 else t("goals.summary_many", n=kalan)
+        self._goals.set_goals(ozet, hedefler)
+        self._output.set_label("goals", t("exercise.goals_tab"), f"{tutan}/{len(hedefler)}")
 
     # --- terminal ----------------------------------------------------------
 
@@ -1484,7 +1548,7 @@ class ExerciseView(QWidget):
             )
             self._load_history()
             self._session_fails = 0 if result.passed else self._session_fails + 1
-            self._prompt.update_extra(self._extra_html())
+            self._update_extra()
         # Kart bu alıştırmada ilk kez çıktıysa yönerge öne geliyor ve terminal
         # oraya işaret ediyor; yoksa "Çıktı" sekmesinin arkasında kalıyordu.
         yeni_kart = (not result.passed and not self._stuck_announced
@@ -1507,6 +1571,11 @@ class ExerciseView(QWidget):
         if yeni_kart:
             govde += self._prose(self._language.t("stuck.terminal"), "accent", prefix="💡 ")
         self._terminal.finish(govde)
+        self._last_result = result
+        self._refresh_goals()
+        # Tutmayan hedef varsa Hedefler sekmesi öne geliyor (prototip).
+        if not result.passed and result.checks and self._output.current_page == "output":
+            self._output.show_page("goals")
 
         # Tablolar penceresi açıksa çalıştırmanın bıraktığı hâli gösteriyor.
         if result.tables:
@@ -1521,7 +1590,7 @@ class ExerciseView(QWidget):
 
     @property
     def tracing(self) -> bool:
-        return self._bottom_stack.currentWidget() is self._trace
+        return self._tracing
 
     def start_trace(self, source: str = "user") -> None:
         """Kodu izleyerek çalıştırır; bitince panel terminalin yerinde açılır.
@@ -1580,7 +1649,6 @@ class ExerciseView(QWidget):
         arayüz: "Takıldın mı?" kartı ve çözüm kartını paylaşma yok."""
         self._practice = on
         self._share_button.setVisible(not on)
-        self._fit_runbar()
 
     @property
     def helped(self) -> bool:
@@ -1655,7 +1723,10 @@ class ExerciseView(QWidget):
         if toplam and boylar[1] < toplam * pay:
             ust = int(toplam * (1 - pay))
             self._work_splitter.setSizes([ust, toplam - ust])
-        self._bottom_stack.setCurrentWidget(self._trace)
+        self._tracing = True
+        self._output.set_label("trace", self._language.t("trace.button"))
+        self._output.set_page_visible("trace", True)
+        self._output.show_page("trace")
         aciklama = explain(result.error)
         ipucu = self._language.t(aciklama.key, **aciklama.values) if aciklama is not None else ""
         self._trace.load(result.steps, result.stdout, result.error, result.steps_truncated, ipucu,
@@ -1672,9 +1743,10 @@ class ExerciseView(QWidget):
 
     def close_trace(self) -> None:
         """Paneli kapatır, editördeki işareti kaldırır."""
-        if not hasattr(self, "_bottom_stack") or not self.tracing:
+        if not self.tracing:
             return
-        self._bottom_stack.setCurrentWidget(self._terminal)
+        self._tracing = False
+        self._output.set_page_visible("trace", False)
         for editor in self._editors.values():
             editor.set_trace_line(None)
         if self._sizes_before_trace:
@@ -1701,7 +1773,7 @@ class ExerciseView(QWidget):
         self._load_history()
         self._update_tabs()
         self._session_fails = 0 if passed else self._session_fails + 1
-        self._prompt.update_extra(self._extra_html())
+        self._update_extra()
         attempts = self._store.attempts(self._chapter_id, self._section_id, self._exercise.id)
         if passed or attempts >= REVEAL_AFTER_ATTEMPTS:
             self._reveal_solutions(True)
@@ -1720,7 +1792,7 @@ class ExerciseView(QWidget):
         if failed:
             self._session_fails += 1
             if self._session_fails == STUCK_AFTER:
-                self._prompt.update_extra(self._extra_html())
+                self._update_extra()
 
     def _on_git_solved(self, exercise_id: str) -> None:
         """Hedeflerin hepsi tuttu: çözüldü olarak kaydet, deneme listesine yaz."""
@@ -1734,7 +1806,7 @@ class ExerciseView(QWidget):
         self._session_fails = 0
         self._load_history()
         self._update_tabs()
-        self._prompt.update_extra(self._extra_html())
+        self._update_extra()
         self.solved.emit(exercise_id)
 
     def _save_problem_state(self, solved: bool | None = None, count_attempt: bool = False) -> None:
@@ -1819,11 +1891,16 @@ class ExerciseView(QWidget):
         # Simge baştan var: dönen yay onun yerine geçiyor, düğme genişlemiyor.
         p = PALETTES.get(mode, PALETTES["light"])
         if self._run_spinner._saved_icon is None:  # noqa: SLF001
-            self._run_button.setIcon(icon("play", p["on_accent"], 16))
-        self._reset_button.setIcon(icon("refresh", p["text"], 16))
-        self._share_button.setIcon(icon("image", p["text"], 16))
+            self._run_button.setIcon(icon("ui-play", p["on_accent"], 14))
+        # Dosya çubuğunun araçları iki temada da koyu panelin üstünde.
+        arac = PALETTES["dark"]["text_muted"]
+        self._reset_button.setIcon(icon("ui-restart", arac, 16))
+        self._share_button.setIcon(icon("ui-more", arac, 16))
         if self._trace_spinner._saved_icon is None:  # noqa: SLF001
-            self._trace_button.setIcon(icon("steps", p["text"], 16))
+            self._trace_button.setIcon(icon("ui-steps", arac, 16))
+        self._file_icon.setPixmap(icon("ui-file", PALETTES["dark"]["code_text"], 14).pixmap(14, 14))
+        self._brief_tabs.set_colors(p["text"], p["text_muted"], p["text_subtle"])
+        self._hints_view.set_mode(mode)
         for editor in {self._main_editor, *self._editors.values()}:
             editor.set_mode(mode)
         self._file_tabs.set_mode(mode)
@@ -1840,19 +1917,19 @@ class ExerciseView(QWidget):
             self._tables_window.set_mode(mode)
 
     def retranslate(self) -> None:
-        self._run_button.setText("  " + self._language.t("exercise.run"))
-        self._reset_button.setText("  " + self._language.t("exercise.reset"))
-        self._trace_button.setText("  " + self._language.t("trace.button"))
+        t = self._language.t
+        self._run_button.setText(t("exercise.run"))
+        # Prototip: Baştan başla ve ⋯ yalnız simge, adları ipucunda.
+        self._reset_button.setToolTip(t("exercise.reset"))
+        self._trace_button.setText(" " + t("trace.button"))
         self._retranslate_server()
         self._server_button.setToolTip(self._language.t("server.tip"))
         self._request_panel.retranslate()
         self._trace_button.setToolTip(self._language.t("trace.button_tip"))
-        # Yalnızca simge ne işe yaradığını anlatmıyordu (Alican 27 Ekim): yazılı.
-        self._share_button.setText("  " + self._language.t("solution_card.button"))
-        self._share_button.setToolTip(self._language.t("solution_card.tip"))
+        # ⋯ menüsünün içinde Paylaş (taslak §10, onaylı prototip).
+        self._share_button.setToolTip(t("solution_card.button"))
         self._trace.retranslate(self._language.t)
         self._fix_run_width()
-        self._fit_runbar()
         self._tables_button.setText(self._language.t("tables.button"))
         self._file_tabs.set_texts(self._language.t("files.readonly"), self._language.t("files.error_here"))
         if self._tables_window is not None:
@@ -1865,8 +1942,9 @@ class ExerciseView(QWidget):
         self._update_tabs()
         if self._attempt_count:
             self._load_history()
-        self._terminal.set_title(self._language.t("terminal.title"))
-        self._terminal.clear_button.setText(self._language.t("terminal.clear"))
+        self._output.set_label("output", t("exercise.output_tab"))
+        self._output.clear_button.setText(t("terminal.clear"))
+        self._refresh_goals()
         self._terminal.set_welcome(self._welcome_html())
         if self._exercise is not None and self._exercise.is_problem and self._revealed_solution:
             self._render_solutions()
