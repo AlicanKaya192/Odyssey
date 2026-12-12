@@ -51,10 +51,6 @@ düzeltildiğinde uygulamanın tamamı yeniden indirilmiyor.
   soldaki liste aldı. Çıkış, güncelleme ve "Neler yeni?" pencereleri,
   tanıtım turu ve paylaşım kartı yeni tasarıma göre yeniden çizildi.
 
----
-
-## [1.10.0] — Yayınlanmadı
-
 ### Eklendi
 - **Mülakat Provası: Vaka ve "Hatalı satırı bul".** Vaka provasında bir makine
   öğrenmesi ya da veri sistemi senaryosunda adım adım karar verirsiniz: hangi

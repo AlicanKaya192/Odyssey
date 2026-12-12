@@ -55,10 +55,6 @@ lecture note does not mean downloading the whole application again.
   replaces the tabs. The exit, update and "What's new?" windows, the tour and
   the share card have been redrawn for the new design.
 
----
-
-## [1.10.0] — Unreleased
-
 ### Added
 - **Interview Practice: Case and "Find the bug".** In the case round you make
   decisions step by step in a machine learning or data system scenario: which
