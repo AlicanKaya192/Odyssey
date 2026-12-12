@@ -1,8 +1,8 @@
 """Notlarım: kullanıcının kendi notları.
 
-Solda klasör ağacı, sağda seçili not. Klasörler önce patikalar (katalog
-sırasıyla), sonra kullanıcının kendi açtığı klasörler, en sonda gerekirse
-"Diğer" (patikası bu sürümde olmayan notlar). Her klasörün not sayısı
+Solda klasör ağacı, sağda seçili not. Önce kullanıcının kendi açtığı
+klasörler, sonra patikalar (katalog sırasıyla), en sonda gerekirse "Diğer"
+(patikası bu sürümde olmayan notlar). Her klasörün not sayısı
 satırın sağında, soluk; boş klasörde "0" — sayı yalnızca dolu klasörde
 yazılınca boş olanlar "sayı gelmedi" gibi okunuyordu.
 
@@ -28,7 +28,7 @@ from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import QElapsedTimer, QPoint, QPointF, QRectF, QSize, QStandardPaths, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QKeySequence, QPainter, QPen, QShortcut, QTextCursor
+from PySide6.QtGui import QColor, QCursor, QFont, QFontMetrics, QIcon, QKeySequence, QPainter, QShortcut, QTextCursor
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
@@ -61,11 +61,11 @@ from ..core.user_notes import (
     build_zip,
     note_to_markdown,
     read_notes_file,
-    render_note,
+    render_body,
     safe_filename,
 )
 from ..resources.icons import icon
-from ..resources.theme.tokens import PALETTES, READING_WIDTH, SPACING
+from ..resources.theme.tokens import PAGE, PALETTES, SPACING
 from ..widgets.note_editor import NoteEditor
 from ..widgets.note_toolbar import NoteToolbar
 from . import titlebar
@@ -77,6 +77,10 @@ from ..resources.logos import logo_key, logo_pixmap
 from .new_note_dialog import FOLDER_PREFIX, NewNoteDialog
 
 SIDE_WIDTH = 300
+# Yan liste ile okuyucu arası (prototip `.iki-sutun` gap).
+COLUMN_GAP = 48
+# Not metninin en geniş hâli (taslak §15).
+READER_MAX = 1040
 
 # Yazmayı bıraktıktan kaç milisaniye sonra kaydedilsin. Her tuşta yazmak
 # gereksiz; bir saniyeden uzunu da "kaydetti mi" diye düşündürüyor.
@@ -84,73 +88,87 @@ SAVE_DELAY_MS = 700
 
 ROLE_KIND = Qt.ItemDataRole.UserRole
 ROLE_ID = Qt.ItemDataRole.UserRole + 1
-# Klasördeki not sayısı; satırın sağına ayrı çiziliyor.
+# Satırdaki not sayısı; satırın sağına ayrı çiziliyor.
 ROLE_COUNT = Qt.ItemDataRole.UserRole + 2
+# Bölüm satırının bölüm kimliği (ROLE_ID modülün anahtarı).
+ROLE_SECTION = Qt.ItemDataRole.UserRole + 3
+# Tek notlu bölüm satırının notu (satır doğrudan o notu açıyor).
+ROLE_NOTE = Qt.ItemDataRole.UserRole + 4
 
-# Klasör adı uzunsa sayıyla çakışmasın diye sağda bırakılan pay.
-COUNT_SPACE = 56
+# Ağaçtaki öğe türleri. Başlıklar ("Klasörlerim", modül adları) seçilmiyor;
+# altlarında satırlar: kendi klasörleri, bölümler (not sayısıyla) ve notlar.
+KIND_LABEL = "label"
+KIND_MODULE = "module"
+KIND_FOLDER = "folder"
+KIND_SECTION = "section"
+KIND_NOTE = "note"
+HEADER_KINDS = (KIND_LABEL, KIND_MODULE)
 
 # Katalogda karşılığı olmayan klasör (başka bir sürümden gelen not gibi).
 OTHER_FOLDER = ""
 
 PAGE_EMPTY, PAGE_READ, PAGE_EDIT = 0, 1, 2
 
+# Okuma hâlindeki düğmelerin `app:` eylemleri.
+READER_EDIT = "note-edit"
+READER_LESSON = "note-lesson"
+READER_MOVE = "note-move"
+READER_DELETE = "note-delete"
+
 
 class _TreeDelegate(QStyledItemDelegate):
-    """Ağacın çizimi.
+    """Ağacın çizimi (prototip `.yan-liste`).
 
-    Klasörün altındaki not içeri alınarak çiziliyor: seçim ve üzerine
-    gelme zemini notun kendi kutusuyla başlıyor, girinti boşluğu boş
-    kalıyor. Klasörün not sayısı satırın sağında soluk renkte; adı uzunsa
-    sayının altına girmeden kısaltılıyor.
+    Başlıklar küçük, soluk ve kalın (`h4`); satırlar 38 px, seçili olan
+    ikinci yüzey basamağında ve kalın, not sayısı sağda soluk. Klasörün ya da
+    bölümün içindeki notlar biraz içeriden başlıyor. Uzun modül adı
+    kırpılmıyor, iki satıra iniyor.
     """
 
-    FOLDER_HEIGHT = 40
-    TWO_LINE_HEIGHT = 58
-    NOTE_HEIGHT = 34
-    LOGO = 24
+    HEADER_HEIGHT = 34
+    TWO_LINE_HEIGHT = 50
+    ROW_HEIGHT = 38
+    INDENT = 12
+    PAD = 12
+    HEADER_TOP = 14
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         koyu = PALETTES["dark"]
-        self.count_color = QColor(koyu["text_muted"])
+        self.count_color = QColor(koyu["text_subtle"])
         self.text_color = QColor(koyu["text"])
-        self.hover_color = QColor(koyu["surface_hover"])
-        self.select_color = QColor(koyu["accent_soft"])
-        # Sıralı giriş saati (klasör satırları 40 ms arayla 8 px aşağıdan).
+        self.muted_color = QColor(koyu["text_muted"])
+        self.hover_color = QColor(koyu["surface"])
+        self.select_color = QColor(koyu["surface_alt"])
+        # Sıralı giriş saati (satırlar 40 ms arayla 8 px aşağıdan).
         self.enter_clock = None
-        # Klasör okunun açısı (0 sağa, 1 aşağı); açılıp kapanırken yayla döner.
-        self.turn: dict = {}
 
     def sizeHint(self, option, index) -> QSize:  # noqa: N802
-        if index.parent().isValid():
-            return QSize(option.rect.width(), self.NOTE_HEIGHT)
-        # Modül adları uzun ("Veri Bilimi ve Makine Öğrenmesi..."); sığmayan
-        # ad kırpılmıyor, iki satıra iniyor ve satır uzuyor.
         genislik = self.parent().viewport().width()
+        if index.data(ROLE_KIND) not in HEADER_KINDS:
+            return QSize(genislik, self.ROW_HEIGHT)
         satirlar = self._name_lines(option.font, index.data(Qt.ItemDataRole.DisplayRole) or "",
-                                    genislik, index.data(ROLE_COUNT))
-        boy = self.TWO_LINE_HEIGHT if len(satirlar) > 1 else self.FOLDER_HEIGHT
-        return QSize(genislik, boy)
+                                    genislik, None)
+        return QSize(genislik, self.TWO_LINE_HEIGHT if len(satirlar) > 1 else self.HEADER_HEIGHT)
 
     @staticmethod
-    def _name_font(base: QFont) -> QFont:
+    def _header_font(base: QFont) -> QFont:
         font = QFont(base)
         font.setWeight(QFont.Weight.DemiBold)
+        font.setPixelSize(12)
+        return font
+
+    @staticmethod
+    def _row_font(base: QFont, selected: bool) -> QFont:
+        font = QFont(base)
+        font.setWeight(QFont.Weight.DemiBold if selected else QFont.Weight.Normal)
         font.setPixelSize(14)
         return font
 
     def _name_lines(self, base: QFont, text: str, row_width: float, count) -> list[str]:
-        """Klasör adı en fazla iki satır; ikinci satır sığmazsa kısaltılıyor.
-
-        Yer `paint`'teki hesapla aynı: kenar payları, logo, ok ve sayı
-        düşülüyor.
-        """
-        sayi = QFont(base)
-        sayi.setWeight(QFont.Weight.Normal)
-        sayi_genis = QFontMetrics(sayi).horizontalAdvance(str(count)) + 10 if count is not None else 0
-        yer = max(0.0, row_width - 4 - 8 - self.LOGO - 10 - 10 - 20 - sayi_genis)
-        olcu = QFontMetrics(self._name_font(base))
+        """Başlık en fazla iki satır; ikinci satır sığmazsa kısaltılıyor."""
+        yer = max(0.0, row_width - 2 * self.PAD)
+        olcu = QFontMetrics(self._header_font(base))
         if olcu.horizontalAdvance(text) <= yer:
             return [text]
         kelimeler = text.split()
@@ -164,18 +182,8 @@ class _TreeDelegate(QStyledItemDelegate):
         return [olcu.elidedText(text, Qt.TextElideMode.ElideRight, int(yer))]
 
     def paint(self, painter, option, index) -> None:
-        if index.parent().isValid():
-            option = QStyleOptionViewItem(option)
-            option.rect = option.rect.adjusted(SPACING["lg"] + 8, 0, 0, 0)
-            super().paint(painter, option, index)
-            return
-
-        # Klasör satırı (prototip `.ntree .fold`): 24 px logo, kalın ad,
-        # sağda not sayısı ve açılınca aşağı dönen ok.
-        count = index.data(ROLE_COUNT)
         opt = QStyleOptionViewItem(option)
         self.initStyleOption(opt, index)
-        r = QRectF(opt.rect).adjusted(2, 2, -2, -2)
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         if self.enter_clock is not None:
@@ -184,43 +192,38 @@ class _TreeDelegate(QStyledItemDelegate):
             k = spring(max(0.0, min(1.0, gecen / 420)))
             painter.setOpacity(max(0.0, min(1.0, k)))
             painter.translate(0, 8 * (1 - k))
-        if opt.state & QStyle.StateFlag.State_Selected:
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(self.select_color)
-            painter.drawRoundedRect(r, 10, 10)
-        elif opt.state & QStyle.StateFlag.State_MouseOver:
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(self.hover_color)
-            painter.drawRoundedRect(r, 10, 10)
-
-        x = r.left() + 8
-        simge = index.data(Qt.ItemDataRole.DecorationRole)
-        if isinstance(simge, QIcon):
-            pix = simge.pixmap(self.LOGO, self.LOGO)
-            painter.drawPixmap(QRectF(x, r.center().y() - self.LOGO / 2, self.LOGO, self.LOGO), pix, QRectF(pix.rect()))
-        x += self.LOGO + 10
-
-        sag = r.right() - 10
-        # Ok: sağa bakan ince çizgi; klasör açıkken aşağı döner.
-        # Boş klasörde açılacak bir şey yok; ok hep sağa bakıyor.
-        acik = bool(opt.state & QStyle.StateFlag.State_Open) and index.model().rowCount(index) > 0
-        aci = self.turn.get(index.data(ROLE_ID), 1.0 if acik else 0.0)
-        painter.save()
-        painter.translate(sag - 5, r.center().y())
-        painter.rotate(90 * aci)
-        kalem = QPen(self.count_color, 1.6)
-        kalem.setCapStyle(Qt.PenCapStyle.RoundCap)
-        kalem.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-        painter.setPen(kalem)
-        painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawPolyline([QPointF(-2, -4), QPointF(2, 0), QPointF(-2, 4)])
+        if index.data(ROLE_KIND) in HEADER_KINDS:
+            self._paint_header(painter, opt)
+        else:
+            self._paint_row(painter, opt, index)
         painter.restore()
-        sag -= 20
 
-        font = QFont(opt.font)
+    def _paint_header(self, painter, opt) -> None:
+        painter.setFont(self._header_font(opt.font))
+        painter.setPen(self.count_color)
+        alan = QRectF(opt.rect).adjusted(self.PAD, self.HEADER_TOP, -self.PAD, 0)
+        satirlar = self._name_lines(opt.font, opt.text, opt.rect.width(), None)
+        boy = painter.fontMetrics().height()
+        for i, satir in enumerate(satirlar):
+            painter.drawText(QRectF(alan.left(), alan.top() + i * boy, alan.width(), boy),
+                             int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), satir)
+
+    def _paint_row(self, painter, opt, index) -> None:
+        # Klasörün ya da bölümün içindeki not biraz içeriden başlıyor.
+        icerde = index.parent().isValid() and index.parent().parent().isValid()
+        r = QRectF(opt.rect).adjusted(self.INDENT if icerde else 0, 0, 0, 0)
+        secili = bool(opt.state & QStyle.StateFlag.State_Selected)
+        if secili or opt.state & QStyle.StateFlag.State_MouseOver:
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(self.select_color if secili else self.hover_color)
+            painter.drawRoundedRect(r, 8, 8)
+
+        x, sag = r.left() + self.PAD, r.right() - self.PAD
+        count = index.data(ROLE_COUNT)
         if count is not None:
-            font.setWeight(QFont.Weight.Normal)
-            painter.setFont(font)
+            sayi = QFont(opt.font)
+            sayi.setPixelSize(12)
+            painter.setFont(sayi)
             painter.setPen(self.count_color)
             yazi = str(count)
             genis = painter.fontMetrics().horizontalAdvance(yazi)
@@ -228,18 +231,12 @@ class _TreeDelegate(QStyledItemDelegate):
                              int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter), yazi)
             sag -= genis + 10
 
-        painter.setFont(self._name_font(opt.font))
-        painter.setPen(self.text_color)
-        satirlar = self._name_lines(opt.font, opt.text, opt.rect.width(), count)
-        if opt.rect.height() < self.TWO_LINE_HEIGHT:
-            satirlar = [painter.fontMetrics().elidedText(opt.text, Qt.TextElideMode.ElideRight,
-                                                         int(max(0, sag - x)))]
-        satir_boy = painter.fontMetrics().height()
-        ust = r.center().y() - satir_boy * len(satirlar) / 2
-        for i, satir in enumerate(satirlar):
-            painter.drawText(QRectF(x, ust + i * satir_boy, max(0, sag - x), satir_boy),
-                             int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), satir)
-        painter.restore()
+        painter.setFont(self._row_font(opt.font, secili))
+        hover = bool(opt.state & QStyle.StateFlag.State_MouseOver)
+        painter.setPen(self.text_color if secili or hover else self.muted_color)
+        ad = painter.fontMetrics().elidedText(opt.text, Qt.TextElideMode.ElideRight, int(max(0, sag - x)))
+        painter.drawText(QRectF(x, r.top(), max(0, sag - x), r.height()),
+                         int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), ad)
 
 
 class _Frozen:
@@ -290,7 +287,9 @@ class NotebookView(QWidget):
         self._dirty = False
         # Editöre program metin yüklerken değişiklik sayılmasın.
         self._loading = False
-        self._collapsed: set[str] = set()
+        # Açık klasörler ve bölümler (içlerindeki notlar görünür). Varsayılan
+        # kapalı: prototipte satır yalnız adını ve not sayısını gösteriyor.
+        self._expanded: set[str] = set()
         # "Yeni not" hangi klasörü önersin: en son tıklanan klasör ya da not.
         self._folder_hint = ""
         # Notu olmayan modüller varsayılan olarak gizli: 25 modülün hepsi
@@ -316,11 +315,29 @@ class NotebookView(QWidget):
             or Path.home()
         )
 
-        row = QHBoxLayout(self)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(0)
+        # Geniş düzen (`tokens.PAGE`, prototip `#s-notlar`): üstte alt başlık,
+        # altında solda 300 px liste, sağda okuyucu; kap 1600 px'te durur.
+        outer = QHBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        page = QWidget()
+        page.setProperty("role", "bare")
+        page.setMaximumWidth(PAGE["max"])
+        column = QVBoxLayout(page)
+        column.setContentsMargins(PAGE["left"], PAGE["top"], PAGE["right"], 0)
+        column.setSpacing(0)
+        self._lede = QLabel()
+        self._lede.setProperty("role", "page-lede")
+        column.addWidget(self._lede)
+        column.addSpacing(16)
+        row = QHBoxLayout()
+        row.setSpacing(COLUMN_GAP)
         row.addWidget(self._build_side())
         row.addWidget(self._build_main(), 1)
+        column.addLayout(row, 1)
+        outer.addStretch(0)
+        outer.addWidget(page, 1)
+        outer.addStretch(0)
 
         kisayol = QShortcut(QKeySequence("Ctrl+N"), self, self.new_note)
         kisayol.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
@@ -330,69 +347,43 @@ class NotebookView(QWidget):
     # --- kurulum ----------------------------------------------------------
 
     def _build_side(self) -> QWidget:
+        """Sol sütun (prototip `.yan-liste`): arama, klasör ve not listesi;
+        altta prototipte olmayan ama korunan eylemler (yeni not, yeni klasör,
+        indir, yükle) sakin düğmeler olarak."""
         side = QFrame()
         side.setProperty("role", "notebook-side")
         side.setFixedWidth(SIDE_WIDTH)
 
         column = QVBoxLayout(side)
-        column.setContentsMargins(SPACING["md"], SPACING["md"], SPACING["md"], SPACING["md"])
-        column.setSpacing(SPACING["md"])
-
-        top = QHBoxLayout()
-        top.setSpacing(SPACING["sm"])
-        self._new_button = QPushButton()
-        self._new_button.setProperty("variant", "primary")
-        self._new_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._new_button.clicked.connect(self.new_note)
-        top.addWidget(self._new_button, 1)
-        self._folder_button = QPushButton()
-        self._folder_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._folder_button.setIconSize(QSize(18, 18))
-        self._folder_button.setFixedWidth(46)
-        self._folder_button.clicked.connect(self.new_folder)
-        top.addWidget(self._folder_button)
-        column.addLayout(top)
-
-        # İndir / Yükle. İndirmenin menüsü düğmeye bağlanmıyor, basınca
-        # açılıyor: bağlanınca Qt düğmenin kenarına kendi okunu çiziyor.
-        transfer = QHBoxLayout()
-        transfer.setSpacing(SPACING["sm"])
-        self._download_button = QPushButton()
-        self._download_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._download_button.clicked.connect(self._show_download_menu)
-        self._upload_button = QPushButton()
-        self._upload_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._upload_button.clicked.connect(self.upload)
-        transfer.addWidget(self._download_button, 1)
-        transfer.addWidget(self._upload_button, 1)
-        column.addLayout(transfer)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
 
         self._search = QLineEdit()
+        self._search.setProperty("role", "notebook-search")
         self._search.setClearButtonEnabled(True)
+        self._search_icon = self._search.addAction(QIcon(), QLineEdit.ActionPosition.LeadingPosition)
         self._search.textChanged.connect(self._on_search)
         column.addWidget(self._search)
+        # Aramayla ilk başlık arası prototipteki gibi (ölçüldü: 6 px eksikti).
+        column.addSpacing(6)
 
         self._tree = QTreeWidget()
         self._tree.setProperty("role", "notebook-tree")
         self._tree_style = None
         self._apply_tree_style()
         self._tree.setHeaderHidden(True)
-        # Açma oku yok: klasöre tıklamak açıp kapatıyor. Qt'nin oku bizim
-        # temamızda çizilmiyor, yerine bir şey koymak da kalabalık ediyordu.
+        # Açma oku yok: satıra tıklamak açıp kapatıyor.
         self._tree.setRootIsDecorated(False)
-        # Ağacın kendi girintisi yok; notları `_TreeDelegate` içeri alıyor.
-        # Girinti ağaçta olunca seçim o boşluğu da ayrı bir parça olarak
-        # boyuyordu ve notun solunda kopuk bir vurgu kalıyordu.
+        # Ağacın kendi girintisi yok; içerideki notları `_TreeDelegate` içeri
+        # alıyor. Girinti ağaçta olunca seçim o boşluğu da ayrı bir parça
+        # olarak boyuyordu ve notun solunda kopuk bir vurgu kalıyordu.
         self._tree.setIndentation(0)
         self._delegate = _TreeDelegate(self._tree)
         self._tree.setItemDelegate(self._delegate)
-        self._tree.setIconSize(QSize(18, 18))
         self._tree.setMouseTracking(True)
         self._tree.itemClicked.connect(self._on_item_clicked)
-        # Klasör açılırken notlar kayarak açılıyor (prototip `.kids`), ok dönüyor.
+        # Klasör ya da bölüm açılırken notlar kayarak açılıyor.
         self._tree.setAnimated(True)
-        self._tree.itemExpanded.connect(lambda item: self._turn_arrow(item, 1.0))
-        self._tree.itemCollapsed.connect(lambda item: self._turn_arrow(item, 0.0))
         self._tree_entered = False
         self._enter_timer = QTimer(self)
         self._enter_timer.setInterval(16)
@@ -409,10 +400,10 @@ class NotebookView(QWidget):
         column.addWidget(self._no_match, 1)
 
         self._empty_toggle = QPushButton()
-        self._empty_toggle.setProperty("variant", "ghost")
+        self._empty_toggle.setProperty("variant", "side-link")
         self._empty_toggle.setCursor(Qt.CursorShape.PointingHandCursor)
         self._empty_toggle.clicked.connect(self._toggle_empty)
-        column.addWidget(self._empty_toggle)
+        column.addWidget(self._empty_toggle, 0, Qt.AlignmentFlag.AlignLeft)
 
         self._status = QLabel()
         self._status.setProperty("role", "muted")
@@ -421,18 +412,48 @@ class NotebookView(QWidget):
         self._status_timer.timeout.connect(self._status.hide)
         column.addWidget(self._status)
 
+        # İndirmenin menüsü düğmeye bağlanmıyor, basınca açılıyor: bağlanınca
+        # Qt düğmenin kenarına kendi okunu çiziyor.
+        actions = QHBoxLayout()
+        actions.setContentsMargins(0, 8, 0, SPACING["md"])
+        actions.setSpacing(2)
+        self._new_button = self._side_button(self.new_note)
+        self._folder_button = self._side_button(self.new_folder)
+        self._download_button = self._side_button(self._show_download_menu)
+        self._upload_button = self._side_button(self.upload)
+        actions.addWidget(self._new_button)
+        actions.addStretch(1)
+        for button in (self._folder_button, self._download_button, self._upload_button):
+            actions.addWidget(button)
+        column.addLayout(actions)
+
         return side
 
+    def _side_button(self, handler) -> QPushButton:
+        """Yan sütunun altındaki sakin düğme (prototip `.dg-duz`)."""
+        button = QPushButton()
+        button.setProperty("variant", "side-action")
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.setIconSize(QSize(16, 16))
+        button.clicked.connect(handler)
+        return button
+
     def _build_main(self) -> QWidget:
+        """Sağ sütun: okuma hâlinde not belgesi (yer, başlık, araç çubuğu ve
+        gövde belgenin içinde, prototip `.okuyucu`); yazma hâlinde üstte yer
+        satırı ve düğmeler, altında editör."""
         main = QWidget()
+        main.setProperty("role", "bare")
+        main.setMaximumWidth(READER_MAX)
         column = QVBoxLayout(main)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(0)
 
-        # Eylem şeridi: solda notun yeri, sağda düğmeler.
-        bar = QWidget()
-        bar_row = QHBoxLayout(bar)
-        bar_row.setContentsMargins(SPACING["xl"], SPACING["md"], SPACING["xl"], SPACING["sm"])
+        # Yazma hâlinin şeridi: solda notun yeri, sağda düğmeler.
+        self._bar = QWidget()
+        self._bar.setProperty("role", "bare")
+        bar_row = QHBoxLayout(self._bar)
+        bar_row.setContentsMargins(0, 0, 0, SPACING["sm"])
         bar_row.setSpacing(SPACING["sm"])
 
         self._crumb = QLabel()
@@ -446,12 +467,12 @@ class NotebookView(QWidget):
         bar_row.addWidget(self._saved)
 
         self._lesson_button = self._bar_button("ghost", self._go_to_lesson)
-        self._move_button = self._bar_button("ghost", self._show_move_menu)
+        self._move_button = self._bar_button("ghost", lambda: self._show_move_menu())
         self._delete_button = self._bar_button("ghost", self._delete)
         self._edit_button = self._bar_button("primary", self._toggle_edit)
         for button in (self._lesson_button, self._move_button, self._delete_button, self._edit_button):
             bar_row.addWidget(button)
-        column.addWidget(bar)
+        column.addWidget(self._bar)
 
         self._pages = QStackedWidget()
 
@@ -465,6 +486,7 @@ class NotebookView(QWidget):
         from ..widgets.document_view import DocumentView
 
         self._reader = DocumentView()
+        self._reader.action.connect(self._on_reader_action)
         self._pages.addWidget(self._reader)
 
         self._pages.addWidget(self._build_editor())
@@ -479,14 +501,14 @@ class NotebookView(QWidget):
         return button
 
     def _build_editor(self) -> QWidget:
-        """Yazma hâli: ad, araç çubuğu, editör — ortada, okuma genişliğinde."""
+        """Yazma hâli: ad, araç çubuğu, editör — okuyucuyla aynı sütunda."""
         page = QWidget()
+        page.setProperty("role", "bare")
         outer = QHBoxLayout(page)
-        outer.setContentsMargins(SPACING["xl"], SPACING["sm"], SPACING["xl"], SPACING["xl"])
+        outer.setContentsMargins(0, 0, 0, SPACING["xl"])
         outer.setSpacing(0)
 
         column = QWidget()
-        column.setMaximumWidth(READING_WIDTH + SPACING["xxl"] * 2)
         inner = QVBoxLayout(column)
         inner.setContentsMargins(0, 0, 0, 0)
         inner.setSpacing(SPACING["sm"])
@@ -504,9 +526,7 @@ class NotebookView(QWidget):
         inner.addWidget(self._toolbar)
         inner.addWidget(self._editor, 1)
 
-        outer.addStretch(1)
-        outer.addWidget(column, 10)
-        outer.addStretch(1)
+        outer.addWidget(column, 1)
         return page
 
     # --- klasörler --------------------------------------------------------
@@ -589,7 +609,9 @@ class NotebookView(QWidget):
         return [e for e in self._entries if self._entry_key(e) == key]
 
     def _rebuild_tree(self) -> None:
-        palette = PALETTES.get(self._mode, PALETTES["light"])
+        """Yan liste (prototip `#s-notlar`): önce "Klasörlerim" ve kendi
+        klasörleri, sonra modül başlıkları; modülün altında notlu bölümler
+        (not sayısıyla) ve bir derse bağlı olmayan notlar."""
         self._tree.clear()
 
         grouped: dict[str, list[dict]] = {}
@@ -597,42 +619,28 @@ class NotebookView(QWidget):
             if self._matches is None or entry["id"] in self._matches:
                 grouped.setdefault(self._entry_key(entry), []).append(entry)
 
+        arama = self._matches is not None
         gizli = 0
-        for key, title, icon_name, color in self._folders():
+        klasorler_basligi = None
+        # Prototipte "Klasörlerim" en üstte, patikalar altında.
+        sirali = sorted(self._folders(), key=lambda folder: self._custom_id(folder[0]) is None)
+        for key, title, *_ in sirali:
             notes = grouped.get(key, [])
-            if self._matches is not None and not notes:
+            if arama and not notes:
                 continue
-            if not notes and not self._show_empty and self._custom_id(key) is None:
+            if self._custom_id(key) is not None:
+                if klasorler_basligi is None:
+                    klasorler_basligi = self._header(KIND_LABEL, self._language.t("notebook.my_folders"), None)
+                folder = self._row(klasorler_basligi, KIND_FOLDER, title, key, len(notes))
+                self._add_notes(folder, notes, arama or key in self._expanded)
+                continue
+            if not notes and not self._show_empty:
                 gizli += 1
                 continue
-            folder = QTreeWidgetItem([title])
-            folder.setData(0, ROLE_KIND, "folder")
-            folder.setData(0, ROLE_ID, key)
-            folder.setData(0, ROLE_COUNT, len(notes))
-            # Patika klasörlerinde patikanın logosu (E2); kendi klasörlerinde simge.
-            if self._catalog.chapter(key) is not None:
-                folder.setIcon(0, QIcon(logo_pixmap(logo_key(icon_name, key), color, 24)))
-            else:
-                folder.setIcon(0, icon(icon_name or "folder", color or palette["text_muted"], 22))
-            font = folder.font(0)
-            font.setWeight(QFont.Weight.DemiBold)
-            folder.setFont(0, font)
-            self._tree.addTopLevelItem(folder)
-
-            for entry in notes:
-                child = QTreeWidgetItem([entry["title"]])
-                child.setData(0, ROLE_KIND, "note")
-                child.setData(0, ROLE_ID, entry["id"])
-                child.setIcon(0, icon("file-text", palette["text_muted"], 16))
-                folder.addChild(child)
-                if entry["id"] == self._current:
-                    self._tree.setCurrentItem(child)
-
-            # Aramada eşleşen her klasör açık: sonuç kapalı klasörde saklanmasın.
-            folder.setExpanded(self._matches is not None or key not in self._collapsed)
+            module = self._header(KIND_MODULE, title, key)
+            self._add_module_rows(module, key, notes, arama)
 
         t = self._language.t
-        arama = self._matches is not None
         bos_sonuc = arama and self._tree.topLevelItemCount() == 0
         self._tree.setVisible(not bos_sonuc)
         self._no_match.setText(t("notebook.no_match"))
@@ -643,17 +651,59 @@ class NotebookView(QWidget):
             self._empty_toggle.setText(t("notebook.show_empty", count=gizli))
         self._empty_toggle.setVisible(not arama and (self._show_empty or gizli > 0))
 
-    def _turn_arrow(self, item: QTreeWidgetItem, hedef: float) -> None:
-        anahtar = item.data(0, ROLE_ID)
-        if item.childCount() == 0:
-            hedef = 0.0
-        simdi = self._delegate.turn.get(anahtar, 1.0 - hedef)
+    def _header(self, kind: str, title: str, key) -> QTreeWidgetItem:
+        """Seçilmeyen başlık ("Klasörlerim" ya da modül adı); hep açık."""
+        item = QTreeWidgetItem([title])
+        item.setData(0, ROLE_KIND, kind)
+        item.setData(0, ROLE_ID, key)
+        item.setFlags(Qt.ItemFlag.ItemIsEnabled)
+        self._tree.addTopLevelItem(item)
+        item.setExpanded(True)
+        return item
 
-        def ayarla(v: float, a=anahtar) -> None:
-            self._delegate.turn[a] = v
-            self._tree.viewport().update()
+    def _row(self, parent: QTreeWidgetItem, kind: str, title: str, key, count) -> QTreeWidgetItem:
+        item = QTreeWidgetItem([title])
+        item.setData(0, ROLE_KIND, kind)
+        item.setData(0, ROLE_ID, key)
+        item.setData(0, ROLE_COUNT, count)
+        parent.addChild(item)
+        return item
 
-        motion.animate(self._tree, f"turn:{anahtar}", simdi, hedef, ayarla, "spring", "spring")
+    def _add_notes(self, parent: QTreeWidgetItem, notes: list[dict], expanded: bool) -> None:
+        """Notları satıra ekler; açık notu içeren satır da açılıyor."""
+        for entry in notes:
+            child = self._row(parent, KIND_NOTE, entry["title"], entry["id"], None)
+            if entry["id"] == self._current:
+                expanded = True
+                self._tree.setCurrentItem(child)
+        parent.setExpanded(expanded)
+
+    def _add_module_rows(self, module: QTreeWidgetItem, key: str, notes: list[dict], arama: bool) -> None:
+        """Modülün bölüm satırları (not sayısıyla) ve derse bağlı olmayan notları.
+
+        Tek notlu bölüm satırı doğrudan o not; birden çok notlu bölüm
+        tıklanınca açılıp notlarını gösteriyor.
+        """
+        bolumler: dict[str, list[dict]] = {}
+        for entry in notes:
+            bolumler.setdefault(entry["section_id"] or "", []).append(entry)
+        for section_id, entries in bolumler.items():
+            section = self._catalog.section(key, section_id) if section_id else None
+            if section is None:
+                for entry in entries:
+                    item = self._row(module, KIND_NOTE, entry["title"], entry["id"], None)
+                    if entry["id"] == self._current:
+                        self._tree.setCurrentItem(item)
+                continue
+            row = self._row(module, KIND_SECTION, self._language.pick(section.title), key, len(entries))
+            row.setData(0, ROLE_SECTION, section_id)
+            if len(entries) == 1:
+                row.setData(0, ROLE_ID, key)
+                row.setData(0, ROLE_NOTE, entries[0]["id"])
+                if entries[0]["id"] == self._current:
+                    self._tree.setCurrentItem(row)
+                continue
+            self._add_notes(row, entries, arama or f"{key}/{section_id}" in self._expanded)
 
     def _tick_tree_enter(self) -> None:
         self._tree.viewport().update()
@@ -681,16 +731,29 @@ class NotebookView(QWidget):
             after_reveal(self, basla)
 
     def _on_item_clicked(self, item: QTreeWidgetItem, _column: int) -> None:
-        if item.data(0, ROLE_KIND) == "folder":
-            key = item.data(0, ROLE_ID)
-            self._folder_hint = key
-            item.setExpanded(not item.isExpanded())
-            if item.isExpanded():
-                self._collapsed.discard(key)
-            else:
-                self._collapsed.add(key)
+        """Başlık "Yeni not" için klasörü önerir; klasör ve çok notlu bölüm
+        açılıp kapanır (bölüm açılınca ilk notu da açılır); not açılır."""
+        kind = item.data(0, ROLE_KIND)
+        if kind == KIND_LABEL:
             return
-        self.open_note(int(item.data(0, ROLE_ID)))
+        if kind == KIND_NOTE:
+            self.open_note(int(item.data(0, ROLE_ID)))
+            return
+        key = item.data(0, ROLE_ID)
+        self._folder_hint = key
+        if kind == KIND_MODULE:
+            return
+        if item.data(0, ROLE_NOTE) is not None:
+            self.open_note(int(item.data(0, ROLE_NOTE)))
+            return
+        acik_anahtar = key if kind == KIND_FOLDER else f"{key}/{item.data(0, ROLE_SECTION)}"
+        item.setExpanded(not item.isExpanded())
+        if item.isExpanded():
+            self._expanded.add(acik_anahtar)
+            if kind == KIND_SECTION and item.childCount():
+                self.open_note(int(item.child(0).data(0, ROLE_ID)))
+        else:
+            self._expanded.discard(acik_anahtar)
 
     def _tree_menu(self, position) -> None:
         """Sağ tık menüsü.
@@ -701,11 +764,17 @@ class NotebookView(QWidget):
         `exec`'in döndürdüğü eylemin kimliğine güvenilmiyor.
         """
         item = self._tree.itemAt(position)
+        if item is not None and item.data(0, ROLE_KIND) == KIND_LABEL:
+            item = None
         t = self._language.t
         menu = QMenu(self)
 
-        if item is not None and item.data(0, ROLE_KIND) == "note":
-            entry_id = int(item.data(0, ROLE_ID))
+        not_kimligi = None
+        if item is not None:
+            not_kimligi = (item.data(0, ROLE_ID) if item.data(0, ROLE_KIND) == KIND_NOTE
+                           else item.data(0, ROLE_NOTE))
+        if not_kimligi is not None:
+            entry_id = int(not_kimligi)
             entry = self._store.notebook_entry(entry_id)
             menu.addAction(t("notebook.edit")).triggered.connect(
                 lambda: self.open_note(entry_id, edit=True)
@@ -817,7 +886,8 @@ class NotebookView(QWidget):
             if key != OTHER_FOLDER and key != current
         ]
 
-    def _show_move_menu(self) -> None:
+    def _show_move_menu(self, position: QPoint | None = None) -> None:
+        """Taşı menüsü; yazma şeridinde düğmenin altında, okuyucuda imlecin yerinde."""
         entry = self._entry()
         if entry is None:
             return
@@ -826,7 +896,9 @@ class NotebookView(QWidget):
             menu.addAction(title).triggered.connect(
                 lambda _=False, k=key: self.move_note(entry["id"], k)
             )
-        menu.exec(self._move_button.mapToGlobal(QPoint(0, self._move_button.height() + 4)))
+        if position is None:
+            position = self._move_button.mapToGlobal(QPoint(0, self._move_button.height() + 4))
+        menu.exec(position)
 
     def move_note(self, entry_id: int, key: str) -> None:
         """Notu `key` klasörüne taşır."""
@@ -838,7 +910,7 @@ class NotebookView(QWidget):
             son = self._store.move_notebook_entry(entry_id, chapter_id=key)
         if son is None:
             return
-        self._collapsed.discard(key)
+        self._expanded.add(key)
         self._folder_hint = key
         self._show_status(self._language.t("notebook.moved", folder=self._folder_title(key)))
         self.refresh()
@@ -990,7 +1062,7 @@ class NotebookView(QWidget):
             self.refresh()
             ilk = self._store.notebook_entry(ids[0])
             if ilk is not None:
-                self._collapsed.discard(self._entry_key(ilk))
+                self._expanded.add(self._entry_key(ilk))
                 self._rebuild_tree()
             self.changed.emit()
         return len(ids)
@@ -1036,7 +1108,7 @@ class NotebookView(QWidget):
         self._editing = True
         key = f"{FOLDER_PREFIX}{folder_id}" if folder_id is not None else chapter_id
         self._folder_hint = key
-        self._collapsed.discard(key)
+        self._expanded.add(key)
         self.refresh()
         self.changed.emit()
 
@@ -1051,6 +1123,9 @@ class NotebookView(QWidget):
 
         for button in (self._edit_button, self._move_button, self._delete_button):
             button.setVisible(entry is not None)
+        # Okuma hâlinde yer, başlık ve düğmeler belgenin içinde; şerit yalnız
+        # yazma hâlinde.
+        self._bar.setVisible(entry is not None and self._editing)
         self._saved.hide()
 
         if entry is None:
@@ -1089,32 +1164,75 @@ class NotebookView(QWidget):
         Koşul Durumları" gibi.
         """
         t = self._language.t
-        section = (
-            self._catalog.section(entry["chapter_id"], entry["section_id"])
-            if entry["section_id"]
-            else None
-        )
-        yer = [self._folder_title(self._entry_key(entry))]
-        if section is not None:
-            yer.append(self._language.pick(section.title))
-        self._crumb.setText("  ›  ".join(yer))
+        self._crumb.setText("  ›  ".join(self._place(entry)))
 
-        self._lesson_button.setVisible(section is not None)
+        self._lesson_button.setVisible(self._section_of(entry) is not None)
         self._lesson_button.setText(t("notebook.go_to_lesson"))
         self._move_button.setText(f"{t('notebook.move')}  ▾")
         self._delete_button.setText(t("notebook.delete"))
         self._edit_button.setText(t("notebook.done") if self._editing else t("notebook.edit"))
 
+    def _section_of(self, entry: dict):
+        """Notun bağlı olduğu ders; yoksa None."""
+        if not entry["section_id"]:
+            return None
+        return self._catalog.section(entry["chapter_id"], entry["section_id"])
+
+    def _place(self, entry: dict) -> list[str]:
+        """Notun yeri: durduğu klasör ve (varsa) bağlı olduğu ders. Kendi
+        klasörüne taşınmış bir not "Sınav öncesi › Koşul Durumları" gibi."""
+        yer = [self._folder_title(self._entry_key(entry))]
+        section = self._section_of(entry)
+        if section is not None:
+            yer.append(self._language.pick(section.title))
+        return yer
+
+    def _short_date(self, value: str) -> str:
+        """"2 Ekim" gibi gün ve ay adı; okunamayan tarih olduğu gibi."""
+        try:
+            moment = datetime.fromisoformat(value)
+        except ValueError:
+            return value
+        aylar = self._language.t("notebook.months").split(",")
+        return f"{moment.day} {aylar[moment.month - 1].strip()}" if len(aylar) == 12 else value
+
     def _render_reader(self, entry: dict) -> None:
+        """Okuma hâli (prototip `.okuyucu`): yer ve tarih, başlık, Düzenle /
+        Derse git (prototipte olmayan Taşı ve Sil de sakin düğme), gövde."""
+        from html import escape
+
+        from ..resources.icons import svg_markup
+
         t = self._language.t
         body = entry["body"] if entry["body"].strip() else f"*{t('notebook.empty_body')}*"
-        meta = [t("notebook.updated", date=_format_time(entry["updated_at"], self._language.language))]
-        content = render_note(entry["title"], body, meta)
+        yer = " › ".join(self._place(entry)) + " · " + self._short_date(entry["updated_at"])
+        ipucu = t("notebook.updated", date=_format_time(entry["updated_at"], self._language.language))
+        duzenle = svg_markup("ui-note", "currentColor", stroke=1.75)
+        ileri = svg_markup("chevron-right", "currentColor", stroke=1.75)
+        araclar = [f'<a class="ghost" href="app:{READER_EDIT}">{duzenle}{escape(t("notebook.edit"))}</a>']
+        if self._section_of(entry) is not None:
+            araclar.append(f'<a href="app:{READER_LESSON}">{escape(t("notebook.go_to_lesson"))}{ileri}</a>')
+        araclar.append(f'<a href="app:{READER_MOVE}">{escape(t("notebook.move"))} ▾</a>')
+        araclar.append(f'<a href="app:{READER_DELETE}">{escape(t("notebook.delete"))}</a>')
         self._reader.set_lang(self._language.language)
-        # Not açılınca 16 px aşağıdan belirir (prototip `.neditor`, `pgIn`).
+        # Not açılınca 16 px aşağıdan belirir (prototip `pgIn`).
         self._reader.set_body(
-            f'<div class="page narrow notebook"><div class="content pgin">{content}</div></div>'
+            f'<div class="reader notebook pgin"><div class="where" title="{escape(ipucu)}">{escape(yer)}</div>'
+            f'<h1 class="title">{escape(entry["title"])}</h1>'
+            f'<div class="tools">{"".join(araclar)}</div>'
+            f'<div class="content">{render_body(body)}</div></div>'
         )
+
+    def _on_reader_action(self, action: str) -> None:
+        """Okuyucudaki düğmeler."""
+        if action == READER_EDIT:
+            self._toggle_edit()
+        elif action == READER_LESSON:
+            self._go_to_lesson()
+        elif action == READER_MOVE:
+            self._show_move_menu(QCursor.pos())
+        elif action == READER_DELETE:
+            self._delete()
 
     # --- yazma ------------------------------------------------------------
 
@@ -1238,26 +1356,30 @@ class NotebookView(QWidget):
         self._mode = mode
         palette = PALETTES.get(mode, PALETTES["light"])
         self._apply_tree_style()
-        self._delegate.count_color = QColor(palette["text_muted"])
+        # Prototip `.yan-liste`: sayı ve başlık soluk, satır ikincil, üstüne
+        # gelince yüzey, seçili satır ikinci yüzey basamağı.
+        self._delegate.count_color = QColor(palette["text_subtle"])
         self._delegate.text_color = QColor(palette["text"])
-        self._delegate.hover_color = QColor(palette["surface_hover"])
-        self._delegate.select_color = QColor(palette["accent_soft"])
-        self._new_button.setIcon(icon("plus", palette["on_accent"], 16))
-        self._download_button.setIcon(icon("download", palette["text"], 16))
-        self._upload_button.setIcon(icon("upload", palette["text"], 16))
-        self._folder_button.setIcon(icon("folder-plus", palette["text"], 18))
+        self._delegate.muted_color = QColor(palette["text_muted"])
+        self._delegate.hover_color = QColor(palette["surface"])
+        self._delegate.select_color = QColor(palette["surface_alt"])
+        self._search_icon.setIcon(icon("ui-search", palette["text_subtle"], 15))
+        for button, ad in ((self._new_button, "plus"), (self._download_button, "download"),
+                           (self._upload_button, "upload"), (self._folder_button, "folder-plus")):
+            button.setIcon(icon(ad, palette["text_muted"], 16))
         self._reader.set_mode(mode)
         self._editor.set_mode(mode)
         self._rebuild_tree()
 
     def retranslate(self) -> None:
         t = self._language.t
+        self._lede.setText(t("notebook.lede"))
         self._new_button.setText(f"  {t('notebook.new')}")
         self._new_button.setToolTip(keys("Ctrl+N"))
         self._folder_button.setToolTip(t("notebook.new_folder"))
-        self._download_button.setText(f"  {t('notebook.download')}  ▾")
-        self._upload_button.setText(f"  {t('notebook.upload')}")
-        self._upload_button.setToolTip(t("notebook.upload_hint"))
+        # 300 px'lik sütuna yalnız "Yeni not" yazıyla sığıyor; diğerleri simge.
+        self._download_button.setToolTip(t("notebook.download"))
+        self._upload_button.setToolTip(f"{t('notebook.upload')}: {t('notebook.upload_hint')}")
         self._search.setPlaceholderText(t("notebook.search_notes"))
         self._title_edit.setPlaceholderText(t("notebook.title_placeholder"))
         self._editor.setPlaceholderText(t("notebook.body_placeholder"))

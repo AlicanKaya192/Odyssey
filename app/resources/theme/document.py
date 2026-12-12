@@ -345,6 +345,28 @@ figure.fig img.out {{ display: block; max-width: 100%; height: auto; margin: 0 a
 .notebook .content blockquote {{ padding-left: 20px; }}
 .notebook .content blockquote::before {{ content: none; }}
 
+/* Notlarım okuyucusu (prototip `.okuyucu`): yer ve tarih, başlık, düğmeler,
+ * gövde. Sayfanın kenar boşlukları Qt tarafında; belge kenara yapışık. */
+.reader {{ padding: 4px 4px 80px 0; }}
+.reader .where {{ font-size: 12.5px; line-height: 1.45; color: {p['text_subtle']}; }}
+.reader h1.title {{
+    font-family: {FONTS['display']}; font-size: 28px; font-weight: 700; line-height: 1.45;
+    letter-spacing: -.01em; margin: 4px 0 6px; color: {p['text']};
+}}
+.reader .tools {{ display: flex; gap: 6px; margin: 0 0 18px; }}
+/* Prototip `.dg`: 36 px; `.ghost` çerçeveli (`.dg-hayalet`), diğerleri düz (`.dg-duz`). */
+.reader .tools a {{
+    display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px;
+    border: 1px solid transparent; border-radius: 8px; text-decoration: none;
+    font-size: 14px; font-weight: 600; color: {p['text_muted']};
+    transition: background var(--t-micro) var(--out), color var(--t-micro) var(--out);
+}}
+.reader .tools a:hover {{ background: {p['surface_alt']}; color: {p['text']}; }}
+.reader .tools a.ghost {{ padding: 0 16px; border-color: {p['border_strong']}; color: {p['text']}; }}
+.reader .tools a svg {{ width: 16px; height: 16px; }}
+.reader .content p, .reader .content li {{ font-size: 15px; line-height: 1.65; }}
+.reader .content > :first-child {{ margin-top: 0; }}
+
 .banner {{
     border-radius: 12px; padding: 13px 18px; margin-bottom: 26px;
     font-size: 14px; display: flex; gap: 11px; align-items: flex-start;
