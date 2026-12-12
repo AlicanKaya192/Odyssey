@@ -18,8 +18,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Property, QPointF, QRectF, QSize, QThread, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtCore import QRectF, QThread, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (
     QDialog,
     QFrame,
@@ -51,7 +51,6 @@ from ..resources.theme.tokens import PALETTES, SPACING
 from ..widgets.segmented import SegmentedControl
 from ..widgets.toggle_switch import ToggleSwitch
 from ..widgets.effects import repolish
-from ..resources.icons import icon as make_icon
 from ..version import APP_VERSION
 from . import modal
 
@@ -63,40 +62,30 @@ from . import modal
 # Dil adları kendi dillerinde yazılıyor; çevrilmiyor.
 LANGUAGE_OPTIONS = [("tr", "Türkçe"), ("en", "English")]
 
-# Tema seçicisi: yazı yerine simge. Ay koyu, güneş açık tema.
+# Tema seçicisi: Koyu · Açık · Sistem (yeni tasarım prototipi `.segment`).
 #
 # Önce aç/kapa anahtarıydı ama anahtar iki durumlu bir **ayar** için doğru
 # bileşen, iki seçenek arasında **seçim** için değil: "kapalı"nın koyu tema
 # demek olduğu ancak açıklamayı okuyunca anlaşılıyordu. Dil seçicisiyle
-# aynı bileşen kullanılıyor.
-# Prototipte simge ve yazı birlikte ("☀ Açık", "☾ Koyu"); yazı `retranslate`te.
+# aynı bileşen kullanılıyor; yazılar `retranslate`te.
 # "Sistem": Windows'un açık/koyu teması, değişince program da değişiyor.
-THEME_OPTIONS = [("light", "", "sun"), ("dark", "", "moon"), ("system", "", "monitor")]
+THEME_OPTIONS = [("dark", ""), ("light", ""), ("system", "")]
 
-# Soldaki kategoriler ve simgeleri. Sıra ekranda görünen sıra.
+# Soldaki kategoriler. Sıra ekranda görünen sıra.
 # SQL ve Docker ayrı sayfalardı; ikisi de "alıştırmaların kapladığı yer"
-# olduğu için tek sayfada, ayrı kartlarda (Alican 7 Ekim).
+# olduğu için tek sayfada, ayrı bölümlerde (Alican 7 Ekim).
 PAGES = ["appearance", "learning", "notifications", "storage", "data", "updates"]
-PAGE_ICONS = {
-    "appearance": "palette",
-    "learning": "graduation-cap",
-    "notifications": "bell",
-    "storage": "database",
-    "data": "folder",
-    "updates": "refresh",
-}
 
-# Pencere **sabit boyutlu**: hangi sayfa açılırsa açılsın aynı boy.
+# Pencere **sabit boyutlu**: hangi sayfa açılırsa açılsın aynı boy
+# (prototip `.ayar-kutu` 800×540, solda 220 px kategori listesi).
 #
 # Önce yükseklik en uzun sayfaya göre ölçülüyordu; hatırlatma satırları
 # eklenince Öğrenme sayfası altı satıra çıktı ve iki satırlık Görünüm
-# sayfasının altında pencerenin yarısı boş kaldı (Alican bildirdi). Şimdi
-# kategoriler solda, ayarlar sağda gruplanmış bir kartın içinde; kısa
-# sayfada boşluk kartın altında kalıyor, uzun sayfa kendi içinde kayıyor.
-DIALOG_WIDTH = 820
-DIALOG_HEIGHT = 560
-SIDEBAR_WIDTH = 230
-NAV_ICON_SIZE = 18
+# sayfasının altında pencerenin yarısı boş kaldı (Alican bildirdi). Kısa
+# sayfada boşluk satırların altında kalıyor, uzun sayfa kendi içinde kayıyor.
+DIALOG_WIDTH = 800
+DIALOG_HEIGHT = 540
+SIDEBAR_WIDTH = 220
 
 
 # Sunucu bu oturumda aranıp bulunamadıysa bir daha aranmıyor.
@@ -201,9 +190,10 @@ class SettingRow(QWidget):
     ) -> None:
         super().__init__(parent)
 
+        # Prototip `.ayar-sat`: kart yok, satır 14 px dikey boşlukla, altı çizgi.
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(18, 14, 18, 14)
-        layout.setSpacing(16)
+        layout.setContentsMargins(0, 14, 0, 14)
+        layout.setSpacing(20)
 
         metinler = QVBoxLayout()
         metinler.setSpacing(2)
@@ -221,55 +211,6 @@ class SettingRow(QWidget):
         # Denetim metnin ilk satırıyla hizalanıyor; açıklama uzayınca
         # ortalanmış bir denetim aşağı kayıp başlıktan kopuyordu.
         layout.addWidget(self.switch, 0, Qt.AlignmentFlag.AlignVCenter)
-
-
-class CloseX(QPushButton):
-    """Sağ üstteki kapatma çarpısı: üzerine gelince zemin belirir, çarpı döner."""
-
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.setFixedSize(32, 32)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setProperty("role", "bare")
-        self._turn = 0.0
-        self._hover = 0.0
-
-    def _get_turn(self) -> float:
-        return self._turn
-
-    def _set_turn(self, v: float) -> None:
-        self._turn = v
-        self.update()
-
-    turn = Property(float, _get_turn, _set_turn)
-
-    def enterEvent(self, event) -> None:  # noqa: N802
-        self._hover = 1.0
-        motion.animate_property(self, "turn", 1.0, "spring", "spring")
-        super().enterEvent(event)
-
-    def leaveEvent(self, event) -> None:  # noqa: N802
-        self._hover = 0.0
-        motion.animate_property(self, "turn", 0.0, "spring", "spring")
-        super().leaveEvent(event)
-
-    def paintEvent(self, event) -> None:  # noqa: N802
-        from ..widgets.effects import theme_palette
-
-        p = theme_palette()
-        g = QPainter(self)
-        g.setRenderHint(QPainter.RenderHint.Antialiasing)
-        if self._hover:
-            g.setPen(Qt.PenStyle.NoPen)
-            g.setBrush(QColor(p["surface_hover"]))
-            g.drawEllipse(QRectF(self.rect()))
-        g.translate(self.width() / 2, self.height() / 2)
-        g.rotate(90 * self._turn)
-        kalem = QPen(QColor(p["text"] if self._hover else p["text_muted"]), 1.8)
-        kalem.setCapStyle(Qt.PenCapStyle.RoundCap)
-        g.setPen(kalem)
-        g.drawLine(QPointF(-5, -5), QPointF(5, 5))
-        g.drawLine(QPointF(5, -5), QPointF(-5, 5))
 
 
 class NavIndicator(QWidget):
@@ -305,7 +246,7 @@ class NavIndicator(QWidget):
         g.setRenderHint(QPainter.RenderHint.Antialiasing)
         g.setPen(Qt.PenStyle.NoPen)
         g.setBrush(QColor(p["surface_alt"]))
-        g.drawRoundedRect(self._rect, 10, 10)
+        g.drawRoundedRect(self._rect, 8, 8)
 
 
 class SettingsDialog(QDialog):
@@ -372,14 +313,14 @@ class SettingsDialog(QDialog):
         side.setProperty("role", "settings-sidebar")
         side.setFixedWidth(SIDEBAR_WIDTH)
         side_layout = QVBoxLayout(side)
-        side_layout.setContentsMargins(12, 20, 12, 18)
-        side_layout.setSpacing(4)
+        side_layout.setContentsMargins(10, 18, 10, 18)
+        side_layout.setSpacing(0)
 
         self._title = QLabel()
         self._title.setProperty("role", "modal-title")
         self._title.setContentsMargins(12, 4, 0, 0)
         side_layout.addWidget(self._title)
-        side_layout.addSpacing(10)
+        side_layout.addSpacing(14)
 
         # Seçili kategorinin zemini: düğmelerin arkasında kayan tek katman (C14).
         self._nav_indicator = NavIndicator(side)
@@ -390,7 +331,6 @@ class SettingsDialog(QDialog):
             button.setProperty("variant", "settings-nav")
             button.setProperty("active", "false")
             button.setCursor(Qt.CursorShape.PointingHandCursor)
-            button.setIconSize(QSize(NAV_ICON_SIZE, NAV_ICON_SIZE))
             button.clicked.connect(lambda _=False, n=name: self._show_page(n))
             side_layout.addWidget(button)
             self._nav_buttons[name] = button
@@ -403,17 +343,17 @@ class SettingsDialog(QDialog):
         side_layout.addStretch(1)
         self._version = QLabel(f"Odyssey {APP_VERSION}")
         self._version.setProperty("role", "modal-version")
-        self._version.setContentsMargins(12, 0, 0, 0)
+        self._version.setContentsMargins(12, 0, 12, 0)
         self._version.setWordWrap(True)
         self._version.linkActivated.connect(lambda _: self.update_requested.emit())
         side_layout.addWidget(self._version)
         outer.addWidget(side)
 
-        # --- sağ: sayfa başlığı, sayfalar, kapat ---------------------------
+        # --- sağ: sayfa başlığı ve açıklaması, sayfalar --------------------
         content = QWidget()
         content.setProperty("role", "bare")
         content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(30, 26, 30, 26)
+        content_layout.setContentsMargins(28, 24, 28, 24)
         content_layout.setSpacing(4)
 
         self._page_title = QLabel()
@@ -437,15 +377,13 @@ class SettingsDialog(QDialog):
             "data": self._build_data(),
             "updates": self._build_updates(),
         }
+        # Her sayfanın satırlarının altında sağda "Kapat" (prototip
+        # `#ayar-kapat`); Esc de kapatıyor.
+        self._close_buttons: list[QPushButton] = []
         for name in PAGES:
+            self._add_close(self._page_widgets[name])
             self._stack.addWidget(self._scrollable(self._page_widgets[name]))
         content_layout.addWidget(self._stack, 1)
-
-        # Kapatma sağ üstte bir çarpı (prototip `.mpage .x`); Esc de kapatıyor.
-        self._close_button = CloseX(content)
-        self._close_button.clicked.connect(self.accept)
-        self._close_button.move(DIALOG_WIDTH - SIDEBAR_WIDTH - 32 - 14 - 2, 14)
-        self._close_button.raise_()
         outer.addWidget(content, 1)
 
         self._load_state()
@@ -453,10 +391,10 @@ class SettingsDialog(QDialog):
         self.retranslate()
         self._show_page(PAGES[0])
 
-        # Odak kapatma düğmesinde başlıyor. Varsayılan haliyle ilk anahtara
+        # Odak Kapat düğmesinde başlıyor. Varsayılan haliyle ilk anahtara
         # gidiyor ve etrafındaki odak halkası, o ayar seçiliymiş gibi
         # duruyordu.
-        self._close_button.setFocus()
+        self._close_buttons[0].setFocus()
 
         # Tema bu pencereden değiştiriliyor; anahtarların ve simgelerin
         # renkleri elle veriliyor, değişimi dinleyip yeniliyoruz.
@@ -479,17 +417,36 @@ class SettingsDialog(QDialog):
         return widget, layout
 
     def _group(self, rows: list[QWidget]) -> QFrame:
-        """Satırları tek bir kartta, aralarında ince çizgiyle toplar."""
-        card = QFrame()
-        card.setProperty("role", "settings-group")
-        layout = QVBoxLayout(card)
+        """Satırları alt alta, her birinin altında ince çizgiyle toplar
+        (prototip `.ayar-sat`; kart yok)."""
+        group = QFrame()
+        group.setProperty("role", "settings-group")
+        layout = QVBoxLayout(group)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        for index, row in enumerate(rows):
-            if index:
-                layout.addWidget(self._separator())
+        for row in rows:
             layout.addWidget(row)
-        return card
+            layout.addWidget(self._separator())
+        return group
+
+    def _add_close(self, page: QWidget) -> None:
+        """Sayfanın satırlarının altına, sağa "Kapat" koyar (sondaki esneme
+        payından önce; kısa sayfada düğme satırların hemen altında durur)."""
+        button = QPushButton()
+        button.setProperty("variant", "settings-close")
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.clicked.connect(self.accept)
+        self._close_buttons.append(button)
+        row = QHBoxLayout()
+        row.setContentsMargins(0, 20 - SPACING["md"], 0, 0)
+        row.addStretch(1)
+        row.addWidget(button)
+        layout = page.layout()
+        son = layout.count() - 1
+        if son >= 0 and layout.itemAt(son).spacerItem() is not None:
+            layout.insertLayout(son, row)
+        else:
+            layout.addLayout(row)
 
     def _scrollable(self, page: QWidget) -> QScrollArea:
         """Sayfa pencereye sığmazsa kendi içinde kaysın; pencere büyümesin."""
@@ -525,10 +482,11 @@ class SettingsDialog(QDialog):
         self._animations_row = SettingRow()
         self._animations_row.switch.toggled.connect(self._on_animations)
 
+        # Prototipteki sıra: tema, yazı boyu, animasyonlar, dil; Discord
+        # satırı prototipte yok, en altta korunuyor.
         layout.addWidget(self._group(
-            [self._theme_row, self._text_size_row, self._language_row,
-             self._presence_row,
-             self._animations_row]
+            [self._theme_row, self._text_size_row, self._animations_row,
+             self._language_row, self._presence_row]
         ))
         layout.addStretch(1)
         return sayfa
@@ -861,7 +819,6 @@ class SettingsDialog(QDialog):
         for ad, button in self._nav_buttons.items():
             button.setProperty("active", "true" if ad == name else "false")
             repolish(button)
-        self._paint_nav_icons()
         self._render_page_header()
         QTimer.singleShot(0, self, lambda: self._nav_indicator.move_to(self._nav_buttons[name]))
 
@@ -869,12 +826,6 @@ class SettingsDialog(QDialog):
         t = self._language.t
         self._page_title.setText(t(f"settings.nav_{self._current_page}"))
         self._page_description.setText(t(f"settings.page_{self._current_page}"))
-
-    def _paint_nav_icons(self) -> None:
-        p = PALETTES.get(self._theme.effective_mode, PALETTES["light"])
-        for ad, button in self._nav_buttons.items():
-            renk = p["text"] if ad == self._current_page else p["text_muted"]
-            button.setIcon(make_icon(PAGE_ICONS[ad], renk, NAV_ICON_SIZE))
 
     def showEvent(self, event) -> None:  # noqa: N802
         super().showEvent(event)
@@ -955,23 +906,19 @@ class SettingsDialog(QDialog):
 
     def _paint_switches(self, mode: str) -> None:
         p = PALETTES.get(mode, PALETTES["light"])
-        # Segment düğmelerinin **zeminini** QSS veriyor ama içlerindeki
-        # güneş/ay birer `QIcon`; onlara QSS ulaşmıyor.
-        self._theme_picker.set_icon_colors(p["text_muted"], p["text"])
-        self._paint_nav_icons()
         self._reminder_time.set_arrow_color(p["text_muted"])
         self._goal_kind.set_arrow_color(p["text_muted"])
         self._goal_target.set_arrow_color(p["text_muted"])
         for row in (self._unlock_row, self._untimed_row,
                     self._presence_row, self._update_row, self._reminder_row,
                     self._sound_row, self._animations_row, self._docker_autostop_row):
+            # Prototip `.anahtar`: kapalıyken üçüncü yüzey basamağı, açıkken
+            # altın; kenarlık yok (iz rengiyle aynı).
             row.switch.set_colors(
-                # Kart zemininde (`surface`) kapalı anahtarın izi seçilsin;
-                # `surface_alt` koyu temada kartla neredeyse aynıydı.
-                track_off=p["border"],
+                track_off=p["surface_3"],
                 track_on=p["accent"],
-                knob=p["knob"],
-                border=p["border_strong"],
+                knob=p["text_muted"],
+                border=p["surface_3"],
             )
 
     # --- olaylar ----------------------------------------------------------
@@ -1327,10 +1274,11 @@ class SettingsDialog(QDialog):
         t = self._language.t
         self.setWindowTitle(t("settings.title"))
         self._title.setText(t("settings.title"))
-        self._close_button.setToolTip(t("common.close"))
-        self._theme_picker.button("light").setText(" " + t("settings.theme_light_short"))
-        self._theme_picker.button("dark").setText(" " + t("settings.theme_dark_short"))
-        self._theme_picker.button("system").setText(" " + t("settings.theme_system_short"))
+        for button in self._close_buttons:
+            button.setText(t("common.close"))
+        self._theme_picker.button("light").setText(t("settings.theme_light_short"))
+        self._theme_picker.button("dark").setText(t("settings.theme_dark_short"))
+        self._theme_picker.button("system").setText(t("settings.theme_system_short"))
         for ad, button in self._nav_buttons.items():
             button.setText(t(f"settings.nav_{ad}"))
         self._render_page_header()

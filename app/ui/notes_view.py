@@ -5,11 +5,10 @@ uygulama içinde aranabiliyor, kopyalanabiliyor, yazı boyutu kullanıcının
 ayarına uyuyor ve açık/koyu temayla uyumlu duruyor. Gömülü bir PDF bunların
 hiçbirini yapamıyor.
 
-**Not seçimi metnin üstünde, kenarda değil.** Önce solda 270px'lik dolu bir
-liste paneli vardı. Bir bölümde en çok üç, çoğunlukla iki not olduğu için o
-panel hem gereğinden ağır duruyor hem de metni sağa itip ortalamayı
-bozuyordu. Şimdi notlar üstte ince bir sekme sırası; tek not varsa sıra hiç
-çizilmiyor ve ekranda yalnızca metin kalıyor.
+**Notların listesi sağda, ders sayfasının "Bu sayfada" listesinin yerinde**
+(yeni tasarım prototipi: "Bu bölümün notları"). Önce metnin üstünde ince bir
+sekme sırasıydı; onun da önünde solda 270 px'lik dolu bir liste paneli.
+Okunan notun yanında bitti işareti duruyor. Tek not varsa liste çizilmiyor.
 """
 
 from __future__ import annotations
@@ -17,13 +16,14 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from ..core.catalog import Block
 from ..core.language import LanguageManager
-from ..resources.theme.tokens import READING_WIDTH, SPACING
-from ..widgets.common import SegmentedControl
 from .lesson_view import LessonView
+
+# Yan listedeki satırın eylemi: "note-<sıra>".
+NOTE_ACTION = "note-"
 
 
 class NotesView(QWidget):
@@ -45,16 +45,15 @@ class NotesView(QWidget):
         # Son notun altında görünecek "devam et" düğmesinin etiketi. Bölümde
         # notlardan sonra ne geliyorsa (sınav, alıştırma) onun adı yazılıyor.
         self._advance_label: str | None = None
-        # Sonuna kadar okunmuş notların id'leri (sekmelerdeki tikler).
+        # Sonuna kadar okunmuş notların id'leri (listedeki işaretler).
         self._read_ids: set[str] = set()
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
 
-        layout.addWidget(self._build_selector())
-
-        self._reader = LessonView(self._language, show_toc=False, track_reading=True, glossary=True)
+        self._reader = LessonView(self._language, show_toc=False, track_reading=True, glossary=True,
+                                  section_page=True)
         self._reader.action.connect(self._on_action)
         layout.addWidget(self._reader, 1)
 
@@ -63,38 +62,6 @@ class NotesView(QWidget):
         self._empty.setProperty("role", "muted")
         layout.addWidget(self._empty)
         self._empty.hide()
-
-    def _build_selector(self) -> QWidget:
-        """Notlar arasında geçiş sırası.
-
-        Genişlik `READING_WIDTH`: belgenin kendi metin sütunu bu ölçüyü
-        kullanıyor. `CONTENT_WIDTH` (820px) verilseydi sekmeler metinden
-        70 piksel solda başlıyordu — ölçüldü.
-        """
-        holder = QWidget()
-        row = QHBoxLayout(holder)
-        row.setContentsMargins(
-            SPACING["xl"], SPACING["md"], SPACING["xl"], 0
-        )
-        row.setSpacing(0)
-
-        inner = QWidget()
-        inner.setMaximumWidth(READING_WIDTH)
-        column = QHBoxLayout(inner)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(0)
-
-        self._tabs = SegmentedControl()
-        self._tabs.changed.connect(self._select)
-        column.addWidget(self._tabs)
-        column.addStretch(1)
-
-        row.addStretch(1)
-        row.addWidget(inner, 10)
-        row.addStretch(1)
-
-        self._selector = holder
-        return holder
 
     def _on_action(self, action: str) -> None:
         if action == "lesson-read":
@@ -108,6 +75,8 @@ class NotesView(QWidget):
         elif action == "advance":
             self._report_read()
             self.advance.emit()
+        elif action.startswith(NOTE_ACTION) and action[len(NOTE_ACTION):].isdigit():
+            self._select(int(action[len(NOTE_ACTION):]))
 
     def _report_read(self) -> None:
         if self._documents:
@@ -116,9 +85,9 @@ class NotesView(QWidget):
                 self.note_read.emit(kimlik)
 
     def set_read(self, ids: set[str]) -> None:
-        """Okunmuş notların sekmelerine tik (birden çok not varken)."""
+        """Okunmuş notların listede işareti (birden çok not varken)."""
         self._read_ids = set(ids)
-        self._tabs.set_done([document.get("id", "") in ids for document in self._documents])
+        self._apply_side_list()
 
     def set_advance_label(self, label: str | None) -> None:
         """Son notun sonunda görünecek "devam et" düğmesinin adını belirler.
@@ -159,6 +128,15 @@ class NotesView(QWidget):
             ]
         )
 
+    def _apply_side_list(self) -> None:
+        """Sağdaki "Bu bölümün notları" listesi; tek notta çizilmez."""
+        satirlar = [
+            (f"{NOTE_ACTION}{index}", self._language.pick(document.get("title")),
+             index == self._current, document.get("id", "") in self._read_ids)
+            for index, document in enumerate(self._documents)
+        ] if len(self._documents) > 1 else []
+        self._reader.set_side_list(self._language.t("notes.list_title"), satirlar)
+
     # --- içerik -----------------------------------------------------------
 
     def show_notes(self, block: Block) -> None:
@@ -167,19 +145,7 @@ class NotesView(QWidget):
         self._directory = block.directory
         self._current = 0
         self._read_ids = set()
-        self._rebuild_tabs()
         self._show_current()
-
-    def _rebuild_tabs(self) -> None:
-        """Sekmeleri kurar. Tek not varsa sıra hiç görünmüyor."""
-        basliklar = [
-            self._language.pick(document.get("title")) for document in self._documents
-        ]
-        self._tabs.set_items(basliklar)
-        self._tabs.set_current(self._current, notify=False)
-        # Sekmeler yeniden kurulunca (dil değişimi) tikler kaybolmasın.
-        self._tabs.set_done([d.get("id", "") in self._read_ids for d in self._documents])
-        self._selector.setVisible(len(self._documents) > 1)
 
     def select(self, index: int, anchor: str = "") -> None:
         """Verilen sıradaki notu açar (arama sonucundan, sınavın zayıf
@@ -191,7 +157,6 @@ class NotesView(QWidget):
 
     def _select(self, index: int) -> None:
         self._current = max(0, min(index, len(self._documents) - 1))
-        self._tabs.set_current(self._current, notify=False)
         self._show_current()
 
     def _step(self, delta: int) -> None:
@@ -200,7 +165,6 @@ class NotesView(QWidget):
     def _show_current(self) -> None:
         has_notes = bool(self._documents)
         self._reader.setVisible(has_notes)
-        self._selector.setVisible(has_notes and len(self._documents) > 1)
         self._empty.setVisible(not has_notes)
 
         if not has_notes:
@@ -210,12 +174,8 @@ class NotesView(QWidget):
         document = self._documents[self._current]
         resolved = self._resolve(document)
 
-        # Not metninin başına başlığı ve sıra bilgisini ekliyoruz; kaynak
-        # dosyalar yalnızca gövdeyi içeriyor.
+        # Kaynak dosyalar yalnızca gövdeyi içeriyor; başlık buradan.
         title = self._language.pick(document.get("title"))
-        counter = self._language.t(
-            "notes.counter", current=self._current + 1, total=len(self._documents)
-        )
 
         if resolved is None or not resolved.exists():
             body = f"*{self._language.t('content.not_found', path=document.get('file', '-'))}*"
@@ -230,7 +190,7 @@ class NotesView(QWidget):
         # Her not ayrı okunuyor: takip yeni notta baştan başlıyor.
         self._reader.reset_reading()
         self._reader.show_text(f"# {title}\n\n{body}")
-        self._reader.set_meta([counter])
+        self._apply_side_list()
         self._apply_footer()
 
     def _resolve(self, document: dict) -> Path | None:
@@ -258,7 +218,6 @@ class NotesView(QWidget):
         self._reader.set_mode(mode)
 
     def retranslate(self) -> None:
-        self._rebuild_tabs()
         if self._documents:
             self._show_current()
         self._reader.retranslate()

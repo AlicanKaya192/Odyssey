@@ -21,9 +21,10 @@ from PySide6.QtWidgets import QDialog, QStyle, QStyleOption, QWidget
 
 from ..widgets import motion
 
-# Arka planın karartma oranı. Daha koyusu uygulamayı kapatılmış gibi
-# gösteriyor, daha açığı pencerenin öne çıktığını anlatmıyor.
-DIM_ALPHA = 120
+# Arka planın karartma oranı (prototip `#ayarlar-pencere`: siyah, %45).
+# Daha koyusu uygulamayı kapatılmış gibi gösteriyor, daha açığı pencerenin
+# öne çıktığını anlatmıyor.
+DIM_ALPHA = 115
 
 
 class Backdrop(QWidget):
@@ -74,7 +75,7 @@ def prepare(dialog: QDialog) -> None:
     dialog.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
     # Çerçeve gitti; pencerenin nerede bittiğini kenarlık söylüyor.
     dialog.setProperty("role", "modal")
-    # Köşeler yuvarlak (22 px): pencere saydam, zemini ve kenarlığı QSS
+    # Köşeler yuvarlak (12 px): pencere saydam, zemini ve kenarlığı QSS
     # çiziyor; köşelerin dışı arkadaki sayfayı gösteriyor.
     dialog.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
     suzgec = _FadeIn(dialog)

@@ -57,8 +57,9 @@ class SegmentedControl(QFrame):
         self.setProperty("single", "true" if len(options) < 2 else "false")
 
         layout = QVBoxLayout(self) if vertical else QHBoxLayout(self)
-        layout.setContentsMargins(3, 3, 3, 3)
-        layout.setSpacing(3)
+        # Prototip `.segment`: 2 px iç boşluk, seçenekler bitişik.
+        layout.setContentsMargins(2, 2, 2, 2)
+        layout.setSpacing(0)
 
         self._buttons: dict[str, QPushButton] = {}
         self._icons: dict[str, str] = {}

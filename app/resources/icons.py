@@ -36,6 +36,10 @@ PATHS: dict[str, str] = {
                     '<path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>'),
     "ui-search": '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
     "ui-back": '<path d="M19 12H5M11 18l-6-6 6-6"/>',
+    # Öğrenme Yolu: devam düğmesi, tekrar kutusu, patika sütunundaki satır oku.
+    "ui-play": '<path d="M7 5v14l12-7z"/>',
+    "ui-repeat": '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+    "ui-next": '<path d="m9 18 6-6-6-6"/>',
     # Sadak: üç ok tüyü ve kılıf.
     "ui-quiver": ('<path d="M8 21 16 6"/><path d="m16 6 1-3 2 1M13 21l7-12"/>'
                   '<path d="m20 9 1-3 1 1M5 21l6-11"/><path d="m11 10 .5-3 2 .8"/><path d="M4 21h10"/>'),

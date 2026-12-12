@@ -165,37 +165,6 @@ FLOW_FIT = """
 </script>
 """
 
-# İlerleme kutusunu **belgeyi yeniden yüklemeden** güncelleyen betik.
-#
-# Önce kutu değiştiğinde sayfanın tamamı baştan çiziliyordu. Uzun bir dersi
-# okurken kişi metnin sonuna indiği an "okundu" işareti konuyor, o da kutuyu
-# güncelliyor ve belge yeniden yükleniyordu. Kaydırma konumu geri
-# yükleniyordu ama o konum en fazla dörtte bir saniye eskiydi (Python
-# tarafında aralıklarla ölçülüyordu); kullanıcı hâlâ kaydırıyorsa sayfa geri
-# sıçrayıp tuhaf bir yerde duruyordu.
-#
-# Kutunun içindeki iki şeyi doğrudan değiştirmek yeterli: çubuğun genişliği
-# ve altındaki yazı. Belge yerinde kalıyor, kaydırmaya hiç dokunulmuyor.
-PROGRESS_PATCH = """
-(function () {
-  var rows = document.querySelectorAll('.prog .step3');
-  var steps = %STEPS%;
-  if (rows.length !== steps.length) return false;
-  steps.forEach(function (s, i) {
-    rows[i].classList.toggle('done', s[1]);
-    rows[i].querySelector('small').textContent = s[2];
-  });
-  return true;
-})()
-"""
-
-# Adımın dairesindeki onay işareti (Lucide `check`).
-STEP_CHECK = (
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"'
-    ' stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
-)
-
-
 def render_markdown(text: str) -> tuple[str, list[tuple[str, str]]]:
     """Markdown'ı HTML'e çevirir ve ikinci seviye başlıkları döndürür.
 
@@ -231,16 +200,21 @@ class LessonView(QWidget):
         show_toc: bool = True,
         track_reading: bool = False,
         glossary: bool = False,
+        section_page: bool = False,
     ) -> None:
         """`compact`, dar bir panelde (alıştırma yönergesi gibi) kullanılır.
 
         `track_reading` açıkken, kullanıcı metnin sonuna indiğinde
         `action` sinyaliyle `lesson-read` bildirilir.
+
+        `section_page` bölüm ekranının geniş düzeni (taslak §15): makale
+        solda 760 px, yan liste sağ kenarda.
         """
         super().__init__(parent)
         self._language = language
         self._compact = compact
         self._show_toc = show_toc and not compact
+        self._section_page = section_page
         self._track_reading = track_reading
         # Terimler sözlüğü: dersin içindeki terimler işaretleniyor
         # (`core/glossary.py`); hangi patikanın terimleri olduğu belgenin
@@ -252,11 +226,11 @@ class LessonView(QWidget):
         self._banners: list[tuple[str, str]] = []
         self._footer: list[tuple[str, str, bool]] = []
         self._extra = ""
-        self._progress: list[tuple[str, bool, str]] = []
-
-        # İlerleme kutusu şu an çizili mi? Çiziliyse güncelleme belgeyi
-        # yeniden yüklemeden yapılıyor.
-        self._has_progress_box = False
+        # Başlığın altındaki "Bu bölümü bitirdin" satırı (boşsa yok).
+        self._completed_note = ""
+        # Sağdaki "Bu sayfada" yerine verilen liste (ders notları):
+        # başlık ve (eylem, metin, seçili mi, bitti mi) satırları.
+        self._side_list: tuple[str, list[tuple[str, str, bool, bool]]] | None = None
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -322,9 +296,9 @@ class LessonView(QWidget):
         self,
         path: Path | None,
         is_fallback: bool = False,
-        completed: bool = False,
+        completed_note: str = "",
     ) -> None:
-        """Ders dosyasını yükler."""
+        """Ders dosyasını yükler; `completed_note` başlığın altındaki bitti satırı."""
         if path is None or not path.exists():
             self._source = f"*{self._language.t('content.not_found', path=path or '-')}*"
         else:
@@ -336,8 +310,7 @@ class LessonView(QWidget):
         self.set_base_dir(path.parent if path is not None else None)
 
         self._banners = []
-        if completed:
-            self._banners.append(("ok", self._language.t("section.completed_banner")))
+        self._completed_note = completed_note
         if is_fallback:
             self._banners.append(("warn", self._language.t("content.translation_missing")))
 
@@ -413,28 +386,19 @@ class LessonView(QWidget):
         if self._source:
             self._render(keep_scroll=True)
 
-    def set_progress(self, steps: list[tuple[str, bool, str]]) -> None:
-        """İlerleme kutusunu günceller: (adım adı, bitti mi, sağdaki sayı).
+    def set_side_list(self, title: str, items: list[tuple[str, str, bool, bool]]) -> None:
+        """Sağdaki listeyi "Bu sayfada" yerine verilen satırlarla çizer.
 
-        Kutu ekrandaysa belge yeniden yüklenmiyor, kutunun içi yerinde
-        değiştiriliyor — okurken sayfanın sıçramaması için.
+        Satır: (eylem, metin, seçili mi, bitti mi); eyleme tıklanınca
+        `action` yayılır. Ders notları bölümün notlarını burada listeliyor.
+        Boş liste verilirse yan liste çizilmez.
         """
-        steps = list(steps)
-        if steps == self._progress:
+        yeni = (title, list(items)) if items else None
+        if yeni == self._side_list:
             return
-
-        eski = [ad for ad, _, _ in self._progress]
-        self._progress = steps
-        if not self._source:
-            return
-
-        if self._has_progress_box and eski == [ad for ad, _, _ in steps]:
-            self._document.page().runJavaScript(
-                PROGRESS_PATCH.replace("%STEPS%", json.dumps(steps))
-            )
-            return
-
-        self._render(keep_scroll=True)
+        self._side_list = yeni
+        if self._source:
+            self._render(keep_scroll=True)
 
     def set_footer(self, buttons: list[tuple[str, str, bool]]) -> None:
         """Alt gezinme düğmeleri: (eylem, metin, birincil mi)."""
@@ -516,18 +480,22 @@ class LessonView(QWidget):
         parts.append(self._footer_html())
         content = f'<div class="content">{"".join(parts)}</div>'
 
+        aside = ""
         if self._compact:
             page_class = "page compact"
-            aside = ""
+        elif self._side_list is not None:
+            page_class = "page"
+            aside = self._side_list_html(*self._side_list)
         elif self._show_toc:
             page_class = "page"
             aside = self._toc_html(headings)
         else:
             page_class = "page narrow"
-            aside = ""
+        if self._section_page:
+            page_class = "page section"
 
-        self._has_progress_box = bool(aside)
-        scripts = (SCROLL_SPY if aside else "") + COPY_BUTTONS + FLOW_FIT
+        spy = aside and self._side_list is None
+        scripts = (SCROLL_SPY if spy else "") + COPY_BUTTONS + FLOW_FIT
         if self._glossary:
             from ..core import glossary
 
@@ -544,13 +512,21 @@ class LessonView(QWidget):
         )
 
     def _meta_html(self, body: str) -> str:
-        """Bilgi satırını ilk başlığın hemen altına yerleştirir."""
-        if not self._meta:
-            return body
+        """Bilgi satırını ve bitti satırını ilk başlığın hemen altına koyar.
 
-        row = '<div class="meta">' + "".join(
-            f"<span>{html.escape(item)}</span>" for item in self._meta
-        ) + "</div>"
+        Prototip: H1, altında 📖 ✏️ 📝 satırı, onun altında tek satır
+        "Bu bölümü … bitirdin" (önce başlığın üstünde büyük bir şeritti).
+        """
+        row = ""
+        if self._meta:
+            row = '<div class="meta">' + "".join(
+                f"<span>{html.escape(item)}</span>" for item in self._meta
+            ) + "</div>"
+        if self._completed_note:
+            row += (f'<div class="done-line"><span class="state-mark done"></span>'
+                    f"<span>{html.escape(self._completed_note)}</span></div>")
+        if not row:
+            return body
 
         closing = body.find("</h1>")
         if closing == -1:
@@ -567,22 +543,24 @@ class LessonView(QWidget):
             f"{html.escape(title)}</a>"
             for index, (anchor, title) in enumerate(headings)
         )
+        return self._aside_html(self._language.t("section.on_this_page"),
+                                f'<span class="toc-mark"></span>{links}')
 
-        adimlar = "".join(
-            f'<div class="step3{" done" if bitti else ""}"><span class="o">{STEP_CHECK}</span>'
-            f"{html.escape(ad)}<small>{html.escape(ek)}</small></div>"
-            for ad, bitti, ek in self._progress
+    def _side_list_html(self, title: str, items: list[tuple[str, str, bool, bool]]) -> str:
+        """Verilen satırların yan listesi; biten satırın yanında bitti işareti."""
+        links = "".join(
+            f'<a href="app:{html.escape(action)}"{" class=\'on\'" if current else ""}>'
+            f'{html.escape(text)}{"<span class=\'state-mark done\'></span>" if done else ""}</a>'
+            for action, text, current, done in items
         )
-        progress = (
-            '<div class="prog">'
-            f'<div class="h2">{html.escape(self._language.t("section.section_progress"))}</div>'
-            f'<div class="steps3">{adimlar}</div></div>'
-        ) if self._progress else ""
+        return self._aside_html(title, links)
 
+    @staticmethod
+    def _aside_html(title: str, links: str) -> str:
         return (
             '<aside class="toc"><div class="toc-inner">'
-            f'<div class="h">{html.escape(self._language.t("section.on_this_page"))}</div>'
-            f'<div class="toc-links"><span class="toc-mark"></span>{links}</div>{progress}</div></aside>'
+            f'<div class="h">{html.escape(title)}</div>'
+            f'<div class="toc-links">{links}</div></div></aside>'
         )
 
     def _footer_html(self) -> str:

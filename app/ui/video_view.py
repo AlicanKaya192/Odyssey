@@ -155,7 +155,8 @@ def embed_html(video_id: str, language: LanguageManager, palette: dict, prefs: d
                                            "subtitles", "subtitles_off", "hide_bar", "show_bar",
                                            "mute", "unmute", "volume")}
     renk = {k: html.escape(palette[k], quote=True)
-            for k in ("bg", "surface", "surface_hover", "border", "text", "text_muted", "accent")}
+            for k in ("bg", "surface", "surface_hover", "border", "text", "text_muted", "accent",
+                      "accent_text", "now")}
     a = lambda k: html.escape(etiket[k], quote=True)  # noqa: E731
     kalite_adi = {"auto": etiket["auto"], "hd1080": "1080p", "hd720": "720p", "large": "480p"}
     kalite = _picker("quality", a("quality"), [(q, kalite_adi[q]) for q in QUALITIES])
@@ -178,7 +179,8 @@ def embed_html(video_id: str, language: LanguageManager, palette: dict, prefs: d
     ayar = ayar.replace("</", "<\\/")
     return f"""<!doctype html><html><head><meta charset="utf-8"><style>
 :root {{ --bg: {renk['bg']}; --surface: {renk['surface']}; --hover: {renk['surface_hover']};
-  --border: {renk['border']}; --text: {renk['text']}; --muted: {renk['text_muted']}; --accent: {renk['accent']}; }}
+  --border: {renk['border']}; --text: {renk['text']}; --muted: {renk['text_muted']}; --accent: {renk['accent']};
+  --accent-text: {renk['accent_text']}; --now: {renk['now']}; }}
 html, body {{ margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
   font: 13px "Segoe UI", system-ui, sans-serif; }}
 body {{ display: flex; flex-direction: column; --chrome: 64px; }}
@@ -209,7 +211,7 @@ button {{ font: inherit; color: var(--text); background: transparent; border: 0;
   height: 32px; min-width: 32px; padding: 0 8px; cursor: pointer; display: inline-grid; place-items: center; }}
 button:hover {{ background: var(--hover); }}
 button:focus {{ outline: none; }}
-button:focus-visible, .opt:focus-visible {{ outline: 2px solid var(--accent); outline-offset: -2px; }}
+button:focus-visible, .opt:focus-visible {{ outline: 2px solid var(--now); outline-offset: -2px; }}
 .picker {{ position: relative; }}
 .pick {{ display: inline-flex; align-items: center; gap: 4px; padding: 0 8px 0 10px; font-variant-numeric: tabular-nums; }}
 .pick svg {{ color: var(--muted); transition: transform .15s ease; }}
@@ -225,11 +227,11 @@ button:focus-visible, .opt:focus-visible {{ outline: 2px solid var(--accent); ou
 .opt {{ display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 32px; padding: 0 10px;
   border-radius: 8px; cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums; }}
 .opt:hover, .opt:focus {{ background: var(--hover); outline: none; }}
-.opt svg {{ visibility: hidden; color: var(--accent); }}
-.opt[aria-selected="true"] {{ color: var(--accent); font-weight: 600; }}
+.opt svg {{ visibility: hidden; color: var(--accent-text); }}
+.opt[aria-selected="true"] {{ color: var(--accent-text); font-weight: 600; }}
 .opt[aria-selected="true"] svg {{ visibility: visible; }}
 #cc .val {{ font-weight: 700; letter-spacing: .5px; color: var(--muted); }}
-#cc.on .val {{ color: var(--accent); }}
+#cc.on .val {{ color: var(--accent-text); }}
 .nosubs #cc, .nosubs #smaller, .nosubs #larger {{ display: none; }}
 #time {{ color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; padding: 0 4px; }}
 #seek {{ flex: 1; min-width: 60px; accent-color: var(--accent); cursor: pointer; }}
@@ -754,7 +756,8 @@ class VideoView(QWidget):
         self._offline_icon.setPixmap(icon("globe", palette["text_muted"], 40).pixmap(40, 40))
         if self._web is not None and self.loaded_id is not None:
             degiskenler = {"--bg": "bg", "--surface": "surface", "--hover": "surface_hover",
-                           "--border": "border", "--text": "text", "--muted": "text_muted", "--accent": "accent"}
+                           "--border": "border", "--text": "text", "--muted": "text_muted", "--accent": "accent",
+                           "--accent-text": "accent_text", "--now": "now"}
             js = "".join(f"document.documentElement.style.setProperty('{v}', {json.dumps(palette[k])});"
                          for v, k in degiskenler.items())
             self._web.page().runJavaScript(js)

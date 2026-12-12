@@ -14,10 +14,11 @@ Adımların ilerlemesi hesaplanıyor, saklanmıyor. Adımda `sections`
 listesi varsa (örneğin Python'u bilen biri için yalnızca dört bölüm)
 ilerleme o bölümler üzerinden, yoksa patikanın tamamı üzerinden.
 
-Her adım kendini anlatıyor (Alican 29 Eylül: "daha açıklayıcı"): neden bu
-sırada (`text`), bu adımda neler var (`learn`), sonunda ne yapabileceksin
-(`gain`), toplam süre ve odak bölümlerinin her biri için neden o bölüm
-(`sections[].why`). Odak bölümü açıksa tıklanınca doğrudan açılıyor.
+Her adım kendini anlatıyor (Alican 29 Eylül: "daha açıklayıcı"): satırda
+neden bu sırada (`text`), odak bölümleri ve toplam süre (yeni tasarım
+prototipi `.rota-adim`); bu adımda neler var (`learn`), sonunda ne
+yapabileceksin (`gain`) ve odak bölümünün nedeni (`sections[].why`)
+ipuçlarında. Odak bölümü açıksa tıklanınca doğrudan açılıyor.
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ from ..resources.theme.tokens import TRACK_UNKNOWN
 # Seçilen rota hatırlanıyor; ekrana her dönüşte baştan seçtirmek gereksiz.
 ROUTE_SETTING = "roadmap_route"
 
+ROUTE_ACTION = "route:"
 TRACK_ACTION = "track:"
 SECTION_ACTION = "section:"
 
@@ -110,7 +112,7 @@ class RoadmapView(QWidget):
         return [self._language.pick(route.get("label")) for route in self._routes]
 
     def show_index(self, index: int) -> None:
-        """Başlıktaki seçiciden gelen sıra numarası."""
+        """Seçilen rotanın sıra numarası (soldaki liste ya da başlıktaki seçici)."""
         if not 0 <= index < len(self._routes) or index == self._index:
             return
         self._index = index
@@ -118,7 +120,9 @@ class RoadmapView(QWidget):
         self.refresh(animate=True)
 
     def _on_action(self, action: str) -> None:
-        if action.startswith(TRACK_ACTION):
+        if action.startswith(ROUTE_ACTION):
+            self.show_index(int(action[len(ROUTE_ACTION):]))
+        elif action.startswith(TRACK_ACTION):
             self.track_opened.emit(action[len(TRACK_ACTION):])
         elif action.startswith(SECTION_ACTION):
             chapter_id, _, section_id = action[len(SECTION_ACTION):].partition("/")
@@ -139,7 +143,6 @@ class RoadmapView(QWidget):
             return
 
         route = self._routes[self._index]
-        pick = self._language.pick
         states = [self._step_state(step) for step in route.get("steps", [])]
         # Öğrenme Yolu'nun "Senin için" şeridi de aynı hesabı kullanıyor.
         next_index = for_you.next_step_index(route["steps"], states)
@@ -149,19 +152,31 @@ class RoadmapView(QWidget):
             for number, (step, state) in enumerate(zip(route["steps"], states), start=1)
         )
 
-        body = (
-            f'<p class="route-intro">{html.escape(self._language.t("roadmap.intro"))}</p>'
-            f"<h1 class=\"route-title\">{html.escape(pick(route.get('title')))}</h1>"
-            f'<p class="route-intro">{html.escape(pick(route.get("intro")))}</p>'
-            f'<ol class="route">{steps}</ol>'
-        )
         giris = " pre-enter" if animate and self._index not in self._shown_routes else ""
         if giris:
             self._shown_routes.add(self._index)
+        # Prototip `#s-rotalar`: solda rotalar (adım sayılarıyla), sağda adımlar.
         self._document.set_body(
-            f'<div class="page narrow{giris}"><div class="content">{body}</div></div>',
+            f'<div class="split{giris}">'
+            f'<p class="lede">{html.escape(self._language.t("roadmap.intro"))}</p>'
+            f'<nav class="side">{self._routes_html()}</nav>'
+            f'<div class="route">{steps}</div></div>',
             keep_scroll=keep_scroll,
         )
+
+    def _routes_html(self) -> str:
+        """Soldaki rota listesi; rotanın kendi başlığı ve girişi ipucunda."""
+        pick = self._language.pick
+        satirlar = []
+        for index, route in enumerate(self._routes):
+            ipucu = f"{pick(route.get('title'))}\n{pick(route.get('intro'))}".strip()
+            secili = ' class="on"' if index == self._index else ""
+            satirlar.append(
+                f'<a{secili} href="app:{ROUTE_ACTION}{index}" title="{html.escape(ipucu)}">'
+                f"<span>{html.escape(pick(route.get('label')))}</span>"
+                f'<span class="n">{len(route.get("steps", []))}</span></a>'
+            )
+        return "".join(satirlar)
 
     def _step_state(self, step: dict) -> dict:
         """Adımın durumu: yazılmış mı, kaç bölümün kaçı bitti."""
@@ -171,106 +186,103 @@ class RoadmapView(QWidget):
         return is_completed(self._store, section, self._store.active_sections())
 
     def _step_html(self, number: int, step: dict, state: dict, is_next: bool) -> str:
+        """Adım satırı (prototip `.rota-adim`): durum işareti, logo, ad, neden
+        bu sırada, odak bölümleri; sağda süre, şu anki adımda ilerleme çizgisi."""
         t = self._language.t
         pick = self._language.pick
         track = self._catalog.track(step.get("track", ""))
         title = pick(track.title) if track else step.get("track", "")
         color = track.color if track else TRACK_UNKNOWN
-        # Patikanın logosu (ui-taslak.md E2); yazılmamış patikada gri.
+        # Patikanın renkli logosu; yazılmamış patikada gri.
         icon_svg = logo_svg(logo_key(track.icon if track else "", track.id if track else ""), color,
                             locked=bool(state["soon"]))
 
-        classes = ["rstep"]
-        tags = []
         if state["done"]:
-            classes.append("done")
-            tags.append(("ok", t("roadmap.done")))
+            durum, isaret, ipucu = "done", "✓", t("roadmap.done")
         elif is_next:
-            classes.append("next")
-            tags.append(("next", t("roadmap.next")))
+            durum, isaret, ipucu = "current", str(number), t("roadmap.next")
+        else:
+            durum, isaret, ipucu = "", str(number), ""
+        classes = ["rstep", "stg"]
+        if durum:
+            classes.append(durum)
+        ekler = []
         if state["soon"]:
             classes.append("soon")
-            tags.append(("soon", t("roadmap.soon")))
+            ekler.append(t("roadmap.soon"))
         if step.get("optional"):
-            tags.append(("opt", t("roadmap.optional")))
+            classes.append("optional")
+            ekler.append(t("roadmap.optional"))
+        ek = "".join(f'<span class="rnote">· {html.escape(metin)}</span>' for metin in ekler)
 
-        tag_html = "".join(
-            f'<span class="rtag {kind}">{html.escape(text)}</span>'
-            for kind, text in tags
-        )
-        marker = "✓" if state["done"] else str(number)
+        if track and not state["soon"]:
+            git = f'href="app:{TRACK_ACTION}{html.escape(track.id)}" title="{html.escape(t("roadmap.open"))}"'
+            logo = f'<a class="rlogo" {git}>{icon_svg}</a>'
+            ad = f"<a {git}>{html.escape(title)}</a>"
+        else:
+            logo = f'<span class="rlogo">{icon_svg}</span>'
+            ad = f"<b>{html.escape(title)}</b>"
 
-        learn = ""
-        maddeler = (step.get("learn") or {}).get(self._language.language) or []
-        if maddeler:
-            learn = (
-                f'<div class="rlearn"><span class="rlabel">{html.escape(t("roadmap.learn"))}</span>'
-                "<ul>" + "".join(f"<li>{html.escape(m)}</li>" for m in maddeler) + "</ul></div>"
-            )
-        gain = ""
-        if step.get("gain"):
-            gain = (
-                f'<div class="rgain"><b>{html.escape(t("roadmap.gain"))}</b> '
-                f"{html.escape(pick(step['gain']))}</div>"
-            )
-
-        focus = ""
-        if step.get("sections"):
-            rows = []
-            for entry in step["sections"]:
-                ref = section_ref(entry)
-                section = self._catalog.section(*ref.split("/", 1))
-                if section is None:
-                    continue
-                why = pick(entry.get("why")) if isinstance(entry, dict) else ""
-                bitti = self._completed(section)
-                acik = is_unlocked(self._catalog, self._store, section.chapter_id, section.id)
-                icerik = (
-                    f'<i>{"✓" if bitti else ""}</i>'
-                    f'<span><b>{html.escape(pick(section.title))}</b>'
-                    + (f"<small>{html.escape(why)}</small>" if why else "")
-                    + "</span>"
-                )
-                sinif = "rsec" + (" done" if bitti else "") + ("" if acik else " locked")
-                if acik:
-                    rows.append(
-                        f'<a class="{sinif}" href="app:{SECTION_ACTION}{html.escape(ref)}">{icerik}</a>'
-                    )
-                else:
-                    rows.append(
-                        f'<div class="{sinif}" title="{html.escape(t("roadmap.section_locked"))}">{icerik}</div>'
-                    )
-            focus = (
-                f'<div class="rfocus"><span class="rlabel">{html.escape(t("roadmap.focus"))}</span>'
-                f"{''.join(rows)}</div>"
-            )
-
-        foot = ""
-        if not state["soon"]:
-            percent = round(state["completed"] * 100 / state["total"]) if state["total"] else 0
-            sayac = t("roadmap.sections", done=state["completed"], total=state["total"])
-            if state.get("minutes"):
-                sayac += " · " + t("roadmap.hours", hours=max(1, round(state["minutes"] / 60)))
-            foot = (
-                '<div class="rfoot">'
-                f'<div class="bar"><i style="width:{percent}%;background:{color}"></i></div>'
-                f'<span class="rcount">{html.escape(sayac)}</span>'
-                f'<a class="rgo" href="app:{TRACK_ACTION}{html.escape(track.id)}">'
-                f'{html.escape(t("roadmap.open"))} →</a>'
-                "</div>"
-            )
-
-        classes.append("stg")
+        metin = pick(step.get("text"))
+        aciklama = (f'<p title="{html.escape(self._details(step))}">{html.escape(metin)}</p>'
+                    if metin else "")
         return (
-            f'<li class="{" ".join(classes)}" style="--n:{number - 1}">'
-            f'<div class="rnum">{marker}</div>'
-            '<div class="rcard">'
-            f'<span class="rlogo">{icon_svg}</span><div class="rbody">'
-            f'<div class="rhead"><b>{html.escape(title)}</b>{tag_html}</div>'
-            f"<p>{html.escape(pick(step.get('text')))}</p>"
-            f"{learn}{gain}{focus}{foot}"
-            "</div></div></li>"
+            f'<div class="{" ".join(classes)}" style="--n:{number - 1}">'
+            f'<div class="rnum" title="{html.escape(ipucu)}">{isaret}</div>{logo}'
+            f'<div class="rbody"><div class="rhead">{ad}{ek}</div>'
+            f"{aciklama}{self._focus_html(step)}</div>"
+            f"{self._foot_html(state, durum == 'current')}</div>"
         )
+
+    def _details(self, step: dict) -> str:
+        """"Bu adımda" maddeleri ve "Sonunda" cümlesi; adımın açıklamasının
+        ipucunda duruyor (prototipte satırda yalnız neden bu sırada)."""
+        t = self._language.t
+        satirlar = [f"• {madde}" for madde in (step.get("learn") or {}).get(self._language.language) or []]
+        if satirlar:
+            satirlar.insert(0, t("roadmap.learn"))
+        if step.get("gain"):
+            satirlar.append(f"{t('roadmap.gain')} {self._language.pick(step['gain'])}")
+        return "\n".join(satirlar)
+
+    def _focus_html(self, step: dict) -> str:
+        """"Odak bölümleri:" ve bölüm bağlantıları; kilitli bölüm bağlantı değil."""
+        if not step.get("sections"):
+            return ""
+        t = self._language.t
+        pick = self._language.pick
+        baglar = []
+        for entry in step["sections"]:
+            ref = section_ref(entry)
+            section = self._catalog.section(*ref.split("/", 1))
+            if section is None:
+                continue
+            why = pick(entry.get("why")) if isinstance(entry, dict) else ""
+            ad = html.escape(pick(section.title))
+            sinif = "rsec done" if self._completed(section) else "rsec"
+            if is_unlocked(self._catalog, self._store, section.chapter_id, section.id):
+                baglar.append(f'<a class="{sinif}" href="app:{SECTION_ACTION}{html.escape(ref)}"'
+                              f' title="{html.escape(why)}">{ad}</a>')
+            else:
+                ipucu = f"{why}\n{t('roadmap.section_locked')}".strip()
+                baglar.append(f'<span class="{sinif} locked" title="{html.escape(ipucu)}">{ad}</span>')
+        if not baglar:
+            return ""
+        return f'<div class="rfocus">{html.escape(t("roadmap.focus"))} {" ".join(baglar)}</div>'
+
+    def _foot_html(self, state: dict, current: bool) -> str:
+        """Sağdaki süre; şu anki adımda altında ilerleme çizgisi."""
+        if state["soon"]:
+            return '<div class="rfoot"></div>'
+        t = self._language.t
+        sayac = t("roadmap.sections", done=state["completed"], total=state["total"])
+        sure = (html.escape(t("roadmap.hours", hours=max(1, round(state["minutes"] / 60))))
+                if state.get("minutes") else "")
+        cubuk = ""
+        if current:
+            yuzde = round(state["completed"] * 100 / state["total"]) if state["total"] else 0
+            cubuk = f'<div class="bar"><i style="width:{yuzde}%"></i></div>'
+        return f'<div class="rfoot" title="{html.escape(sayac)}">{sure}{cubuk}</div>'
 
     # --- tema ve dil ------------------------------------------------------
 
