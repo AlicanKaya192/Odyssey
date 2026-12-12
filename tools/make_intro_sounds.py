@@ -2,17 +2,16 @@
 
 Üç ses var, hepsi animasyonun kendi zamanlarına oturuyor (`app/ui/intro.py`):
 
-- **Nal sesleri:** toprakta dörtnal; her vuruş dörtnal döngüsünün bir
-  toynağın yere bastığı ana denk geliyor. Uzaktan yaklaşıyor, ok atılıp
-  kamera uzaklaşınca sönüyor.
-- **Rüzgâr:** ok uçarken yumuşak, hafif esintili bir hava sesi; hedefe
-  yaklaşırken çekiliyor ki vuruş net duyulsun.
-- **Vuruş:** ok tahta hedefe saplanınca kısa, kuru bir "tık".
+- **Nal sesleri:** sentor soldan dörtnala gelirken toprakta dörtnal; her
+  vuruş dörtnalın sekiz karesinde bir toynağın yere bastığı ana denk
+  geliyor. Uzaktan yaklaşıyor, sentor durunca kesiliyor.
+- **Çınlama:** her yıldız yanarken çok kısa, ince bir çınlama; yıldızlar yay
+  elinden dışa doğru yandığı için çınlamalar da o sırayla geliyor, uzaktaki
+  yıldız bir tık daha pes.
+- **Rüzgâr:** ışık oku uçarken yumuşak bir hava sesi.
 
-İlk sürümde lir notaları, kiriş sesi, gümbürtü ve geçiş hışırtısı da vardı;
-Alican "birbirine uyumu yok" dedi, sade üçlüye inildi. Sesler sentezleniyor:
-tonal (sinüs) bir gövde yerine süzülmüş gürültü ve tahtanın doğal
-titreşimleri kullanılıyor, yapay "bip" hissi buradan geliyordu.
+Sesler sentezleniyor: nal ve rüzgâr süzülmüş gürültüden (tonal bir gövde
+yapay "bip" hissi veriyordu), çınlama iki kısmi sesli çok kısa bir sinüs.
 
 `winsound` aynı anda tek ses çaldığı için sahnenin sesi tek kayıt. Animasyonun
 zamanlaması değişirse bu araç yeniden çalıştırılır.
@@ -37,6 +36,8 @@ from app.widgets import centaur as C  # noqa: E402
 RATE = 44100
 PEAK = 0.34
 OUT = ROOT / "app" / "resources" / "sounds"
+GALLOP_PERIOD = I.GALLOP_FRAME * I.GALLOP_FRAMES  # sekiz kare bir dörtnal döngüsü
+CHIME_HIGH, CHIME_LOW = 3400.0, 2600.0            # yay elindeki yıldız en tiz
 rng = np.random.default_rng(5)
 
 
@@ -96,46 +97,49 @@ def hoof() -> np.ndarray:
 
 
 def gallop(total: float) -> np.ndarray:
+    """Sentor gelirken nallar; durduğu an (`T_AIM`) kesiliyor."""
     track = np.zeros(int(total * RATE))
-    end = I.T_RELEASE + 0.7
     n = 0
-    while n * I.GALLOP_PERIOD < end:
+    while n * GALLOP_PERIOD < I.T_AIM:
         for key in ("hf", "hn", "ff", "fn"):
             kind = "f" if key[0] == "f" else "h"
-            at = (n + (C.STANCE[kind][0] - C.OFFSET[key]) % 1.0) * I.GALLOP_PERIOD
+            at = (n + (C.STANCE[kind][0] - C.OFFSET[key]) % 1.0) * GALLOP_PERIOD
             at += rng.uniform(-0.005, 0.005)
-            if not 0.05 < at < end:
+            if not I.FIG_ENTER_AT * 0.5 < at < I.T_AIM:
                 continue
-            # Uzaktan yaklaşıyor; ok atılınca kamera uzaklaşıyor.
-            near = min(1.0, 0.3 + 0.7 * at / 0.9)
-            away = 1.0 if at < I.T_RELEASE else max(0.0, 1 - (at - I.T_RELEASE) / 0.6)
+            near = 0.3 + 0.7 * at / I.T_AIM  # uzaktan yaklaşıyor
             weight = 1.0 if kind == "f" else 0.85  # ön ayaklar biraz daha tok
-            place(track, hoof(), at, near * away * weight * rng.uniform(0.85, 1.0))
+            place(track, hoof(), at, near * weight * rng.uniform(0.85, 1.0))
         n += 1
     return track
 
 
+def chime(freq: float) -> np.ndarray:
+    """Bir yıldızın yanışı: çok kısa, ince; ikinci kısmi ses tınıyı camsı yapıyor."""
+    t = t_axis(0.16)
+    tone = np.sin(2 * np.pi * freq * t) + 0.3 * np.sin(2 * np.pi * freq * 2.41 * t + 1.1)
+    return tone * env(t, 0.0015, 0.045)
+
+
+def chimes(total: float) -> np.ndarray:
+    track = np.zeros(int(total * RATE))
+    stars, _lines = I.constellation()
+    spread = I.STAR_SPREAD_MS / 1000
+    for star in stars:
+        freq = CHIME_HIGH + (CHIME_LOW - CHIME_HIGH) * star.delay / spread
+        place(track, chime(freq), I.T_AIM + star.delay, rng.uniform(0.8, 1.0))
+    return track
+
+
 def wind(total: float) -> np.ndarray:
-    """Ok uçarken hava: yumuşak, hafif esintili; hedefe yaklaşırken çekiliyor."""
+    """Işık oku uçarken hava: yumuşak, hafif esintili; ok ekrandan çıkınca çekiliyor."""
     t = t_axis(total)
     noise = rng.uniform(-1, 1, len(t))
     air = norm(lowpass(noise, 850, poles=2)) * 0.8 + norm(bandpass(noise, 520, 0.6)) * 0.35
     gust = 1 + 0.16 * np.sin(2 * np.pi * 2.3 * t + 1.0) + 0.08 * np.sin(2 * np.pi * 5.1 * t)
-    on = np.clip((t - I.T_RELEASE) / 0.18, 0, 1)
-    off = np.clip((I.T_HIT - t) / 0.22, 0, 1)
-    shape = on * off * (0.8 + 0.2 * np.sin(np.pi * np.clip((t - I.T_RELEASE) / (I.T_HIT - I.T_RELEASE), 0, 1)))
-    return air * gust * shape
-
-
-def hit() -> np.ndarray:
-    """Oka saplanan tahta: kısa, kuru bir tık; tahtanın birkaç doğal titreşimi."""
-    t = t_axis(0.3)
-    knock = np.zeros_like(t)
-    for freq, decay, amp in ((540, 0.055, 1.0), (1180, 0.032, 0.55), (2070, 0.018, 0.32), (3350, 0.010, 0.18)):
-        knock += amp * np.sin(2 * np.pi * freq * t + rng.uniform(0, 6.28)) * env(t, 0.0008, decay)
-    click = norm(bandpass(rng.uniform(-1, 1, len(t)), 4200, 0.9)) * env(t, 0.0002, 0.0025)
-    thud = np.sin(2 * np.pi * 105 * t) * env(t, 0.001, 0.03)
-    return knock * 0.8 + click * 0.45 + thud * 0.4
+    on = np.clip((t - I.T_RELEASE) / 0.05, 0, 1)
+    off = np.clip((I.T_RELEASE + I.ARROW + 0.12 - t) / 0.3, 0, 1)
+    return air * gust * on * off
 
 
 def room(x: np.ndarray) -> np.ndarray:
@@ -164,13 +168,9 @@ def write(name: str, x: np.ndarray) -> None:
 
 
 def main() -> None:
-    total = I.T_HIT + 0.45
-    mix = gallop(total) * 0.95 + wind(total) * 0.36
-    place(mix, hit(), I.T_HIT, 1.0)
+    total = I.T_RELEASE + I.ARROW + 0.5
+    mix = gallop(total) * 0.95 + chimes(total) * 0.15 + wind(total) * 0.36
     write("intro.wav", room(mix))
-    # Eski sürümün dosyaları (lir, geçiş) artık kullanılmıyor.
-    for old in ("intro_title.wav", "intro_out.wav"):
-        (OUT / old).unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
