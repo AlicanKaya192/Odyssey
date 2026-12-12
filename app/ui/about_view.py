@@ -21,6 +21,7 @@ from __future__ import annotations
 import html
 import json
 import threading
+from pathlib import Path
 
 import markdown
 
@@ -507,6 +508,23 @@ class AboutView(QWidget):
             f'<div class="licensebox">{html.escape(translation)}</div>'
             f"<h2>{html.escape(self._language.t('about.content_license'))}</h2>"
             f"<p>{html.escape(self._language.t('about.content_license_text'))}</p>"
+            f"{self._sky_license_html()}"
+        )
+
+    def _sky_license_html(self) -> str:
+        """Yol ekranındaki takımyıldızların verisi (d3-celestial, BSD-3-Clause).
+
+        Lisans ikili dağıtımda telif satırının, şartların ve sorumluluk
+        reddinin belgede yer almasını istiyor; metin özgün dilinde.
+        """
+        metin = Path(__file__).resolve().parent.parent / "resources" / "constellations.LICENSE.txt"
+        if not metin.exists():
+            return ""
+        t = self._language.t
+        return (
+            f"<h2>{html.escape(t('about.sky_license'))}</h2>"
+            f"<p>{html.escape(t('about.sky_license_text'))}</p>"
+            f'<div class="licensebox">{html.escape(metin.read_text(encoding="utf-8"))}</div>'
         )
 
     def _license_translation(self) -> str:

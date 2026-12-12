@@ -489,14 +489,18 @@ class ResumePanel(QFrame):
         super().mouseReleaseEvent(event)
 
 
-# --- Bu hafta: Yay takımyıldızı -------------------------------------------------------
+# --- Bu hafta: takımyıldızlar --------------------------------------------------------
 
-# Yay'ın "çaydanlık" yıldızları (γ δ ε ζ τ σ φ λ), 310×160'lık çizim alanında;
-# çizgiler ve yıldızların yanma sırası prototiple aynı.
-STARS = ((46, 100), (110, 82), (102, 132), (200, 126), (252, 114), (262, 66), (196, 74), (150, 40))
-LINKS = ((0, 1), (0, 2), (1, 2), (2, 3), (3, 6), (6, 1), (1, 7), (7, 6), (6, 5), (5, 4), (4, 3))
-ORDER = (2, 0, 1, 7, 6, 3, 5, 4)
+# Biten her bölüm bir yıldız; takımyıldızlar Yay'dan başlayarak sırayla
+# doluyor (`core/constellations.py`, 12 Aralık Alican: "biri bitince yenisi
+# gelsin, bölüm sayısına göre tam olsun"). Çizim alanı 310×160; şekil
+# üstteki 286×124'lük kutuya oranı korunarak sığdırılıyor, alt yazı y = 158.
 VIEW = (310.0, 160.0)
+SHAPE_BOX = QRectF(12, 10, 286, 124)
+# Yıldız yarıçapı (yanık, sönük) takımyıldızın kalabalığına göre.
+STAR_RADII = ((8, 7.0, 4.5), (16, 5.5, 3.5), (999, 4.5, 3.0))
+# Sıralı yanışın bütün süresi bu kadarı geçmesin (25 yıldızlı Yay'da 3 sn olurdu).
+STAGGER_TOTAL = 1500
 DUST = 26
 DUST_SEED = 7
 # Hareket (prototip `parilti` 900 ms, çizgi 700 ms; yıldızlar 120, çizgiler
@@ -504,9 +508,9 @@ DUST_SEED = 7
 STAR_MS, STAR_STAGGER, LINE_MS, LINE_DELAY, LINE_STAGGER = 900, 120, 700, 300, 60
 STAR_PEAK, STAR_PEAK_AT, STAR_FROM = 1.35, 0.6, 0.2
 
-# Oturum boyunca: hangi hafta kaç yıldız yanık gösterildi. Ekran yeniden
-# açılınca yalnızca o zamandan beri yananlar parlıyor.
-_WEEK_SHOWN: dict[str, int] = {}
+# Oturum boyunca en son gösterilen (takımyıldızın sırası, yanık yıldız). Ekran
+# yeniden açılınca yalnızca o zamandan beri yananlar parlıyor.
+_SKY_SHOWN: dict[str, int] = {}
 
 
 def _dust() -> list[tuple[float, float, float, float]]:
@@ -541,7 +545,7 @@ def _star_path(x: float, y: float, radius: float) -> QPainterPath:
 
 
 class ConstellationView(QWidget):
-    """Yay takımyıldızı: biten bölümler yanan yıldız ve altın çizgi."""
+    """Sıradaki takımyıldız: biten bölümler yanan yıldız ve altın çizgi."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -549,6 +553,8 @@ class ConstellationView(QWidget):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self._lit = 0
+        self._points: list[tuple[float, float]] = []
+        self._links: tuple[tuple[int, int], ...] = ()
         self._caption = ""
         self._dust = _dust()
         # Hareket: hangi yıldızlar ve çizgiler yeni, saat (ms; None = durgun).
@@ -556,8 +562,21 @@ class ConstellationView(QWidget):
         self._new_links: dict[int, int] = {}
         self._clock: float | None = None
 
+    def set_constellation(self, item) -> None:
+        """Takımyıldızın yıldızlarını çizim alanına yerleştirir."""
+        gen, boy = item.size
+        olcek = min(SHAPE_BOX.width() / max(gen, 0.01), SHAPE_BOX.height() / max(boy, 0.01))
+        merkez = SHAPE_BOX.center()
+        self._points = [(merkez.x() + (x - 0.5) * olcek, merkez.y() + (y - 0.5) * olcek) for x, y in item.stars]
+        self._links = item.links
+        self.update()
+
+    @property
+    def star_count(self) -> int:
+        return len(self._points)
+
     def set_lit(self, lit: int) -> None:
-        self._lit = max(0, min(len(STARS), lit))
+        self._lit = max(0, min(len(self._points), lit))
         self.update()
 
     def set_caption(self, text: str) -> None:
@@ -565,20 +584,21 @@ class ConstellationView(QWidget):
         self.update()
 
     def state_of(self, star: int) -> str:
-        sira = ORDER.index(star)
-        return "done" if sira < self._lit else "next" if sira == self._lit else "off"
+        return "done" if star < self._lit else "next" if star == self._lit else "off"
 
     def play(self, shown_before: int) -> None:
         """`shown_before` yıldızdan sonra yananlar sırayla parlar."""
         baslangic = min(shown_before, self._lit)
-        yeni = list(range(baslangic, min(self._lit + 1, len(STARS))))
+        yeni = list(range(baslangic, min(self._lit + 1, len(self._points))))
         if self._lit == baslangic:
             yeni = []
-        self._new_stars = {ORDER[k]: (k - baslangic) * STAR_STAGGER for k in yeni}
-        once = set(ORDER[:baslangic])
-        simdi = set(ORDER[:self._lit])
-        acilan = [n for n, (a, b) in enumerate(LINKS) if {a, b} <= simdi and not {a, b} <= once]
-        self._new_links = {n: LINE_DELAY + j * LINE_STAGGER for j, n in enumerate(acilan)}
+        aralik = min(STAR_STAGGER, STAGGER_TOTAL / max(1, len(yeni)))
+        self._new_stars = {k: round((k - baslangic) * aralik) for k in yeni}
+        once = set(range(baslangic))
+        simdi = set(range(self._lit))
+        acilan = [n for n, (a, b) in enumerate(self._links) if {a, b} <= simdi and not {a, b} <= once]
+        cizgi_araligi = min(LINE_STAGGER, STAGGER_TOTAL / max(1, len(acilan)))
+        self._new_links = {n: round(LINE_DELAY + j * cizgi_araligi) for j, n in enumerate(acilan)}
         if not self._new_stars and not self._new_links:
             self._clock = None
             self.update()
@@ -636,8 +656,10 @@ class ConstellationView(QWidget):
             renk.setAlphaF(saydam)
             g.setBrush(renk)
             g.drawEllipse(QPointF(x, y), r, r)
-        for n, (a, b) in enumerate(LINKS):
-            pa, pb = QPointF(*STARS[a]), QPointF(*STARS[b])
+        sayi = len(self._points)
+        yanik_r, sonuk_r = next((r1, r2) for ust, r1, r2 in STAR_RADII if sayi <= ust)
+        for n, (a, b) in enumerate(self._links):
+            pa, pb = QPointF(*self._points[a]), QPointF(*self._points[b])
             if self.state_of(a) == "done" and self.state_of(b) == "done":
                 k = self._link_drawn(n)
                 g.setPen(QPen(QColor(palette["accent"]), 1.6))
@@ -648,7 +670,7 @@ class ConstellationView(QWidget):
                 g.setPen(kalem)
                 g.drawLine(pa, pb)
         renkler = {"done": palette["accent"], "next": palette["now"], "off": palette["border_strong"]}
-        for i, (x, y) in enumerate(STARS):
+        for i, (x, y) in enumerate(self._points):
             durum = self.state_of(i)
             saydam, buyume = self._star_motion(i)
             g.save()
@@ -658,12 +680,12 @@ class ConstellationView(QWidget):
                 halka.setAlphaF(0.55)
                 g.setPen(QPen(halka, 1.4))
                 g.setBrush(Qt.BrushStyle.NoBrush)
-                g.drawEllipse(QPointF(x, y), 11, 11)
+                g.drawEllipse(QPointF(x, y), yanik_r + 4, yanik_r + 4)
             g.translate(x, y)
             g.scale(buyume, buyume)
             g.setPen(Qt.PenStyle.NoPen)
             g.setBrush(QColor(renkler[durum]))
-            g.drawPath(_star_path(0, 0, 4.5 if durum == "off" else 7))
+            g.drawPath(_star_path(0, 0, sonuk_r if durum == "off" else yanik_r))
             g.restore()
         g.restore()
         # Alt yazı çizimin içinde (prototip: y = 158), ölçekle birlikte.
@@ -675,13 +697,18 @@ class ConstellationView(QWidget):
 
 
 class WeekPanel(QFrame):
-    """"Bu hafta": takımyıldız, biten bölüm sayısı ve günlük seri."""
+    """"Bu hafta": sıradaki takımyıldız, bu hafta biten bölüm sayısı ve günlük seri."""
 
     def __init__(self, language: LanguageManager, store: ProgressStore, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._language = language
         self._store = store
         self._sections = 0
+        # Bütün bölümlerden bitenler ve toplam: takımyıldız dizisi bunlardan.
+        self._done = 0
+        self._total = 0
+        self._sky: list = []
+        self._sky_index = 0
         self._streak = 0
         self._studied_today = False
         self._goal = None
@@ -725,28 +752,47 @@ class WeekPanel(QFrame):
         return self._sections
 
     def star_states(self) -> list[str]:
-        return [self._scene.state_of(i) for i in range(len(STARS))]
+        return [self._scene.state_of(i) for i in range(self._scene.star_count)]
+
+    def constellation(self):
+        """Şu an gösterilen takımyıldız (dizi boşsa `None`)."""
+        return self._sky[self._sky_index] if self._sky else None
 
     def range_text(self) -> str:
         return self._range.text()
 
     # --- veri ----------------------------------------------------------------------
-    def refresh(self, today: date | None = None) -> None:
+    def refresh(self, today: date | None = None, done: int | None = None, total: int | None = None) -> None:
+        """`done`/`total`: bütün bölümlerden biten ve toplam (verilmezse eskisi)."""
+        from ..core import constellations
+
+        if total is not None and (total != self._total or not self._sky):
+            self._total = total
+            self._sky = constellations.sequence(total)
+        if done is not None:
+            self._done = done
         bugun = today or date.today()
         self._monday = bugun - timedelta(days=bugun.weekday())
         self._sections = self._store.week_totals(self._monday)["sections"]
         self._streak = self._store.streak()
         self._studied_today = self._store.last_study_day() == bugun
         self._goal = weekly_goal.current(self._store)
-        self._scene.set_lit(self._sections)
+        if self._sky:
+            from ..core import constellations
+
+            self._sky_index, yanik = constellations.locate(self._done, self._sky)
+            self._scene.set_constellation(self._sky[self._sky_index])
+            self._scene.set_lit(yanik)
         self.retranslate()
         if self.isVisible():
             self._play()
 
     def _play(self) -> None:
-        hafta = self._monday.isoformat()
-        once = _WEEK_SHOWN.get(hafta, 0)
-        _WEEK_SHOWN[hafta] = self._sections
+        if not self._sky:
+            return
+        yanik = self.star_states().count("done")
+        once = _SKY_SHOWN.get("lit", 0) if _SKY_SHOWN.get("index") == self._sky_index else 0
+        _SKY_SHOWN.update(index=self._sky_index, lit=yanik)
         self._scene.play(once)
 
     def showEvent(self, event) -> None:  # noqa: N802
@@ -771,7 +817,12 @@ class WeekPanel(QFrame):
         t = self._language.t
         self._title.setText(t("home.week_title"))
         self._range.setText(self._range_label())
-        self._scene.set_caption(t("home.week_caption"))
+        item = self.constellation()
+        if item is not None:
+            yanik = sum(1 for durum in self.star_states() if durum == "done")
+            self._scene.set_caption(t("home.sky_caption", name=item.name(self._language.language), lit=yanik,
+                                      count=item.count, n=self._sky_index + 1, all=len(self._sky)))
+        self._scene.setToolTip(t("home.sky_tip"))
         _, sayi, ad = self._items["sections"]
         sayi.setText(str(self._sections))
         ad.setText(t("home.week_sections"))
@@ -1280,7 +1331,8 @@ class TracksView(QWidget):
             {kimlik for kimlik, (_, _, basladi) in self._progress.items() if basladi})
         self._apply_marks()
         self._show_resume()
-        self._week.refresh()
+        biten = sum(self._chapter_progress(chapter, active)[0] for chapter in self._catalog.chapters)
+        self._week.refresh(done=biten, total=sum(len(chapter.sections) for chapter in self._catalog.chapters))
         self.retranslate()
 
     def resume_target(self) -> tuple[str, str] | None:
