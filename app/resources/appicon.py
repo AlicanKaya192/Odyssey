@@ -1,21 +1,11 @@
 """Uygulamanın kendi simgesi ve Discord görselleri.
 
-Pencere başlığında, görev çubuğunda, paketlenmiş `.exe` dosyasında ve
-Windows bildiriminde görünen simge (`tools/build_icon.py` bunları dosyaya
-yazıyor).
+Pencere başlığında, görev çubuğunda, masaüstü kısayolunda, paketlenmiş
+`.exe` dosyasında ve Windows bildiriminde görünen simge
+(`tools/build_icon.py` bunları dosyaya yazıyor).
 
-**Tasarım (29 Eylül, Alican: "maskotumuz var artık onu içeren bir
-görsel"):** açılış animasyonunun dili. Uygulamanın morunda yuvarlak kare,
-arkada soluk bir ay diski, önünde siyah figür üslubunda yayını germiş
-sentor; ayakları zemin çizgisinde, altında menderes şeridi (vazo bordürü).
-Önceki simge yükselen bir yol ve yıldızdı.
-
-**Küçük boyutlarda sadeleşiyor.** 16–32 pikselde kazıma çizgileri ve
-menderes birer gürültü lekesine dönüşüyor; orada figür büyüyor, yalnızca
-siluet ve zemin kalıyor. Sentor 16 pikselde bile kuyruğu, gövdesi ve
-yayıyla okunuyor.
-
-Figür `widgets/centaur.py` ile çiziliyor (QPainter); renkler açılışınkiler.
+Simge yeni kimliğin logo işareti (`paint_icon`). Discord kapağı ve README
+banner'ı sentoru çiziyor; figür `widgets/centaur.py` ile (QPainter).
 """
 
 from __future__ import annotations
@@ -32,8 +22,13 @@ CANVAS = 512.0
 FIG_LEFT, FIG_RIGHT = 150.0, 530.0
 FIG_TOP, FIG_BOTTOM = 128.0, 458.0
 
-# Bu boyuttan küçükte ayrıntı (kazıma, menderes, ay hâlesi) çizilmiyor.
-DETAIL_MIN = 64
+# Logo işaretinin karede kapladığı pay ve ince kenarın çizildiği en küçük boy.
+MARK_FILL = .78
+MARK_BORDER_MIN = 32
+# Bu boy ve altında işaret sadeleşiyor: iç halka ve ok tüyü 16 pikselde
+# dış halkaya karışıp leke oluyordu; işaret kareyi daha çok dolduruyor.
+SMALL_MAX = 24
+SMALL_FILL = .96
 
 
 def _alpha(color: QColor, a: float) -> QColor:
@@ -87,61 +82,60 @@ def _figure(p: QPainter, x: float, ground: float, scale: float, detail: bool, li
 def paint_icon(p: QPainter, size: float, rounded: bool = True) -> None:
     """Simgeyi `size` × `size` alana çizer.
 
+    **Tasarım (yeni kimlik, 12 Aralık):** üst şeritteki logo işareti
+    (prototip `LOGO`): iki halkalı hedef, altın merkez ve hedefe saplanmış
+    ok; koyu temanın grafit yüzeyinde. Çizim prototipin 24 birimlik
+    kutusundan ölçekleniyor. Küçük boyutlarda çizgi en az 1,25 piksel
+    kalıyor, yoksa halkalar 16 pikselde kayboluyor.
+
     `rounded=False` Discord için: köşeleri platform kendisi yuvarlıyor ya da
     daireye kırpıyor; yuvarlak kare üstüne ikinci bir yuvarlama çirkin.
     """
-    I = _colors()
-    detail = size >= DETAIL_MIN
+    from .theme.tokens import ISABET
+
+    renk = ISABET["dark"]
     p.save()
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-    k = size / CANVAS
-
-    alan = QPainterPath()
-    if rounded:
-        alan.addRoundedRect(QRectF(0, 0, size, size), 112 * k, 112 * k)
-    else:
-        alan.addRect(QRectF(0, 0, size, size))
-    p.setClipPath(alan)
-
-    zemin = QRadialGradient(QPointF(size * .42, size * .34), size * .85)
-    zemin.setColorAt(0.0, I.GROUND_IN)
-    zemin.setColorAt(0.5, I.GROUND_MID)
-    zemin.setColorAt(1.0, I.GROUND_OUT)
-    p.fillRect(QRectF(0, 0, size, size), zemin)
-
-    # Küçükte figür tuvali daha çok dolduruyor.
-    doluluk = .86 if detail else .98
-    yer = (.79 if detail else .86) * size
-    olcek = min(doluluk * size / (FIG_RIGHT - FIG_LEFT), (yer - size * .05) / (FIG_BOTTOM - FIG_TOP))
-    x = (size - (FIG_RIGHT - FIG_LEFT) * olcek) / 2 - FIG_LEFT * olcek
-
-    # Ay diski: figürün üst gövdesinin arkasında, siluet açık zeminde okunsun.
-    ay = QPointF(x + 400 * olcek, yer - 250 * olcek)
-    r = 150 * olcek
-    if detail:
-        hale = QRadialGradient(ay, r * 1.9)
-        hale.setColorAt(0, _alpha(I.SPARK, .35))
-        hale.setColorAt(1, _alpha(I.SPARK, 0))
-        p.fillRect(QRectF(0, 0, size, size), hale)
+    kose = size * .22
+    alan = QRectF(0, 0, size, size)
     p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(_alpha(I.RING_LIGHT, .55 if detail else .45))
-    p.drawEllipse(ay, r, r)
+    p.setBrush(QColor(renk["surface"]))
+    if rounded:
+        p.drawRoundedRect(alan, kose, kose)
+    else:
+        p.drawRect(alan)
+    if rounded and size >= MARK_BORDER_MIN:
+        # İnce kenar: açık görev çubuğunda kare zeminden ayrılsın.
+        kenar = max(1.0, size / 128)
+        p.setPen(QPen(QColor(renk["line"]), kenar))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawRoundedRect(alan.adjusted(kenar / 2, kenar / 2, -kenar / 2, -kenar / 2), kose, kose)
 
-    # Zemin: toynakların bastığı çizgi ve altındaki koyu şerit.
-    p.fillRect(QRectF(0, yer, size, size - yer), _alpha(I.GROUND_OUT, .6))
-    p.setPen(QPen(I.INK, max(1.0, 7 * k)))
-    p.drawLine(QPointF(0, yer), QPointF(size, yer))
-    if detail:
-        unit = 34 * k
-        genislik = size - 2 * 30 * k
-        adet = int(genislik // unit)
-        sol = (size - adet * unit + unit * .25) / 2
-        _meander(p, sol, yer + (size - yer) * .34, adet * unit, unit, 16 * k, _alpha(I.INK, .85), max(1.0, 4.2 * k))
-
-    # Küçükte yay en az ~1,3 piksel kalınlıkta: yoksa okçu değil at adam.
-    kalin = 1.0 if detail else max(1.0, 1.3 / (6.4 * olcek))
-    _figure(p, x, yer + 3 * olcek, olcek, detail, kalin)
+    # İşaret karenin ortasında; 24 birimlik kutudan ölçek.
+    kucuk = size <= SMALL_MAX
+    olcek = size * (SMALL_FILL if kucuk else MARK_FILL) / 24
+    p.translate((size - 24 * olcek) / 2, (size - 24 * olcek) / 2)
+    p.scale(olcek, olcek)
+    kalinlik = max(1.8, 1.25 / olcek)
+    cizgi = QPen(QColor(renk["text"]), kalinlik)
+    cizgi.setCapStyle(Qt.PenCapStyle.RoundCap)
+    p.setPen(cizgi)
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.drawEllipse(QPointF(13, 12), 9, 9)
+    if kucuk:
+        p.drawLine(QPointF(2.5, 21.5), QPointF(10.5, 14.2))
+    else:
+        p.drawEllipse(QPointF(13, 12), 4.2, 4.2)
+        p.drawLine(QPointF(1.5, 20.5), QPointF(12.6, 12.4))
+        tuy = QPen(cizgi)
+        tuy.setWidthF(max(1.6, 1.25 / olcek))
+        p.setPen(tuy)
+        p.drawLine(QPointF(1, 17.5), QPointF(2.8, 18.9))
+        p.drawLine(QPointF(3.6, 22.6), QPointF(3.1, 20.6))
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QColor(renk["gold"]))
+    merkez = 3.2 if kucuk else max(1.6, 1.0 / olcek)
+    p.drawEllipse(QPointF(13, 12), merkez, merkez)
     p.restore()
 
 
