@@ -8,8 +8,8 @@ Akış:
   1. `launch()` en başta, Qt kurulmadan önce çağrılıyor: iki süreç aynı anda
      açılıyor, animasyon ana pencereyi beklemeden başlıyor.
   2. Ana pencere hazır olunca `reveal(window)`: `ready` gönderiliyor ve
-     animasyonun `reveal` demesi bekleniyor (hedefin merkezi ekranı
-     kapladığı an). Pencere o an beliriyor, animasyon penceresi üstünde
+     animasyonun `reveal` demesi bekleniyor (kamera takımyıldızın içine
+     dalarken). Pencere o an beliriyor, animasyon penceresi altında
      sönüyor.
   3. Animasyon hiç görünmediyse, çöktüyse ya da cevap vermiyorsa pencere
      beklemeden gösteriliyor. Açılış hiçbir koşulda animasyona takılmıyor.
@@ -58,7 +58,8 @@ class IntroLink:
             # Alt süreç `.app`'i ikinci kez çalıştırır (Dock'ta ikinci simge);
             # ilk Mac sürümünde açılış ekranı yedeği kullanılıyor.
             return None
-        payload = json.dumps({"theme": theme, "lang": language, "pid": os.getpid(), "sound": sound})
+        payload = json.dumps({"theme": theme, "lang": language, "pid": os.getpid(), "sound": sound,
+                              "reduced": not _animations_on()})
         if getattr(sys, "frozen", False):
             command = [sys.executable, INTRO_FLAG, payload]
         else:
@@ -161,6 +162,34 @@ class IntroLink:
             self._process.terminate()
         except OSError:
             pass
+
+
+class _SavedSettings:
+    """`ProgressStore.setting`in salt okunur karşılığı.
+
+    `launch` ana sürecin deposunu almıyor (çağıran `main.py`); ayar
+    veritabanından salt okunur okunuyor. Okunamazsa boş: varsayılan geçerli.
+    """
+
+    def setting(self, key: str, default: str = "") -> str:
+        import sqlite3
+        from contextlib import closing
+
+        from ..paths import database_path
+
+        try:
+            with closing(sqlite3.connect(f"{database_path().as_uri()}?mode=ro", uri=True)) as db:
+                row = db.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+        except sqlite3.Error:
+            return default
+        return row[0] if row else default
+
+
+def _animations_on() -> bool:
+    """Ayarlar › Görünüm › Animasyonlar; kapalıysa açılış son karesinde durur."""
+    from . import animations
+
+    return animations.enabled(_SavedSettings())
 
 
 def show_window(window, fade_ms: int = 0) -> None:

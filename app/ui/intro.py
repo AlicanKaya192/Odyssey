@@ -1,4 +1,4 @@
-"""Açılış animasyonu: sentor koşarak gelir, oku atar, ok hedefi tam ortadan vurur.
+"""Açılış animasyonu: dörtnala gelen takımyıldız (3,0 sn).
 
 **Ayrı bir süreçte oynuyor.** Ana pencere kurulurken arayüz iş parçacığı
 saniyelerce kilitli kalıyor (ölçüldü, sıcak açılışta: modüller 0,3 sn,
@@ -11,24 +11,33 @@ de bu sırada pencereyi kuruyor (`app/core/intro_link.py`).
 Haberleşme standart giriş/çıkıştan, satır satır:
   ana → intro:  `ready`   pencere hazır
   intro → ana:  `shown`   animasyon ekranda (gelmezse ana süreç beklemez)
-                `reveal`  geçişin sonu: pencereyi göster
+                `reveal`  çıkış başladı: pencereyi göster
 Ana süreç kapanırsa giriş kapanıyor (okuma boş dönüyor) ve animasyon da
 kapanıyor; ekranda sahipsiz bir pencere kalmıyor.
 
-Sahne 1280 × 720'lik sanal bir alanda çiziliyor, pencere boyuna ölçekleniyor.
-Her kare zamanın saf bir fonksiyonu (`IntroScene.paint(t)`): kare atlansa da
-akış bozulmuyor, bir anı tek başına çizip denetlemek mümkün.
+Sahne prototipin penceresi kadar (1280 × 800) sanal bir alanda çiziliyor,
+pencere boyuna ölçekleniyor. Her kare zamanın saf bir fonksiyonu
+(`IntroScene.paint(t)`): kare atlansa da akış bozulmuyor, bir anı tek başına
+çizip denetlemek mümkün. Süreler, gecikmeler ve eğriler yeni tasarım
+prototipinin `acilis()` fonksiyonundan birebir (`Plan/tasarim/yeni-tasarim`,
+taslak §5).
 
 Akış (saniye):
-  0,00–1,25  sentor dörtnala giriyor, kamera onu izliyor; rüzgâr ve toz.
-             0,6'dan itibaren yayı geriyor.
-  1,25       ok bırakılıyor, kiriş titriyor, el geriye savruluyor.
-  1,25–2,20  kamera oku izliyor; sütunlar ve ağaçlar hızla geçiyor.
-  2,20       ok hedefi tam ortadan vuruyor: sarsıntı, halka dalgası, kıymık.
-  2,38–2,90  kamera hedefi sola alıyor, ODYSSEY harf harf beliriyor.
-  3,20–      pencere hazırsa kamera hedefin merkezine dalıyor, program açılıyor
-             (uygulama ~3,6'da beliriyor).
-Tıklamak ya da bir tuşa basmak animasyonu yazının geldiği ana atlatıyor.
+  0,00–0,60  gök kıpırdar: toz yıldızlar farklı hızda belirip söner, toz
+             katmanı bütün sahne boyunca yavaşça sola kayar.
+  0,10–0,90  sentor gölge hâlinde soldan dörtnala gelir, yavaşlayıp durur;
+             arkasında toynak hizasında altın yıldız tozu bırakır.
+  0,90–1,40  yayını gerer (7 px geri), gölge koyulaşır; yıldızlar yay
+             elinden dışa doğru yanar (gecikme mesafeyle), her biri bir halka
+             saçar; bir çizgi iki ucu yandıktan sonra çizilir.
+  1,50       ok bırakılır: geri tepme, ışık oku sağa uçar, yıldızlar dalga
+             hâlinde bir kez parlar, toz katmanı sarsılır.
+  1,64–2,52  "Odyssey" harfleri dağınık, eğik, bulanık hâlden ortadan dışa
+             toplanır; alt yazı belirir.
+  2,62       pencere hazırsa kamera takımyıldızın içine dalar (0,38 sn),
+             program arkadan belirir. Hazır değilse son karede bekler.
+Esc ya da tıklama her an geçer. "Animasyonları azalt" açıkken son kare
+1,4 sn durur, sonra program açılır.
 """
 
 from __future__ import annotations
@@ -40,56 +49,21 @@ import random
 import sys
 import threading
 import time
+from dataclasses import dataclass, replace
+from functools import lru_cache
 
 from PySide6.QtCore import QObject, QPointF, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import (
-    QColor,
-    QFont,
-    QFontMetricsF,
-    QIcon,
-    QLinearGradient,
-    QPainter,
-    QPainterPath,
-    QPen,
-    QPixmap,
-    QRadialGradient,
-)
+from PySide6.QtGui import QColor, QFont, QFontMetricsF, QIcon, QImage, QPainter, QPainterPath, QPen, QPixmap, QTransform
 from PySide6.QtWidgets import QApplication, QWidget
 
 from ..core import sound_player
+from ..resources.theme.motion import cubic_bezier
 from ..resources.theme.tokens import FONTS, INTRO, PALETTES
 from ..widgets import centaur as C
 
-# --- zaman çizelgesi (saniye) ------------------------------------------------------------
-# Alican: çift tıklamadan uygulamaya en fazla 4,5–5 sn. İlk sürümde geçiş
-# 4,35'te başlıyordu ve uygulama ~5,9 sn'de görünüyordu; sahneler aynı,
-# zaman çizelgesi sıkıştırıldı (uygulama ~4,3 sn'de görünüyor).
-# 29 Eylül (ikinci kısaltma, Alican): çift tıklamadan program tam görünene
-# kadar 3,5 sn. Intro ekrana ~0,5 sn'de geliyor; sahne 3 sn'de bitiyor.
-T_SETTLE = 0.8        # figürün soldan girip yerine oturma süresi
-T_DRAW0, T_DRAW1 = 0.45, 0.85
-T_RELEASE = 0.95
-T_HIT = 1.72
-T_TITLE = 1.88
-T_MIN_END = 2.5       # hazır olsa bile geçiş bundan önce başlamıyor
-TRANSITION = 0.5
-T_REVEAL_AT = 0.8     # geçişin bu oranında ana pencere belirmeye başlıyor
-T_SKIP_TO = T_TITLE - 0.02
-
-VIEW_W, VIEW_H = 1280.0, 720.0
-GROUND_Y = 560.0
-FIG_SCALE = 1.18
-SPEED = 560.0         # sentorun dünyadaki hızı (px/sn)
-GALLOP_PERIOD = 0.42  # bir dörtnal döngüsü (sn)
-ENTER_FROM = -720.0   # figürün başlangıçtaki yeri (ekranın solunda)
-SETTLE_X = 40.0       # kamera izlemeye başladığında figürün ekrandaki yeri
-FLIGHT = 1850.0       # okun uçacağı yol (hızı ilk sürümle aynı kalsın diye kısa)
-TARGET_R = 66.0       # hedefin yarıçapı (figür biriminde)
-
-# --- renkler ----------------------------------------------------------------------------
-# Siyah figür, mor zemin. Zemin uygulamanın vurgu morundan: ortası açık,
-# kenarlar koyu. Figür saf siyah değil, mora çalan bir siyah; kazıma
-# çizgileri zeminin açık tonu (vazoda kazıma altındaki kili gösterir).
+# --- eski açılışın renkleri --------------------------------------------------------------
+# Bu açılış artık bunları kullanmıyor; çıkış ve güncelleme sahneleri, tur ve
+# uygulama simgesi mor zemin ve siyah figürü buradan alıyor.
 GROUND_IN = QColor(INTRO["ground_in"])
 GROUND_MID = QColor(INTRO["ground_mid"])
 GROUND_OUT = QColor(INTRO["ground_out"])
@@ -98,11 +72,71 @@ INK_FAR = QColor(INTRO["ink_far"])
 INCISE = QColor(INTRO["incise"])
 RING_LIGHT = QColor(INTRO["ring_light"])
 HILL = QColor(INTRO["hill"])
-# Süsler figürden bir ton geride: aynı siyahta olunca figürle birleşip leke oluyordu.
 PROP = QColor(INTRO["prop"])
 SPARK = QColor(INTRO["spark"])
-
 STYLE = C.Style(fig=INK, far=INK_FAR, incise=INCISE, string=INK, arrow=INK, tip=INK)
+
+# --- zaman çizelgesi (saniye; prototipteki milisaniyelerin aynısı) -------------------------
+# Alican: çift tıklamadan program tam görünene kadar en fazla 3,5 sn. Sahne
+# 2,62'de biter, çıkış 0,38 sürer; açılış penceresi ~0,5 sn'de ekranda.
+FIG_ENTER_AT, FIG_ENTER = 0.10, 0.80   # sentorun soldan gelişi
+FIG_FADE = 0.24                        # gölgenin belirmesi
+GALLOP_FRAME = 0.074                   # dörtnalın sekiz karesinden biri
+GALLOP_FRAMES = 8
+T_AIM = 0.90                           # durur, yayı gerer
+AIM_DARKEN, AIM_PULL = 0.52, 0.56
+STAR_SPREAD_MS = 420                   # en uzak yıldızın yanma gecikmesi
+STAR_IN = 0.44
+HALO_AFTER, HALO = 0.06, 0.64
+LINE_AFTER, LINE = 0.07, 0.30
+T_RELEASE = 1.50                       # ok bırakılır
+RECOIL, ARROW, PULSE, DUST_SHAKE = 0.42, 0.44, 0.38, 0.52
+PULSE_LAG = 0.45                       # parıltı dalgası yanma gecikmesinin bu kadarıyla yayılıyor
+T_TITLE = 1.64                         # harfler toplanmaya başlar
+LETTER = 0.56
+LETTER_ORDER = (3, 2, 4, 1, 5, 0, 6)   # ortadan dışa
+LETTER_DELAYS = (0.0, 0.055, 0.095, 0.16, 0.205, 0.28, 0.32)
+SUBTITLE_AT, SUBTITLE = 0.48, 0.42     # harflerin başlangıcına göre
+DUST_DRIFT = 3.0
+TRAIL_EVERY = 0.034
+T_MIN_END = 2.62                       # hazır olsa bile çıkış bundan önce başlamıyor
+TRANSITION = 0.38                      # içeri dalış
+REVEAL_AFTER = 0.12                    # program çıkışın bu kadar içinde belirmeye başlıyor
+SKIP_FADE = 0.24                       # Esc ya da tıklamayla çıkış
+REDUCED_HOLD = 1.4                     # "Animasyonları azalt": son kare bu kadar durur
+PREPARING_AFTER = 0.4                  # hazır değilse bekleme yazısı bu kadar sonra
+WINDOW_FADE_IN = 0.25
+
+# --- düzen (sanal birim = prototipin pikseli) ---------------------------------------------
+VIEW_W, VIEW_H = 1280.0, 800.0
+FIG_BOX_W, FIG_BOX_H = 620.0, 470.0    # sentor çiziminin kutusu (figür birimi)
+FIG_W = 520.0
+FIG_SCALE = FIG_W / FIG_BOX_W
+FIG_H = FIG_BOX_H * FIG_SCALE
+FIG_LEFT = VIEW_W / 2 - 0.55 * FIG_W
+FIG_TOP = 0.44 * VIEW_H - FIG_H / 2
+FIG_ENTER_FROM = -(FIG_LEFT + FIG_W)   # ekranın tam dışından
+FIG_SHADOW, FIG_SOLID = 0.42, 0.92
+PULL, RECOIL_PEAK = -7.0, -15.0
+EXIT_ZOOM = 1.14
+EXIT_ORIGIN = (FIG_LEFT + FIG_W * 0.62, FIG_TOP + FIG_H * 0.4)
+ARROW_START = (FIG_LEFT + FIG_W * 0.94, FIG_TOP + FIG_H * 0.345)
+ARROW_END_X = VIEW_W + 40
+ARROW_TRAIL = 220.0
+DUST_COUNT, DUST_SEED, DUST_DRIFT_PX, DUST_SHAKE_PX = 110, 11, -26.0, -8.0
+TITLE_TOP, TITLE_PX, TITLE_SPACING = FIG_TOP + FIG_H / 2 + 190, 34, 0.04
+SUBTITLE_TOP, SUBTITLE_PX, SUBTITLE_RISE = FIG_TOP + FIG_H / 2 + 236, 14, 6.0
+# Prototipte ipucu 12,5 px; Qt piksel boyunu tam sayı alıyor.
+HINT_BOTTOM, HINT_PX, VERSION_RIGHT = 22.0, 13, 24.0
+BODY_LINE_HEIGHT = 1.45
+LETTER_PAD = 12.0                      # bulanıklık ve dönüş için harf resminin payı
+
+# Yıldız seçimi: figürün en büyük 14 yolu, her birinde altı nokta; birbirine
+# 52 px'ten yakın olanlar atlanıyor, en çok 18 yıldız.
+STAR_PATHS, STAR_MAX, STAR_GAP, STAR_MIN_AREA = 14, 18, 52.0, 120.0
+STAR_SAMPLES = (0.0, 0.18, 0.37, 0.55, 0.74, 0.9)
+STAR_R, HALO_R, HALO_GROWTH = 3.6, 4.0, 4.2
+LINE_WIDTH, HALO_WIDTH, ARROW_WIDTH = 1.6, 1.0, 2.4
 
 # Windows pencere stili (winuser.h): görev çubuğundan küçültmeyi açmak için.
 GWL_STYLE = -16
@@ -110,24 +144,46 @@ WS_MINIMIZEBOX = 0x00020000
 WS_SYSMENU = 0x00080000
 
 
-def _ease_out_cubic(t: float) -> float:
-    t = C.clamp01(t)
-    return 1 - (1 - t) ** 3
+# --- eğriler -----------------------------------------------------------------------------
+
+def _curve(x1: float, y1: float, x2: float, y2: float, samples: int = 256):
+    """CSS `cubic-bezier()`; her karede yüzlerce kez çağrıldığı için tablodan okunuyor."""
+    exact = cubic_bezier(x1, y1, x2, y2)
+    table = [exact(i / samples) for i in range(samples + 1)]
+
+    def curve(t: float) -> float:
+        if t <= 0.0:
+            return 0.0
+        if t >= 1.0:
+            return 1.0
+        k = t * samples
+        i = int(k)
+        return table[i] + (table[i + 1] - table[i]) * (k - i)
+
+    return curve
 
 
-def _ease_in_out_cubic(t: float) -> float:
-    t = C.clamp01(t)
-    return 4 * t * t * t if t < .5 else 1 - (-2 * t + 2) ** 3 / 2
+SOFT = _curve(0.22, 0.8, 0.3, 1.0)        # prototipte `kolay`
+SPRING = _curve(0.2, 1.35, 0.4, 1.0)      # prototipte `yay`
+ENTER = _curve(0.15, 0.55, 0.3, 1.0)
+ARROW_EASE = _curve(0.3, 0.0, 0.6, 1.0)
+EXIT_EASE = _curve(0.5, 0.0, 0.75, 0.0)
+EASE_OUT = _curve(0.0, 0.0, 0.58, 1.0)    # CSS `ease-out`
+EASE_IN_OUT = _curve(0.42, 0.0, 0.58, 1.0)
 
 
-def _ease_in_cubic(t: float) -> float:
-    t = C.clamp01(t)
-    return t * t * t
+def _progress(t: float, start: float, duration: float) -> float:
+    return C.clamp01((t - start) / duration)
 
 
-def _ease_out_back(t: float, s: float = 1.5) -> float:
-    t = C.clamp01(t) - 1
-    return 1 + (s + 1) * t * t * t + s * t * t
+def _keyframes(p: float, frames: tuple) -> float:
+    """(konum, değer) çiftleri arasında doğrusal; `p` eğriden geçmiş ilerleme."""
+    if p <= frames[0][0]:
+        return frames[0][1]
+    for (o0, v0), (o1, v1) in zip(frames, frames[1:]):
+        if p <= o1:
+            return v0 + (v1 - v0) * (p - o0) / (o1 - o0)
+    return frames[-1][1]
 
 
 def _alpha(color: QColor, a: float) -> QColor:
@@ -136,625 +192,554 @@ def _alpha(color: QColor, a: float) -> QColor:
     return c
 
 
+# --- takımyıldız -------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Star:
+    x: float
+    y: float
+    delay: float  # nişan alındıktan kaç saniye sonra yanıyor
+
+
+@dataclass(frozen=True)
+class Line:
+    a: int
+    b: int        # çizgi `a`dan `b`ye doğru çiziliyor
+    delay: float
+
+
+def _area(path: QPainterPath) -> float:
+    box = path.boundingRect()
+    return box.width() * box.height()
+
+
+def _point_at(path: QPainterPath, fraction: float) -> tuple[float, float]:
+    """Yolun boyunun `fraction` kadarındaki nokta (alt yollar arası atlama sayılmıyor)."""
+    segments = []
+    for polygon in path.toSubpathPolygons():
+        for i in range(polygon.size() - 1):
+            a, b = polygon.at(i), polygon.at(i + 1)
+            segments.append((a, b, math.hypot(b.x() - a.x(), b.y() - a.y())))
+    remaining = fraction * sum(length for _a, _b, length in segments)
+    for a, b, length in segments:
+        if length > 0 and remaining <= length:
+            u = remaining / length
+            return a.x() + (b.x() - a.x()) * u, a.y() + (b.y() - a.y()) * u
+        remaining -= length
+    end = segments[-1][1]
+    return end.x(), end.y()
+
+
+def _spanning_tree(points: list) -> list[tuple[int, int]]:
+    """En kısa bağlantılar (Prim): ilk yıldızdan başlayıp en yakın yenisini ekler."""
+    joined, pairs = [0], []
+    while len(joined) < len(points):
+        best = None
+        for i in joined:
+            for j in range(len(points)):
+                if j in joined:
+                    continue
+                d = math.dist(points[i], points[j])
+                if best is None or d < best[2]:
+                    best = (i, j, d)
+        pairs.append(best[:2])
+        joined.append(best[1])
+    return pairs
+
+
+@lru_cache(maxsize=1)
+def constellation() -> tuple[tuple[Star, ...], tuple[Line, ...]]:
+    """Nişan duruşundaki sentorun yollarına oturan yıldızlar ve aralarındaki çizgiler.
+
+    Bir kez hesaplanıyor. Dalganın kaynağı yay eli (en sağdaki yıldız);
+    gecikme eşit aralıklı değil, uzaklıktan geliyor.
+    """
+    to_view = QTransform(FIG_SCALE, 0, 0, FIG_SCALE, FIG_LEFT, FIG_TOP)
+    shapes = [to_view.map(path) for path in C.outline_paths(C.aim_pose())]
+    shapes = sorted((s for s in shapes if _area(s) > STAR_MIN_AREA), key=_area, reverse=True)
+    points: list[tuple[float, float]] = []
+    for shape in shapes[:STAR_PATHS]:
+        for fraction in STAR_SAMPLES:
+            p = _point_at(shape, fraction)
+            if len(points) < STAR_MAX and all(math.dist(p, q) > STAR_GAP for q in points):
+                points.append(p)
+    source = max(points, key=lambda p: p[0])
+    farthest = max(math.dist(p, source) for p in points) or 1.0
+    delays = [round((math.dist(p, source) / farthest) ** 0.8 * STAR_SPREAD_MS) / 1000 for p in points]
+    stars = tuple(Star(x, y, d) for (x, y), d in zip(points, delays))
+    lines = tuple(Line(i, j, max(delays[i], delays[j])) for i, j in _spanning_tree(points))
+    return stars, lines
+
+
+# --- sahnenin rastgele ama sabit parçaları ----------------------------------------------
+
+@dataclass(frozen=True)
+class _Dust:
+    x: float
+    y: float
+    r: float
+    delay: float
+    duration: float
+    levels: tuple  # opaklık anahtar kareleri
+
+
+@dataclass(frozen=True)
+class _Spark:
+    """Dörtnalın arkasında kalan bir altın toz tanesi."""
+    born: float
+    x: float
+    y: float
+    r: float
+    dx: float
+    dy: float
+    life: float
+
+
+@dataclass(frozen=True)
+class _Scatter:
+    """Bir harfin toplanmadan önceki dağınık hâli."""
+    dx: float
+    dy: float
+    angle: float
+
+
+def _dust() -> list[_Dust]:
+    # Prototipin tohumlu üreteci (Park–Miller) aynen: toz her açılışta aynı yerde.
+    seed = DUST_SEED
+
+    def rnd() -> float:
+        nonlocal seed
+        seed = seed * 16807 % 2147483647
+        return seed / 2147483647
+
+    dust = []
+    for _ in range(DUST_COUNT):
+        b = rnd()
+        x, y = round(rnd() * VIEW_W), round(rnd() * VIEW_H)
+        delay = round(rnd() * 650) / 1000
+        b2 = round(b, 2)
+        dust.append(_Dust(x, y, round(b * 1.3 + 0.35, 2), delay, (1600 + b2 * 900) / 1000,
+                          ((0, 0.0), (1 / 3, 0.25 + b2 * 0.5), (2 / 3, 0.15 + b2 * 0.35), (1, 0.3 + b2 * 0.45))))
+    return dust
+
+
+def _figure_shift(t: float) -> float:
+    """Sentorun yerinden yatay kayması: soldan geliş, gerilme, geri tepme."""
+    shift = FIG_ENTER_FROM * (1 - ENTER(_progress(t, FIG_ENTER_AT, FIG_ENTER)))
+    if t >= T_RELEASE:
+        p = SOFT(_progress(t, T_RELEASE, RECOIL))
+        return shift + _keyframes(p, ((0, PULL), (0.3, RECOIL_PEAK), (1, 0.0)))
+    if t >= T_AIM:
+        return shift + PULL * SOFT(_progress(t, T_AIM, AIM_PULL))
+    return shift
+
+
+def _sparks(rnd: random.Random) -> list[_Spark]:
+    sparks = []
+    born = 0.0
+    while born < T_AIM:
+        left = FIG_LEFT + _figure_shift(born)
+        for _ in range(2):
+            x = left + FIG_W * (0.08 + rnd.random() * 0.2)
+            y = FIG_TOP + FIG_H * (0.35 + rnd.random() * 0.5)
+            r = rnd.random() * 1.4 + 0.6
+            sparks.append(_Spark(born, x, y, r, -30 - rnd.random() * 40, (rnd.random() - 0.5) * 14,
+                                 0.52 + rnd.random() * 0.3))
+        born += TRAIL_EVERY
+    return sparks
+
+
+def _scatter(rnd: random.Random) -> dict[int, _Scatter]:
+    out = {}
+    for h in LETTER_ORDER:
+        dx = (h - 3) * 22 + (rnd.random() - 0.5) * 60
+        dy = (rnd.random() - 0.3) * 46
+        out[h] = _Scatter(dx, dy, round((rnd.random() - 0.5) * 28))
+    return out
+
+
+# --- sahne -------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class IntroTexts:
+    title: str
+    subtitle: str
+    skip_hint: str
+    version: str
+    preparing: str
+
+
+@dataclass(frozen=True)
+class _Exit:
+    duration: float
+    ease: object
+    zoom: bool
+    reveal_after: float
+
+
+NATURAL_EXIT = _Exit(TRANSITION, EXIT_EASE, True, REVEAL_AFTER)   # kamera içeri dalar
+QUICK_EXIT = _Exit(SKIP_FADE, EASE_OUT, False, 0.0)               # geçildi ya da hareket azaltıldı
+
+
+@dataclass(frozen=True)
+class _Letter:
+    alpha: float
+    dx: float
+    dy: float
+    angle: float
+    scale: float
+    blur: float  # 0 net, 1 en bulanık (4 px)
+
+
+_SETTLED = _Letter(1.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+
+
+def _font(family_key: str, pixels: int, weight: int | None = None) -> QFont:
+    font = QFont(FONTS[family_key].split(",")[0].strip().strip('"'))
+    font.setPixelSize(pixels)
+    if weight is not None:
+        font.setWeight(QFont.Weight(weight))
+    return font
+
+
 class IntroScene:
     """Bütün sahne; `paint` verilen anı çiziyor."""
 
-    def __init__(self, subtitle: str, version_line: str, preparing: str, final_bg: str,
-                 skip_hint: str = "") -> None:
-        self.subtitle = subtitle
-        self.version_line = version_line
-        self.preparing = preparing
-        self.skip_hint = skip_hint
-        self.final_bg = QColor(final_bg)
+    def __init__(self, palette: dict, texts: IntroTexts, reduced: bool = False) -> None:
+        self.texts = texts
+        self.reduced = reduced
         self.transition_start: float | None = None
+        self.exit = NATURAL_EXIT
+        self.earliest_exit = REDUCED_HOLD if reduced else T_MIN_END
 
-        # Okun bırakıldığı an figürün duruşu ve okun dünyadaki yeri: hedef
-        # buna göre yerleşiyor, ok tam ortadan girsin.
-        pose = self._pose(T_RELEASE - 1e-4)
-        nock, u = C.arrow_line(pose)
-        ox, oy = self._figure_origin(T_RELEASE)
-        self.nock0 = (ox + nock[0] * FIG_SCALE, oy + nock[1] * FIG_SCALE)
-        self.dir0 = u
-        tip = C.ARROW_LENGTH * FIG_SCALE
-        self.tip0 = (self.nock0[0] + u[0] * tip, self.nock0[1] + u[1] * tip)
-        self.target = (self.tip0[0] + FLIGHT, self.tip0[1] + u[1] * FLIGHT * .02)
+        self._bg = QColor(palette["bg"])
+        self._gold = QColor(palette["accent"])
+        self._dust_color = QColor(palette["text_subtle"])
+        self._title_color = QColor(palette["text"])
+        self._subtitle_color = QColor(palette["text_muted"])
+        fig = QColor(palette["centaur"])
+        self._style = C.Style(fig=fig, far=QColor(palette["centaur_far"]), incise=QColor(palette["centaur_line"]),
+                              string=fig, arrow=fig, tip=fig)
 
-        # Kıymıklar ve rüzgâr çizgileri: sabit tohum, her açılış aynı.
-        rnd = random.Random(7)
-        self.chips = [(rnd.uniform(-2.6, -.4), rnd.uniform(-1.1, 1.1), rnd.uniform(3, 7)) for _ in range(9)]
-        self.streaks = []
-        s = .12
-        while s < T_HIT + .1:
-            flight = s > T_RELEASE
-            self.streaks.append({
-                "t": s,
-                "y": rnd.uniform(-150, 150) if flight else rnd.uniform(120, 620),
-                "x": rnd.uniform(0, 260),
-                "speed": rnd.uniform(3000, 4200) if flight else rnd.uniform(2100, 3000),
-                "len": rnd.uniform(110, 280),
-                "w": rnd.uniform(1.2, 2.6),
-                "light": rnd.random() < .32,
-                "a": rnd.uniform(.16, .38),
-            })
-            s += .018 if flight else .026
-        self.puffs = [(k * .065 + .2, rnd.uniform(-10, 14), rnd.uniform(.8, 1.3)) for k in range(26)]
+        self._stars, self._lines = constellation()
+        self._dust = _dust()
+        rnd = random.Random(DUST_SEED)
+        self._sparks = _sparks(rnd)
+        self._scatter = _scatter(rnd)
+        self._gallop = [C.gallop_pose(i / GALLOP_FRAMES) for i in range(GALLOP_FRAMES)]
+        self._aim = C.aim_pose()
+        self._released = replace(self._aim, released=True, follow=1.0)
 
-        # Sahne süsleri: sütunlar, zeytin ve servi ağaçları. Hedefin
-        # çevresi boş kalıyor, göz oraya gitsin.
-        self.props = []
-        x, kinds = 820.0, ("olive", "column", "cypress", "column", "olive", "broken")
-        k = 0
-        while x < self.target[0] + 900:
-            # hedefin solu biraz, sağı (yazının yeri) tamamen boş
-            if not self.target[0] - 420 < x < self.target[0] + 1100:
-                self.props.append((kinds[k % len(kinds)], x, rnd.uniform(.9, 1.08)))
-                k += 1
-            x += rnd.uniform(430, 560)
-
-        self._title_font = QFont(FONTS["display"].split(",")[0].strip().strip('"'))
-        self._title_font.setPixelSize(98)
-        self._title_font.setWeight(QFont.Weight.DemiBold)
-        self._text_font = QFont(FONTS["ui"].split(",")[0].strip().strip('"'))
-        self._text_font.setPixelSize(23)
-        self._small_font = QFont(self._text_font)
-        self._small_font.setPixelSize(15)
-        self._hint_font = QFont(self._text_font)
-        self._hint_font.setPixelSize(18)
-        self._hint_font.setWeight(QFont.Weight.DemiBold)
-        # Değişmeyen katmanlar bir kez resme çiziliyor: zemin geçişi ve
-        # menderes şeridi her karede baştan çizilince kare başına 8 ms
-        # tutuyordu (ölçüldü; bütün kare 14 ms).
+        self._title_font = _font("display", TITLE_PX, 650)
+        self._subtitle_font = _font("ui", SUBTITLE_PX)
+        self._hint_font = _font("ui", HINT_PX)
+        self._letters_layout()
+        # Harf resimleri ve figür katmanı ölçeğe göre bir kez kuruluyor; her
+        # karede baştan çizmek kareyi yavaşlatıyordu.
         self._cache: dict = {}
 
-    # --- figür ----------------------------------------------------------------------------
+    # --- düzen ---------------------------------------------------------------------------
+
+    def _letters_layout(self) -> None:
+        fm = QFontMetricsF(self._title_font)
+        spacing = TITLE_SPACING * TITLE_PX
+        # `font` kısaltması satır yüksekliğini "normal"e çekiyor: yazı tipinin kendi aralığı.
+        self._title_h = fm.lineSpacing()
+        self._title_base = fm.leading() / 2 + fm.ascent()
+        widths = [fm.horizontalAdvance(ch) + spacing for ch in self.texts.title]
+        x = VIEW_W / 2 - sum(widths) / 2
+        self._letter_boxes = []
+        for w in widths:
+            self._letter_boxes.append((x, w))
+            x += w
 
     @staticmethod
-    def _figure_x(t: float) -> float:
-        return ENTER_FROM + SPEED * t
+    def _line_baseline(font: QFont, top: float) -> float:
+        """CSS satır kutusunda (satır yüksekliği 1,45) yazının taban çizgisi."""
+        fm = QFontMetricsF(font)
+        box = font.pixelSize() * BODY_LINE_HEIGHT
+        return top + (box - fm.ascent() - fm.descent()) / 2 + fm.ascent()
 
-    @staticmethod
-    def _screen_x(t: float) -> float:
-        # Figür soldan hızla girip yerine oturuyor; oturdukça kamera onu
-        # izlemeye başlıyor (zemin çizgileri ve süsler akmaya başlıyor).
-        return ENTER_FROM + (SETTLE_X - ENTER_FROM) * _ease_out_cubic(t / T_SETTLE)
+    # --- çıkış ---------------------------------------------------------------------------
 
-    def _figure_origin(self, t: float):
-        return self._figure_x(t), GROUND_Y - C.GROUND * FIG_SCALE
+    def begin_exit(self, t: float, kind: _Exit = NATURAL_EXIT) -> None:
+        self.transition_start = t
+        self.exit = kind
 
-    def _pose(self, t: float) -> C.Pose:
-        pose = C.gallop_pose(t / GALLOP_PERIOD)
-        if t < T_RELEASE:
-            pose.draw = .62 + .38 * _ease_in_out_cubic((t - T_DRAW0) / (T_DRAW1 - T_DRAW0))
-        else:
-            k = t - T_RELEASE
-            pose.released = True
-            pose.vib = 9 * math.exp(-k / .09) * math.cos(2 * math.pi * 26 * k)
-            pose.follow = _ease_out_cubic(k / .22)
-        return pose
+    def _exit_progress(self, t: float) -> float:
+        if self.transition_start is None:
+            return 0.0
+        return self.exit.ease(_progress(t, self.transition_start, self.exit.duration))
 
-    # --- kamera ---------------------------------------------------------------------------
+    def exit_opacity(self, t: float) -> float:
+        """Pencerenin opaklığı: çıkışta sahne söner, arkadaki program görünür."""
+        return 1.0 - self._exit_progress(t)
 
-    def _arrow(self, t: float):
-        """Okun ucu ve yönü (dünyada)."""
-        u = C.clamp01((t - T_RELEASE) / (T_HIT - T_RELEASE))
-        # Hızlı çıkıp hafifçe yavaşlıyor; hedefe yine hızlı giriyor.
-        f = .55 * u + .45 * (1 - (1 - u) ** 2)
-        x = self.tip0[0] + (self.target[0] - self.tip0[0]) * f
-        base_y = self.tip0[1] + (self.target[1] - self.tip0[1]) * f
-        arc = 34.0
-        y = base_y - arc * 4 * f * (1 - f)
-        dy = (self.target[1] - self.tip0[1]) - arc * 4 * (1 - 2 * f)
-        dx = self.target[0] - self.tip0[0]
-        n = math.hypot(dx, dy)
-        return (x, y), (dx / n, dy / n)
+    def reveal_due(self, t: float) -> bool:
+        return self.transition_start is not None and t - self.transition_start >= self.exit.reveal_after
 
-    def _camera(self, t: float):
-        """Dünyada ekranın ortasına düşen nokta ve yakınlaştırma."""
-        track = 640 + self._figure_x(t) - self._screen_x(t)
-        cx, cy, zoom = track, 360.0, 1.0
-        if t > T_RELEASE:
-            (ax, _ay), _u = self._arrow(t)
-            w = C.smoothstep((t - T_RELEASE) / .24)
-            cx = C.lerp(track, ax + 180, w)
-        if t > T_HIT:
-            hit_cx = self.target[0] + 180
-            k = _ease_in_out_cubic((t - T_TITLE) / .5)
-            # Hedef sola, bullseye yazının hizasına.
-            cx = C.lerp(hit_cx, self.target[0] + 240, k)
-            cy = C.lerp(360.0, self.target[1] + 30, k)
-        if self.transition_start is not None and t > self.transition_start:
-            k = (t - self.transition_start) / TRANSITION
-            e = _ease_in_out_cubic(k / .55)
-            cx = C.lerp(cx, self.target[0], e)
-            cy = C.lerp(cy, self.target[1], e)
-            zoom = math.exp(math.log(16.0) * _ease_in_cubic(k))
-        return cx, cy, zoom
+    def exit_done(self, t: float) -> bool:
+        return self.transition_start is not None and t - self.transition_start >= self.exit.duration
 
-    # --- çizim ----------------------------------------------------------------------------
+    # --- çizim ---------------------------------------------------------------------------
 
     def paint(self, p: QPainter, t: float, width: float, height: float, ready: bool) -> None:
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-        s = width / VIEW_W
+        p.fillRect(QRectF(0, 0, width, height), self._bg)
+        s = min(width / VIEW_W, height / VIEW_H)
         dpr = p.device().devicePixelRatioF() if p.device() else 1.0
-        p.drawPixmap(QPointF(0, 0), self._layer("ground", width, VIEW_H * s, dpr, s, self._draw_ground))
         p.save()
-        p.scale(s, s)  # pencere 16:9, sahne de
-
-        cx, cy, zoom = self._camera(t)
-        shake = (0.0, 0.0)
-        if T_HIT < t < T_HIT + .4:
-            k = t - T_HIT
-            amp = 7 * math.exp(-k / .1)
-            shake = (amp * math.sin(2 * math.pi * 31 * k), amp * .6 * math.cos(2 * math.pi * 23 * k))
-
-        def to_screen(layer: float = 1.0):
-            p.translate(640 + shake[0], 360 + shake[1])
+        p.translate((width - VIEW_W * s) / 2, (height - VIEW_H * s) / 2)
+        p.scale(s, s)
+        if self.exit.zoom and self.transition_start is not None:
+            zoom = 1 + (EXIT_ZOOM - 1) * self._exit_progress(t)
+            p.translate(*EXIT_ORIGIN)
             p.scale(zoom, zoom)
-            p.translate(-cx * layer, -cy)
+            p.translate(-EXIT_ORIGIN[0], -EXIT_ORIGIN[1])
+        if self.reduced:
+            self._paint_still(p, s * dpr)
+        else:
+            self._paint_moving(p, t, s * dpr)
+        self._paint_footer(p, t, ready)
+        p.restore()
 
-        # uzak tepeler (yavaş akıyor)
+    def _paint_still(self, p: QPainter, density: float) -> None:
+        """Hareket azaltılmış: son kare, tek seferde."""
+        self._paint_figure(p, self._aim, 0.0, FIG_SOLID, density)
+        self._paint_dust(p, lambda _d: 0.5, 0.0)
+        self._paint_lines(p, lambda _line: 1.0)
+        for star in self._stars:
+            self._paint_star(p, star, 1.0, 1.0)
+        self._paint_title(p, lambda _i: _SETTLED, density)
+        self._paint_subtitle(p, 1.0, 0.0)
+
+    def _paint_moving(self, p: QPainter, t: float, density: float) -> None:
+        self._paint_figure(p, self._pose(t), _figure_shift(t), self._figure_opacity(t), density)
+        self._paint_dust(p, lambda d: self._dust_alpha(d, t), self._dust_shift(t))
+        self._paint_sparks(p, t)
+        self._paint_lines(p, lambda line: SOFT(_progress(t, T_AIM + line.delay + LINE_AFTER, LINE)))
+        for star in self._stars:
+            self._paint_halo(p, star, t)
+            self._paint_star(p, star, *self._star_state(star, t))
+        self._paint_arrow(p, t)
+        self._paint_title(p, lambda i: self._letter(i, t), density)
+        k = SOFT(_progress(t, T_TITLE + SUBTITLE_AT, SUBTITLE))
+        self._paint_subtitle(p, k, SUBTITLE_RISE * (1 - k))
+
+    # figür
+
+    def _pose(self, t: float) -> C.Pose:
+        if t >= T_RELEASE:
+            return self._released
+        if t >= T_AIM:
+            return self._aim
+        return self._gallop[int(t / GALLOP_FRAME) % GALLOP_FRAMES]
+
+    @staticmethod
+    def _figure_opacity(t: float) -> float:
+        if t >= T_AIM:
+            return FIG_SHADOW + (FIG_SOLID - FIG_SHADOW) * SOFT(_progress(t, T_AIM, AIM_DARKEN))
+        return FIG_SHADOW * _progress(t, FIG_ENTER_AT, FIG_FADE)
+
+    def _paint_figure(self, p: QPainter, pose: C.Pose, shift: float, opacity: float, density: float) -> None:
+        # Figür bir katmanda çizilip saydamlaştırılıyor: parçalar tek tek
+        # saydam çizilince üst üste binen yerler koyu görünüyordu.
+        if opacity <= 0 or FIG_LEFT + shift + FIG_W < 0:
+            return
+        layer = self._figure_layer(density)
+        layer.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(layer)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.scale(FIG_SCALE, FIG_SCALE)
+        C.draw_centaur(painter, pose, self._style)
+        painter.end()
         p.save()
-        to_screen(.35)
-        self._paint_hills(p, cx * .35)
+        p.setOpacity(p.opacity() * opacity)
+        p.drawImage(QPointF(FIG_LEFT + shift, FIG_TOP), layer)
         p.restore()
 
-        p.save()
-        to_screen()
-        self._paint_floor(p, cx, zoom)
-        for kind, x, sc in self.props:
-            if abs(x - cx) < 640 / zoom + 400:
-                self._paint_prop(p, kind, x, sc)
-        self._paint_target(p, t)
-        self._paint_dust(p, t)
-        self._paint_figure(p, t)
-        self._paint_flying_arrow(p, t)
-        self._paint_impact(p, t)
-        p.restore()
+    def _figure_layer(self, density: float) -> QImage:
+        key = ("figure", round(density, 3))
+        layer = self._cache.get(key)
+        if layer is None:
+            layer = QImage(math.ceil(FIG_W * density), math.ceil(FIG_H * density),
+                           QImage.Format.Format_ARGB32_Premultiplied)
+            layer.setDevicePixelRatio(density)
+            self._cache[key] = layer
+        return layer
 
-        self._paint_bands(p, t, cx, zoom, s, dpr)
-        self._paint_wind(p, t)
-        self._paint_title(p, t, ready)
+    # gök
 
-        if self.transition_start is not None and t > self.transition_start:
-            # Hedefin siyah merkezi büyüyüp ekranı kaplıyor; rengi uygulamanın
-            # zemini (koyu temada neredeyse aynı siyah), pencere onun altından
-            # beliriyor.
-            k = (t - self.transition_start) / TRANSITION
-            sx = 640 + (self.target[0] - cx) * zoom
-            sy = 360 + (self.target[1] - cy) * zoom
-            base_r = 3.6 * FIG_SCALE * zoom  # merkezdeki nokta
-            r = base_r + 900 * _ease_in_cubic((k - .28) / .6)
-            iris = QPainterPath()
-            iris.addEllipse(QPointF(sx, sy), r, r)
-            p.fillPath(iris, self.final_bg)
-        p.restore()
+    @staticmethod
+    def _dust_alpha(dust: _Dust, t: float) -> float:
+        return _keyframes(EASE_IN_OUT(_progress(t, dust.delay, dust.duration)), dust.levels)
 
-    def _layer(self, key: str, width: float, height: float, dpr: float, s: float, draw) -> QPixmap:
-        """Sanal koordinatta çizilen sabit bir katmanın önbellekteki resmi."""
-        ident = (key, round(width), round(height), dpr)
-        pix = self._cache.get(ident)
-        if pix is None:
-            pix = QPixmap(max(1, round(width * dpr)), max(1, round(height * dpr)))
-            pix.setDevicePixelRatio(dpr)
-            pix.fill(Qt.GlobalColor.transparent)
-            painter = QPainter(pix)
-            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            painter.scale(s, s)
-            draw(painter)
-            painter.end()
-            self._cache[ident] = pix
-        return pix
+    @staticmethod
+    def _dust_shift(t: float) -> float:
+        shift = DUST_DRIFT_PX * _progress(t, 0.0, DUST_DRIFT)
+        if t >= T_RELEASE:
+            shift += _keyframes(SOFT(_progress(t, T_RELEASE, DUST_SHAKE)), ((0, 0.0), (0.3, DUST_SHAKE_PX), (1, 0.0)))
+        return shift
 
-    def _draw_ground(self, p: QPainter) -> None:
-        g = QRadialGradient(QPointF(640, 300), 900)
-        g.setColorAt(0.0, GROUND_IN)
-        g.setColorAt(0.55, GROUND_MID)
-        g.setColorAt(1.0, GROUND_OUT)
-        p.fillRect(QRectF(0, 0, VIEW_W, VIEW_H), g)
-
-    def _paint_hills(self, p: QPainter, x0: float) -> None:
-        # Alçak, yumuşak tepeler: hız hissi için arkada yavaş akan bir katman.
-        path = QPainterPath()
-        start = x0 - 1400
-        path.moveTo(start, GROUND_Y)
-        x = start
-        while x < x0 + 1400:
-            path.cubicTo(x + 110, GROUND_Y - 58, x + 250, GROUND_Y - 64, x + 360, GROUND_Y - 14)
-            path.cubicTo(x + 420, GROUND_Y - 4, x + 480, GROUND_Y - 36, x + 560, GROUND_Y - 30)
-            path.cubicTo(x + 640, GROUND_Y - 24, x + 700, GROUND_Y - 6, x + 760, GROUND_Y)
-            x += 760
-        path.lineTo(x, GROUND_Y + 200)
-        path.lineTo(start, GROUND_Y + 200)
-        path.closeSubpath()
-        p.fillPath(path, _alpha(HILL, .55))
-
-    def _paint_floor(self, p: QPainter, cx: float, zoom: float) -> None:
-        half = 640 / zoom + 60
-        # zemin çizgisi ve altındaki koyu şerit
-        p.fillRect(QRectF(cx - half, GROUND_Y, 2 * half, 180), _alpha(GROUND_OUT, .45))
-        pen = QPen(INK, 2.6)
-        p.setPen(pen)
-        p.drawLine(QPointF(cx - half, GROUND_Y), QPointF(cx + half, GROUND_Y))
-        # Zemindeki kısa kazıma çizgileri: kamera akınca hız bunlardan okunuyor.
-        pen = QPen(_alpha(INK, .5), 1.6)
-        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-        p.setPen(pen)
-        step = 74.0
-        x = math.floor((cx - half) / step) * step
-        while x < cx + half:
-            j = (int(x / step) * 37) % 23
-            p.drawLine(QPointF(x + j, GROUND_Y + 12 + j % 9), QPointF(x + j + 18, GROUND_Y + 12 + j % 9))
-            x += step
+    def _paint_dust(self, p: QPainter, alpha_of, shift: float) -> None:
         p.setPen(Qt.PenStyle.NoPen)
-
-    def _paint_prop(self, p: QPainter, kind: str, x: float, sc: float) -> None:
-        p.save()
-        p.translate(x, GROUND_Y)
-        p.scale(sc * FIG_SCALE, sc * FIG_SCALE)
-        p.setPen(Qt.PenStyle.NoPen)
-        ink = PROP
-        inc = QPen(_alpha(INCISE, .7), 1.3)
-        inc.setCapStyle(Qt.PenCapStyle.RoundCap)
-        if kind in ("column", "broken"):
-            h = 196.0 if kind == "column" else 118.0
-            path = QPainterPath()
-            path.addRect(QRectF(-26, -8, 52, 8))           # basamak
-            path.addRect(QRectF(-21, -14, 42, 6))
-            p.fillPath(path, ink)
-            shaft = QPainterPath()
-            shaft.moveTo(-15, -14)
-            shaft.lineTo(-12.5, -14 - h)
-            shaft.lineTo(12.5, -14 - h)
-            shaft.lineTo(15, -14)
-            shaft.closeSubpath()
-            p.fillPath(shaft, ink)
-            if kind == "column":
-                cap = QPainterPath()
-                cap.moveTo(-13, -14 - h)
-                cap.cubicTo(-22, -18 - h, -20, -26 - h, -18, -27 - h)
-                cap.lineTo(18, -27 - h)
-                cap.cubicTo(20, -26 - h, 22, -18 - h, 13, -14 - h)
-                cap.closeSubpath()
-                cap.addRect(QRectF(-21, -34 - h, 42, 7))
-                p.fillPath(cap, ink)
-            else:
-                # kırık sütun: eğri kopuk üst
-                broken = QPainterPath()
-                broken.moveTo(-12.5, -14 - h)
-                broken.lineTo(-4, -22 - h)
-                broken.lineTo(3, -12 - h)
-                broken.lineTo(12.5, -19 - h)
-                broken.lineTo(12.5, -14 - h)
-                broken.closeSubpath()
-                p.fillPath(broken, ink)
-            p.setPen(inc)
-            for fx in (-6.5, 0.0, 6.5):
-                p.drawLine(QPointF(fx, -20), QPointF(fx * .9, -8 - h))
-        elif kind == "olive":
-            trunk = QPainterPath()
-            trunk.moveTo(-9, 0)
-            trunk.cubicTo(-6, -30, -16, -52, -4, -84)
-            trunk.lineTo(5, -84)
-            trunk.cubicTo(-2, -56, 8, -32, 9, 0)
-            trunk.closeSubpath()
-            p.fillPath(trunk, ink)
-            for ex, ey, rx, ry in ((-30, -104, 36, 22), (18, -112, 40, 24), (-8, -136, 42, 24),
-                                   (34, -90, 26, 16), (-44, -84, 22, 14)):
-                blob = QPainterPath()
-                blob.addEllipse(QPointF(ex, ey), rx, ry)
-                p.fillPath(blob, ink)
-            p.setPen(inc)
-            for ex, ey in ((-30, -104), (18, -112), (-8, -136)):
-                p.drawLine(QPointF(ex - 14, ey + 3), QPointF(ex + 10, ey - 5))
-        else:  # servi
-            tree = QPainterPath()
-            tree.moveTo(0, -226)
-            tree.cubicTo(18, -170, 22, -80, 12, -14)
-            tree.lineTo(-12, -14)
-            tree.cubicTo(-22, -80, -18, -170, 0, -226)
-            tree.closeSubpath()
-            tree.addRect(QRectF(-4, -16, 8, 16))
-            p.fillPath(tree, ink)
-            p.setPen(inc)
-            p.drawLine(QPointF(0, -196), QPointF(0, -40))
-        p.restore()
-
-    def _paint_target(self, p: QPainter, t: float) -> None:
-        x, y = self.target
-        recoil = 0.0
-        if t > T_HIT:
-            k = t - T_HIT
-            recoil = 7 * math.exp(-k / .12) * math.cos(2 * math.pi * 7 * k)
-        s = FIG_SCALE
-        p.save()
-        p.translate(x + recoil, y)
-        # Üç ayaklı sehpa
-        pen = QPen(INK_FAR, 7 * s)
-        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-        p.setPen(pen)
-        p.drawLine(QPointF(4 * s, 0), QPointF(10 * s, GROUND_Y - y))
-        pen.setColor(INK)
-        p.setPen(pen)
-        p.drawLine(QPointF(0, 0), QPointF(-54 * s, GROUND_Y - y))
-        p.drawLine(QPointF(0, 0), QPointF(48 * s, GROUND_Y - y))
-        p.setPen(Qt.PenStyle.NoPen)
-        # Halkalar: dıştan içe siyah / açık mor.
-        rings = ((1.0, INK), (.82, RING_LIGHT), (.66, INK), (.48, RING_LIGHT), (.3, INK), (.14, RING_LIGHT))
-        for r, color in rings:
-            p.setBrush(color)
-            p.drawEllipse(QPointF(0, 0), TARGET_R * s * r, TARGET_R * s * r)
-        p.setBrush(INK)
-        p.drawEllipse(QPointF(0, 0), 3.6 * s, 3.6 * s)
-        # Dış halkada kazınmış noktalar ve iç çizgiler
-        p.setBrush(INCISE)
-        for k in range(36):
-            a = k * 10 * C.R
-            p.drawEllipse(QPointF(math.cos(a) * TARGET_R * s * .91, math.sin(a) * TARGET_R * s * .91), 1.5 * s, 1.5 * s)
-        pen = QPen(INCISE, 1.3)
-        p.setPen(pen)
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        for r in (.58, .38):
-            p.drawEllipse(QPointF(0, 0), TARGET_R * s * r, TARGET_R * s * r)
-        p.restore()
-
-    def _paint_dust(self, p: QPainter, t: float) -> None:
-        # Arka toynakların kaldırdığı toz: dünyada kalıyor, figür uzaklaşıyor.
-        for start, dx, size in self.puffs:
-            k = (t - start) / .55
-            if not 0 <= k <= 1:
-                continue
-            fx, _fy = self._figure_origin(start)
-            x = fx + 232 * FIG_SCALE + dx - 40 * k
-            r = (5 + 18 * _ease_out_cubic(k)) * size
-            puff = QPainterPath()
-            puff.addEllipse(QPointF(x, GROUND_Y - 4 - 12 * k), r, r * .72)
-            p.fillPath(puff, _alpha(INK, .28 * (1 - k)))
-
-    def _paint_figure(self, p: QPainter, t: float) -> None:
-        # Atıştan sonra kamera hedefte duruyor, sentor koşmaya devam ediyor;
-        # pencere geç hazır olunca soldan yeniden girip yazının üstünden
-        # geçiyordu (Alican, 13 Ekim). T_MIN_END'de zaten ekranın dışında.
-        if t > T_MIN_END:
-            return
-        ox, oy = self._figure_origin(t)
-        p.save()
-        p.translate(ox, oy)
-        p.scale(FIG_SCALE, FIG_SCALE)
-        C.draw_centaur(p, self._pose(t), STYLE)
-        p.restore()
-
-    def _paint_flying_arrow(self, p: QPainter, t: float) -> None:
-        if t < T_RELEASE:
-            return
-        length = C.ARROW_LENGTH * FIG_SCALE
-        if t < T_HIT:
-            (x, y), u = self._arrow(t)
-            # Okun arkasında hız izleri
-            for k, (off, ln, a) in enumerate(((0, 230, .5), (-7, 150, .32), (7, 170, .28))):
-                n = (-u[1], u[0])
-                tail = (x - u[0] * (length + 6), y - u[1] * (length + 6))
-                a0 = QPointF(tail[0] + n[0] * off, tail[1] + n[1] * off)
-                a1 = QPointF(a0.x() - u[0] * ln, a0.y() - u[1] * ln)
-                grad = QLinearGradient(a0, a1)
-                grad.setColorAt(0, _alpha(SPARK if k else INK, a))
-                grad.setColorAt(1, _alpha(SPARK if k else INK, 0))
-                pen = QPen(grad, 2.2 if k == 0 else 1.4)
-                pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-                p.setPen(pen)
-                p.drawLine(a0, a1)
-            p.setPen(Qt.PenStyle.NoPen)
-            p.save()
-            p.translate(x, y)
-            p.scale(FIG_SCALE * 1.25, FIG_SCALE * 1.25)  # uçarken okunsun diye biraz büyük
-            nock = (-u[0] * C.ARROW_LENGTH, -u[1] * C.ARROW_LENGTH)
-            C.draw_arrow(p, nock, u, C.ARROW_LENGTH, STYLE)
-            p.restore()
-            return
-        # Saplandı: uç hedefin içinde, gövde titriyor.
-        k = t - T_HIT
-        q = 6 * math.exp(-k / .2) * math.sin(2 * math.pi * 13 * k)
-        _, u = self._arrow(T_HIT)
-        a = math.atan2(u[1], u[0]) + q * C.R
-        u = (math.cos(a), math.sin(a))
-        x, y = self.target
-        recoil = 7 * math.exp(-k / .12) * math.cos(2 * math.pi * 7 * k)
-        p.save()
-        p.translate(x + recoil, y)
-        p.scale(FIG_SCALE, FIG_SCALE)
-        depth = 12.0  # ucun gömülen kısmı
-        nock = (-u[0] * (C.ARROW_LENGTH - depth), -u[1] * (C.ARROW_LENGTH - depth))
-        pen = QPen(INK, 3.0)
-        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-        p.setPen(pen)
-        p.drawLine(QPointF(*nock), QPointF(-u[0] * 2, -u[1] * 2))
-        p.setPen(Qt.PenStyle.NoPen)
-        C.draw_fletching(p, nock, u, INK)
-        p.restore()
-
-    def _paint_impact(self, p: QPainter, t: float) -> None:
-        if t < T_HIT or t > T_HIT + .9:
-            return
-        k0 = t - T_HIT
-        x, y = self.target
-        # parlama
-        if k0 < .18:
-            g = QRadialGradient(QPointF(x, y), 150)
-            g.setColorAt(0, _alpha(SPARK, .55 * (1 - k0 / .18)))
-            g.setColorAt(1, _alpha(SPARK, 0))
-            p.fillRect(QRectF(x - 160, y - 160, 320, 320), g)
-        # halka dalgaları
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        for delay in (0.0, .09, .18):
-            k = (k0 - delay) / .55
-            if 0 <= k <= 1:
-                r = 14 + 170 * _ease_out_cubic(k)
-                p.setPen(QPen(_alpha(SPARK, .8 * (1 - k)), 3.2 * (1 - k) + .8))
-                p.drawEllipse(QPointF(x, y), r, r)
-        # kıymıklar
-        p.setPen(Qt.PenStyle.NoPen)
-        k = k0 / .7
-        if k <= 1:
-            for vx, vy, size in self.chips:
-                px = x + vx * 150 * k
-                py = y + vy * 150 * k + 240 * k * k
-                chip = QPainterPath()
-                chip.moveTo(px, py - size)
-                chip.lineTo(px + size * .8, py + size * .5)
-                chip.lineTo(px - size * .7, py + size * .6)
-                chip.closeSubpath()
-                p.fillPath(chip, _alpha(INK, 1 - k))
-
-    BAND_UNIT = 30.0
-
-    def _draw_band(self, p: QPainter) -> None:
-        """Bir menderes şeridi: üst ve alt çizgi, arada kesintisiz desen."""
-        pen = QPen(INK, 2.6)
-        pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
-        p.setPen(pen)
-        top, unit = 8.0, self.BAND_UNIT
-        path = QPainterPath()
-        x = 0.0
-        while x < VIEW_W + 2 * unit:
-            path.moveTo(x, top + 14)
-            path.lineTo(x, top)
-            path.lineTo(x + 22.5, top)
-            path.lineTo(x + 22.5, top + 10.7)
-            path.lineTo(x + 7.5, top + 10.7)
-            path.lineTo(x + 7.5, top + 4.3)
-            x += unit
-        p.drawPath(path)
-        p.drawLine(QPointF(0, top - 6), QPointF(VIEW_W + 2 * unit, top - 6))
-        p.drawLine(QPointF(0, top + 20), QPointF(VIEW_W + 2 * unit, top + 20))
-
-    def _paint_bands(self, p: QPainter, t: float, cx: float, zoom: float, s: float, dpr: float) -> None:
-        """Üstte ve altta menderes bordür; kamerayla birlikte akıyor."""
-        reveal = _ease_out_cubic((t - .05) / .6)
-        if reveal <= 0:
-            return
-        fade = 1.0
-        if self.transition_start is not None and t > self.transition_start:
-            fade = 1 - C.clamp01((t - self.transition_start) / (TRANSITION * .4))
-        if fade <= 0:
-            return
-        half = 640 * reveal
-        unit = self.BAND_UNIT
-        strip = self._layer("band", (VIEW_W + 2 * unit) * s, 32 * s, dpr, s, self._draw_band)
-        shift = -((cx * zoom) % unit) - unit
-        p.save()
-        p.setClipRect(QRectF(640 - half, 0, 2 * half, VIEW_H))
-        p.setOpacity(.88 * fade)
-        p.scale(1 / s, 1 / s)
-        for top in (30.0, VIEW_H - 50):
-            p.drawPixmap(QPointF(shift * s, (top - 8) * s), strip)
-        p.restore()
-
-    def _paint_wind(self, p: QPainter, t: float) -> None:
-        if t > T_HIT + .35:
-            return
-        envelope = C.smoothstep((t - .12) / .3)
-        if t > T_HIT:
-            envelope *= 1 - C.clamp01((t - T_HIT) / .3)
-        flight_y = 360.0
-        if t > T_RELEASE:
-            (ax, ay), _u = self._arrow(min(t, T_HIT))
-            cx, cy, zoom = self._camera(t)
-            flight_y = 360 + (ay - cy) * zoom
-        for st in self.streaks:
-            k = t - st["t"]
-            if not 0 <= k <= .34:
-                continue
-            x = VIEW_W + st["x"] - st["speed"] * k
-            y = flight_y + st["y"] if st["t"] > T_RELEASE else st["y"]
-            a = st["a"] * envelope * math.sin(math.pi * k / .34)
-            color = SPARK if st["light"] else INK
-            p0, p1 = QPointF(x, y), QPointF(x + st["len"], y)
-            grad = QLinearGradient(p0, p1)
-            grad.setColorAt(0, _alpha(color, a))
-            grad.setColorAt(1, _alpha(color, 0))
-            pen = QPen(grad, st["w"])
-            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-            p.setPen(pen)
-            p.drawLine(p0, p1)
-        p.setPen(Qt.PenStyle.NoPen)
-
-    def _paint_title(self, p: QPainter, t: float, ready: bool) -> None:
-        out = 1.0
-        if self.transition_start is not None and t > self.transition_start:
-            out = 1 - C.clamp01((t - self.transition_start) / (TRANSITION * .3))
-
-        # sürüm satırı: baştan beri sağ altta
-        p.setFont(self._small_font)
-        p.setPen(_alpha(INK, .62 * out * C.clamp01(t / .5)))
-        p.drawText(QRectF(0, VIEW_H - 22, VIEW_W - 40, 18),
-                   Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, self.version_line)
-
-        # Alt ortada "Esc ile geçilebilir" ipucu (Alican: bilmeyen olur).
-        # Esc yazıya atlatıyor; yazı gelince söyleyecek bir şeyi kalmıyor.
-        if self.skip_hint:
-            a = C.clamp01((t - .15) / .35) * (1 - C.clamp01((t - (T_TITLE - .2)) / .25))
+        for dust in self._dust:
+            a = alpha_of(dust)
             if a > 0:
-                # Beyaz ve sürüm satırından büyük: koyu yazı mor zeminde
-                # okunmuyordu (Alican).
-                p.setFont(self._hint_font)
-                p.setPen(_alpha(QColor(INTRO["flash"]), .92 * a * out))
-                # Sürüm satırıyla aynı hizada; daha yukarısı alt menderese biniyordu.
-                p.drawText(QRectF(0, VIEW_H - 24, VIEW_W, 22),
-                           Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter,
-                           self.skip_hint)
-        if t < T_TITLE or out <= 0:
+                p.setBrush(_alpha(self._dust_color, a))
+                p.drawEllipse(QPointF(dust.x + shift, dust.y), dust.r, dust.r)
+
+    def _paint_sparks(self, p: QPainter, t: float) -> None:
+        p.setPen(Qt.PenStyle.NoPen)
+        for spark in self._sparks:
+            if not spark.born <= t <= spark.born + spark.life:
+                continue
+            k = EASE_OUT(_progress(t, spark.born, spark.life))
+            p.setBrush(_alpha(self._gold, 0.9 * (1 - k)))
+            p.drawEllipse(QPointF(spark.x + spark.dx * k, spark.y + spark.dy * k), spark.r, spark.r)
+
+    # takımyıldız
+
+    def _star_state(self, star: Star, t: float) -> tuple[float, float]:
+        """(opaklık, ölçek)"""
+        k = SOFT(_progress(t, T_AIM + star.delay, STAR_IN))
+        alpha = _keyframes(k, ((0, 0.0), (0.55, 1.0), (1, 1.0)))
+        scale = _keyframes(k, ((0, 0.2), (0.55, 1.7), (1, 1.0)))
+        pulse_at = T_RELEASE + star.delay * PULSE_LAG
+        if pulse_at <= t <= pulse_at + PULSE:
+            scale = _keyframes(SOFT(_progress(t, pulse_at, PULSE)), ((0, 1.0), (0.35, 1.9), (1, 1.0)))
+        return alpha, scale
+
+    def _paint_star(self, p: QPainter, star: Star, alpha: float, scale: float) -> None:
+        if alpha <= 0:
             return
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(_alpha(self._gold, alpha))
+        p.drawEllipse(QPointF(star.x, star.y), STAR_R * scale, STAR_R * scale)
 
-        x0, base = 580.0, 376.0
-        fm = QFontMetricsF(self._title_font)
-        tracking = 18.0
-        p.setFont(self._title_font)
-        x = x0
-        for i, ch in enumerate("ODYSSEY"):
-            k = (t - T_TITLE - .04 * i) / .36
-            if k > 0:
-                a = C.clamp01(k * 1.6) * out
-                dy = 30 * (1 - _ease_out_back(k, 1.2))
-                p.setPen(_alpha(INK, a))
-                p.drawText(QPointF(x, base + dy), ch)
-            x += fm.horizontalAdvance(ch) + tracking
-        width = x - tracking - x0
+    def _paint_halo(self, p: QPainter, star: Star, t: float) -> None:
+        start = T_AIM + star.delay + HALO_AFTER
+        if not start <= t <= start + HALO:
+            return
+        k = EASE_OUT(_progress(t, start, HALO))
+        scale = 1 + (HALO_GROWTH - 1) * k
+        p.setPen(QPen(_alpha(self._gold, 0.85 * (1 - k)), HALO_WIDTH * scale))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawEllipse(QPointF(star.x, star.y), HALO_R * scale, HALO_R * scale)
 
-        # yazının altında menderes, soldan sağa açılıyor
-        reveal = _ease_out_cubic((t - T_TITLE - .22) / .4)
-        if reveal > 0:
+    def _paint_lines(self, p: QPainter, drawn_of) -> None:
+        p.setPen(QPen(self._gold, LINE_WIDTH))
+        for line in self._lines:
+            k = drawn_of(line)
+            if k <= 0:
+                continue
+            a, b = self._stars[line.a], self._stars[line.b]
+            p.drawLine(QPointF(a.x, a.y), QPointF(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k))
+
+    def _paint_arrow(self, p: QPainter, t: float) -> None:
+        """Işık oku: 220 px'lik parlak bir iz yaydan ekranın sağına kayıyor."""
+        if not T_RELEASE <= t <= T_RELEASE + ARROW:
+            return
+        k = ARROW_EASE(_progress(t, T_RELEASE, ARROW))
+        x0, y0 = ARROW_START
+        length = ARROW_END_X - x0
+        offset = _keyframes(k, ((0, ARROW_TRAIL), (0.85, -length), (1, -length)))
+        alpha = _keyframes(k, ((0, 1.0), (0.85, 1.0), (1, 0.0)))
+        head, tail = max(0.0, -offset), min(length, -offset + ARROW_TRAIL)
+        if tail <= head or alpha <= 0:
+            return
+        pen = QPen(_alpha(self._gold, alpha), ARROW_WIDTH)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        p.setPen(pen)
+        p.drawLine(QPointF(x0 + head, y0), QPointF(x0 + tail, y0))
+
+    # yazılar
+
+    def _letter(self, index: int, t: float) -> _Letter:
+        order = LETTER_ORDER.index(index)
+        k = SPRING(_progress(t, T_TITLE + LETTER_DELAYS[order], LETTER))
+        if k <= 0:
+            return _Letter(0.0, 0.0, 0.0, 0.0, 1.0, 1.0)
+        start = self._scatter[index]
+        return _Letter(min(1.0, k), start.dx * (1 - k), start.dy * (1 - k), start.angle * (1 - k),
+                       0.55 + 0.45 * k, max(0.0, 1 - k))
+
+    def _paint_title(self, p: QPainter, state_of, density: float) -> None:
+        sharp, blurred = self._letter_images(density)
+        for i, (x, w) in enumerate(self._letter_boxes):
+            state = state_of(i)
+            if state.alpha <= 0:
+                continue
             p.save()
-            p.setClipRect(QRectF(x0 - 2, 0, width * reveal + 4, VIEW_H))
-            pen = QPen(_alpha(INK, .9 * out), 2.2)
-            pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
-            p.setPen(pen)
-            top, unit = base + 24, 26.0
-            path = QPainterPath()
-            xx = x0
-            while xx < x0 + width - unit * .5:
-                path.moveTo(xx, top + 11)
-                path.lineTo(xx, top)
-                path.lineTo(xx + 18, top)
-                path.lineTo(xx + 18, top + 8.6)
-                path.lineTo(xx + 6, top + 8.6)
-                path.lineTo(xx + 6, top + 3.4)
-                xx += unit
-            p.drawPath(path)
+            p.translate(x + w / 2 + state.dx, TITLE_TOP + self._title_h / 2 + state.dy)
+            p.rotate(state.angle)
+            p.scale(state.scale, state.scale)
+            corner = QPointF(-w / 2 - LETTER_PAD, -self._title_h / 2 - LETTER_PAD)
+            if state.blur < 1:
+                p.setOpacity(state.alpha * (1 - state.blur))
+                p.drawImage(corner, sharp[i])
+            if state.blur > 0:
+                p.setOpacity(state.alpha * state.blur)
+                p.drawImage(corner, blurred[i])
             p.restore()
 
-        k = C.clamp01((t - T_TITLE - .32) / .34)
-        if k > 0:
-            p.setFont(self._text_font)
-            p.setPen(_alpha(INK, .8 * _ease_out_cubic(k) * out))
-            p.drawText(QPointF(x0 + 2, base + 78 + 8 * (1 - _ease_out_cubic(k))), self.subtitle)
+    def _letter_images(self, density: float) -> tuple[list[QImage], list[QImage]]:
+        """Her harfin net ve bulanık resmi (CSS `blur(4px)` yerine küçültüp büyütme)."""
+        key = ("letters", round(density, 3))
+        cached = self._cache.get(key)
+        if cached is not None:
+            return cached
+        sharp, blurred = [], []
+        for ch, (_x, w) in zip(self.texts.title, self._letter_boxes):
+            image = QImage(math.ceil((w + 2 * LETTER_PAD) * density), math.ceil((self._title_h + 2 * LETTER_PAD) * density),
+                           QImage.Format.Format_ARGB32_Premultiplied)
+            image.setDevicePixelRatio(density)
+            image.fill(Qt.GlobalColor.transparent)
+            painter = QPainter(image)
+            painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+            painter.setFont(self._title_font)
+            painter.setPen(self._title_color)
+            painter.drawText(QPointF(LETTER_PAD, LETTER_PAD + self._title_base), ch)
+            painter.end()
+            sharp.append(image)
+            small = image.scaled(max(1, image.width() // 6), max(1, image.height() // 6),
+                                 Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            soft = small.scaled(image.width(), image.height(),
+                                Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            soft.setDevicePixelRatio(density)
+            blurred.append(soft)
+        self._cache[key] = (sharp, blurred)
+        return sharp, blurred
 
-        # Pencere hâlâ hazır değilse (soğuk açılış) sessiz bir bekleme yazısı.
-        if not ready and t > T_MIN_END:
-            k = C.clamp01((t - T_MIN_END) / .4)
+    def _paint_subtitle(self, p: QPainter, alpha: float, dy: float) -> None:
+        if alpha <= 0:
+            return
+        p.setFont(self._subtitle_font)
+        p.setPen(_alpha(self._subtitle_color, alpha))
+        self._draw_centered(p, self.texts.subtitle, self._line_baseline(self._subtitle_font, SUBTITLE_TOP) + dy)
+
+    def _paint_footer(self, p: QPainter, t: float, ready: bool) -> None:
+        """Alt ortada "Esc ile geç", sağ altta sürüm; hazır değilse bekleme yazısı."""
+        p.setFont(self._hint_font)
+        p.setPen(self._dust_color)
+        base = self._line_baseline(self._hint_font, VIEW_H - HINT_BOTTOM - HINT_PX * BODY_LINE_HEIGHT)
+        self._draw_centered(p, self.texts.skip_hint, base)
+        fm = QFontMetricsF(self._hint_font)
+        p.drawText(QPointF(VIEW_W - VERSION_RIGHT - fm.horizontalAdvance(self.texts.version), base), self.texts.version)
+        if ready or t < self.earliest_exit:
+            return
+        k = _progress(t, self.earliest_exit + PREPARING_AFTER, 0.4)
+        if k > 0:
             dots = "." * (1 + int((t * 2.5) % 3))
-            p.setFont(self._small_font)
-            p.setPen(_alpha(INK, .6 * k * out))
-            p.drawText(QPointF(x0 + 2, base + 118), self.preparing.rstrip(".…") + dots)
+            p.setPen(_alpha(self._dust_color, k))
+            self._draw_centered(p, self.texts.preparing.rstrip(".…") + dots,
+                                self._line_baseline(self._hint_font, SUBTITLE_TOP + 2 * SUBTITLE_PX * BODY_LINE_HEIGHT))
+
+    @staticmethod
+    def _draw_centered(p: QPainter, text: str, baseline: float) -> None:
+        width = QFontMetricsF(p.font()).horizontalAdvance(text)
+        p.drawText(QPointF(VIEW_W / 2 - width / 2, baseline), text)
 
 
 class _StdinReader(QObject):
@@ -796,12 +781,12 @@ class IntroWindow(QWidget):
         super().__init__(None)
         self._scene = scene
         self._parent_pid = parent_pid
-        self._sound = sound
+        self._sound = sound and not scene.reduced
         self._player = sound_player.SoundPlayer()
         self._ready = False
+        self._skipped = False
         self._offset = 0.0
         self._revealed = False
-        self._closing = False
         self._began = time.monotonic()
 
         # Sıradan bir pencere: görev çubuğunda düğmesi var, küçültülebiliyor ve
@@ -834,7 +819,7 @@ class IntroWindow(QWidget):
 
     def start(self) -> None:
         self._warm_up()
-        self.setWindowOpacity(0.0)
+        self.setWindowOpacity(1.0 if self._scene.reduced else 0.0)
         self.show()
         self._round_corners()
         self._allow_minimize()
@@ -846,17 +831,18 @@ class IntroWindow(QWidget):
         _send("shown")
 
     def _warm_up(self) -> None:
-        """İlk kareyi pencere görünmeden ve saat başlamadan bir kez çizer.
+        """İlk ve son kareyi pencere görünmeden ve saat başlamadan bir kez çizer.
 
-        Sahnenin önbellekleri (zemin ve şerit katmanları, yazı tipleri) ilk
-        karede kuruluyor: ~200 ms, sonraki kareler ~5 ms (ölçüldü). Saat
-        çalışırken kurulunca animasyon o kadar sıçrıyordu.
+        Sahnenin önbellekleri (figür katmanı, harf resimleri, yazı tipleri)
+        ilk çizimde kuruluyor; saat çalışırken kurulunca animasyon o kadar
+        sıçrıyordu.
         """
         dpr = self.devicePixelRatioF()
         pix = QPixmap(max(1, round(self.width() * dpr)), max(1, round(self.height() * dpr)))
         pix.setDevicePixelRatio(dpr)
         painter = QPainter(pix)
-        self._scene.paint(painter, 0.0, self.width(), self.height(), False)
+        for t in (0.0, T_MIN_END):
+            self._scene.paint(painter, t, self.width(), self.height(), True)
         painter.end()
 
     def now(self) -> float:
@@ -864,37 +850,26 @@ class IntroWindow(QWidget):
 
     def _tick(self) -> None:
         t = self.now()
-        # açılış: pencere 0,25 sn'de belirginleşiyor
-        if not self._closing:
-            self.setWindowOpacity(_ease_out_cubic(t / .25))
         scene = self._scene
-        if self._ready and scene.transition_start is None and t >= T_MIN_END:
-            self._begin_transition(t)
+        if scene.transition_start is None:
+            if not scene.reduced:
+                self.setWindowOpacity(1 - (1 - C.clamp01(t / WINDOW_FADE_IN)) ** 3)
+            if self._ready and t >= scene.earliest_exit:
+                quick = self._skipped or scene.reduced
+                scene.begin_exit(t, QUICK_EXIT if quick else NATURAL_EXIT)
         if scene.transition_start is not None:
-            k = (t - scene.transition_start) / TRANSITION
-            if k >= T_REVEAL_AT and not self._revealed:
+            self.setWindowOpacity(scene.exit_opacity(t))
+            if scene.reveal_due(t) and not self._revealed:
                 self._revealed = True
                 _send("reveal")
-            if k >= 1 and not self._closing:
-                self._closing = True
-                self._fade_out()
+            if scene.exit_done(t):
+                self._timer.stop()
+                QApplication.quit()
+                return
         # Ana süreç 2 dakikada hazır olmadıysa takılmış demektir; beklemeyi bırak.
         if t > 120 and not self._ready:
             QApplication.quit()
         self.update()
-
-    def _fade_out(self) -> None:
-        start = time.monotonic()
-
-        def step() -> None:
-            k = (time.monotonic() - start) / .2
-            self.setWindowOpacity(max(0.0, 1 - k))
-            if k >= 1:
-                QApplication.quit()
-            else:
-                QTimer.singleShot(12, step)
-
-        QTimer.singleShot(60, step)
 
     def _on_line(self, line: str) -> None:
         if line == "ready":
@@ -905,23 +880,21 @@ class IntroWindow(QWidget):
         QApplication.quit()
 
     def _skip(self) -> None:
+        """Esc ya da tıklama: son kareye atlar; pencere hazırsa hemen söner."""
+        if self._skipped or self._scene.transition_start is not None:
+            return
+        self._skipped = True
+        self._play(None)
         t = self.now()
-        if t < T_SKIP_TO:
-            self._offset += T_SKIP_TO - t
-            # Sahne yazıya sıçradı; koşunun ve okun sesi susmalı.
-            self._play(None)
-        elif self._ready and self._scene.transition_start is None:
-            self._begin_transition(t)
-
-    def _begin_transition(self, t: float) -> None:
-        self._scene.transition_start = t
+        if t < self._scene.earliest_exit:
+            self._offset += self._scene.earliest_exit - t
 
     def _play(self, name: str | None) -> None:
         """Sahnenin sesi (`tools/make_intro_sounds.py`); `None` susturur.
 
-        Tek kayıt: nallar, okun rüzgârı ve hedefe saplanma; aynı anda tek ses
-        çalıyor (`sound_player`). Ayar kutlama sesiyle ortak (Ayarlar ›
-        Bildirimler › Sesler).
+        Tek kayıt: nallar, yıldızların çınlaması ve okun rüzgârı; aynı anda
+        tek ses çalıyor (`sound_player`). Ayar kutlama sesiyle ortak (Ayarlar
+        › Bildirimler › Sesler).
         """
         if not self._sound or not sound_player.supported():
             return
@@ -1011,21 +984,21 @@ class IntroWindow(QWidget):
 
 
 def build_scene(settings: dict) -> IntroScene:
-    """Ayarlardan sahneyi kurar (dil, tema, sürüm)."""
+    """Ayarlardan sahneyi kurar (dil, tema, sürüm, hareket)."""
     from ..core.language import LanguageManager, system_language
     from ..core.theme import resolve_mode
     from ..version import APP_VERSION
 
     language = LanguageManager(settings.get("lang") or system_language())
     mode = resolve_mode(settings.get("theme") or "dark")
-    palette = PALETTES.get(mode, PALETTES["dark"])
-    return IntroScene(
-        subtitle=language.t("app.subtitle"),
-        version_line=f"v{APP_VERSION}",
-        preparing=language.t("intro.preparing"),
-        final_bg=palette["bg"],
+    texts = IntroTexts(
+        title="Odyssey",
+        subtitle=language.t("intro.subtitle"),
         skip_hint=language.t("intro.skip_hint"),
+        version=f"v{APP_VERSION}",
+        preparing=language.t("intro.preparing"),
     )
+    return IntroScene(PALETTES.get(mode, PALETTES["dark"]), texts, reduced=bool(settings.get("reduced")))
 
 
 def run(payload: str, icon_path=None) -> int:

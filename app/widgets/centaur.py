@@ -29,7 +29,7 @@ from dataclasses import dataclass, field, replace
 from functools import lru_cache
 
 from PySide6.QtCore import QPointF, Qt
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QTransform
 
 R = math.pi / 180
 GROUND = 446.0
@@ -704,3 +704,63 @@ def draw_centaur(painter: QPainter, pose: Pose, style: Style, line: float = 1.0)
         painter.setPen(Qt.PenStyle.NoPen)
     painter.restore()  # belden yukarısı
     painter.restore()
+
+
+class _PathRecorder:
+    """`draw_centaur`un çizdiği yolları toplayan sahte ressam.
+
+    Yalnızca dolgu ve çizgi yollarını, o anki dönüşümle figür koordinatına
+    taşıyarak saklıyor; düz çizgiler (`drawLine`) alınmıyor. Prototip de
+    yıldızları sentorun SVG'sindeki `<path>`lerden seçiyordu, `drawLine`
+    orada `<polyline>` oluyor ve seçilmiyordu.
+    """
+
+    def __init__(self) -> None:
+        self.paths: list[QPainterPath] = []
+        self._transform = QTransform()
+        self._saved: list[QTransform] = []
+        self._opacity = 1.0
+
+    def save(self) -> None:
+        self._saved.append(QTransform(self._transform))
+
+    def restore(self) -> None:
+        self._transform = self._saved.pop()
+
+    def translate(self, dx: float, dy: float) -> None:
+        self._transform.translate(dx, dy)
+
+    def rotate(self, degrees: float) -> None:
+        self._transform.rotate(degrees)
+
+    def scale(self, sx: float, sy: float) -> None:
+        self._transform.scale(sx, sy)
+
+    def fillPath(self, path: QPainterPath, _brush) -> None:  # noqa: N802 (QPainter adı)
+        self.paths.append(self._transform.map(path))
+
+    def strokePath(self, path: QPainterPath, _pen) -> None:  # noqa: N802
+        self.paths.append(self._transform.map(path))
+
+    def opacity(self) -> float:
+        return self._opacity
+
+    def setOpacity(self, value: float) -> None:  # noqa: N802
+        self._opacity = value
+
+    def setPen(self, *_args) -> None:  # noqa: N802
+        pass
+
+    def drawLine(self, *_args) -> None:  # noqa: N802
+        pass
+
+
+def outline_paths(pose: Pose) -> list[QPainterPath]:
+    """Figürün çizim sırasıyla bütün dolgu ve çizgi yolları (figür koordinatında).
+
+    Açılıştaki takımyıldız yıldızlarını bu yolların üstüne koyuyor.
+    """
+    recorder = _PathRecorder()
+    ink = QColor()
+    draw_centaur(recorder, pose, Style(fig=ink, far=ink, incise=ink, string=ink, arrow=ink, tip=ink))
+    return recorder.paths
