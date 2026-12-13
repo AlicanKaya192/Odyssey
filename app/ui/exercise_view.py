@@ -1275,7 +1275,10 @@ class ExerciseView(QWidget):
         if not denetimler:
             return
         sonuc = self._last_result
-        sonuclar = sonuc.checks if sonuc is not None and sonuc.checks else None
+        # Kod hiç çalışmadıysa denetimler yanıltıyor (`grader.describe` gibi):
+        # söz dizimi hatasında yazılmış değişkene "tanımlamamışsın" diyordu.
+        calisti = sonuc is not None and sonuc.status == "ok"
+        sonuclar = sonuc.checks if calisti and sonuc.checks else None
         hedefler = goals_for(denetimler, sonuclar, self._language)
         tutan = sum(1 for _ad, durum, _n in hedefler if durum == "done")
         kalan = len(hedefler) - tutan
@@ -1575,7 +1578,9 @@ class ExerciseView(QWidget):
         self._last_result = result
         self._refresh_goals()
         # Tutmayan hedef varsa Hedefler sekmesi öne geliyor (prototip).
-        if not result.passed and result.checks and self._output.current_page == "output":
+        # Kod hata verdiyse Çıktı'da kalıyor: hatanın türü ve satırı orada.
+        if (not result.passed and result.status == "ok" and result.checks
+                and self._output.current_page == "output"):
             self._output.show_page("goals")
 
         # Tablolar penceresi açıksa çalıştırmanın bıraktığı hâli gösteriyor.

@@ -25,6 +25,9 @@ düzeltildiğinde uygulamanın tamamı yeniden indirilmiyor.
 
 ### Düzeltildi
 - Alıştırmanın İpuçları sekmesinde "Göster"e basınca ipucu açılmıyordu.
+- Kod hata verdiğinde (ör. söz dizimi hatası) Hedefler sekmesi yazılmış
+  değişkenler için "tanımlamamışsın" diyordu. Artık hedefler bekliyor,
+  sekme "Kod hata verdi" diyor ve hatanın satırı Çıktı'da kalıyor.
 - Kod çalıştırınca editörün kenarındaki parlama ve terminaldeki sonuç
   satırı yine yeşil (doğru) ya da kırmızı (yanlış) yanıyor; 2.0.0'da ikisi
   de altın ve turuncuya dönmüştü. Matematik problemlerinin cevap kutuları da

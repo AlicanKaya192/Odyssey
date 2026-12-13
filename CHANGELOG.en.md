@@ -27,6 +27,9 @@ lecture note does not mean downloading the whole application again.
 
 ### Fixed
 - On an exercise's Hints tab, pressing "Show" did not open the hint.
+- When the code failed (a syntax error, for example) the Goals tab said
+  variables you had written were not defined. Now the goals wait, the tab
+  says the code failed, and the line of the error stays on the Output tab.
 - When you run your code, the glow around the editor and the result line in
   the terminal are green (correct) or red (wrong) again; in 2.0.0 they had
   turned gold and orange. The answer boxes of maths problems are back to the
