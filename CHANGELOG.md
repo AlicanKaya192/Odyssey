@@ -23,6 +23,16 @@ düzeltildiğinde uygulamanın tamamı yeniden indirilmiyor.
 
 ## [2.0.1] — Yayınlanmadı
 
+### Düzeltildi
+- Alıştırmanın İpuçları sekmesinde "Göster"e basınca ipucu açılmıyordu.
+- Kod çalıştırınca editörün kenarındaki parlama ve terminaldeki sonuç
+  satırı yine yeşil (doğru) ya da kırmızı (yanlış) yanıyor; 2.0.0'da ikisi
+  de altın ve turuncuya dönmüştü. Matematik problemlerinin cevap kutuları da
+  aynı renklere döndü.
+- "Takıldın mı?" kartında dar panelde "Çözümü adım adım izle" alta geçince
+  "Derse git" ile hizasız duruyordu. Artık iki düğme yer varsa yan yana,
+  yoksa alt alta ve aynı genişlikte.
+
 ---
 
 ## [2.0.0] — 12 Aralık 2026

@@ -303,7 +303,7 @@ class ProblemPanel(QWidget):
         p = PALETTES.get(self._mode, PALETTES["light"])
         flash = getattr(self._fields[index], "_flash", None)
         if flash is not None:
-            flash.flash(p["success"] if ok else p["danger"])
+            flash.flash(p["result_pass"] if ok else p["result_fail"])
         mark.setText(MARK_OK if ok else MARK_WRONG)
         mark.setProperty("tone", "success" if ok else "danger")
         repolish(mark)

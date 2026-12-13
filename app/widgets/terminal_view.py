@@ -40,7 +40,7 @@ from PySide6.QtWidgets import (
 )
 
 from . import text_scale
-from ..resources.theme.tokens import FONTS, PALETTES, mix
+from ..resources.theme.tokens import FONTS, PALETTES, TERMINAL, mix
 
 
 def _panel_colors() -> dict[str, str]:
@@ -59,9 +59,10 @@ def _panel_colors() -> dict[str, str]:
         "dim": d["text_subtle"],
         "prompt": d["accent_text"],
         "accent": d["accent_text"],
-        "ok": d["accent"],
+        # Geçti / geçmedi: yeşil ve kırmızı (altın ve mercan sonucu okutmuyordu).
+        "ok": TERMINAL["ok"],
         "on_ok": d["on_accent"],
-        "fail": d["danger"],
+        "fail": TERMINAL["fail"],
         "on_fail": d["text"],
         "warn": d["accent_text"],
         "cyan": d["now"],

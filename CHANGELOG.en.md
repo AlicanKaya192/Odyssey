@@ -25,6 +25,17 @@ lecture note does not mean downloading the whole application again.
 
 ## [2.0.1] — Unreleased
 
+### Fixed
+- On an exercise's Hints tab, pressing "Show" did not open the hint.
+- When you run your code, the glow around the editor and the result line in
+  the terminal are green (correct) or red (wrong) again; in 2.0.0 they had
+  turned gold and orange. The answer boxes of maths problems are back to the
+  same colours.
+- On the "Stuck?" card, "Go to the lesson" and "Trace the solution step by step"
+  sat out of line when a narrow panel pushed them onto two rows. Now they sit
+  side by side when there is room, otherwise one under the other at the same
+  width.
+
 ---
 
 ## [2.0.0] — 12 December 2026

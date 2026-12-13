@@ -421,8 +421,8 @@ class LessonView(QWidget):
         if html_after == self._extra:
             return
         self._extra = html_after
-        if not self._source:
-            return
+        # Metin boş olsa da çiziliyor: İpuçları sekmesi yalnızca bu kutudan
+        # oluşuyor ve "Göster" hiçbir şey açmıyordu (Alican, 13 Aralık 2026).
         self._document.replace_inner(
             EXTRA_ID,
             html_after,

@@ -255,6 +255,10 @@ def _roles(c: dict, dark: bool) -> dict:
         "danger": c["error"],
         "danger_soft": c["error_ground"],
         "danger_hover": brightness(c["error"], 1.06),
+        # Çözüm sonucu parlaması (problem kutusu): yeşil / kırmızı. Altın ve
+        # mercan "doğru"yu "yanlış"tan ayırmıyordu (Alican, 13 Aralık 2026).
+        "result_pass": "#4ADE80" if dark else "#15803D",
+        "result_fail": "#F87171" if dark else "#B91C1C",
         # Uyarı için ayrı bir renk yok; altının metin tonu.
         "warning": c["gold_text"],
         "warning_soft": c["gold_ground"],

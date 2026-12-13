@@ -43,7 +43,7 @@ from ..core.progress import ProgressStore
 from ..core.runner import RunResult, run_code
 from ..core.stuck import STUCK_AFTER, failures_since_pass, find_spot
 from ..resources.icons import icon
-from ..resources.theme.tokens import PALETTES, SPACING, mix
+from ..resources.theme.tokens import PALETTES, SPACING, TERMINAL, mix
 from ..version import APP_VERSION
 from ..widgets.code_editor import CodeEditor
 from ..widgets.draw_pad import clean_drawing, empty_drawing
@@ -693,10 +693,11 @@ class ExerciseView(QWidget):
             '<div class="stuck"><div class="hd">'
             f'{html.escape(t("stuck.title"))}</div>'
             f'<p>{html.escape(metin)}</p>'
+            '<div class="acts">'
             f'<a class="go" href="app:lesson-spot">{html.escape(t("stuck.go"))}</a>'
             + (f'<a class="go alt" href="app:trace-solution">{html.escape(t("stuck.trace"))}</a>'
                if not self._exercise.is_problem and self._exercise.language == "python" else "")
-            + "</div>"
+            + "</div></div>"
         )
 
     def _update_extra(self) -> None:
@@ -1512,8 +1513,8 @@ class ExerciseView(QWidget):
             self._store.add_exercise_attempt(bolum_id, kisim_id, eski.id, kod,
                                              result.passed, run_detail(result))
             return
-        p = PALETTES.get(self._mode, PALETTES["light"])
-        self._editor_flash.flash(p["success"] if result.passed else p["danger"])
+        # Editör iki temada da koyu: parlama terminalin yeşil / kırmızısıyla.
+        self._editor_flash.flash(TERMINAL["ok"] if result.passed else TERMINAL["fail"])
         # Hata veren satır editörde işaretleniyor (SQL'de satır bilgisi yok).
         # Çok dosyalı alıştırmada hatanın dosyası öne geliyor, sekmesinde nokta.
         hata = (result.error or {}) if result.status == "error" else {}

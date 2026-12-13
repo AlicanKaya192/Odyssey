@@ -655,13 +655,16 @@ figure.fig svg .dot3 {{ fill: {p['success']}; }}
 }}
 .stuck .hd {{ font-size: 14px; font-weight: 700; color: {p['text']}; margin-bottom: 6px; }}
 .content .stuck p {{ margin: 0 0 12px; color: {p['text']}; font-size: 14px; line-height: 1.55; }}
+/* Düğmeler yer varsa yan yana; dar panelde alt alta, aynı genişlikte. */
+.stuck .acts {{ display: flex; flex-wrap: wrap; gap: 8px; }}
 .stuck a.go {{
+    flex: 1 1 auto; text-align: center;
     display: inline-block; padding: 7px 14px; border-radius: 10px; text-decoration: none;
     background: {p['accent']}; color: {p['on_accent']}; font-size: 13.5px; font-weight: 650;
 }}
 .stuck a.go:hover {{ filter: brightness(1.08); }}
 .stuck a.go.alt {{
-    margin-left: 8px; background: transparent; color: {p['accent_text']};
+    background: transparent; color: {p['accent_text']};
     border: 1px solid {p['accent']}; padding: 6px 13px;
 }}
 /* Sınav dökümünde yanlış sorunun ders başlığı (core/quiz_spots.py). */
