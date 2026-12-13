@@ -23,7 +23,7 @@ lecture note does not mean downloading the whole application again.
 
 ---
 
-## [2.0.1] — Unreleased
+## [2.0.1] — 13 December 2026
 
 ### Fixed
 - On an exercise's Hints tab, pressing "Show" did not open the hint.

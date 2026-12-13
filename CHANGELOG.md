@@ -21,7 +21,7 @@ düzeltildiğinde uygulamanın tamamı yeniden indirilmiyor.
 
 ---
 
-## [2.0.1] — Yayınlanmadı
+## [2.0.1] — 13 Aralık 2026
 
 ### Düzeltildi
 - Alıştırmanın İpuçları sekmesinde "Göster"e basınca ipucu açılmıyordu.
