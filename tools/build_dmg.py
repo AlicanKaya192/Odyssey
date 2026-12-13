@@ -28,6 +28,7 @@ import platform
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -38,6 +39,11 @@ from build_exe import APP_NAME, package_layout  # noqa: E402
 from app.version import APP_VERSION  # noqa: E402
 
 ARCHITECTURE = "arm64" if platform.machine() == "arm64" else "x86_64"
+
+# `hdiutil create` GitHub'ın Mac makinelerinde ara sıra "Resource busy" ile
+# düşüyor (2.0.0'da Intel işi böyle düştü); birkaç kez arayla yeniden deneniyor.
+CREATE_ATTEMPTS = 4
+CREATE_WAIT_S = 15
 
 
 def dmg_path(dist: Path | None = None) -> Path:
@@ -62,7 +68,13 @@ def build_dmg(app: Path, staging: Path, target: Path) -> int:
         "-format", "UDZO",
         str(target),
     ]
-    result = subprocess.run(create)
+    for deneme in range(1, CREATE_ATTEMPTS + 1):
+        result = subprocess.run(create)
+        if result.returncode == 0:
+            break
+        if deneme < CREATE_ATTEMPTS:
+            print(f"hdiutil create düştü ({deneme}/{CREATE_ATTEMPTS}); {CREATE_WAIT_S} sn sonra yeniden deneniyor.")
+            time.sleep(CREATE_WAIT_S)
     if result.returncode != 0:
         print("Disk görüntüsü kurulamadı:", " ".join(create))
         return result.returncode
