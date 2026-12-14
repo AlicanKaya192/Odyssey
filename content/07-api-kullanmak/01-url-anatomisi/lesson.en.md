@@ -156,6 +156,10 @@ print(parts.query)     # city=Istanbul&units=metric
 print(parts.fragment)  # today
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: url-parcalari -->
+
 If the address does not write a port, `parts.port` is `None`; it does not
 fill in the default (443) for you.
 

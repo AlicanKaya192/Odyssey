@@ -72,6 +72,10 @@ while True:
 print(len(books), page)   # 23 5
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sayfa-sayfa -->
+
 `while True` + `break` kalıbı: sayfa sayısını ilk yanıtı almadan bilmediğin
 için döngü kendi durma koşulunu içeride denetliyor. `extend`, bir listenin
 öğelerini ötekinin sonuna ekliyor (`append` listeyi tek öğe olarak eklerdi).

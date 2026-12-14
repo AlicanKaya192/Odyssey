@@ -119,6 +119,10 @@ def to_row(book):
 rows = [to_row(book) for book in books]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: satira-cevir -->
+
 ## 4. Check
 
 A few simple questions before writing save you from analysing a broken

@@ -158,6 +158,10 @@ else:
     print("failed:", r.status_code, r.json().get("detail"))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kaydet-ve-oku -->
+
 ## Do not send a POST twice
 
 The warning from Section 02 becomes concrete here: `POST` is not idempotent.

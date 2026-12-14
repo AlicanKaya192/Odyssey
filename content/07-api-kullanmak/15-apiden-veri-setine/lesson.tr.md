@@ -120,6 +120,10 @@ def to_row(book):
 rows = [to_row(book) for book in books]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: satira-cevir -->
+
 ## 4. Denetle
 
 Yazmadan önce birkaç basit soru, hatalı bir veri setini analiz etmekten

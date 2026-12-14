@@ -182,6 +182,10 @@ elif kind == 5:
     print("the server has a problem")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: durum-sinifi -->
+
 ## Özet
 
 - Yanıt dört parça: **durum satırı** (sürüm, kod, açıklama), **başlıklar**,

@@ -1,0 +1,748 @@
+{
+ "setup": [
+  "import types",
+  "",
+  "class Response:",
+  "    def __init__(self, status_code, body, headers=None):",
+  "        self.status_code = status_code",
+  "        self.body = body",
+  "        self.headers = headers or {}",
+  "",
+  "    def json(self):",
+  "        return self.body",
+  "",
+  "__calls = []",
+  "",
+  "def __get(url, timeout):",
+  "    __calls.append(url)",
+  "    return Response(200 if len(__calls) >= 3 else 503, {})",
+  "",
+  "requests = types.ModuleType(\"requests\")",
+  "requests.get = __get",
+  "BASE = \"http://api.odyssey.test\""
+ ],
+ "code": [
+  "import time",
+  "",
+  "for attempt in range(1, 6):",
+  "    r = requests.get(BASE + \"/flaky\", timeout=5)",
+  "    print(\"attempt\", attempt, r.status_code)",
+  "    if r.status_code == 200:",
+  "        break",
+  "    time.sleep(1)",
+  "# attempt 1 503",
+  "# attempt 2 503",
+  "# attempt 3 200"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`time` modülü yüklenir.",
+    "en": "The `time` module is loaded."
+   },
+   "why": {
+    "tr": "Yeniden denemeden önce beklemek için `time.sleep` gerekecek.",
+    "en": "We will need `time.sleep` to wait before trying again."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "1. deneme: `attempt` 1 olur.",
+    "en": "1st attempt: `attempt` becomes 1."
+   },
+   "why": {
+    "tr": "`range(1, 6)` 1'den 5'e kadar sayar: en fazla 5 deneme. Üst sınır şart; yoksa sorunlu bir sunucuyu sonsuza kadar yoklarız.",
+    "en": "`range(1, 6)` counts from 1 to 5: at most 5 attempts. A limit is essential; without it we would keep poking a failing server forever."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "İstek atılır; `r` yanıtı tutar: sunucu meşgul, durum kodu `503`.",
+    "en": "The request is sent; `r` holds the response: the server is busy and the status code is `503`."
+   },
+   "why": {
+    "tr": "503, sunucunun o an cevap veremediğini söyler; hata bizim isteğimizde değil. Bu şemada sunucu yanıtları gerçek bir sunucudan değil, dersteki örnek veriyle hazırlanmıştır; hiçbir yere istek gitmez. İlk iki istek 503, üçüncüsü 200 döner.",
+    "en": "503 says the server cannot answer right now; the fault is not in our request. In this diagram the server replies are not from a real server; they are prepared from the lesson's sample data and no request is sent anywhere. The first two requests return 503 and the third returns 200."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Ekrana `attempt 1 503` yazılır.",
+    "en": "`attempt 1 503` is shown on the screen."
+   },
+   "why": {
+    "tr": "Kaçıncı denemede hangi kodun geldiğini yazmak, sonradan neyin olduğunu anlamayı kolaylaştırır.",
+    "en": "Printing which code came on which attempt makes it easier to understand later what happened."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`r.status_code == 200` mü diye bakılır: 503 olduğu için hayır.",
+    "en": "Is `r.status_code == 200`? It is 503, so no."
+   },
+   "why": {
+    "tr": "Başarı olmadığı için `break` atlanır.",
+    "en": "There was no success, so the `break` is skipped."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`time.sleep(1)` programı 1 saniye bekletir.",
+    "en": "`time.sleep(1)` makes the program wait for 1 second."
+   },
+   "why": {
+    "tr": "Hemen yeniden denemek, zaten zorlanan sunucuya daha çok yük bindirir. Biraz bekleyip denemek ona nefes aldırır.",
+    "en": "Trying again straight away puts even more load on a server that is already struggling. Waiting a little gives it room to recover."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     7,
+     8,
+     3
+    ],
+    "q": {
+     "tr": "Durum kodu 503, yani `200` değil. Şimdi hangi satır çalışır?",
+     "en": "The status code is 503, so it is not `200`. Which line runs now?"
+    },
+    "explain": {
+     "tr": "Koşul yanlış, o yüzden `if`'in altındaki 7. satır (`break`) atlanır. Sırada `if` bloğundan sonraki 8. satır var: bekleme. Döngü başına (3. satır) bekledikten sonra dönülür.",
+     "en": "The condition is false, so line 7 (`break`) under the `if` is skipped. Next is line 8, after the `if` block: the wait. The loop goes back to its top (line 3) only after waiting."
+    }
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "2. deneme: `attempt` 2 olur.",
+    "en": "2nd attempt: `attempt` becomes 2."
+   },
+   "why": {
+    "tr": "Bekleme bitti, döngü sıradaki sayıya geçti.",
+    "en": "The wait is over and the loop moved on to the next number."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Yeniden istek: bu kez de `503`.",
+    "en": "Another request: `503` again."
+   },
+   "why": {
+    "tr": "Sunucu henüz toparlanmadı.",
+    "en": "The server has not recovered yet."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Ekrana `attempt 2 503` yazılır.",
+    "en": "`attempt 2 503` is shown on the screen."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`503 == 200` değil, yani yine hayır.",
+    "en": "`503 == 200` is false, so no again."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Bir saniye daha beklenir.",
+    "en": "Another second of waiting."
+   },
+   "why": {
+    "tr": "Bu örnekte bekleme hep 1 saniye. Derste ileride her denemede bekleme süresini ikiye katlamayı da göreceksin.",
+    "en": "In this example the wait is always 1 second. Later in the lesson you will also see how to double the wait on every attempt."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "3. deneme: `attempt` 3 olur.",
+    "en": "3rd attempt: `attempt` becomes 3."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "İstek atılır; bu kez durum kodu `200`.",
+    "en": "The request is sent; this time the status code is `200`."
+   },
+   "why": {
+    "tr": "Sunucu toparlandı. Sorun geçiciydi, yeniden denemek işe yaradı.",
+    "en": "The server has recovered. The problem was temporary and trying again worked."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Ekrana `attempt 3 200` yazılır.",
+    "en": "`attempt 3 200` is shown on the screen."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`200 == 200`: koşul doğru.",
+    "en": "`200 == 200`: the condition is true."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`break` döngüyü hemen bitirir.",
+    "en": "`break` ends the loop at once."
+   },
+   "why": {
+    "tr": "Başarı gelince kalan 2 deneme hakkı kullanılmaz ve bekleme de yapılmaz.",
+    "en": "Once it succeeds, the 2 remaining attempts are not used and no waiting is done."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     7,
+     8,
+     3
+    ],
+    "q": {
+     "tr": "Durum kodu `200` geldi. Şimdi hangi satır çalışır?",
+     "en": "The status code `200` came back. Which line runs now?"
+    },
+    "explain": {
+     "tr": "Koşul doğru olunca `if`'in altındaki 7. satır, yani `break` çalışır. Bekleme (8. satır) ve yeni tur (3. satır) olmaz.",
+     "en": "When the condition is true, line 7 under the `if`, the `break`, runs. There is no waiting (line 8) and no new pass (line 3)."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "attempt": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "attempt": {
+       "r": "1",
+       "t": "int"
+      },
+      "r": {
+       "r": "Response",
+       "t": "Response",
+       "items": [
+        "status_code: 503",
+        "body: {}",
+        "headers: {}"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "attempt": {
+       "r": "1",
+       "t": "int"
+      },
+      "r": {
+       "r": "Response",
+       "t": "Response",
+       "items": [
+        "status_code: 503",
+        "body: {}",
+        "headers: {}"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 503\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "attempt": {
+       "r": "1",
+       "t": "int"
+      },
+      "r": {
+       "r": "Response",
+       "t": "Response",
+       "items": [
+        "status_code: 503",
+        "body: {}",
+        "headers: {}"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 503\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "attempt": {
+       "r": "1",
+       "t": "int"
+      },
+      "r": {
+       "r": "Response",
+       "t": "Response",
+       "items": [
+        "status_code: 503",
+        "body: {}",
+        "headers: {}"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 503\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "attempt": {
+       "r": "2",
+       "t": "int"
+      },
+      "r": {
+       "r": "Response",
+       "t": "Response",
+       "items": [
+        "status_code: 503",
+        "body: {}",
+        "headers: {}"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 503\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "attempt": {
+       "r": "2",
+       "t": "int"
+      },
+      "r": {
+       "r": "Response",
+       "t": "Response",
+       "items": [
+        "status_code: 503",
+        "body: {}",
+        "headers: {}"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 503\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "attempt": {
+       "r": "2",
+       "t": "int"
+      },
+      "r": {
+       "r": "Response",
+       "t": "Response",
+       "items": [
+        "status_code: 503",
+        "body: {}",
+        "headers: {}"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 503\nattempt 2 503\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "attempt": {
+       "r": "2",
+       "t": "int"
+      },
+      "r": {
+       "r": "Response",
+       "t": "Response",
+       "items": [
+        "status_code: 503",
+        "body: {}",
+        "headers: {}"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 503\nattempt 2 503\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "attempt": {
+       "r": "2",
+       "t": "int"
+      },
+      "r": {
+       "r": "Response",
+       "t": "Response",
+       "items": [
+        "status_code: 503",
+        "body: {}",
+        "headers: {}"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 503\nattempt 2 503\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "attempt": {
+       "r": "3",
+       "t": "int"
+      },
+      "r": {
+       "r": "Response",
+       "t": "Response",
+       "items": [
+        "status_code: 503",
+        "body: {}",
+        "headers: {}"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 503\nattempt 2 503\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "attempt": {
+       "r": "3",
+       "t": "int"
+      },
+      "r": {
+       "r": "Response",
+       "t": "Response",
+       "items": [
+        "status_code: 200",
+        "body: {}",
+        "headers: {}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 503\nattempt 2 503\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "attempt": {
+       "r": "3",
+       "t": "int"
+      },
+      "r": {
+       "r": "Response",
+       "t": "Response",
+       "items": [
+        "status_code: 200",
+        "body: {}",
+        "headers: {}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 503\nattempt 2 503\nattempt 3 200\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "attempt": {
+       "r": "3",
+       "t": "int"
+      },
+      "r": {
+       "r": "Response",
+       "t": "Response",
+       "items": [
+        "status_code: 200",
+        "body: {}",
+        "headers: {}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 503\nattempt 2 503\nattempt 3 200\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "attempt": {
+       "r": "3",
+       "t": "int"
+      },
+      "r": {
+       "r": "Response",
+       "t": "Response",
+       "items": [
+        "status_code: 200",
+        "body: {}",
+        "headers: {}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 503\nattempt 2 503\nattempt 3 200\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "Response": {
+     "r": "Response",
+     "t": "class"
+    },
+    "BASE": {
+     "r": "'http://api.odyssey.test'",
+     "t": "str"
+    }
+   }
+  }
+ ]
+}

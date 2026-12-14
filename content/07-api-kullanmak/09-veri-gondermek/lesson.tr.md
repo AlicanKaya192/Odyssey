@@ -155,6 +155,10 @@ else:
     print("failed:", r.status_code, r.json().get("detail"))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kaydet-ve-oku -->
+
 ## POST'u iki kez gönderme
 
 Bölüm 02'deki uyarı burada somutlaşıyor: `POST` tekrarlanabilir değil.

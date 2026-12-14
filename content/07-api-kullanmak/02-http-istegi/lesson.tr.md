@@ -176,6 +176,10 @@ print(target)           # /v1/weather?city=Istanbul
 print(headers["host"])  # api.example.com
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: istek-oku -->
+
 `split(": ", 1)` sondaki `1` sayesinde yalnızca **ilk** ayraçtan bölüyor;
 değerin içindeki iki noktaya dokunmuyor. `name.lower()` başlık adlarını
 küçük harfe çevirdiği için `headers["host"]` her yazılışta çalışıyor.

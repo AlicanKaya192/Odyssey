@@ -153,6 +153,10 @@ else:
     print("error", r.status_code)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: durum-kodu -->
+
 ## `raise_for_status`: hatayı hataya çevirmek
 
 Her istekten sonra `if` yazmak yerine, requests'e "kod hata ise bir istisna

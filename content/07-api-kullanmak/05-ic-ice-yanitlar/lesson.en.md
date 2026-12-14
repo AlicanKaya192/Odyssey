@@ -98,6 +98,10 @@ for item in items:
     }
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yazar-sutunlari -->
+
 Herbert's record has no `country`. `author["country"]` would raise a
 `KeyError` here; with `get` we put in a default value. The habit from the
 previous section pays off: **do not trust an API to send every field in every

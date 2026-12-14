@@ -97,6 +97,10 @@ for item in items:
     }
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yazar-sutunlari -->
+
 Herbert'in kaydında `country` yok. `author["country"]` burada `KeyError`
 verirdi; `get` ile varsayılan bir değer koyuyoruz. Bir önceki bölümün
 alışkanlığı burada çok işe yarıyor: **API'nin her alanı her kayıtta

@@ -157,6 +157,10 @@ else:
     print("error", r.status_code)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: durum-kodu -->
+
 ## `raise_for_status`: turning an error code into an error
 
 Instead of writing an `if` after every request, you can tell requests

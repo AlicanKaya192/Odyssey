@@ -139,6 +139,10 @@ for attempt in range(1, 6):
 # attempt 3 200
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yeniden-dene -->
+
 There are three important parts:
 
 1. **An upper limit:** `range(1, 6)` is at most 5 attempts. Endless retries

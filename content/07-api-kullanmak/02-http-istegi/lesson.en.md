@@ -177,6 +177,10 @@ print(target)           # /v1/weather?city=Istanbul
 print(headers["host"])  # api.example.com
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: istek-oku -->
+
 Thanks to the final `1`, `split(": ", 1)` splits only at the **first**
 separator and leaves any colon inside the value alone. Because `name.lower()`
 lower-cases the header names, `headers["host"]` works however the header was

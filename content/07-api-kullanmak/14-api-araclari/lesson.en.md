@@ -90,6 +90,10 @@ print(shlex.split(cmd))
 #  '-H', 'Authorization: Bearer letmein']
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: curl-bol -->
+
 In the exercise you will build a request from these pieces.
 
 ## Swagger UI and OpenAPI

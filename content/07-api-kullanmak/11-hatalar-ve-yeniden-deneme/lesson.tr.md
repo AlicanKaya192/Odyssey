@@ -135,6 +135,10 @@ for attempt in range(1, 6):
 # attempt 3 200
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yeniden-dene -->
+
 Üç önemli parça var:
 
 1. **Üst sınır:** `range(1, 6)` en fazla 5 deneme. Sonsuz deneme, sorunu

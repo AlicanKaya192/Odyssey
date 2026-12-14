@@ -152,6 +152,10 @@ print(parts.query)     # city=Istanbul&units=metric
 print(parts.fragment)  # today
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: url-parcalari -->
+
 Adreste port yazılmamışsa `parts.port` değeri `None` olur; varsayılanı
 (443) kendisi doldurmaz.
 

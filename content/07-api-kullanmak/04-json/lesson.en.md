@@ -86,6 +86,10 @@ print(data["temp"])  # 18.5
 print(type(data))    # <class 'dict'>
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: loads -->
+
 `loads` means "load string": load the text. The result is an ordinary Python
 dictionary; `false` is now `False`, `null` is now `None`. From here on you
 work with it like any dictionary.

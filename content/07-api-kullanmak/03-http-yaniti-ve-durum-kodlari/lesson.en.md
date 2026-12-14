@@ -188,6 +188,10 @@ elif kind == 5:
     print("the server has a problem")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: durum-sinifi -->
+
 ## Summary
 
 - A response has four parts: the **status line** (version, code, reason),

@@ -1,0 +1,1690 @@
+{
+ "setup": [
+  "import types",
+  "",
+  "class Response:",
+  "    def __init__(self, status_code, body, headers=None):",
+  "        self.status_code = status_code",
+  "        self.body = body",
+  "        self.headers = headers or {}",
+  "",
+  "    def json(self):",
+  "        return self.body",
+  "",
+  "def __get(url, params):",
+  "    page = params[\"page\"]",
+  "    books = [{\"id\": n, \"title\": f\"Book {n}\"} for n in range(1, 24)]",
+  "    meta = {\"page\": page, \"per_page\": 5, \"total\": 23, \"pages\": 5}",
+  "    return Response(200, {\"data\": books[(page - 1) * 5 : page * 5], \"meta\": meta})",
+  "",
+  "requests = types.ModuleType(\"requests\")",
+  "requests.get = __get",
+  "BASE = \"http://api.odyssey.test\""
+ ],
+ "code": [
+  "books = []",
+  "page = 1",
+  "while True:",
+  "    body = requests.get(BASE + \"/books\", params={\"page\": page}).json()",
+  "    books.extend(body[\"data\"])",
+  "    if page >= body[\"meta\"][\"pages\"]:",
+  "        break",
+  "    page += 1",
+  "",
+  "print(len(books), page)   # 23 5"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`books` boş bir liste olur.",
+    "en": "`books` becomes an empty list."
+   },
+   "why": {
+    "tr": "Her sayfadan gelen kayıtlar buraya eklenecek. Bu şemada sunucu yanıtları gerçek bir sunucudan değil, dersteki örnek veriyle hazırlanmıştır; hiçbir yere istek gitmez. 23 kitap var, sayfada 5 kitap.",
+    "en": "The records from every page will be added here. In this diagram the server replies are not from a real server; they are prepared from the lesson's sample data and no request is sent anywhere. There are 23 books, 5 per page."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`page` 1 olur: ilk sayfadan başlıyoruz.",
+    "en": "`page` becomes 1: we start from the first page."
+   },
+   "why": {
+    "tr": "API kayıtları sayfa sayfa verir. Hangi sayfayı istediğimizi bu sayı söyler.",
+    "en": "The API hands out the records page by page. This number says which page we ask for."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`while True` döngüsü başlar.",
+    "en": "The `while True` loop starts."
+   },
+   "why": {
+    "tr": "`True` hep doğru olduğu için döngü kendiliğinden bitmez; bitişi `break` ile biz sağlayacağız. Kaç sayfa olduğunu ilk yanıtı alana kadar bilmiyoruz.",
+    "en": "`True` is always true, so the loop never ends by itself; we will end it with `break`. We do not know how many pages there are until we get the first response."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`page` 1 ile istek atılır: `body` birinci sayfanın yanıtı olur. İçinde `data` (5 kitap) ve `meta` (sayfa bilgisi) var.",
+    "en": "The request goes out with `page` 1: `body` becomes the response for page 1. It holds `data` (5 books) and `meta` (page information)."
+   },
+   "why": {
+    "tr": "`params={\"page\": page}` adrese `?page=1` ekler. `meta` içindeki `pages` toplam sayfa sayısını (5) söyler.",
+    "en": "`params={\"page\": page}` adds `?page=1` to the address. `pages` inside `meta` gives the total number of pages (5)."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Sayfadaki 5 kitap `books`'a eklenir: `books` 5 elemanlı olur.",
+    "en": "The 5 books on the page are added to `books`: `books` now has 5 items."
+   },
+   "why": {
+    "tr": "`extend` başka bir listenin elemanlarını tek tek ekler. `append` kullansak 5 kitaplık liste tek bir eleman olarak girerdi.",
+    "en": "`extend` adds the items of another list one by one. With `append` the whole list of 5 books would go in as a single item."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`page` toplam sayfa sayısıyla karşılaştırılır: 1 >= 5 değil, sayfa var.",
+    "en": "`page` is compared with the total number of pages: 1 >= 5 is false, so more pages are left."
+   },
+   "why": {
+    "tr": "Son sayfaya gelip gelmediğimizi buradan anlarız.",
+    "en": "This is how we find out whether we have reached the last page."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`page` 2 olur.",
+    "en": "`page` becomes 2."
+   },
+   "why": {
+    "tr": "Sıradaki sayfayı isteyeceğiz. Gövde bitti, döngü başa dönecek.",
+    "en": "We will ask for the next page. The body is done and the loop goes back to the top."
+   },
+   "ask": {
+    "type": "value",
+    "var": "page",
+    "choices": [
+     "2",
+     "1",
+     "5"
+    ],
+    "q": {
+     "tr": "`page += 1` çalışınca `page` kaç olur?",
+     "en": "What is `page` after `page += 1` runs?"
+    },
+    "explain": {
+     "tr": "`page += 1`, `page = page + 1` demek: eski değer 1 olduğundan yenisi 2. Toplam sayfa sayısı (5) bu işlemde yer almıyor.",
+     "en": "`page += 1` means `page = page + 1`: the old value was 1, so the new one is 2. The total number of pages (5) plays no part in this."
+    }
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Döngü başa döner: bir tur daha.",
+    "en": "The loop goes back to the top: one more pass."
+   },
+   "why": {
+    "tr": "Koşul hep `True`; çıkış yalnızca `break` ile olur.",
+    "en": "The condition is always `True`; the only way out is `break`."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`page` 2 ile istek atılır: `body` 2. sayfanın yanıtı olur.",
+    "en": "The request goes out with `page` 2: `body` becomes the response for page 2."
+   },
+   "why": {
+    "tr": "Adrese bu kez `?page=2` eklenir.",
+    "en": "This time `?page=2` is added to the address."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`books` 10 elemanlı olur.",
+    "en": "`books` now has 10 items."
+   },
+   "why": {
+    "tr": "Yeni kitaplar eskilerin arkasına eklenir; eskiler silinmez.",
+    "en": "The new books are added after the old ones; the old ones are not removed."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "2 >= 5 mi? Hayır, sayfa var.",
+    "en": "Is 2 >= 5? No, more pages are left."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`page` 3 olur.",
+    "en": "`page` becomes 3."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Döngü başa döner: bir tur daha.",
+    "en": "The loop goes back to the top: one more pass."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`page` 3 ile istek atılır: `body` 3. sayfanın yanıtı olur.",
+    "en": "The request goes out with `page` 3: `body` becomes the response for page 3."
+   },
+   "why": {
+    "tr": "Her turda tek fark `page`'in değeri.",
+    "en": "The only difference on each pass is the value of `page`."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`books` 15 elemanlı olur.",
+    "en": "`books` now has 15 items."
+   },
+   "why": {
+    "tr": "Yeni kitaplar eskilerin arkasına eklenir; eskiler silinmez.",
+    "en": "The new books are added after the old ones; the old ones are not removed."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "3 >= 5 mi? Hayır, sayfa var.",
+    "en": "Is 3 >= 5? No, more pages are left."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`page` 4 olur.",
+    "en": "`page` becomes 4."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Döngü başa döner: bir tur daha.",
+    "en": "The loop goes back to the top: one more pass."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`page` 4 ile istek atılır: `body` 4. sayfanın yanıtı olur.",
+    "en": "The request goes out with `page` 4: `body` becomes the response for page 4."
+   },
+   "why": {
+    "tr": "Sunucu her seferinde yalnızca istenen sayfayı verir.",
+    "en": "The server returns only the page that was asked for, every time."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`books` 20 elemanlı olur.",
+    "en": "`books` now has 20 items."
+   },
+   "why": {
+    "tr": "Yeni kitaplar eskilerin arkasına eklenir; eskiler silinmez.",
+    "en": "The new books are added after the old ones; the old ones are not removed."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "4 >= 5 mi? Hayır, sayfa var.",
+    "en": "Is 4 >= 5? No, more pages are left."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`page` 5 olur.",
+    "en": "`page` becomes 5."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Döngü başa döner: bir tur daha.",
+    "en": "The loop goes back to the top: one more pass."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`page` 5 ile istek atılır: `body` 5. sayfanın yanıtı olur.",
+    "en": "The request goes out with `page` 5: `body` becomes the response for page 5."
+   },
+   "why": {
+    "tr": "Son sayfada 23 kitabın kalan 3'ü var: 5'erli sayfalara bölününce son sayfa dolmaz.",
+    "en": "The last page holds the remaining 3 of the 23 books: when they are split into pages of 5, the last page is not full."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`books` 23 elemanlı olur.",
+    "en": "`books` now has 23 items."
+   },
+   "why": {
+    "tr": "Beş sayfanın hepsi toplandı: 5 + 5 + 5 + 5 + 3 = 23.",
+    "en": "All five pages are collected: 5 + 5 + 5 + 5 + 3 = 23."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "5 >= 5 mi? Evet: son sayfadayız.",
+    "en": "Is 5 >= 5? Yes: we are on the last page."
+   },
+   "why": {
+    "tr": "Bitiş koşulu `>=` ile yazıldı; sayfa sayısına tam ulaşınca da durur.",
+    "en": "The end condition uses `>=`, so it also stops exactly when the page count is reached."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`break` döngüyü hemen bitirir.",
+    "en": "`break` ends the loop at once."
+   },
+   "why": {
+    "tr": "Başka sayfa kalmadığı için daha fazla istek atılmaz. `page += 1` çalışmaz.",
+    "en": "No pages are left, so no more requests are sent. `page += 1` does not run."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     7,
+     8,
+     3
+    ],
+    "q": {
+     "tr": "`5 >= 5` doğru çıktı. Şimdi hangi satır çalışır?",
+     "en": "`5 >= 5` came out true. Which line runs now?"
+    },
+    "explain": {
+     "tr": "Koşul doğru olunca `if`'in altındaki 7. satır, yani `break` çalışır. 8. satıra geçilseydi `page` 6 olur ve olmayan bir sayfa istenirdi. 3. satıra dönmek `break` olmadan olurdu.",
+     "en": "When the condition is true, line 7 under the `if`, the `break`, runs. If it went on to line 8, `page` would become 6 and a page that does not exist would be requested. Going back to line 3 would happen without a `break`."
+    }
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "Ekrana `23 5` yazılır: 23 kitap toplandı, son sayfa 5.",
+    "en": "`23 5` is shown on the screen: 23 books were collected and the last page was 5."
+   },
+   "why": {
+    "tr": "Sayfa sayısını önceden bilmek zorunda değildik: `meta` bize ne zaman duracağımızı söyledi. `page` 5'te kaldı, çünkü son turda `page += 1` hiç çalışmadı.",
+    "en": "We did not have to know the number of pages beforehand: `meta` told us when to stop. `page` stayed at 5 because `page += 1` never ran on the last pass."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "23 5",
+     "23 6",
+     "5 23"
+    ],
+    "q": {
+     "tr": "`print(len(books), page)` ekrana ne yazar?",
+     "en": "What does `print(len(books), page)` show on the screen?"
+    },
+    "explain": {
+     "tr": "`len(books)` 23, `page` 5: son turda `break`, `page += 1`'den önce çalıştı. Sıra da önemli: önce kitap sayısı, sonra sayfa.",
+     "en": "`len(books)` is 23 and `page` is 5: on the last pass `break` ran before `page += 1`. The order matters too: the number of books first, then the page."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 1
+      },
+      "page": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 1
+      },
+      "page": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 1
+      },
+      "page": {
+       "r": "1",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': …",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+        "'meta': {'page': 1, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "1",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': …",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+        "'meta': {'page': 1, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "1",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': …",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+        "'meta': {'page': 1, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "2",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': …",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+        "'meta': {'page': 1, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "2",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': …",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+        "'meta': {'page': 1, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "2",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 6, 'title': 'Book 6'}, {'id': 7, 'title': …",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 6, 'title': 'Book 6'}, {'id': 7, 'title': 'Book 7'}…",
+        "'meta': {'page': 2, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}",
+        "{'id': 6, 'title': 'Book 6'}",
+        "{'id': 7, 'title': 'Book 7'}",
+        "{'id': 8, 'title': 'Book 8'}",
+        "{'id': 9, 'title': 'Book 9'}",
+        "{'id': 10, 'title': 'Book 10'}"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "2",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 6, 'title': 'Book 6'}, {'id': 7, 'title': …",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 6, 'title': 'Book 6'}, {'id': 7, 'title': 'Book 7'}…",
+        "'meta': {'page': 2, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}",
+        "{'id': 6, 'title': 'Book 6'}",
+        "{'id': 7, 'title': 'Book 7'}",
+        "{'id': 8, 'title': 'Book 8'}",
+        "{'id': 9, 'title': 'Book 9'}",
+        "{'id': 10, 'title': 'Book 10'}"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "2",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 6, 'title': 'Book 6'}, {'id': 7, 'title': …",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 6, 'title': 'Book 6'}, {'id': 7, 'title': 'Book 7'}…",
+        "'meta': {'page': 2, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}",
+        "{'id': 6, 'title': 'Book 6'}",
+        "{'id': 7, 'title': 'Book 7'}",
+        "{'id': 8, 'title': 'Book 8'}",
+        "{'id': 9, 'title': 'Book 9'}",
+        "{'id': 10, 'title': 'Book 10'}"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "3",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 6, 'title': 'Book 6'}, {'id': 7, 'title': …",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 6, 'title': 'Book 6'}, {'id': 7, 'title': 'Book 7'}…",
+        "'meta': {'page': 2, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}",
+        "{'id': 6, 'title': 'Book 6'}",
+        "{'id': 7, 'title': 'Book 7'}",
+        "{'id': 8, 'title': 'Book 8'}",
+        "{'id': 9, 'title': 'Book 9'}",
+        "{'id': 10, 'title': 'Book 10'}"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "3",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 6, 'title': 'Book 6'}, {'id': 7, 'title': …",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 6, 'title': 'Book 6'}, {'id': 7, 'title': 'Book 7'}…",
+        "'meta': {'page': 2, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}",
+        "{'id': 6, 'title': 'Book 6'}",
+        "{'id': 7, 'title': 'Book 7'}",
+        "{'id': 8, 'title': 'Book 8'}",
+        "{'id': 9, 'title': 'Book 9'}",
+        "{'id': 10, 'title': 'Book 10'}"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "3",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 11, 'title': 'Book 11'}, {'id': 12, 'title…",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 11, 'title': 'Book 11'}, {'id': 12, 'title': 'Book …",
+        "'meta': {'page': 3, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}",
+        "{'id': 6, 'title': 'Book 6'}",
+        "{'id': 7, 'title': 'Book 7'}",
+        "{'id': 8, 'title': 'Book 8'}",
+        "{'id': 9, 'title': 'Book 9'}",
+        "{'id': 10, 'title': 'Book 10'}",
+        "{'id': 11, 'title': 'Book 11'}",
+        "{'id': 12, 'title': 'Book 12'}",
+        "…"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "3",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 11, 'title': 'Book 11'}, {'id': 12, 'title…",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 11, 'title': 'Book 11'}, {'id': 12, 'title': 'Book …",
+        "'meta': {'page': 3, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}",
+        "{'id': 6, 'title': 'Book 6'}",
+        "{'id': 7, 'title': 'Book 7'}",
+        "{'id': 8, 'title': 'Book 8'}",
+        "{'id': 9, 'title': 'Book 9'}",
+        "{'id': 10, 'title': 'Book 10'}",
+        "{'id': 11, 'title': 'Book 11'}",
+        "{'id': 12, 'title': 'Book 12'}",
+        "…"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "3",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 11, 'title': 'Book 11'}, {'id': 12, 'title…",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 11, 'title': 'Book 11'}, {'id': 12, 'title': 'Book …",
+        "'meta': {'page': 3, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}",
+        "{'id': 6, 'title': 'Book 6'}",
+        "{'id': 7, 'title': 'Book 7'}",
+        "{'id': 8, 'title': 'Book 8'}",
+        "{'id': 9, 'title': 'Book 9'}",
+        "{'id': 10, 'title': 'Book 10'}",
+        "{'id': 11, 'title': 'Book 11'}",
+        "{'id': 12, 'title': 'Book 12'}",
+        "…"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "4",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 11, 'title': 'Book 11'}, {'id': 12, 'title…",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 11, 'title': 'Book 11'}, {'id': 12, 'title': 'Book …",
+        "'meta': {'page': 3, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}",
+        "{'id': 6, 'title': 'Book 6'}",
+        "{'id': 7, 'title': 'Book 7'}",
+        "{'id': 8, 'title': 'Book 8'}",
+        "{'id': 9, 'title': 'Book 9'}",
+        "{'id': 10, 'title': 'Book 10'}",
+        "{'id': 11, 'title': 'Book 11'}",
+        "{'id': 12, 'title': 'Book 12'}",
+        "…"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "4",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 11, 'title': 'Book 11'}, {'id': 12, 'title…",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 11, 'title': 'Book 11'}, {'id': 12, 'title': 'Book …",
+        "'meta': {'page': 3, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}",
+        "{'id': 6, 'title': 'Book 6'}",
+        "{'id': 7, 'title': 'Book 7'}",
+        "{'id': 8, 'title': 'Book 8'}",
+        "{'id': 9, 'title': 'Book 9'}",
+        "{'id': 10, 'title': 'Book 10'}",
+        "{'id': 11, 'title': 'Book 11'}",
+        "{'id': 12, 'title': 'Book 12'}",
+        "…"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "4",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 16, 'title': 'Book 16'}, {'id': 17, 'title…",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 16, 'title': 'Book 16'}, {'id': 17, 'title': 'Book …",
+        "'meta': {'page': 4, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}",
+        "{'id': 6, 'title': 'Book 6'}",
+        "{'id': 7, 'title': 'Book 7'}",
+        "{'id': 8, 'title': 'Book 8'}",
+        "{'id': 9, 'title': 'Book 9'}",
+        "{'id': 10, 'title': 'Book 10'}",
+        "{'id': 11, 'title': 'Book 11'}",
+        "{'id': 12, 'title': 'Book 12'}",
+        "…"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "4",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 16, 'title': 'Book 16'}, {'id': 17, 'title…",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 16, 'title': 'Book 16'}, {'id': 17, 'title': 'Book …",
+        "'meta': {'page': 4, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}",
+        "{'id': 6, 'title': 'Book 6'}",
+        "{'id': 7, 'title': 'Book 7'}",
+        "{'id': 8, 'title': 'Book 8'}",
+        "{'id': 9, 'title': 'Book 9'}",
+        "{'id': 10, 'title': 'Book 10'}",
+        "{'id': 11, 'title': 'Book 11'}",
+        "{'id': 12, 'title': 'Book 12'}",
+        "…"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "4",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 16, 'title': 'Book 16'}, {'id': 17, 'title…",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 16, 'title': 'Book 16'}, {'id': 17, 'title': 'Book …",
+        "'meta': {'page': 4, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}",
+        "{'id': 6, 'title': 'Book 6'}",
+        "{'id': 7, 'title': 'Book 7'}",
+        "{'id': 8, 'title': 'Book 8'}",
+        "{'id': 9, 'title': 'Book 9'}",
+        "{'id': 10, 'title': 'Book 10'}",
+        "{'id': 11, 'title': 'Book 11'}",
+        "{'id': 12, 'title': 'Book 12'}",
+        "…"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "5",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 16, 'title': 'Book 16'}, {'id': 17, 'title…",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 16, 'title': 'Book 16'}, {'id': 17, 'title': 'Book …",
+        "'meta': {'page': 4, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}",
+        "{'id': 6, 'title': 'Book 6'}",
+        "{'id': 7, 'title': 'Book 7'}",
+        "{'id': 8, 'title': 'Book 8'}",
+        "{'id': 9, 'title': 'Book 9'}",
+        "{'id': 10, 'title': 'Book 10'}",
+        "{'id': 11, 'title': 'Book 11'}",
+        "{'id': 12, 'title': 'Book 12'}",
+        "…"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "5",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 16, 'title': 'Book 16'}, {'id': 17, 'title…",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 16, 'title': 'Book 16'}, {'id': 17, 'title': 'Book …",
+        "'meta': {'page': 4, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}",
+        "{'id': 6, 'title': 'Book 6'}",
+        "{'id': 7, 'title': 'Book 7'}",
+        "{'id': 8, 'title': 'Book 8'}",
+        "{'id': 9, 'title': 'Book 9'}",
+        "{'id': 10, 'title': 'Book 10'}",
+        "{'id': 11, 'title': 'Book 11'}",
+        "{'id': 12, 'title': 'Book 12'}",
+        "…"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "5",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 21, 'title': 'Book 21'}, {'id': 22, 'title…",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 21, 'title': 'Book 21'}, {'id': 22, 'title': 'Book …",
+        "'meta': {'page': 5, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}",
+        "{'id': 6, 'title': 'Book 6'}",
+        "{'id': 7, 'title': 'Book 7'}",
+        "{'id': 8, 'title': 'Book 8'}",
+        "{'id': 9, 'title': 'Book 9'}",
+        "{'id': 10, 'title': 'Book 10'}",
+        "{'id': 11, 'title': 'Book 11'}",
+        "{'id': 12, 'title': 'Book 12'}",
+        "…"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "5",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 21, 'title': 'Book 21'}, {'id': 22, 'title…",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 21, 'title': 'Book 21'}, {'id': 22, 'title': 'Book …",
+        "'meta': {'page': 5, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}",
+        "{'id': 6, 'title': 'Book 6'}",
+        "{'id': 7, 'title': 'Book 7'}",
+        "{'id': 8, 'title': 'Book 8'}",
+        "{'id': 9, 'title': 'Book 9'}",
+        "{'id': 10, 'title': 'Book 10'}",
+        "{'id': 11, 'title': 'Book 11'}",
+        "{'id': 12, 'title': 'Book 12'}",
+        "…"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "5",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 21, 'title': 'Book 21'}, {'id': 22, 'title…",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 21, 'title': 'Book 21'}, {'id': 22, 'title': 'Book …",
+        "'meta': {'page': 5, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}",
+        "{'id': 6, 'title': 'Book 6'}",
+        "{'id': 7, 'title': 'Book 7'}",
+        "{'id': 8, 'title': 'Book 8'}",
+        "{'id': 9, 'title': 'Book 9'}",
+        "{'id': 10, 'title': 'Book 10'}",
+        "{'id': 11, 'title': 'Book 11'}",
+        "{'id': 12, 'title': 'Book 12'}",
+        "…"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "5",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 21, 'title': 'Book 21'}, {'id': 22, 'title…",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 21, 'title': 'Book 21'}, {'id': 22, 'title': 'Book …",
+        "'meta': {'page': 5, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "books": {
+       "r": "[{'id': 1, 'title': 'Book 1'}, {'id': 2, 'title': 'Book 2'}…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'title': 'Book 1'}",
+        "{'id': 2, 'title': 'Book 2'}",
+        "{'id': 3, 'title': 'Book 3'}",
+        "{'id': 4, 'title': 'Book 4'}",
+        "{'id': 5, 'title': 'Book 5'}",
+        "{'id': 6, 'title': 'Book 6'}",
+        "{'id': 7, 'title': 'Book 7'}",
+        "{'id': 8, 'title': 'Book 8'}",
+        "{'id': 9, 'title': 'Book 9'}",
+        "{'id': 10, 'title': 'Book 10'}",
+        "{'id': 11, 'title': 'Book 11'}",
+        "{'id': 12, 'title': 'Book 12'}",
+        "…"
+       ],
+       "ref": 1
+      },
+      "page": {
+       "r": "5",
+       "t": "int"
+      },
+      "body": {
+       "r": "{'data': [{'id': 21, 'title': 'Book 21'}, {'id': 22, 'title…",
+       "t": "dict",
+       "items": [
+        "'data': [{'id': 21, 'title': 'Book 21'}, {'id': 22, 'title': 'Book …",
+        "'meta': {'page': 5, 'per_page': 5, 'total': 23, 'pages': 5}"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": "23 5\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "Response": {
+     "r": "Response",
+     "t": "class"
+    },
+    "BASE": {
+     "r": "'http://api.odyssey.test'",
+     "t": "str"
+    }
+   }
+  }
+ ]
+}

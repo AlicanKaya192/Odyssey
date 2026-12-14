@@ -73,6 +73,10 @@ while True:
 print(len(books), page)   # 23 5
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sayfa-sayfa -->
+
 The `while True` + `break` pattern: since you do not know the number of pages
 before the first response, the loop checks its own stopping condition inside.
 `extend` adds the items of one list to the end of another (`append` would add

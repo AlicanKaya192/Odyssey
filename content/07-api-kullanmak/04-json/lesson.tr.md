@@ -85,6 +85,10 @@ print(data["temp"])  # 18.5
 print(type(data))    # <class 'dict'>
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: loads -->
+
 `loads` "load string" demek: metni yükle. Sonuç sıradan bir Python
 sözlüğü; `false` artık `False`, `null` artık `None`. Bundan sonra sözlükle
 nasıl çalışıyorsan öyle çalışırsın.

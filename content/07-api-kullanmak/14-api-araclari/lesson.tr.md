@@ -90,6 +90,10 @@ print(shlex.split(cmd))
 #  '-H', 'Authorization: Bearer letmein']
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: curl-bol -->
+
 Alıştırmada bu parçalardan bir istek kuracaksın.
 
 ## Swagger UI ve OpenAPI
