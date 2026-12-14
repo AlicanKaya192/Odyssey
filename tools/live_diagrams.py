@@ -93,6 +93,9 @@ def _text(value) -> str:
         return type(value).__name__
     if type(value).__module__.split(".")[0] == "numpy" and getattr(value, "ndim", None) == 0:
         return _short(str(value))   # liste içindeki numpy sayısı: `np.float64(0.8)` yerine `0.8`
+    if isinstance(value, io.IOBase):
+        # Açık dosya: kodlama adı işletim sistemine göre değişiyor (cp1252 / UTF-8).
+        return f"{type(value).__name__}('{pathlib.PurePath(str(getattr(value, 'name', ''))).as_posix()}')"
     if isinstance(value, pathlib.PurePath):
         # `WindowsPath('a\\b')` / `PosixPath('a/b')` yerine her yerde aynı.
         return _short(f"Path('{value.as_posix()}')")
@@ -262,10 +265,15 @@ def trace(code: str, setup: str = "") -> tuple[list[dict], list[dict]]:
     asil_main, asil_klasor = sys.modules.get("__main__"), os.getcwd()
     asil_ag = socket.getaddrinfo, socket.socket.connect, socket.create_connection
     sys.modules["__main__"] = modul
-    # Ağ kapalı: şemalar CI'da da çalıştırılıyor; hiçbiri dışarıya istek atamaz.
-    socket.getaddrinfo = socket.create_connection = _no_network
-    socket.socket.connect = _no_network
-    with tempfile.TemporaryDirectory() as klasor:
+    # Dışarıya ağ kapalı: şemalar CI'da da çalıştırılıyor; hiçbiri dışarıya
+    # istek atamaz. Bilgisayarın kendi içi (127.0.0.1) açık: asyncio olay
+    # döngüsü Windows'ta kendi kendine böyle bir bağlantı kuruyor.
+    socket.getaddrinfo = _guard(asil_ag[0], lambda a: a[0] if a else None)
+    socket.create_connection = _guard(asil_ag[2], lambda a: a[0][0] if a else None)
+    socket.socket.connect = _guard(asil_ag[1], lambda a: a[1][0] if len(a) > 1 and isinstance(a[1], tuple) else "?")
+    # Bloğun açık bıraktığı bir dosya (`pq.ParquetFile`) Windows'ta klasörün
+    # silinmesini engelliyor; silinemeyen geçici klasör hata sayılmaz.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as klasor:
         os.chdir(klasor)
         try:
             return _trace_in(derlenmis, code, setup, namespace)
@@ -275,8 +283,16 @@ def trace(code: str, setup: str = "") -> tuple[list[dict], list[dict]]:
             socket.getaddrinfo, socket.socket.connect, socket.create_connection = asil_ag
 
 
-def _no_network(*_args, **_kwargs):
-    raise OSError("canlı şema ağa çıkamaz")
+_LOOPBACK = {None, "localhost", "127.0.0.1", "::1", ""}
+
+
+def _guard(asil, host_of):
+    """Yalnızca bilgisayarın kendi içine izin veren sarmalayıcı."""
+    def kapi(*args, **kwargs):
+        if host_of(args) not in _LOOPBACK:
+            raise OSError("canlı şema ağa çıkamaz")
+        return asil(*args, **kwargs)
+    return kapi
 
 
 def _trace_in(derlenmis, code: str, setup: str, namespace: dict) -> tuple[list[dict], list[dict]]:
