@@ -21,6 +21,10 @@ logging.warning("disk %d%% full", 91)
 logging.error("could not save %s", "report.csv")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: duzeyler -->
+
 ```text
 INFO root: server started on port 8000
 WARNING root: disk 91% full

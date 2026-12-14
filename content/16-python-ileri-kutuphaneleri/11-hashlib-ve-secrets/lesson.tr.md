@@ -150,6 +150,10 @@ print(hmac.compare_digest(tag, sign(forged)))
 print(len(tag))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: imza -->
+
 ```text
 True
 False

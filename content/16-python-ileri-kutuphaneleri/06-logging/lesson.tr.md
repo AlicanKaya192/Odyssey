@@ -21,6 +21,10 @@ logging.warning("disk %d%% full", 91)
 logging.error("could not save %s", "report.csv")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: duzeyler -->
+
 ```text
 INFO root: server started on port 8000
 WARNING root: disk 91% full

@@ -26,6 +26,10 @@ print(args.path, args.top, args.verbose, type(args.top).__name__)
 print(parser.parse_args(["data.csv", "--verbose"]))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: arguman -->
+
 ```text
 Namespace(path='sales.csv', top=3, verbose=False)
 sales.csv 3 False int

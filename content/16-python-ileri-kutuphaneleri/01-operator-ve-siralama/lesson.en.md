@@ -18,6 +18,10 @@ print(nums.sort(), nums)
 print(sorted("banana"), sorted({"b": 1, "a": 2}))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sorted-sort -->
+
 ```text
 [1, 2, 5, 9] [5, 2, 9, 1]
 None [1, 2, 5, 9]

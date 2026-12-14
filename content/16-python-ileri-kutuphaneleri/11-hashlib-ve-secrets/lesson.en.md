@@ -152,6 +152,10 @@ print(hmac.compare_digest(tag, sign(forged)))
 print(len(tag))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: imza -->
+
 ```text
 True
 False

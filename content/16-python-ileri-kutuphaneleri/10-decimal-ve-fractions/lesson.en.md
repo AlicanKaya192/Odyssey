@@ -145,6 +145,10 @@ parts = [base + Decimal("0.01") if i < cents else base for i in range(3)]
 print(parts, sum(parts))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: pay -->
+
 ```text
 33.33 99.99
 [Decimal('33.34'), Decimal('33.33'), Decimal('33.33')] 100.00

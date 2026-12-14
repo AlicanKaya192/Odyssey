@@ -18,6 +18,10 @@ print(nums.sort(), nums)
 print(sorted("banana"), sorted({"b": 1, "a": 2}))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sorted-sort -->
+
 ```text
 [1, 2, 5, 9] [5, 2, 9, 1]
 None [1, 2, 5, 9]
