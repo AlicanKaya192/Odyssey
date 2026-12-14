@@ -1,0 +1,2436 @@
+{
+ "code": [
+  "import re",
+  "",
+  "import yaml",
+  "",
+  "TEXT = \"\"\"",
+  "name: CI",
+  "on: [push, pull_request]",
+  "permissions: write-all",
+  "jobs:",
+  "  test:",
+  "    runs-on: ubuntu-latest",
+  "    steps:",
+  "      - uses: actions/checkout",
+  "      - run: echo \"${{ github.event.pull_request.title }}\"",
+  "      - run: python -m pytest",
+  "\"\"\"",
+  "",
+  "",
+  "def review(text):",
+  "    data = yaml.safe_load(text)",
+  "    problems = []",
+  "    if data.get(\"permissions\") in (None, \"write-all\"):",
+  "        problems.append(\"permissions: read by default\")",
+  "    for name, job in data[\"jobs\"].items():",
+  "        if \"timeout-minutes\" not in job:",
+  "            problems.append(f\"{name}: no timeout-minutes\")",
+  "        for step in job[\"steps\"]:",
+  "            uses = step.get(\"uses\", \"\")",
+  "            if uses and \"@\" not in uses:",
+  "                problems.append(f\"{name}: {uses} has no version\")",
+  "            if re.search(r\"\\$\\{\\{\\s*github\\.event\\.\", step.get(\"run\", \"\")):",
+  "                problems.append(f\"{name}: outside text in run\")",
+  "    return problems",
+  "",
+  "",
+  "for problem in review(TEXT):",
+  "    print(problem)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`re` içeri alınır.",
+    "en": "`re` is imported."
+   },
+   "why": {
+    "tr": "Metinde kalıp aramak için; birazdan bir `run` satırında dışarıdan gelen metin arayacağız.",
+    "en": "To search a text for a pattern; soon we will look for outside text in a `run` line."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`yaml` içeri alınır.",
+    "en": "`yaml` is imported."
+   },
+   "why": {
+    "tr": "İş akışı dosyası YAML'dır; `yaml.safe_load` onu Python verisine çevirir.",
+    "en": "The workflow file is YAML; `yaml.safe_load` turns it into Python data."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`TEXT` kurulur: incelenecek iş akışı dosyası, metin olarak.",
+    "en": "`TEXT` is created: the workflow file to review, as text."
+   },
+   "why": {
+    "tr": "Dosyanın bilerek dört kusuru var: yazma izni, süre sınırı yok, sürümsüz eylem ve dışarıdan gelen metni doğrudan `run` içine koyan bir satır.",
+    "en": "The file has four flaws on purpose: write permission, no time limit, an action without a version, and a line that puts outside text straight into `run`."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`review` fonksiyonu tanımlanır: dosyayı okuyup sorunların listesini verir.",
+    "en": "The function `review` is defined: it reads the file and gives back a list of problems."
+   },
+   "why": {
+    "tr": "`def` içini şimdi çalıştırmaz.",
+    "en": "`def` does not run the body now."
+   }
+  },
+  {
+   "line": 36,
+   "what": {
+    "tr": "`for` döngüsü başlar: önce `review(TEXT)` çağrılır ve fonksiyonun içine girilir.",
+    "en": "The `for` loop starts: first `review(TEXT)` is called and we go inside the function."
+   },
+   "why": {
+    "tr": "Döngü, fonksiyonun vereceği sorun listesini gezecek; önce fonksiyonun bitmesi gerekir.",
+    "en": "The loop will walk through the list of problems the function gives; the function has to finish first."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`data` kurulur: YAML metni bir sözlüğe çevrilir.",
+    "en": "`data` is created: the YAML text is turned into a dictionary."
+   },
+   "why": {
+    "tr": "`on` anahtarı `True` olarak okundu (YAML tuzakları bölümündeki gibi); `permissions` ve `jobs` olduğu gibi duruyor.",
+    "en": "The `on` key was read as `True` (as in the YAML pitfalls section); `permissions` and `jobs` stay as they are."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`problems` boş bir liste olur.",
+    "en": "`problems` becomes an empty list."
+   },
+   "why": {
+    "tr": "Bulunan sorunlar buraya yazılacak.",
+    "en": "The problems that are found will be written here."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`data.get(\"permissions\")` bakılır: değer `write-all`, koşul doğru.",
+    "en": "`data.get(\"permissions\")` is checked: the value is `write-all`, so the condition is true."
+   },
+   "why": {
+    "tr": "Koşul iki durumu yakalar: izin hiç yazılmamış (`None`) ya da her şeye yazma izni verilmiş (`write-all`). İkisi de gereğinden geniş izin demektir.",
+    "en": "The condition catches two cases: no permission written at all (`None`) or write permission for everything (`write-all`). Both mean more permission than needed."
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "`problems`'a `permissions: read by default` eklenir.",
+    "en": "`permissions: read by default` is added to `problems`."
+   },
+   "why": {
+    "tr": "Mesaj, olması gerekeni söyler: izin varsayılan olarak yalnızca okuma olmalı.",
+    "en": "The message says what it should be: the permission should be read-only by default."
+   },
+   "ask": {
+    "type": "value",
+    "var": "problems",
+    "choices": [
+     "['permissions: read by default']",
+     "[]",
+     "['permissions: write-all']"
+    ],
+    "q": {
+     "tr": "Bu satırdan sonra `problems` ne olur?",
+     "en": "What is `problems` after this line?"
+    },
+    "explain": {
+     "tr": "Satır listeye yalnızca bir mesaj ekler: izin varsayılanı okuma olmalı. `write-all` sorunun kendisidir; mesaj ise ne yapılması gerektiğini söyler.",
+     "en": "The line adds just one message to the list: the permission default should be read-only. `write-all` is the problem itself; the message says what to do."
+    }
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "Döngü işleri gezer: `name` `'test'`, `job` o işin sözlüğü olur.",
+    "en": "The loop walks through the jobs: `name` becomes `'test'` and `job` becomes the dictionary of that job."
+   },
+   "why": {
+    "tr": "Dosyada yalnızca bir iş var.",
+    "en": "There is only one job in the file."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`\"timeout-minutes\" not in job` bakılır: işte süre sınırı yok, koşul doğru.",
+    "en": "`\"timeout-minutes\" not in job` is checked: the job has no time limit, so the condition is true."
+   },
+   "why": {
+    "tr": "Süre sınırı yoksa takılan bir iş saatlerce çalışıp dakika harcar.",
+    "en": "Without a time limit, a stuck job can run for hours and use up minutes."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "`problems`'a `test: no timeout-minutes` eklenir.",
+    "en": "`test: no timeout-minutes` is added to `problems`."
+   },
+   "why": {
+    "tr": "Mesaj hangi işin sorunlu olduğunu da söyler: başına iş adı konur.",
+    "en": "The message also says which job has the problem: the job name is put in front."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "Adımlar gezilir: 1. adım (`actions/checkout`).",
+    "en": "The steps are walked through: step 1 (`actions/checkout`)."
+   },
+   "why": {
+    "tr": "Bir adım ya `uses` (hazır bir eylem kullan) ya da `run` (komut çalıştır) taşır.",
+    "en": "A step carries either `uses` (use a ready-made action) or `run` (run a command)."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`uses` `'actions/checkout'` olur.",
+    "en": "`uses` becomes `'actions/checkout'`."
+   },
+   "why": {
+    "tr": "`get(\"uses\", \"\")` anahtar yoksa boş metin verir; bu adımda `uses` var.",
+    "en": "`get(\"uses\", \"\")` gives an empty text if the key is missing; this step has `uses`."
+   },
+   "ask": {
+    "type": "value",
+    "var": "uses",
+    "choices": [
+     "'actions/checkout'",
+     "'actions/checkout@v4'",
+     "''"
+    ],
+    "q": {
+     "tr": "İlk adımda `uses: actions/checkout` yazıyor. `uses` ne olur?",
+     "en": "The first step says `uses: actions/checkout`. What does `uses` become?"
+    },
+    "explain": {
+     "tr": "Dosyada eylemin adından sonra `@` ve sürüm yok. Bu yüzden `'actions/checkout'` kalır; `@v4` eklenmiş olsaydı sürüm de görünürdü.",
+     "en": "In the file there is no `@` and no version after the name of the action. So it stays `'actions/checkout'`; if `@v4` had been added, the version would show too."
+    }
+   }
+  },
+  {
+   "line": 29,
+   "what": {
+    "tr": "`uses and \"@\" not in uses` bakılır: `uses` dolu ve içinde `@` yok, koşul doğru.",
+    "en": "`uses and \"@\" not in uses` is checked: `uses` is filled and has no `@`, so the condition is true."
+   },
+   "why": {
+    "tr": "`@` eylemin sürümünü ayırır (`actions/checkout@v4`). Sürümsüz eylem her seferinde en yeni haliyle çalışır; bir gün beklenmedik biçimde değişebilir.",
+    "en": "`@` separates the version of the action (`actions/checkout@v4`). An action without a version runs in its newest form every time; one day it can change in an unexpected way."
+   }
+  },
+  {
+   "line": 30,
+   "what": {
+    "tr": "`problems`'a `test: actions/checkout has no version` eklenir.",
+    "en": "`test: actions/checkout has no version` is added to `problems`."
+   },
+   "why": {
+    "tr": "Mesaj hangi eylemin sürümsüz olduğunu söyler.",
+    "en": "The message says which action has no version."
+   }
+  },
+  {
+   "line": 31,
+   "what": {
+    "tr": "`re.search` bakılır: bu adımda `run` yok, aranan metin boş; kalıp bulunmaz, koşul yanlış.",
+    "en": "`re.search` is checked: this step has no `run`, so the text to search is empty; the pattern is not found and the condition is false."
+   },
+   "why": {
+    "tr": "`get(\"run\", \"\")` `run` yoksa boş metin verir; boş metinde kalıp bulunmaz.",
+    "en": "`get(\"run\", \"\")` gives an empty text when there is no `run`; the pattern cannot be found in an empty text."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "2. adım: `echo \"${{ github.event.pull_request.title }}\"` komutu.",
+    "en": "Step 2: the command `echo \"${{ github.event.pull_request.title }}\"`."
+   },
+   "why": {
+    "tr": "Bu adım `uses` değil `run` taşıyor.",
+    "en": "This step carries `run`, not `uses`."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`uses` boş metin olur.",
+    "en": "`uses` becomes an empty text."
+   },
+   "why": {
+    "tr": "Bu adımda `uses` anahtarı yok, bu yüzden `get` varsayılan değeri (boş metin) verir.",
+    "en": "This step has no `uses` key, so `get` gives the default value (an empty text)."
+   }
+  },
+  {
+   "line": 29,
+   "what": {
+    "tr": "`uses and ...` bakılır: `uses` boş, koşul yanlış.",
+    "en": "`uses and ...` is checked: `uses` is empty, so the condition is false."
+   },
+   "why": {
+    "tr": "Boş metin \"yanlış\" sayılır; `and`'in ilk yarısı yanlış olunca ikinci yarıya bakılmaz.",
+    "en": "An empty text counts as \"false\"; when the first half of `and` is false, the second half is not looked at."
+   }
+  },
+  {
+   "line": 31,
+   "what": {
+    "tr": "`re.search` bakılır: `run` metninde `${{ github.event.` var, koşul doğru.",
+    "en": "`re.search` is checked: the `run` text contains `${{ github.event.`, so the condition is true."
+   },
+   "why": {
+    "tr": "Bu satır PR başlığı gibi dışarıdan gelen bir metni doğrudan komuta koyuyor. Başlığa kötü niyetli bir komut yazan biri onu çalıştırabilir (kod enjeksiyonu).",
+    "en": "This line puts outside text, such as the PR title, straight into the command. Someone who writes a harmful command in the title could get it to run (code injection)."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     31,
+     30
+    ],
+    "q": {
+     "tr": "`uses` boş. `if uses and \"@\" not in uses` yanlış çıktı. Şimdi hangi satır çalışır?",
+     "en": "`uses` is empty. `if uses and \"@\" not in uses` came out false. Which line runs now?"
+    },
+    "explain": {
+     "tr": "Koşul yanlış olduğu için `problems.append` (30. satır) atlanır ve bir sonraki denetime, 31. satıra geçilir.",
+     "en": "The condition is false, so `problems.append` (line 30) is skipped and the next check, line 31, runs."
+    }
+   }
+  },
+  {
+   "line": 32,
+   "what": {
+    "tr": "`problems`'a `test: outside text in run` eklenir.",
+    "en": "`test: outside text in run` is added to `problems`."
+   },
+   "why": {
+    "tr": "Dördüncü kusur bulundu: `problems` şimdi dört mesaj taşıyor.",
+    "en": "The fourth flaw is found: `problems` now holds four messages."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "3. adım: `python -m pytest`.",
+    "en": "Step 3: `python -m pytest`."
+   },
+   "why": {
+    "tr": "Üçüncü adım da bir `run` komutu.",
+    "en": "The third step is also a `run` command."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`uses` yine boş metin olur.",
+    "en": "`uses` is an empty text again."
+   },
+   "why": {
+    "tr": "Bu adımda da `uses` yok.",
+    "en": "This step has no `uses` either."
+   }
+  },
+  {
+   "line": 29,
+   "what": {
+    "tr": "`uses` boş, koşul yanlış.",
+    "en": "`uses` is empty, so the condition is false."
+   },
+   "why": {
+    "tr": "Sürüm denetimi atlanır.",
+    "en": "The version check is skipped."
+   }
+  },
+  {
+   "line": 31,
+   "what": {
+    "tr": "`run` metni `python -m pytest`: kalıp yok, koşul yanlış.",
+    "en": "The `run` text is `python -m pytest`: no pattern, so the condition is false."
+   },
+   "why": {
+    "tr": "Bu komut dışarıdan gelen bir metin içermiyor; sorun yok.",
+    "en": "This command contains no outside text; there is no problem."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "Adım kalmadı; iç döngü biter.",
+    "en": "No step is left; the inner loop ends."
+   },
+   "why": {
+    "tr": "Bu işin üç adımı da denetlendi.",
+    "en": "All three steps of this job were checked."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "İş kalmadı; dış döngü biter.",
+    "en": "No job is left; the outer loop ends."
+   },
+   "why": {
+    "tr": "Dosyada başka iş yok.",
+    "en": "There is no other job in the file."
+   }
+  },
+  {
+   "line": 33,
+   "what": {
+    "tr": "`return problems` hazırlanır: dört mesajlı liste.",
+    "en": "`return problems` is ready: a list with four messages."
+   },
+   "why": {
+    "tr": "Mesajlar bulundukları sırayla durur: izin, süre sınırı, sürümsüz eylem, dışarıdan gelen metin.",
+    "en": "The messages stay in the order they were found: permission, time limit, action without a version, outside text."
+   }
+  },
+  {
+   "line": 33,
+   "what": {
+    "tr": "Fonksiyon dört mesajlı listeyi geri verir; `for` ilk mesajı alır: `problem` `'permissions: read by default'` olur.",
+    "en": "The function gives back the list of four messages; `for` takes the first one: `problem` becomes `'permissions: read by default'`."
+   },
+   "why": {
+    "tr": "Fonksiyonun içindeki `data` ve `problems` kaybolur; yalnızca liste dışarı çıkar.",
+    "en": "`data` and `problems` inside the function go away; only the list comes out."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 37,
+   "what": {
+    "tr": "`print` ekrana `permissions: read by default` yazar.",
+    "en": "`print` shows `permissions: read by default` on the screen."
+   },
+   "why": {
+    "tr": "Birinci sorun.",
+    "en": "The first problem."
+   }
+  },
+  {
+   "line": 36,
+   "what": {
+    "tr": "2. tur: `problem` `'test: no timeout-minutes'` olur.",
+    "en": "2nd pass: `problem` becomes `'test: no timeout-minutes'`."
+   },
+   "why": {
+    "tr": "Listedeki ikinci mesaj.",
+    "en": "The second message in the list."
+   }
+  },
+  {
+   "line": 37,
+   "what": {
+    "tr": "`print` ekrana `test: no timeout-minutes` yazar.",
+    "en": "`print` shows `test: no timeout-minutes` on the screen."
+   },
+   "why": {
+    "tr": "İkinci sorun: süre sınırı yok.",
+    "en": "The second problem: no time limit."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "test: no timeout-minutes",
+     "test: actions/checkout has no version",
+     "test: outside text in run"
+    ],
+    "q": {
+     "tr": "İkinci turda ekrana ne yazar?",
+     "en": "What does the second pass show on the screen?"
+    },
+    "explain": {
+     "tr": "Mesajlar kodun denetim sırasıyla eklendi: önce izin, sonra süre sınırı. Süre sınırı denetimi adımlara bakmadan önce yapıldığı için ikinci sırada.",
+     "en": "The messages were added in the order of the checks in the code: first permission, then the time limit. The time limit is checked before looking at the steps, so it comes second."
+    }
+   }
+  },
+  {
+   "line": 36,
+   "what": {
+    "tr": "3. tur: `problem` `'test: actions/checkout has no version'` olur.",
+    "en": "3rd pass: `problem` becomes `'test: actions/checkout has no version'`."
+   },
+   "why": {
+    "tr": "Listedeki üçüncü mesaj.",
+    "en": "The third message in the list."
+   }
+  },
+  {
+   "line": 37,
+   "what": {
+    "tr": "`print` ekrana `test: actions/checkout has no version` yazar.",
+    "en": "`print` shows `test: actions/checkout has no version` on the screen."
+   },
+   "why": {
+    "tr": "Üçüncü sorun: eylemin sürümü yok.",
+    "en": "The third problem: the action has no version."
+   }
+  },
+  {
+   "line": 36,
+   "what": {
+    "tr": "4. tur: `problem` `'test: outside text in run'` olur.",
+    "en": "4th pass: `problem` becomes `'test: outside text in run'`."
+   },
+   "why": {
+    "tr": "Listedeki son mesaj.",
+    "en": "The last message in the list."
+   }
+  },
+  {
+   "line": 37,
+   "what": {
+    "tr": "`print` ekrana `test: outside text in run` yazar.",
+    "en": "`print` shows `test: outside text in run` on the screen."
+   },
+   "why": {
+    "tr": "Dördüncü sorun. Dört çıktı satırı, dosyadaki dört kusura karşılık gelir.",
+    "en": "The fourth problem. The four lines of output match the four flaws in the file."
+   }
+  },
+  {
+   "line": 36,
+   "what": {
+    "tr": "Listede mesaj kalmadı; döngü biter.",
+    "en": "No message is left in the list; the loop ends."
+   },
+   "why": {
+    "tr": "İnceleyici dosyayı çalıştırmadan, yalnızca okuyarak dört sorun buldu.",
+    "en": "The reviewer found four problems just by reading the file, without running it."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 36,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default']",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default']",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'"
+       ],
+       "ref": 2
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "job": {
+       "r": "{'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/ch…",
+       "t": "dict",
+       "items": [
+        "'runs-on': 'ubuntu-latest'",
+        "'steps': [{'uses': 'actions/checkout'}, {'run': 'echo \"${{ github.ev…"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default']",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'"
+       ],
+       "ref": 2
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "job": {
+       "r": "{'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/ch…",
+       "t": "dict",
+       "items": [
+        "'runs-on': 'ubuntu-latest'",
+        "'steps': [{'uses': 'actions/checkout'}, {'run': 'echo \"${{ github.ev…"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default', 'test: no timeout-minutes']",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'",
+        "'test: no timeout-minutes'"
+       ],
+       "ref": 2
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "job": {
+       "r": "{'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/ch…",
+       "t": "dict",
+       "items": [
+        "'runs-on': 'ubuntu-latest'",
+        "'steps': [{'uses': 'actions/checkout'}, {'run': 'echo \"${{ github.ev…"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default', 'test: no timeout-minutes']",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'",
+        "'test: no timeout-minutes'"
+       ],
+       "ref": 2
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "job": {
+       "r": "{'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/ch…",
+       "t": "dict",
+       "items": [
+        "'runs-on': 'ubuntu-latest'",
+        "'steps': [{'uses': 'actions/checkout'}, {'run': 'echo \"${{ github.ev…"
+       ],
+       "ref": 3
+      },
+      "step": {
+       "r": "{'uses': 'actions/checkout'}",
+       "t": "dict",
+       "items": [
+        "'uses': 'actions/checkout'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default', 'test: no timeout-minutes']",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'",
+        "'test: no timeout-minutes'"
+       ],
+       "ref": 2
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "job": {
+       "r": "{'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/ch…",
+       "t": "dict",
+       "items": [
+        "'runs-on': 'ubuntu-latest'",
+        "'steps': [{'uses': 'actions/checkout'}, {'run': 'echo \"${{ github.ev…"
+       ],
+       "ref": 3
+      },
+      "step": {
+       "r": "{'uses': 'actions/checkout'}",
+       "t": "dict",
+       "items": [
+        "'uses': 'actions/checkout'"
+       ],
+       "ref": 4
+      },
+      "uses": {
+       "r": "'actions/checkout'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 29,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default', 'test: no timeout-minutes']",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'",
+        "'test: no timeout-minutes'"
+       ],
+       "ref": 2
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "job": {
+       "r": "{'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/ch…",
+       "t": "dict",
+       "items": [
+        "'runs-on': 'ubuntu-latest'",
+        "'steps': [{'uses': 'actions/checkout'}, {'run': 'echo \"${{ github.ev…"
+       ],
+       "ref": 3
+      },
+      "step": {
+       "r": "{'uses': 'actions/checkout'}",
+       "t": "dict",
+       "items": [
+        "'uses': 'actions/checkout'"
+       ],
+       "ref": 4
+      },
+      "uses": {
+       "r": "'actions/checkout'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 30,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default', 'test: no timeout-minutes'…",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'",
+        "'test: no timeout-minutes'",
+        "'test: actions/checkout has no version'"
+       ],
+       "ref": 2
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "job": {
+       "r": "{'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/ch…",
+       "t": "dict",
+       "items": [
+        "'runs-on': 'ubuntu-latest'",
+        "'steps': [{'uses': 'actions/checkout'}, {'run': 'echo \"${{ github.ev…"
+       ],
+       "ref": 3
+      },
+      "step": {
+       "r": "{'uses': 'actions/checkout'}",
+       "t": "dict",
+       "items": [
+        "'uses': 'actions/checkout'"
+       ],
+       "ref": 4
+      },
+      "uses": {
+       "r": "'actions/checkout'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 31,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default', 'test: no timeout-minutes'…",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'",
+        "'test: no timeout-minutes'",
+        "'test: actions/checkout has no version'"
+       ],
+       "ref": 2
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "job": {
+       "r": "{'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/ch…",
+       "t": "dict",
+       "items": [
+        "'runs-on': 'ubuntu-latest'",
+        "'steps': [{'uses': 'actions/checkout'}, {'run': 'echo \"${{ github.ev…"
+       ],
+       "ref": 3
+      },
+      "step": {
+       "r": "{'uses': 'actions/checkout'}",
+       "t": "dict",
+       "items": [
+        "'uses': 'actions/checkout'"
+       ],
+       "ref": 4
+      },
+      "uses": {
+       "r": "'actions/checkout'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default', 'test: no timeout-minutes'…",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'",
+        "'test: no timeout-minutes'",
+        "'test: actions/checkout has no version'"
+       ],
+       "ref": 2
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "job": {
+       "r": "{'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/ch…",
+       "t": "dict",
+       "items": [
+        "'runs-on': 'ubuntu-latest'",
+        "'steps': [{'uses': 'actions/checkout'}, {'run': 'echo \"${{ github.ev…"
+       ],
+       "ref": 3
+      },
+      "step": {
+       "r": "{'run': 'echo \"${{ github.event.pull_request.title }}\"'}",
+       "t": "dict",
+       "items": [
+        "'run': 'echo \"${{ github.event.pull_request.title }}\"'"
+       ],
+       "ref": 5
+      },
+      "uses": {
+       "r": "'actions/checkout'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default', 'test: no timeout-minutes'…",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'",
+        "'test: no timeout-minutes'",
+        "'test: actions/checkout has no version'"
+       ],
+       "ref": 2
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "job": {
+       "r": "{'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/ch…",
+       "t": "dict",
+       "items": [
+        "'runs-on': 'ubuntu-latest'",
+        "'steps': [{'uses': 'actions/checkout'}, {'run': 'echo \"${{ github.ev…"
+       ],
+       "ref": 3
+      },
+      "step": {
+       "r": "{'run': 'echo \"${{ github.event.pull_request.title }}\"'}",
+       "t": "dict",
+       "items": [
+        "'run': 'echo \"${{ github.event.pull_request.title }}\"'"
+       ],
+       "ref": 5
+      },
+      "uses": {
+       "r": "''",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 29,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default', 'test: no timeout-minutes'…",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'",
+        "'test: no timeout-minutes'",
+        "'test: actions/checkout has no version'"
+       ],
+       "ref": 2
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "job": {
+       "r": "{'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/ch…",
+       "t": "dict",
+       "items": [
+        "'runs-on': 'ubuntu-latest'",
+        "'steps': [{'uses': 'actions/checkout'}, {'run': 'echo \"${{ github.ev…"
+       ],
+       "ref": 3
+      },
+      "step": {
+       "r": "{'run': 'echo \"${{ github.event.pull_request.title }}\"'}",
+       "t": "dict",
+       "items": [
+        "'run': 'echo \"${{ github.event.pull_request.title }}\"'"
+       ],
+       "ref": 5
+      },
+      "uses": {
+       "r": "''",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 31,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default', 'test: no timeout-minutes'…",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'",
+        "'test: no timeout-minutes'",
+        "'test: actions/checkout has no version'"
+       ],
+       "ref": 2
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "job": {
+       "r": "{'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/ch…",
+       "t": "dict",
+       "items": [
+        "'runs-on': 'ubuntu-latest'",
+        "'steps': [{'uses': 'actions/checkout'}, {'run': 'echo \"${{ github.ev…"
+       ],
+       "ref": 3
+      },
+      "step": {
+       "r": "{'run': 'echo \"${{ github.event.pull_request.title }}\"'}",
+       "t": "dict",
+       "items": [
+        "'run': 'echo \"${{ github.event.pull_request.title }}\"'"
+       ],
+       "ref": 5
+      },
+      "uses": {
+       "r": "''",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 32,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default', 'test: no timeout-minutes'…",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'",
+        "'test: no timeout-minutes'",
+        "'test: actions/checkout has no version'",
+        "'test: outside text in run'"
+       ],
+       "ref": 2
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "job": {
+       "r": "{'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/ch…",
+       "t": "dict",
+       "items": [
+        "'runs-on': 'ubuntu-latest'",
+        "'steps': [{'uses': 'actions/checkout'}, {'run': 'echo \"${{ github.ev…"
+       ],
+       "ref": 3
+      },
+      "step": {
+       "r": "{'run': 'echo \"${{ github.event.pull_request.title }}\"'}",
+       "t": "dict",
+       "items": [
+        "'run': 'echo \"${{ github.event.pull_request.title }}\"'"
+       ],
+       "ref": 5
+      },
+      "uses": {
+       "r": "''",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default', 'test: no timeout-minutes'…",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'",
+        "'test: no timeout-minutes'",
+        "'test: actions/checkout has no version'",
+        "'test: outside text in run'"
+       ],
+       "ref": 2
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "job": {
+       "r": "{'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/ch…",
+       "t": "dict",
+       "items": [
+        "'runs-on': 'ubuntu-latest'",
+        "'steps': [{'uses': 'actions/checkout'}, {'run': 'echo \"${{ github.ev…"
+       ],
+       "ref": 3
+      },
+      "step": {
+       "r": "{'run': 'python -m pytest'}",
+       "t": "dict",
+       "items": [
+        "'run': 'python -m pytest'"
+       ],
+       "ref": 6
+      },
+      "uses": {
+       "r": "''",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default', 'test: no timeout-minutes'…",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'",
+        "'test: no timeout-minutes'",
+        "'test: actions/checkout has no version'",
+        "'test: outside text in run'"
+       ],
+       "ref": 2
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "job": {
+       "r": "{'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/ch…",
+       "t": "dict",
+       "items": [
+        "'runs-on': 'ubuntu-latest'",
+        "'steps': [{'uses': 'actions/checkout'}, {'run': 'echo \"${{ github.ev…"
+       ],
+       "ref": 3
+      },
+      "step": {
+       "r": "{'run': 'python -m pytest'}",
+       "t": "dict",
+       "items": [
+        "'run': 'python -m pytest'"
+       ],
+       "ref": 6
+      },
+      "uses": {
+       "r": "''",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 29,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default', 'test: no timeout-minutes'…",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'",
+        "'test: no timeout-minutes'",
+        "'test: actions/checkout has no version'",
+        "'test: outside text in run'"
+       ],
+       "ref": 2
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "job": {
+       "r": "{'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/ch…",
+       "t": "dict",
+       "items": [
+        "'runs-on': 'ubuntu-latest'",
+        "'steps': [{'uses': 'actions/checkout'}, {'run': 'echo \"${{ github.ev…"
+       ],
+       "ref": 3
+      },
+      "step": {
+       "r": "{'run': 'python -m pytest'}",
+       "t": "dict",
+       "items": [
+        "'run': 'python -m pytest'"
+       ],
+       "ref": 6
+      },
+      "uses": {
+       "r": "''",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 31,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default', 'test: no timeout-minutes'…",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'",
+        "'test: no timeout-minutes'",
+        "'test: actions/checkout has no version'",
+        "'test: outside text in run'"
+       ],
+       "ref": 2
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "job": {
+       "r": "{'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/ch…",
+       "t": "dict",
+       "items": [
+        "'runs-on': 'ubuntu-latest'",
+        "'steps': [{'uses': 'actions/checkout'}, {'run': 'echo \"${{ github.ev…"
+       ],
+       "ref": 3
+      },
+      "step": {
+       "r": "{'run': 'python -m pytest'}",
+       "t": "dict",
+       "items": [
+        "'run': 'python -m pytest'"
+       ],
+       "ref": 6
+      },
+      "uses": {
+       "r": "''",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default', 'test: no timeout-minutes'…",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'",
+        "'test: no timeout-minutes'",
+        "'test: actions/checkout has no version'",
+        "'test: outside text in run'"
+       ],
+       "ref": 2
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "job": {
+       "r": "{'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/ch…",
+       "t": "dict",
+       "items": [
+        "'runs-on': 'ubuntu-latest'",
+        "'steps': [{'uses': 'actions/checkout'}, {'run': 'echo \"${{ github.ev…"
+       ],
+       "ref": 3
+      },
+      "step": {
+       "r": "{'run': 'python -m pytest'}",
+       "t": "dict",
+       "items": [
+        "'run': 'python -m pytest'"
+       ],
+       "ref": 6
+      },
+      "uses": {
+       "r": "''",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default', 'test: no timeout-minutes'…",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'",
+        "'test: no timeout-minutes'",
+        "'test: actions/checkout has no version'",
+        "'test: outside text in run'"
+       ],
+       "ref": 2
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "job": {
+       "r": "{'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/ch…",
+       "t": "dict",
+       "items": [
+        "'runs-on': 'ubuntu-latest'",
+        "'steps': [{'uses': 'actions/checkout'}, {'run': 'echo \"${{ github.ev…"
+       ],
+       "ref": 3
+      },
+      "step": {
+       "r": "{'run': 'python -m pytest'}",
+       "t": "dict",
+       "items": [
+        "'run': 'python -m pytest'"
+       ],
+       "ref": 6
+      },
+      "uses": {
+       "r": "''",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 33,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "review",
+     "vars": {
+      "text": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "data": {
+       "r": "{'name': 'CI', True: ['push', 'pull_request'], 'permissions…",
+       "t": "dict",
+       "items": [
+        "'name': 'CI'",
+        "True: ['push', 'pull_request']",
+        "'permissions': 'write-all'",
+        "'jobs': {'test': {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'a…"
+       ],
+       "ref": 1
+      },
+      "problems": {
+       "r": "['permissions: read by default', 'test: no timeout-minutes'…",
+       "t": "list",
+       "items": [
+        "'permissions: read by default'",
+        "'test: no timeout-minutes'",
+        "'test: actions/checkout has no version'",
+        "'test: outside text in run'"
+       ],
+       "ref": 2
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "job": {
+       "r": "{'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/ch…",
+       "t": "dict",
+       "items": [
+        "'runs-on': 'ubuntu-latest'",
+        "'steps': [{'uses': 'actions/checkout'}, {'run': 'echo \"${{ github.ev…"
+       ],
+       "ref": 3
+      },
+      "step": {
+       "r": "{'run': 'python -m pytest'}",
+       "t": "dict",
+       "items": [
+        "'run': 'python -m pytest'"
+       ],
+       "ref": 6
+      },
+      "uses": {
+       "r": "''",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 33,
+   "kind": "return",
+   "value": "['permissions: read by default', 'test: no timeout-minutes'…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      },
+      "problem": {
+       "r": "'permissions: read by default'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 37,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      },
+      "problem": {
+       "r": "'permissions: read by default'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "permissions: read by default\n"
+  },
+  {
+   "line": 36,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      },
+      "problem": {
+       "r": "'test: no timeout-minutes'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "permissions: read by default\n"
+  },
+  {
+   "line": 37,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      },
+      "problem": {
+       "r": "'test: no timeout-minutes'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "permissions: read by default\ntest: no timeout-minutes\n"
+  },
+  {
+   "line": 36,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      },
+      "problem": {
+       "r": "'test: actions/checkout has no version'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "permissions: read by default\ntest: no timeout-minutes\n"
+  },
+  {
+   "line": 37,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      },
+      "problem": {
+       "r": "'test: actions/checkout has no version'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "permissions: read by default\ntest: no timeout-minutes\ntest: actions/checkout has no version\n"
+  },
+  {
+   "line": 36,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      },
+      "problem": {
+       "r": "'test: outside text in run'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "permissions: read by default\ntest: no timeout-minutes\ntest: actions/checkout has no version\n"
+  },
+  {
+   "line": 37,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      },
+      "problem": {
+       "r": "'test: outside text in run'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "permissions: read by default\ntest: no timeout-minutes\ntest: actions/checkout has no version\ntest: outside text in run\n"
+  },
+  {
+   "line": 36,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'\\nname: CI\\non: [push, pull_request]\\npermissions: write-a…",
+       "t": "str"
+      },
+      "review": {
+       "r": "review",
+       "t": "function"
+      },
+      "problem": {
+       "r": "'test: outside text in run'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "permissions: read by default\ntest: no timeout-minutes\ntest: actions/checkout has no version\ntest: outside text in run\n"
+  }
+ ]
+}

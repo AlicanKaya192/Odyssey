@@ -124,6 +124,10 @@ def cart_total(prices, discount=0):
     return round(total, 2)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: indirim-denetimi -->
+
 Yalnızca indirimsiz iki testi çalıştırıp hangi satırların çalıştığını
 sayalım:
 

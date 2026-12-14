@@ -1,0 +1,925 @@
+{
+ "code": [
+  "import hashlib",
+  "",
+  "",
+  "def cache_key(runner_os, requirements):",
+  "    digest = hashlib.sha256(requirements.encode()).hexdigest()",
+  "    return \"pip-\" + runner_os + \"-\" + digest[:12]",
+  "",
+  "",
+  "before = \"pytest==8.4.2\\nrequests==2.32.5\\n\"",
+  "after = \"pytest==8.4.2\\nrequests==2.32.6\\n\"",
+  "print(cache_key(\"Linux\", before))",
+  "print(cache_key(\"Linux\", before))",
+  "print(cache_key(\"Linux\", after))",
+  "print(cache_key(\"Windows\", before))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`hashlib` içeri alınır.",
+    "en": "`hashlib` is imported."
+   },
+   "why": {
+    "tr": "`hashlib` metinden bir \"parmak izi\" (özet, hash) üretir. Aynı metin hep aynı parmak izini verir; metin biraz değişse parmak izi tamamen değişir. Önbellek anahtarı için aradığımız şey bu.",
+    "en": "`hashlib` makes a \"fingerprint\" (a hash) from a text. The same text always gives the same fingerprint; if the text changes a little, the fingerprint changes completely. This is what we need for a cache key."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`cache_key` fonksiyonu tanımlanır: işletim sistemi ve bağımlılık listesinden bir anahtar üretir.",
+    "en": "The function `cache_key` is defined: it makes a key from the operating system and the dependency list."
+   },
+   "why": {
+    "tr": "Önbellek (cache), önceki çalıştırmadan kalan dosyaları saklar. Anahtar, hangi önbelleğin kullanılacağını söyleyen addır. `def` içini şimdi çalıştırmaz.",
+    "en": "A cache keeps files left over from an earlier run. The key is the name that tells which cache to use. `def` does not run the body now."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`before` kurulur: iki paketin sürümleri (`requests==2.32.5`).",
+    "en": "`before` is created: the versions of two packages (`requests==2.32.5`)."
+   },
+   "why": {
+    "tr": "Bu, `requirements.txt` dosyasının içeriğini taklit eder: kurulacak paketler ve sürümleri.",
+    "en": "This imitates the content of a `requirements.txt` file: the packages to install and their versions."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`after` kurulur: aynı liste, ama `requests` bir sürüm yükselmiş (`2.32.6`).",
+    "en": "`after` is created: the same list, but `requests` moved up one version (`2.32.6`)."
+   },
+   "why": {
+    "tr": "Listede yalnızca bir rakam değişti. Anahtar bunu fark edecek mi diye bakacağız.",
+    "en": "Only one digit changed in the list. We will see whether the key notices it."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`cache_key(\"Linux\", before)` çağrılır: `runner_os` `'Linux'`, `requirements` `before` olur.",
+    "en": "`cache_key(\"Linux\", before)` is called: `runner_os` becomes `'Linux'` and `requirements` becomes `before`."
+   },
+   "why": {
+    "tr": "`runner_os` işin çalıştığı makinenin işletim sistemi.",
+    "en": "`runner_os` is the operating system of the machine the job runs on."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`digest` hesaplanır: paket listesinin parmak izi.",
+    "en": "`digest` is worked out: the fingerprint of the package list."
+   },
+   "why": {
+    "tr": "`encode()` metni baytlara çevirir (sha256 bunu ister); `hexdigest()` parmak izini harf ve rakamlarla yazar. Çok uzun olduğu için sonra yalnızca ilk 12 karakteri alınacak.",
+    "en": "`encode()` turns the text into bytes (sha256 needs that); `hexdigest()` writes the fingerprint as letters and digits. It is very long, so only its first 12 characters will be taken later."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`return` anahtarı hazırlar: `pip-`, işletim sistemi, `-` ve parmak izinin ilk 12 karakteri.",
+    "en": "`return` prepares the key: `pip-`, the operating system, `-` and the first 12 characters of the fingerprint."
+   },
+   "why": {
+    "tr": "Anahtarın ilk kısmı hangi makinede ve neyin önbelleği olduğunu, son kısmı paket listesinin hangi hali olduğunu söyler.",
+    "en": "The first part of the key tells on which machine and for what the cache is; the last part tells which version of the package list it is."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Anahtar geri verilir; `print` ekrana `pip-Linux-74c0ae9e3910` yazar.",
+    "en": "The key is given back; `print` shows `pip-Linux-74c0ae9e3910` on the screen."
+   },
+   "why": {
+    "tr": "Bu, ilk anahtar. Bu anahtarla kaydedilen önbellek, yalnızca aynı anahtarı üreten bir çalıştırmada geri yüklenir.",
+    "en": "This is the first key. A cache saved with this key is restored only in a run that produces the same key."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`cache_key(\"Linux\", before)` ikinci kez, hiçbir şeyi değiştirmeden çağrılır.",
+    "en": "`cache_key(\"Linux\", before)` is called a second time, with nothing changed."
+   },
+   "why": {
+    "tr": "Aynı girdi, aynı işletim sistemi.",
+    "en": "The same input, the same operating system."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`digest` yeniden hesaplanır.",
+    "en": "`digest` is worked out again."
+   },
+   "why": {
+    "tr": "Hesap öncekiyle aynı metin üzerinde yapılıyor.",
+    "en": "The calculation is done on the same text as before."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`return` anahtarı yine aynı parçalardan hazırlar.",
+    "en": "`return` prepares the key from the same parts again."
+   },
+   "why": {
+    "tr": "Girdi aynı olduğu için parçalar da aynı.",
+    "en": "The input is the same, so the parts are the same."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Anahtar geri verilir; `print` ekrana `pip-Linux-74c0ae9e3910` yazar: öncekiyle aynı.",
+    "en": "The key is given back; `print` shows `pip-Linux-74c0ae9e3910`: the same as before."
+   },
+   "why": {
+    "tr": "Anahtar kararlı: hiçbir şey değişmediyse her çalıştırmada aynı çıkar. Bu yüzden önceki önbellek bulunur ve yeniden kullanılır (isabet, hit).",
+    "en": "The key is stable: if nothing changed, it comes out the same in every run. That is why the earlier cache is found and reused (a hit)."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "out",
+    "choices": [
+     "pip-Linux-74c0ae9e3910",
+     "pip-Linux-a91f03c7d2e4",
+     "pip-Linux-"
+    ],
+    "q": {
+     "tr": "Aynı girdiyle ikinci çağrı. Ekrana ne yazar?",
+     "en": "The second call with the same input. What does it show on the screen?"
+    },
+    "explain": {
+     "tr": "Parmak izi hep aynı metinden aynı çıkar; rastgele değildir. Aynı girdi, aynı anahtar.",
+     "en": "A fingerprint always comes out the same for the same text; it is not random. The same input gives the same key."
+    }
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`cache_key(\"Linux\", after)` çağrılır: bu sefer `requests` sürümü değişmiş liste verilir.",
+    "en": "`cache_key(\"Linux\", after)` is called: this time the list with the changed `requests` version is passed."
+   },
+   "why": {
+    "tr": "Tek rakam farkı var: `5` yerine `6`.",
+    "en": "There is a one-digit difference: `6` instead of `5`."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`digest` hesaplanır: yeni listenin parmak izi.",
+    "en": "`digest` is worked out: the fingerprint of the new list."
+   },
+   "why": {
+    "tr": "Parmak izi, metindeki en küçük değişikliği bile büyük bir farkla gösterir.",
+    "en": "A fingerprint shows even the smallest change in the text as a big difference."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`return` yeni anahtarı hazırlar.",
+    "en": "`return` prepares the new key."
+   },
+   "why": {
+    "tr": "Başı aynı (`pip-Linux-`), sonu başka olacak.",
+    "en": "The beginning is the same (`pip-Linux-`), the end will be different."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Anahtar geri verilir; `print` ekrana `pip-Linux-84b35b85d419` yazar.",
+    "en": "The key is given back; `print` shows `pip-Linux-84b35b85d419` on the screen."
+   },
+   "why": {
+    "tr": "Anahtar değişti, yani eski önbellek bu çalıştırmada bulunmaz (ıskalama, miss) ve paketler yeniden indirilir. Bağımlılık değişince önbelleğin yenilenmesi tam olarak istenen davranış.",
+    "en": "The key changed, so the old cache is not found in this run (a miss) and the packages are downloaded again. When a dependency changes, refreshing the cache is exactly the behaviour we want."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "out",
+    "choices": [
+     "pip-Linux-84b35b85d419",
+     "pip-Linux-74c0ae9e3910",
+     "pip-Linux-74c0ae9e3911"
+    ],
+    "q": {
+     "tr": "`requests` sürümü bir rakam değişti. Ekrana ne yazar?",
+     "en": "The `requests` version changed by one digit. What does it show on the screen?"
+    },
+    "explain": {
+     "tr": "Küçük bir değişiklik küçük bir fark yaratmaz: parmak izi baştan sona değişir. Bu yüzden anahtarın sonu tamamen başka çıkar.",
+     "en": "A small change does not make a small difference: the fingerprint changes from start to end. That is why the end of the key comes out completely different."
+    }
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`cache_key(\"Windows\", before)` çağrılır: liste ilk haliyle, ama işletim sistemi `'Windows'`.",
+    "en": "`cache_key(\"Windows\", before)` is called: the list is in its first version, but the operating system is `'Windows'`."
+   },
+   "why": {
+    "tr": "Bu sefer paket listesi aynı, makine farklı.",
+    "en": "This time the package list is the same, but the machine is different."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`digest` hesaplanır: ilk listenin parmak izi, yine ilk keredeki gibi.",
+    "en": "`digest` is worked out: the fingerprint of the first list, just as the first time."
+   },
+   "why": {
+    "tr": "Parmak izi yalnızca paket listesine bağlı; işletim sistemi buna girmiyor.",
+    "en": "The fingerprint depends only on the package list; the operating system does not go into it."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`return` anahtarı hazırlar: aynı parmak izi, ama başka işletim sistemi adıyla.",
+    "en": "`return` prepares the key: the same fingerprint, but with another operating system name."
+   },
+   "why": {
+    "tr": "İşletim sistemi anahtarın ayrı bir parçası olarak eklendi.",
+    "en": "The operating system was added as a separate part of the key."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Anahtar geri verilir; `print` ekrana `pip-Windows-74c0ae9e3910` yazar.",
+    "en": "The key is given back; `print` shows `pip-Windows-74c0ae9e3910` on the screen."
+   },
+   "why": {
+    "tr": "Listede `Linux` ile aynı parmak izi var ama anahtar farklı: Linux'ta kurulan paketler Windows'ta işe yaramayabilir, bu yüzden her işletim sisteminin önbelleği ayrıdır.",
+    "en": "The fingerprint is the same as for `Linux` but the key is different: packages installed on Linux may not work on Windows, so every operating system has its own cache."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "out",
+    "choices": [
+     "pip-Windows-74c0ae9e3910",
+     "pip-Linux-74c0ae9e3910",
+     "pip-Windows-84b35b85d419"
+    ],
+    "q": {
+     "tr": "Liste ilk hali, işletim sistemi `Windows`. Ekrana ne yazar?",
+     "en": "The list is in its first version and the operating system is `Windows`. What does it show on the screen?"
+    },
+    "explain": {
+     "tr": "Parmak izi paket listesinden gelir, listede değişiklik yok: `74c0ae9e3910`. Başı ise işletim sistemini yazar: `pip-Windows-`.",
+     "en": "The fingerprint comes from the package list, which did not change: `74c0ae9e3910`. The beginning names the operating system: `pip-Windows-`."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "cache_key": {
+       "r": "cache_key",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "cache_key": {
+       "r": "cache_key",
+       "t": "function"
+      },
+      "before": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "cache_key": {
+       "r": "cache_key",
+       "t": "function"
+      },
+      "before": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "after": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.6\\n'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "cache_key": {
+       "r": "cache_key",
+       "t": "function"
+      },
+      "before": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "after": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.6\\n'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "cache_key",
+     "vars": {
+      "runner_os": {
+       "r": "'Linux'",
+       "t": "str"
+      },
+      "requirements": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "cache_key": {
+       "r": "cache_key",
+       "t": "function"
+      },
+      "before": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "after": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.6\\n'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "cache_key",
+     "vars": {
+      "runner_os": {
+       "r": "'Linux'",
+       "t": "str"
+      },
+      "requirements": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "digest": {
+       "r": "'74c0ae9e3910c2d6234853bd80655a1c9fafeef9e5499c49d0d7e634db…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "cache_key": {
+       "r": "cache_key",
+       "t": "function"
+      },
+      "before": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "after": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.6\\n'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "cache_key",
+     "vars": {
+      "runner_os": {
+       "r": "'Linux'",
+       "t": "str"
+      },
+      "requirements": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "digest": {
+       "r": "'74c0ae9e3910c2d6234853bd80655a1c9fafeef9e5499c49d0d7e634db…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "'pip-Linux-74c0ae9e3910'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "cache_key": {
+       "r": "cache_key",
+       "t": "function"
+      },
+      "before": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "after": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.6\\n'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "pip-Linux-74c0ae9e3910\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "cache_key": {
+       "r": "cache_key",
+       "t": "function"
+      },
+      "before": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "after": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.6\\n'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "cache_key",
+     "vars": {
+      "runner_os": {
+       "r": "'Linux'",
+       "t": "str"
+      },
+      "requirements": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "pip-Linux-74c0ae9e3910\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "cache_key": {
+       "r": "cache_key",
+       "t": "function"
+      },
+      "before": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "after": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.6\\n'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "cache_key",
+     "vars": {
+      "runner_os": {
+       "r": "'Linux'",
+       "t": "str"
+      },
+      "requirements": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "digest": {
+       "r": "'74c0ae9e3910c2d6234853bd80655a1c9fafeef9e5499c49d0d7e634db…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "pip-Linux-74c0ae9e3910\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "cache_key": {
+       "r": "cache_key",
+       "t": "function"
+      },
+      "before": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "after": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.6\\n'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "cache_key",
+     "vars": {
+      "runner_os": {
+       "r": "'Linux'",
+       "t": "str"
+      },
+      "requirements": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "digest": {
+       "r": "'74c0ae9e3910c2d6234853bd80655a1c9fafeef9e5499c49d0d7e634db…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "pip-Linux-74c0ae9e3910\n"
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "'pip-Linux-74c0ae9e3910'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "cache_key": {
+       "r": "cache_key",
+       "t": "function"
+      },
+      "before": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "after": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.6\\n'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "pip-Linux-74c0ae9e3910\npip-Linux-74c0ae9e3910\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "cache_key": {
+       "r": "cache_key",
+       "t": "function"
+      },
+      "before": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "after": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.6\\n'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "cache_key",
+     "vars": {
+      "runner_os": {
+       "r": "'Linux'",
+       "t": "str"
+      },
+      "requirements": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.6\\n'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "pip-Linux-74c0ae9e3910\npip-Linux-74c0ae9e3910\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "cache_key": {
+       "r": "cache_key",
+       "t": "function"
+      },
+      "before": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "after": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.6\\n'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "cache_key",
+     "vars": {
+      "runner_os": {
+       "r": "'Linux'",
+       "t": "str"
+      },
+      "requirements": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.6\\n'",
+       "t": "str"
+      },
+      "digest": {
+       "r": "'84b35b85d41901804fa1267aad59e8e80e66a5d9d3169e1a12cb94e64f…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "pip-Linux-74c0ae9e3910\npip-Linux-74c0ae9e3910\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "cache_key": {
+       "r": "cache_key",
+       "t": "function"
+      },
+      "before": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "after": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.6\\n'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "cache_key",
+     "vars": {
+      "runner_os": {
+       "r": "'Linux'",
+       "t": "str"
+      },
+      "requirements": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.6\\n'",
+       "t": "str"
+      },
+      "digest": {
+       "r": "'84b35b85d41901804fa1267aad59e8e80e66a5d9d3169e1a12cb94e64f…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "pip-Linux-74c0ae9e3910\npip-Linux-74c0ae9e3910\n"
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "'pip-Linux-84b35b85d419'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "cache_key": {
+       "r": "cache_key",
+       "t": "function"
+      },
+      "before": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "after": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.6\\n'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "pip-Linux-74c0ae9e3910\npip-Linux-74c0ae9e3910\npip-Linux-84b35b85d419\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "cache_key": {
+       "r": "cache_key",
+       "t": "function"
+      },
+      "before": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "after": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.6\\n'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "cache_key",
+     "vars": {
+      "runner_os": {
+       "r": "'Windows'",
+       "t": "str"
+      },
+      "requirements": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "pip-Linux-74c0ae9e3910\npip-Linux-74c0ae9e3910\npip-Linux-84b35b85d419\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "cache_key": {
+       "r": "cache_key",
+       "t": "function"
+      },
+      "before": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "after": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.6\\n'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "cache_key",
+     "vars": {
+      "runner_os": {
+       "r": "'Windows'",
+       "t": "str"
+      },
+      "requirements": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "digest": {
+       "r": "'74c0ae9e3910c2d6234853bd80655a1c9fafeef9e5499c49d0d7e634db…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "pip-Linux-74c0ae9e3910\npip-Linux-74c0ae9e3910\npip-Linux-84b35b85d419\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "cache_key": {
+       "r": "cache_key",
+       "t": "function"
+      },
+      "before": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "after": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.6\\n'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "cache_key",
+     "vars": {
+      "runner_os": {
+       "r": "'Windows'",
+       "t": "str"
+      },
+      "requirements": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "digest": {
+       "r": "'74c0ae9e3910c2d6234853bd80655a1c9fafeef9e5499c49d0d7e634db…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "pip-Linux-74c0ae9e3910\npip-Linux-74c0ae9e3910\npip-Linux-84b35b85d419\n"
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "'pip-Windows-74c0ae9e3910'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "cache_key": {
+       "r": "cache_key",
+       "t": "function"
+      },
+      "before": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.5\\n'",
+       "t": "str"
+      },
+      "after": {
+       "r": "'pytest==8.4.2\\nrequests==2.32.6\\n'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "pip-Linux-74c0ae9e3910\npip-Linux-74c0ae9e3910\npip-Linux-84b35b85d419\npip-Windows-74c0ae9e3910\n"
+  }
+ ]
+}

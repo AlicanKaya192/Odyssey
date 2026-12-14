@@ -1,0 +1,2075 @@
+{
+ "code": [
+  "needs = {",
+  "    \"lint\": [],",
+  "    \"test\": [],",
+  "    \"docs\": [],",
+  "    \"build\": [\"lint\", \"test\"],",
+  "    \"deploy\": [\"build\"],",
+  "}",
+  "",
+  "",
+  "def waves(needs):",
+  "    done = []",
+  "    result = []",
+  "    while len(done) < len(needs):",
+  "        wave = [job for job in needs",
+  "                if job not in done and all(n in done for n in needs[job])]",
+  "        if not wave:",
+  "            raise ValueError(\"circular needs: \" + \", \".join(",
+  "                job for job in needs if job not in done))",
+  "        result.append(wave)",
+  "        done += wave",
+  "    return result",
+  "",
+  "",
+  "for number, wave in enumerate(waves(needs), start=1):",
+  "    print(number, wave)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`needs` sözlüğü kurulur: her iş, başlamadan önce beklediği işlerin listesine bağlanır.",
+    "en": "The `needs` dictionary is created: each job is linked to the list of jobs it waits for."
+   },
+   "why": {
+    "tr": "`lint`, `test` ve `docs` kimseyi beklemez (boş liste). `build`, `lint` ile `test`'i; `deploy` ise `build`'i bekler.",
+    "en": "`lint`, `test` and `docs` wait for no one (empty list). `build` waits for `lint` and `test`; `deploy` waits for `build`."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`waves` fonksiyonu tanımlanır: işleri dalgalara böler.",
+    "en": "The function `waves` is defined: it splits the jobs into waves."
+   },
+   "why": {
+    "tr": "Bir dalga, beklediği bütün işler bitmiş olan işlerin kümesidir. Aynı dalgadaki işler aynı anda çalışabilir. `def` fonksiyonun içini şimdi çalıştırmaz.",
+    "en": "A wave is the set of jobs whose awaited jobs have all finished. Jobs in the same wave can run at the same time. `def` does not run the body of the function now."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "`for` döngüsü başlar: önce `waves(needs)` çağrılır ve fonksiyonun içine girilir.",
+    "en": "The `for` loop starts: first `waves(needs)` is called and we go inside the function."
+   },
+   "why": {
+    "tr": "Döngü, fonksiyonun vereceği listeyi gezecek; o yüzden önce fonksiyonun bitmesi gerekir.",
+    "en": "The loop will walk through the list the function gives back, so the function has to finish first."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`done` boş bir liste olur.",
+    "en": "`done` becomes an empty list."
+   },
+   "why": {
+    "tr": "`done`, bitmiş işleri tutacak. Başta hiçbir iş bitmedi.",
+    "en": "`done` will hold the finished jobs. At the start no job has finished."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`result` boş bir liste olur.",
+    "en": "`result` becomes an empty list."
+   },
+   "why": {
+    "tr": "Dalgalar buraya sırayla eklenecek.",
+    "en": "The waves will be added here one by one."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`while` bakılır: `done` 0 iş, `needs` 5 iş; koşul doğru.",
+    "en": "`while` is checked: `done` has 0 jobs and `needs` has 5; the condition is true."
+   },
+   "why": {
+    "tr": "Bütün işler `done` içine girene kadar döngü sürer.",
+    "en": "The loop goes on until all jobs are in `done`."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "1. dalga bulunur: `wave` `['lint', 'test', 'docs']` olur.",
+    "en": "The 1st wave is found: `wave` becomes `['lint', 'test', 'docs']`."
+   },
+   "why": {
+    "tr": "Bu üç iş kimseyi beklemiyor, o yüzden şartları hemen sağlanır. `build` ve `deploy` bekliyor, bu yüzden dışarıda.",
+    "en": "These three jobs wait for no one, so their conditions are met at once. `build` and `deploy` are waiting, so they are left out."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`if not wave` bakılır: `wave` boş değil, koşul yanlış.",
+    "en": "`if not wave` is checked: `wave` is not empty, so the condition is false."
+   },
+   "why": {
+    "tr": "Boş dalga, işlerin birbirini beklediği (döngüsel) bir hata demektir. Burada hata yok, 17. satır atlanır.",
+    "en": "An empty wave would mean an error where jobs wait for each other (a cycle). There is no error here, so line 17 is skipped."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`result`'a bu dalga eklenir.",
+    "en": "This wave is added to `result`."
+   },
+   "why": {
+    "tr": "`result` artık içinde bir dalga olan bir liste.",
+    "en": "`result` is now a list with one wave in it."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`done` bu işlerle dolar: `['lint', 'test', 'docs']`.",
+    "en": "`done` fills up with these jobs: `['lint', 'test', 'docs']`."
+   },
+   "why": {
+    "tr": "Bu işler bitmiş sayılır; ancak şimdi onları bekleyen `build` başlayabilir.",
+    "en": "These jobs now count as finished; only now can `build`, which waits for them, start."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`while` yeniden bakılır: `done` 3 iş, `needs` 5 iş; koşul hâlâ doğru.",
+    "en": "`while` is checked again: `done` has 3 jobs and `needs` has 5; the condition is still true."
+   },
+   "why": {
+    "tr": "İki iş (`build` ve `deploy`) henüz bir dalgaya girmedi.",
+    "en": "Two jobs (`build` and `deploy`) are not in a wave yet."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "2. dalga bulunur: `wave` `['build']` olur.",
+    "en": "The 2nd wave is found: `wave` becomes `['build']`."
+   },
+   "why": {
+    "tr": "`build` beklediği `lint` ve `test` bittiği için başlayabilir. `deploy` ise beklediği `build` henüz bitmediği için dışarıda kalır.",
+    "en": "`build` can start because the `lint` and `test` it waits for have finished. `deploy` stays out because the `build` it waits for has not finished yet."
+   },
+   "ask": {
+    "type": "value",
+    "var": "wave",
+    "choices": [
+     "['build']",
+     "['build', 'deploy']",
+     "['deploy']"
+    ],
+    "q": {
+     "tr": "`done` `['lint', 'test', 'docs']`. Bu satırdan sonra `wave` ne olur?",
+     "en": "`done` is `['lint', 'test', 'docs']`. What is `wave` after this line?"
+    },
+    "explain": {
+     "tr": "Yalnızca `build`'in beklediği işler bitti. `deploy` `build`'i bekliyor ve `build` henüz `done` içinde değil; `deploy` bir sonraki dalgaya kalır.",
+     "en": "Only the jobs that `build` waits for have finished. `deploy` waits for `build`, which is not in `done` yet; `deploy` is left for the next wave."
+    }
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`if not wave` bakılır: `wave` boş değil, koşul yanlış.",
+    "en": "`if not wave` is checked: `wave` is not empty, so the condition is false."
+   },
+   "why": {
+    "tr": "Yine döngüsel bir hata yok.",
+    "en": "Again there is no cycle error."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`result`'a ikinci dalga eklenir.",
+    "en": "The second wave is added to `result`."
+   },
+   "why": {
+    "tr": "`result` şimdi iki dalga içeriyor.",
+    "en": "`result` now holds two waves."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`done` 4 iş olur: `build` da eklendi.",
+    "en": "`done` has 4 jobs: `build` was added too."
+   },
+   "why": {
+    "tr": "Artık `deploy`'un beklediği iş bitmiş sayılır.",
+    "en": "The job that `deploy` waits for now counts as finished."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`while` bakılır: `done` 4 iş, `needs` 5 iş; koşul doğru.",
+    "en": "`while` is checked: `done` has 4 jobs and `needs` has 5; the condition is true."
+   },
+   "why": {
+    "tr": "Geriye yalnızca `deploy` kaldı.",
+    "en": "Only `deploy` is left."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "3. dalga bulunur: `wave` `['deploy']` olur.",
+    "en": "The 3rd wave is found: `wave` becomes `['deploy']`."
+   },
+   "why": {
+    "tr": "`build` bittiği için `deploy` başlayabilir. Bu zincirin son halkası.",
+    "en": "`build` has finished, so `deploy` can start. This is the last link of the chain."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`if not wave` bakılır: `wave` boş değil, koşul yanlış.",
+    "en": "`if not wave` is checked: `wave` is not empty, so the condition is false."
+   },
+   "why": {
+    "tr": "Hata yok.",
+    "en": "No error."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`result`'a üçüncü dalga eklenir.",
+    "en": "The third wave is added to `result`."
+   },
+   "why": {
+    "tr": "`result` üç dalga içeriyor.",
+    "en": "`result` holds three waves."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`done` 5 iş olur: bütün işler bitti.",
+    "en": "`done` has 5 jobs: all jobs have finished."
+   },
+   "why": {
+    "tr": "Artık hiçbir iş beklemiyor.",
+    "en": "No job is waiting any more."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`while` bakılır: `done` 5 iş, `needs` 5 iş; koşul yanlış, döngü biter.",
+    "en": "`while` is checked: `done` has 5 jobs and `needs` has 5; the condition is false, so the loop ends."
+   },
+   "why": {
+    "tr": "Bütün işler bir dalgaya girdi.",
+    "en": "Every job has landed in a wave."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`return result` hazırlanır: üç dalganın listesi.",
+    "en": "`return result` is ready: the list of the three waves."
+   },
+   "why": {
+    "tr": "Döngü bitince 21. satıra gelinir. 14. satıra dönülmez, çünkü bu satır döngünün dışında.",
+    "en": "When the loop ends we reach line 21. We do not go back to line 14, because this line is outside the loop."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     21,
+     14,
+     19
+    ],
+    "q": {
+     "tr": "`done` 5 iş, koşul yanlış oldu. Şimdi hangi satır çalışır?",
+     "en": "`done` has 5 jobs and the condition turned false. Which line runs now?"
+    },
+    "explain": {
+     "tr": "`while` yanlış olunca döngünün içine bir daha girilmez; sıradaki satır döngünün altındaki `return result` (21. satır).",
+     "en": "When `while` is false, the loop body is not entered again; the next line is the `return result` below the loop (line 21)."
+    }
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "Fonksiyon üç dalgalı listeyi geri verir; `for` ilk dalgayı alır: `number` 1, `wave` `['lint', 'test', 'docs']` olur.",
+    "en": "The function gives back the list of three waves; `for` takes the first one: `number` becomes 1 and `wave` becomes `['lint', 'test', 'docs']`."
+   },
+   "why": {
+    "tr": "`enumerate(..., start=1)` sıra numarasını 1'den başlatır; böylece \"1. dalga\" diyebiliriz.",
+    "en": "`enumerate(..., start=1)` starts the count at 1, so we can say \"wave 1\"."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`print` ekrana `1 ['lint', 'test', 'docs']` yazar.",
+    "en": "`print` shows `1 ['lint', 'test', 'docs']` on the screen."
+   },
+   "why": {
+    "tr": "Bu üç iş aynı anda çalışır; hat önce bunları bitirir.",
+    "en": "These three jobs run at the same time; the pipeline finishes them first."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "1 ['lint', 'test', 'docs']",
+     "1 ['lint']",
+     "1 ['lint', 'test', 'docs', 'build', 'deploy']"
+    ],
+    "q": {
+     "tr": "Döngünün ilk turunda ekrana ne yazar?",
+     "en": "What does the first pass of the loop show on the screen?"
+    },
+    "explain": {
+     "tr": "1. dalgaya beklemeyen üç iş girmişti. `build` ve `deploy` başka işleri beklediği için sonraki dalgalarda.",
+     "en": "The 1st wave held the three jobs that wait for nothing. `build` and `deploy` wait for other jobs, so they come in later waves."
+    }
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "2. tur: `number` 2, `wave` `['build']` olur.",
+    "en": "2nd pass: `number` becomes 2 and `wave` becomes `['build']`."
+   },
+   "why": {
+    "tr": "Fonksiyon bir kez çalıştı ve bütün dalgaları verdi; döngü onları sırayla gezer.",
+    "en": "The function ran once and gave all the waves; the loop walks through them in order."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`print` ekrana `2 ['build']` yazar.",
+    "en": "`print` shows `2 ['build']` on the screen."
+   },
+   "why": {
+    "tr": "`build`, `lint` ve `test` bittikten sonra çalışır.",
+    "en": "`build` runs after `lint` and `test` have finished."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "3. tur: `number` 3, `wave` `['deploy']` olur.",
+    "en": "3rd pass: `number` becomes 3 and `wave` becomes `['deploy']`."
+   },
+   "why": {
+    "tr": "Son dalga.",
+    "en": "The last wave."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`print` ekrana `3 ['deploy']` yazar.",
+    "en": "`print` shows `3 ['deploy']` on the screen."
+   },
+   "why": {
+    "tr": "`deploy` en sonda çalışır. Üç dalga, beş işin hangi sırayla çalışacağını gösteriyor.",
+    "en": "`deploy` runs last. The three waves show in which order the five jobs will run."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "Listede dalga kalmadı; döngü biter.",
+    "en": "No wave is left in the list; the loop ends."
+   },
+   "why": {
+    "tr": "`number` ve `wave` son değerlerinde kalır.",
+    "en": "`number` and `wave` keep their last values."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "waves",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "waves",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "done": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "waves",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "result": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 3
+      },
+      "done": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "waves",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "result": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 3
+      },
+      "done": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "waves",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "result": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 3
+      },
+      "wave": {
+       "r": "['lint', 'test', 'docs']",
+       "t": "list",
+       "items": [
+        "'lint'",
+        "'test'",
+        "'docs'"
+       ],
+       "ref": 4
+      },
+      "done": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "waves",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "result": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 3
+      },
+      "wave": {
+       "r": "['lint', 'test', 'docs']",
+       "t": "list",
+       "items": [
+        "'lint'",
+        "'test'",
+        "'docs'"
+       ],
+       "ref": 4
+      },
+      "done": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "waves",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "result": {
+       "r": "[['lint', 'test', 'docs']]",
+       "t": "list",
+       "items": [
+        "['lint', 'test', 'docs']"
+       ],
+       "ref": 3
+      },
+      "wave": {
+       "r": "['lint', 'test', 'docs']",
+       "t": "list",
+       "items": [
+        "'lint'",
+        "'test'",
+        "'docs'"
+       ],
+       "ref": 4
+      },
+      "done": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "waves",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "result": {
+       "r": "[['lint', 'test', 'docs']]",
+       "t": "list",
+       "items": [
+        "['lint', 'test', 'docs']"
+       ],
+       "ref": 3
+      },
+      "wave": {
+       "r": "['lint', 'test', 'docs']",
+       "t": "list",
+       "items": [
+        "'lint'",
+        "'test'",
+        "'docs'"
+       ],
+       "ref": 4
+      },
+      "done": {
+       "r": "['lint', 'test', 'docs']",
+       "t": "list",
+       "items": [
+        "'lint'",
+        "'test'",
+        "'docs'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "waves",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "result": {
+       "r": "[['lint', 'test', 'docs']]",
+       "t": "list",
+       "items": [
+        "['lint', 'test', 'docs']"
+       ],
+       "ref": 3
+      },
+      "wave": {
+       "r": "['lint', 'test', 'docs']",
+       "t": "list",
+       "items": [
+        "'lint'",
+        "'test'",
+        "'docs'"
+       ],
+       "ref": 4
+      },
+      "done": {
+       "r": "['lint', 'test', 'docs']",
+       "t": "list",
+       "items": [
+        "'lint'",
+        "'test'",
+        "'docs'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "waves",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "result": {
+       "r": "[['lint', 'test', 'docs']]",
+       "t": "list",
+       "items": [
+        "['lint', 'test', 'docs']"
+       ],
+       "ref": 3
+      },
+      "wave": {
+       "r": "['build']",
+       "t": "list",
+       "items": [
+        "'build'"
+       ],
+       "ref": 5
+      },
+      "done": {
+       "r": "['lint', 'test', 'docs']",
+       "t": "list",
+       "items": [
+        "'lint'",
+        "'test'",
+        "'docs'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "waves",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "result": {
+       "r": "[['lint', 'test', 'docs']]",
+       "t": "list",
+       "items": [
+        "['lint', 'test', 'docs']"
+       ],
+       "ref": 3
+      },
+      "wave": {
+       "r": "['build']",
+       "t": "list",
+       "items": [
+        "'build'"
+       ],
+       "ref": 5
+      },
+      "done": {
+       "r": "['lint', 'test', 'docs']",
+       "t": "list",
+       "items": [
+        "'lint'",
+        "'test'",
+        "'docs'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "waves",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "result": {
+       "r": "[['lint', 'test', 'docs'], ['build']]",
+       "t": "list",
+       "items": [
+        "['lint', 'test', 'docs']",
+        "['build']"
+       ],
+       "ref": 3
+      },
+      "wave": {
+       "r": "['build']",
+       "t": "list",
+       "items": [
+        "'build'"
+       ],
+       "ref": 5
+      },
+      "done": {
+       "r": "['lint', 'test', 'docs']",
+       "t": "list",
+       "items": [
+        "'lint'",
+        "'test'",
+        "'docs'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "waves",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "result": {
+       "r": "[['lint', 'test', 'docs'], ['build']]",
+       "t": "list",
+       "items": [
+        "['lint', 'test', 'docs']",
+        "['build']"
+       ],
+       "ref": 3
+      },
+      "wave": {
+       "r": "['build']",
+       "t": "list",
+       "items": [
+        "'build'"
+       ],
+       "ref": 5
+      },
+      "done": {
+       "r": "['lint', 'test', 'docs', 'build']",
+       "t": "list",
+       "items": [
+        "'lint'",
+        "'test'",
+        "'docs'",
+        "'build'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "waves",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "result": {
+       "r": "[['lint', 'test', 'docs'], ['build']]",
+       "t": "list",
+       "items": [
+        "['lint', 'test', 'docs']",
+        "['build']"
+       ],
+       "ref": 3
+      },
+      "wave": {
+       "r": "['build']",
+       "t": "list",
+       "items": [
+        "'build'"
+       ],
+       "ref": 5
+      },
+      "done": {
+       "r": "['lint', 'test', 'docs', 'build']",
+       "t": "list",
+       "items": [
+        "'lint'",
+        "'test'",
+        "'docs'",
+        "'build'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "waves",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "result": {
+       "r": "[['lint', 'test', 'docs'], ['build']]",
+       "t": "list",
+       "items": [
+        "['lint', 'test', 'docs']",
+        "['build']"
+       ],
+       "ref": 3
+      },
+      "wave": {
+       "r": "['deploy']",
+       "t": "list",
+       "items": [
+        "'deploy'"
+       ],
+       "ref": 6
+      },
+      "done": {
+       "r": "['lint', 'test', 'docs', 'build']",
+       "t": "list",
+       "items": [
+        "'lint'",
+        "'test'",
+        "'docs'",
+        "'build'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "waves",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "result": {
+       "r": "[['lint', 'test', 'docs'], ['build']]",
+       "t": "list",
+       "items": [
+        "['lint', 'test', 'docs']",
+        "['build']"
+       ],
+       "ref": 3
+      },
+      "wave": {
+       "r": "['deploy']",
+       "t": "list",
+       "items": [
+        "'deploy'"
+       ],
+       "ref": 6
+      },
+      "done": {
+       "r": "['lint', 'test', 'docs', 'build']",
+       "t": "list",
+       "items": [
+        "'lint'",
+        "'test'",
+        "'docs'",
+        "'build'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "waves",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "result": {
+       "r": "[['lint', 'test', 'docs'], ['build'], ['deploy']]",
+       "t": "list",
+       "items": [
+        "['lint', 'test', 'docs']",
+        "['build']",
+        "['deploy']"
+       ],
+       "ref": 3
+      },
+      "wave": {
+       "r": "['deploy']",
+       "t": "list",
+       "items": [
+        "'deploy'"
+       ],
+       "ref": 6
+      },
+      "done": {
+       "r": "['lint', 'test', 'docs', 'build']",
+       "t": "list",
+       "items": [
+        "'lint'",
+        "'test'",
+        "'docs'",
+        "'build'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "waves",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "result": {
+       "r": "[['lint', 'test', 'docs'], ['build'], ['deploy']]",
+       "t": "list",
+       "items": [
+        "['lint', 'test', 'docs']",
+        "['build']",
+        "['deploy']"
+       ],
+       "ref": 3
+      },
+      "wave": {
+       "r": "['deploy']",
+       "t": "list",
+       "items": [
+        "'deploy'"
+       ],
+       "ref": 6
+      },
+      "done": {
+       "r": "['lint', 'test', 'docs', 'build', 'deploy']",
+       "t": "list",
+       "items": [
+        "'lint'",
+        "'test'",
+        "'docs'",
+        "'build'",
+        "'deploy'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "waves",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "result": {
+       "r": "[['lint', 'test', 'docs'], ['build'], ['deploy']]",
+       "t": "list",
+       "items": [
+        "['lint', 'test', 'docs']",
+        "['build']",
+        "['deploy']"
+       ],
+       "ref": 3
+      },
+      "wave": {
+       "r": "['deploy']",
+       "t": "list",
+       "items": [
+        "'deploy'"
+       ],
+       "ref": 6
+      },
+      "done": {
+       "r": "['lint', 'test', 'docs', 'build', 'deploy']",
+       "t": "list",
+       "items": [
+        "'lint'",
+        "'test'",
+        "'docs'",
+        "'build'",
+        "'deploy'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "waves",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "result": {
+       "r": "[['lint', 'test', 'docs'], ['build'], ['deploy']]",
+       "t": "list",
+       "items": [
+        "['lint', 'test', 'docs']",
+        "['build']",
+        "['deploy']"
+       ],
+       "ref": 3
+      },
+      "wave": {
+       "r": "['deploy']",
+       "t": "list",
+       "items": [
+        "'deploy'"
+       ],
+       "ref": 6
+      },
+      "done": {
+       "r": "['lint', 'test', 'docs', 'build', 'deploy']",
+       "t": "list",
+       "items": [
+        "'lint'",
+        "'test'",
+        "'docs'",
+        "'build'",
+        "'deploy'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "kind": "return",
+   "value": "[['lint', 'test', 'docs'], ['build'], ['deploy']]",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      },
+      "number": {
+       "r": "1",
+       "t": "int"
+      },
+      "wave": {
+       "r": "['lint', 'test', 'docs']",
+       "t": "list",
+       "items": [
+        "'lint'",
+        "'test'",
+        "'docs'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      },
+      "number": {
+       "r": "1",
+       "t": "int"
+      },
+      "wave": {
+       "r": "['lint', 'test', 'docs']",
+       "t": "list",
+       "items": [
+        "'lint'",
+        "'test'",
+        "'docs'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "1 ['lint', 'test', 'docs']\n"
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      },
+      "number": {
+       "r": "2",
+       "t": "int"
+      },
+      "wave": {
+       "r": "['build']",
+       "t": "list",
+       "items": [
+        "'build'"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": "1 ['lint', 'test', 'docs']\n"
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      },
+      "number": {
+       "r": "2",
+       "t": "int"
+      },
+      "wave": {
+       "r": "['build']",
+       "t": "list",
+       "items": [
+        "'build'"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": "1 ['lint', 'test', 'docs']\n2 ['build']\n"
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      },
+      "number": {
+       "r": "3",
+       "t": "int"
+      },
+      "wave": {
+       "r": "['deploy']",
+       "t": "list",
+       "items": [
+        "'deploy'"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": "1 ['lint', 'test', 'docs']\n2 ['build']\n"
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      },
+      "number": {
+       "r": "3",
+       "t": "int"
+      },
+      "wave": {
+       "r": "['deploy']",
+       "t": "list",
+       "items": [
+        "'deploy'"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": "1 ['lint', 'test', 'docs']\n2 ['build']\n3 ['deploy']\n"
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "needs": {
+       "r": "{'lint': [], 'test': [], 'docs': [], 'build': ['lint', 'tes…",
+       "t": "dict",
+       "items": [
+        "'lint': []",
+        "'test': []",
+        "'docs': []",
+        "'build': ['lint', 'test']",
+        "'deploy': ['build']"
+       ],
+       "ref": 1
+      },
+      "waves": {
+       "r": "waves",
+       "t": "function"
+      },
+      "number": {
+       "r": "3",
+       "t": "int"
+      },
+      "wave": {
+       "r": "['deploy']",
+       "t": "list",
+       "items": [
+        "'deploy'"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": "1 ['lint', 'test', 'docs']\n2 ['build']\n3 ['deploy']\n"
+  }
+ ]
+}

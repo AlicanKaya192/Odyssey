@@ -81,6 +81,10 @@ for start in range(0, len(servers), batch):
     print(f"  after: new {len(updated)}, old {old}")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kademeli -->
+
 ```text
 updating web1, web2  serving 3/5
   after: new 2, old 3

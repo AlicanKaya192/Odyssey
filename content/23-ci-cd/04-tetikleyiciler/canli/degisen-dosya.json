@@ -1,0 +1,1535 @@
+{
+ "code": [
+  "def would_run(branch, changed, branches, ignored):",
+  "    if not any(matches(pattern, branch) for pattern in branches):",
+  "        return False",
+  "    for path in changed:",
+  "        if not any(matches(pattern, path) for pattern in ignored):",
+  "            return True",
+  "    return False",
+  "",
+  "",
+  "ignored = [\"docs/**\", \"**.md\"]",
+  "print(would_run(\"main\", [\"docs/setup.md\"], [\"main\"], ignored))",
+  "print(would_run(\"main\", [\"README.md\", \"app/core.py\"], [\"main\"], ignored))",
+  "print(would_run(\"feature/login\", [\"app/core.py\"], [\"main\"], ignored))"
+ ],
+ "setup": [
+  "import re",
+  "",
+  "",
+  "def matches(pattern, path):",
+  "    regex = \"\"",
+  "    i = 0",
+  "    while i < len(pattern):",
+  "        if pattern[i:i + 2] == \"**\":",
+  "            regex += \".*\"",
+  "            i += 2",
+  "        elif pattern[i] == \"*\":",
+  "            regex += \"[^/]*\"",
+  "            i += 1",
+  "        else:",
+  "            regex += re.escape(pattern[i])",
+  "            i += 1",
+  "    return re.fullmatch(regex, path) is not None"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`would_run` fonksiyonu tanımlanır: GitHub'ın hattı çalıştırıp çalıştırmayacağını taklit eder.",
+    "en": "The function `would_run` is defined: it imitates whether GitHub would run the pipeline."
+   },
+   "why": {
+    "tr": "`matches` fonksiyonu önceki örnekteki gibi hazır; ayrıca gösterilmiyor. `def` bu fonksiyonun içini şimdi çalıştırmaz.",
+    "en": "The `matches` function is ready, as in the previous example; it is not shown again. `def` does not run the body of this function now."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`ignored` listesi kurulur: `docs/**` ve `**.md`.",
+    "en": "The `ignored` list is created: `docs/**` and `**.md`."
+   },
+   "why": {
+    "tr": "Bunlar `paths-ignore` süzgeci: değişen dosyaların hepsi bu kalıplara uyuyorsa hat çalışmaz.",
+    "en": "These are the `paths-ignore` filter: if all changed files fit these patterns, the pipeline does not run."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "1. deneme: `main` dalında yalnızca `docs/setup.md` değişti. Fonksiyona girilir.",
+    "en": "1st try: only `docs/setup.md` changed on the `main` branch. We go into the function."
+   },
+   "why": {
+    "tr": "Bu satır ve sonraki iki deneme dersin parçası. `branches` listesinde yalnızca `main` var.",
+    "en": "This line and the next two tries are part of the lesson. The `branches` list holds only `main`."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Dal denetlenir: `main`, `branches` içindeki `main` kalıbına uyar.",
+    "en": "The branch is checked: `main` matches the `main` pattern in `branches`."
+   },
+   "why": {
+    "tr": "Koşul \"hiçbir kalıba uymuyorsa\" diye soruyor; uyduğu için cevap hayır ve `return False` atlanır.",
+    "en": "The condition asks \"if it matches none of the patterns\"; it does match, so the answer is no and `return False` is skipped."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Döngü değişen dosyaları gezer: `path` `'docs/setup.md'` olur.",
+    "en": "The loop walks through the changed files: `path` becomes `'docs/setup.md'`."
+   },
+   "why": {
+    "tr": "Hattın çalışması için değişen dosyalardan **en az birinin** süzgeç dışında kalması gerekir.",
+    "en": "For the pipeline to run, **at least one** of the changed files must fall outside the filter."
+   },
+   "focus": {
+    "var": "changed",
+    "index": 0
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`docs/setup.md`, `docs/**` kalıbına uyar; bu dosya yoksayılır.",
+    "en": "`docs/setup.md` matches the `docs/**` pattern; this file is ignored."
+   },
+   "why": {
+    "tr": "\"Hiçbir yoksayma kalıbına uymuyorsa\" koşulu yanlış çıkar, bu yüzden `return True` çalışmaz.",
+    "en": "The condition \"if it matches no ignore pattern\" comes out false, so `return True` does not run."
+   },
+   "focus": {
+    "var": "changed",
+    "index": 0
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Döngü başa döner: değişen dosya kalmadı.",
+    "en": "The loop goes back to the top: no changed file is left."
+   },
+   "why": {
+    "tr": "Bütün dosyalar yoksayıldı; `True` döndürecek bir dosya bulunamadı.",
+    "en": "All files were ignored; no file was found that would give `True`."
+   },
+   "focus": {
+    "var": "changed",
+    "index": 0
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`return False` hazırlanır: hat çalışmayacak.",
+    "en": "`return False` is ready: the pipeline will not run."
+   },
+   "why": {
+    "tr": "Döngü bitince buraya gelinir: hiçbir dosya hattı tetiklemedi.",
+    "en": "We get here when the loop ends: no file triggered the pipeline."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     7,
+     6
+    ],
+    "q": {
+     "tr": "Tek dosya vardı ve o da yoksayıldı. Döngü bitince hangi satır çalışır?",
+     "en": "There was one file and it was ignored. Which line runs when the loop ends?"
+    },
+    "explain": {
+     "tr": "`return True` (6. satır) yalnızca süzgeç dışında bir dosya bulununca çalışır. Böyle dosya olmadığı için döngü sonundaki 7. satıra gelinir.",
+     "en": "`return True` (line 6) only runs when a file outside the filter is found. There is no such file, so we reach line 7 after the loop."
+    }
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`False` geri verilir; `print` bunu ekrana yazar.",
+    "en": "`False` is given back; `print` shows it on the screen."
+   },
+   "why": {
+    "tr": "Yalnızca belge değişince test hattı çalışmaz; makine dakikası boşa gitmez.",
+    "en": "When only a document changes, the test pipeline does not run; no machine minutes are wasted."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "2. deneme: `README.md` ve `app/core.py` değişti. Fonksiyona girilir.",
+    "en": "2nd try: `README.md` and `app/core.py` changed. We go into the function."
+   },
+   "why": {
+    "tr": "Bu sefer bir belge dosyası ve bir kod dosyası birlikte değişti.",
+    "en": "This time a document file and a code file changed together."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Dal denetlenir: `main` kalıba uyar, `return False` atlanır.",
+    "en": "The branch is checked: `main` matches, so `return False` is skipped."
+   },
+   "why": {
+    "tr": "Dal şartı tamam; şimdi dosyalara bakılacak.",
+    "en": "The branch condition is fine; now the files will be checked."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`path` `'README.md'` olur.",
+    "en": "`path` becomes `'README.md'`."
+   },
+   "why": {
+    "tr": "Döngü değişen dosyaları sırayla gezer.",
+    "en": "The loop walks through the changed files in order."
+   },
+   "focus": {
+    "var": "changed",
+    "index": 0
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`README.md`, `**.md` kalıbına uyar; bu dosya yoksayılır.",
+    "en": "`README.md` matches the `**.md` pattern; this file is ignored."
+   },
+   "why": {
+    "tr": "Hat bu dosya yüzünden çalışmaz, ama başka bir dosya olabilir; döngü sürer.",
+    "en": "The pipeline would not run because of this file, but there may be another one; the loop goes on."
+   },
+   "focus": {
+    "var": "changed",
+    "index": 0
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`path` `'app/core.py'` olur.",
+    "en": "`path` becomes `'app/core.py'`."
+   },
+   "why": {
+    "tr": "Listedeki ikinci dosya.",
+    "en": "The second file in the list."
+   },
+   "focus": {
+    "var": "changed",
+    "index": 1
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`app/core.py` hiçbir yoksayma kalıbına uymaz.",
+    "en": "`app/core.py` does not match any ignore pattern."
+   },
+   "why": {
+    "tr": "`.py` uzantısı `**.md` ile örtüşmez ve dosya `docs/` altında değil. Bu yüzden \"hiçbirine uymuyor\" koşulu doğru olur.",
+    "en": "The `.py` ending does not fit `**.md` and the file is not under `docs/`. So the \"matches none of them\" condition is true."
+   },
+   "focus": {
+    "var": "changed",
+    "index": 1
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`return True` hazırlanır: hat çalışacak.",
+    "en": "`return True` is ready: the pipeline will run."
+   },
+   "why": {
+    "tr": "Tek bir kod dosyası yetti; bir dosya bile süzgeç dışındaysa hat çalışır.",
+    "en": "One code file was enough; if even one file is outside the filter, the pipeline runs."
+   },
+   "focus": {
+    "var": "changed",
+    "index": 1
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`True` geri verilir; `print` bunu ekrana yazar.",
+    "en": "`True` is given back; `print` shows it on the screen."
+   },
+   "why": {
+    "tr": "Belge değişikliği kodla birlikte gelirse hat yine de çalışır.",
+    "en": "If a document change comes together with code, the pipeline still runs."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "out",
+    "choices": [
+     "True",
+     "False"
+    ],
+    "q": {
+     "tr": "`README.md` yoksayıldı ama `app/core.py` yoksayılmadı. Ekrana ne yazar?",
+     "en": "`README.md` was ignored but `app/core.py` was not. What does it show?"
+    },
+    "explain": {
+     "tr": "Hattın çalışması için tek bir dosyanın bile süzgeç dışında kalması yeter; bu yüzden `True`.",
+     "en": "One file outside the filter is enough for the pipeline to run; so `True`."
+    }
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "3. deneme: `feature/login` dalında `app/core.py` değişti. Fonksiyona girilir.",
+    "en": "3rd try: `app/core.py` changed on the `feature/login` branch. We go into the function."
+   },
+   "why": {
+    "tr": "Dosya bu sefer hattı tetikler, ama dal `branches` listesinde yok.",
+    "en": "The file would trigger the pipeline this time, but the branch is not in the `branches` list."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Dal denetlenir: `feature/login`, `main` kalıbına uymaz.",
+    "en": "The branch is checked: `feature/login` does not match `main`."
+   },
+   "why": {
+    "tr": "Hiçbir dal kalıbına uymadığı için `if` doğru olur ve içine girilir.",
+    "en": "It matches no branch pattern, so the `if` becomes true and we go inside it."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`return False` hazırlanır: hat çalışmayacak.",
+    "en": "`return False` is ready: the pipeline will not run."
+   },
+   "why": {
+    "tr": "Dal şartı tutmadı; dosyalara bakmaya bile gerek kalmadı. Dal ve yol süzgeci birlikte yazılırsa iki şart da tutmalı.",
+    "en": "The branch condition failed; there was no need to look at the files at all. When a branch and a path filter are written together, both must hold."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     3,
+     4,
+     6
+    ],
+    "q": {
+     "tr": "`feature/login` dalı `main` listesinde yok. Şimdi hangi satır çalışır?",
+     "en": "`feature/login` is not in the `main` list. Which line runs now?"
+    },
+    "explain": {
+     "tr": "Dal şartı tutmayınca `if`'in içindeki `return False` (3. satır) hemen çalışır. Döngüye (4. satır) hiç girilmez.",
+     "en": "When the branch condition fails, the `return False` inside the `if` (line 3) runs at once. The loop (line 4) is never entered."
+    }
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`False` geri verilir; `print` bunu ekrana yazar.",
+    "en": "`False` is given back; `print` shows it on the screen."
+   },
+   "why": {
+    "tr": "Dosya kod bile olsa, dal süzgecini geçmeyen bir dalda hat çalışmaz.",
+    "en": "Even if the file is code, the pipeline does not run on a branch that fails the branch filter."
+   },
+   "kind": "return"
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "would_run",
+     "vars": {
+      "branch": {
+       "r": "'main'",
+       "t": "str"
+      },
+      "changed": {
+       "r": "['docs/setup.md']",
+       "t": "list",
+       "items": [
+        "'docs/setup.md'"
+       ],
+       "ref": 2
+      },
+      "branches": {
+       "r": "['main']",
+       "t": "list",
+       "items": [
+        "'main'"
+       ],
+       "ref": 3
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "would_run",
+     "vars": {
+      "branch": {
+       "r": "'main'",
+       "t": "str"
+      },
+      "changed": {
+       "r": "['docs/setup.md']",
+       "t": "list",
+       "items": [
+        "'docs/setup.md'"
+       ],
+       "ref": 2
+      },
+      "branches": {
+       "r": "['main']",
+       "t": "list",
+       "items": [
+        "'main'"
+       ],
+       "ref": 3
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "would_run",
+     "vars": {
+      "branch": {
+       "r": "'main'",
+       "t": "str"
+      },
+      "changed": {
+       "r": "['docs/setup.md']",
+       "t": "list",
+       "items": [
+        "'docs/setup.md'"
+       ],
+       "ref": 2
+      },
+      "branches": {
+       "r": "['main']",
+       "t": "list",
+       "items": [
+        "'main'"
+       ],
+       "ref": 3
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      },
+      "path": {
+       "r": "'docs/setup.md'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "would_run",
+     "vars": {
+      "branch": {
+       "r": "'main'",
+       "t": "str"
+      },
+      "changed": {
+       "r": "['docs/setup.md']",
+       "t": "list",
+       "items": [
+        "'docs/setup.md'"
+       ],
+       "ref": 2
+      },
+      "branches": {
+       "r": "['main']",
+       "t": "list",
+       "items": [
+        "'main'"
+       ],
+       "ref": 3
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      },
+      "path": {
+       "r": "'docs/setup.md'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "would_run",
+     "vars": {
+      "branch": {
+       "r": "'main'",
+       "t": "str"
+      },
+      "changed": {
+       "r": "['docs/setup.md']",
+       "t": "list",
+       "items": [
+        "'docs/setup.md'"
+       ],
+       "ref": 2
+      },
+      "branches": {
+       "r": "['main']",
+       "t": "list",
+       "items": [
+        "'main'"
+       ],
+       "ref": 3
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      },
+      "path": {
+       "r": "'docs/setup.md'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "would_run",
+     "vars": {
+      "branch": {
+       "r": "'main'",
+       "t": "str"
+      },
+      "changed": {
+       "r": "['docs/setup.md']",
+       "t": "list",
+       "items": [
+        "'docs/setup.md'"
+       ],
+       "ref": 2
+      },
+      "branches": {
+       "r": "['main']",
+       "t": "list",
+       "items": [
+        "'main'"
+       ],
+       "ref": 3
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      },
+      "path": {
+       "r": "'docs/setup.md'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "value": "False",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "False\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "would_run",
+     "vars": {
+      "branch": {
+       "r": "'main'",
+       "t": "str"
+      },
+      "changed": {
+       "r": "['README.md', 'app/core.py']",
+       "t": "list",
+       "items": [
+        "'README.md'",
+        "'app/core.py'"
+       ],
+       "ref": 4
+      },
+      "branches": {
+       "r": "['main']",
+       "t": "list",
+       "items": [
+        "'main'"
+       ],
+       "ref": 3
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "False\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "would_run",
+     "vars": {
+      "branch": {
+       "r": "'main'",
+       "t": "str"
+      },
+      "changed": {
+       "r": "['README.md', 'app/core.py']",
+       "t": "list",
+       "items": [
+        "'README.md'",
+        "'app/core.py'"
+       ],
+       "ref": 4
+      },
+      "branches": {
+       "r": "['main']",
+       "t": "list",
+       "items": [
+        "'main'"
+       ],
+       "ref": 3
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "False\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "would_run",
+     "vars": {
+      "branch": {
+       "r": "'main'",
+       "t": "str"
+      },
+      "changed": {
+       "r": "['README.md', 'app/core.py']",
+       "t": "list",
+       "items": [
+        "'README.md'",
+        "'app/core.py'"
+       ],
+       "ref": 4
+      },
+      "branches": {
+       "r": "['main']",
+       "t": "list",
+       "items": [
+        "'main'"
+       ],
+       "ref": 3
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      },
+      "path": {
+       "r": "'README.md'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "False\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "would_run",
+     "vars": {
+      "branch": {
+       "r": "'main'",
+       "t": "str"
+      },
+      "changed": {
+       "r": "['README.md', 'app/core.py']",
+       "t": "list",
+       "items": [
+        "'README.md'",
+        "'app/core.py'"
+       ],
+       "ref": 4
+      },
+      "branches": {
+       "r": "['main']",
+       "t": "list",
+       "items": [
+        "'main'"
+       ],
+       "ref": 3
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      },
+      "path": {
+       "r": "'README.md'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "False\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "would_run",
+     "vars": {
+      "branch": {
+       "r": "'main'",
+       "t": "str"
+      },
+      "changed": {
+       "r": "['README.md', 'app/core.py']",
+       "t": "list",
+       "items": [
+        "'README.md'",
+        "'app/core.py'"
+       ],
+       "ref": 4
+      },
+      "branches": {
+       "r": "['main']",
+       "t": "list",
+       "items": [
+        "'main'"
+       ],
+       "ref": 3
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      },
+      "path": {
+       "r": "'app/core.py'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "False\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "would_run",
+     "vars": {
+      "branch": {
+       "r": "'main'",
+       "t": "str"
+      },
+      "changed": {
+       "r": "['README.md', 'app/core.py']",
+       "t": "list",
+       "items": [
+        "'README.md'",
+        "'app/core.py'"
+       ],
+       "ref": 4
+      },
+      "branches": {
+       "r": "['main']",
+       "t": "list",
+       "items": [
+        "'main'"
+       ],
+       "ref": 3
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      },
+      "path": {
+       "r": "'app/core.py'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "False\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "would_run",
+     "vars": {
+      "branch": {
+       "r": "'main'",
+       "t": "str"
+      },
+      "changed": {
+       "r": "['README.md', 'app/core.py']",
+       "t": "list",
+       "items": [
+        "'README.md'",
+        "'app/core.py'"
+       ],
+       "ref": 4
+      },
+      "branches": {
+       "r": "['main']",
+       "t": "list",
+       "items": [
+        "'main'"
+       ],
+       "ref": 3
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      },
+      "path": {
+       "r": "'app/core.py'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "False\n"
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "True",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "False\nTrue\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "would_run",
+     "vars": {
+      "branch": {
+       "r": "'feature/login'",
+       "t": "str"
+      },
+      "changed": {
+       "r": "['app/core.py']",
+       "t": "list",
+       "items": [
+        "'app/core.py'"
+       ],
+       "ref": 5
+      },
+      "branches": {
+       "r": "['main']",
+       "t": "list",
+       "items": [
+        "'main'"
+       ],
+       "ref": 3
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "False\nTrue\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "would_run",
+     "vars": {
+      "branch": {
+       "r": "'feature/login'",
+       "t": "str"
+      },
+      "changed": {
+       "r": "['app/core.py']",
+       "t": "list",
+       "items": [
+        "'app/core.py'"
+       ],
+       "ref": 5
+      },
+      "branches": {
+       "r": "['main']",
+       "t": "list",
+       "items": [
+        "'main'"
+       ],
+       "ref": 3
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "False\nTrue\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "would_run",
+     "vars": {
+      "branch": {
+       "r": "'feature/login'",
+       "t": "str"
+      },
+      "changed": {
+       "r": "['app/core.py']",
+       "t": "list",
+       "items": [
+        "'app/core.py'"
+       ],
+       "ref": 5
+      },
+      "branches": {
+       "r": "['main']",
+       "t": "list",
+       "items": [
+        "'main'"
+       ],
+       "ref": 3
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "False\nTrue\n"
+  },
+  {
+   "line": 3,
+   "kind": "return",
+   "value": "False",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "matches": {
+       "r": "matches",
+       "t": "function"
+      },
+      "would_run": {
+       "r": "would_run",
+       "t": "function"
+      },
+      "ignored": {
+       "r": "['docs/**', '**.md']",
+       "t": "list",
+       "items": [
+        "'docs/**'",
+        "'**.md'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "False\nTrue\nFalse\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "matches": {
+     "r": "matches",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

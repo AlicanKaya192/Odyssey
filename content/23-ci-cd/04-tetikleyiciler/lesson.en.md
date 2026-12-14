@@ -174,6 +174,10 @@ print(would_run("main", ["README.md", "app/core.py"], ["main"], ignored))
 print(would_run("feature/login", ["app/core.py"], ["main"], ignored))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: degisen-dosya -->
+
 ```text
 False
 True

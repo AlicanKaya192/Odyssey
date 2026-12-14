@@ -70,6 +70,10 @@ print(cache_key("Linux", after))
 print(cache_key("Windows", before))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: onbellek-anahtari -->
+
 ```text
 pip-Linux-74c0ae9e3910
 pip-Linux-74c0ae9e3910

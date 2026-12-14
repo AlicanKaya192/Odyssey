@@ -1,0 +1,556 @@
+{
+ "code": [
+  "import re",
+  "",
+  "API_KEY = re.compile(r\"apikey_[A-Za-z0-9]{20}\")",
+  "",
+  "history = [",
+  "    'URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4Vb8Nz1Rt5W\"\\n',",
+  "    'URL = \"https://api.example.com\"\\nKEY = os.environ[\"KEY\"]\\n',",
+  "    'URL = \"https://api.example.com/v2\"\\nKEY = os.environ[\"KEY\"]\\n',",
+  "]",
+  "",
+  "print(\"today:  \", bool(API_KEY.search(history[-1])))",
+  "for number, version in enumerate(history, start=1):",
+  "    if API_KEY.search(version):",
+  "        print(\"commit\", number, \"still has the key\")"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`re` içeri alınır.",
+    "en": "`re` is imported."
+   },
+   "why": {
+    "tr": "`re`, metinde bir kalıp aramayı sağlar. Gizli değer tarayıcıları da böyle çalışır: anahtarların bilinen biçimini arar.",
+    "en": "`re` lets you search a text for a pattern. Secret scanners work this way too: they look for the known shape of keys."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`API_KEY` kalıbı hazırlanır: `apikey_` ve ardından 20 harf ya da rakam.",
+    "en": "The `API_KEY` pattern is prepared: `apikey_` followed by 20 letters or digits."
+   },
+   "why": {
+    "tr": "Bu kalıp anahtarın biçimini tarif ediyor. `{20}` tam 20 karakter demek. Aramayı daha sonra yapacağız.",
+    "en": "This pattern describes the shape of the key. `{20}` means exactly 20 characters. The search comes later."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`history` listesi kurulur: aynı dosyanın üç sürümü, yani üç commit.",
+    "en": "The `history` list is created: three versions of the same file, which means three commits."
+   },
+   "why": {
+    "tr": "Commit, git'te dosyanın o andaki halinin kaydıdır. İlk sürümde anahtar açıkça yazılmış; ikincide ve üçüncüde ortam değişkeninden (`os.environ`) okunuyor. Örnekteki anahtar uydurmadır.",
+    "en": "A commit is git's record of the file at one moment. In the first version the key is written in the open; in the second and third it is read from an environment variable (`os.environ`). The key in the example is made up."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`print` ekrana `today:   False` yazar.",
+    "en": "`print` shows `today:   False` on the screen."
+   },
+   "why": {
+    "tr": "`history[-1]` listenin son elemanı, yani bugünkü dosya. `search` anahtarı bulamaz; `bool` bunu `False` yapar. Bugünkü dosya temiz.",
+    "en": "`history[-1]` is the last item of the list, which is today's file. `search` does not find the key and `bool` turns that into `False`. Today's file is clean."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "1. tur: `number` 1, `version` ilk sürüm olur.",
+    "en": "1st pass: `number` becomes 1 and `version` becomes the first version."
+   },
+   "why": {
+    "tr": "`enumerate(..., start=1)` her sürüme 1'den başlayan bir sıra numarası ekler; böylece \"1. commit\" diyebiliriz.",
+    "en": "`enumerate(..., start=1)` gives every version a number starting from 1, so we can say \"commit 1\"."
+   },
+   "focus": {
+    "var": "history",
+    "index": 0
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`API_KEY.search(version)` bakılır: ilk sürümde anahtar var, koşul doğru.",
+    "en": "`API_KEY.search(version)` is checked: the key is in the first version, so the condition is true."
+   },
+   "why": {
+    "tr": "`search` metnin içinde kalıbı arar ve bulursa bir sonuç, bulamazsa `None` verir. `None` \"yanlış\" sayılır.",
+    "en": "`search` looks for the pattern inside the text; it gives a result if it finds one and `None` if not. `None` counts as \"false\"."
+   },
+   "focus": {
+    "var": "history",
+    "index": 0
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`print` ekrana `commit 1 still has the key` yazar.",
+    "en": "`print` shows `commit 1 still has the key` on the screen."
+   },
+   "why": {
+    "tr": "Anahtar sonradan silinmiş olsa da ilk commit onu saklıyor. Depoyu klonlayan herkes geçmişe bakıp bulabilir. Bu yüzden depoya bir kez giren anahtar sızmış sayılır.",
+    "en": "Even though the key was removed later, the first commit still keeps it. Anyone who clones the repository can look at the history and find it. That is why a key that has entered the repository once counts as leaked."
+   },
+   "focus": {
+    "var": "history",
+    "index": 0
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "commit 1 still has the key",
+     "commit 3 still has the key",
+     "commit 2 still has the key"
+    ],
+    "q": {
+     "tr": "Bugünkü dosyada anahtar yok (`False`). Ama ilk sürüme bakıyoruz. Ekrana ne yazar?",
+     "en": "There is no key in today's file (`False`). But we are looking at the first version. What does it show?"
+    },
+    "explain": {
+     "tr": "Anahtar ilk commit'te yazılmıştı, ikincide silindi. Bu yüzden yalnızca 1. commit anahtarı taşıyor. Bugünkü dosyanın temiz olması geçmişi temizlemez.",
+     "en": "The key was written in the first commit and removed in the second. So only commit 1 carries it. A clean file today does not clean the history."
+    }
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "2. tur: `number` 2, `version` ikinci sürüm olur.",
+    "en": "2nd pass: `number` becomes 2 and `version` becomes the second version."
+   },
+   "why": {
+    "tr": "Bu sürümde anahtar yazılı değil, `os.environ[\"KEY\"]` ile okunuyor.",
+    "en": "In this version the key is not written down; it is read with `os.environ[\"KEY\"]`."
+   },
+   "focus": {
+    "var": "history",
+    "index": 1
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`API_KEY.search(version)` bakılır: bulunamaz, koşul yanlış.",
+    "en": "`API_KEY.search(version)` is checked: nothing is found, so the condition is false."
+   },
+   "why": {
+    "tr": "`search` `None` verdi; `if`'in içi (14. satır) atlanır. Doğru yol bu: anahtar koda değil, ortama (gizli değer olarak) konur.",
+    "en": "`search` gave `None`; the body of the `if` (line 14) is skipped. This is the right way: the key goes into the environment (as a secret), not into the code."
+   },
+   "focus": {
+    "var": "history",
+    "index": 1
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "3. tur: `number` 3, `version` üçüncü sürüm olur.",
+    "en": "3rd pass: `number` becomes 3 and `version` becomes the third version."
+   },
+   "why": {
+    "tr": "Üçüncü sürümde yalnızca adres değişti (`/v2`).",
+    "en": "In the third version only the address changed (`/v2`)."
+   },
+   "focus": {
+    "var": "history",
+    "index": 2
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     12,
+     14
+    ],
+    "q": {
+     "tr": "İkinci sürümde anahtar bulunamadı. Şimdi hangi satır çalışır?",
+     "en": "The key was not found in the second version. Which line runs now?"
+    },
+    "explain": {
+     "tr": "`if` yanlış olduğu için `print` (14. satır) atlanır ve döngü bir sonraki sürüme geçer: 12. satır.",
+     "en": "The `if` is false, so the `print` (line 14) is skipped and the loop moves to the next version: line 12."
+    }
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`API_KEY.search(version)` bakılır: bulunamaz, koşul yanlış.",
+    "en": "`API_KEY.search(version)` is checked: nothing is found, so the condition is false."
+   },
+   "why": {
+    "tr": "Bu sürümde de anahtar yok.",
+    "en": "There is no key in this version either."
+   },
+   "focus": {
+    "var": "history",
+    "index": 2
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Listede sürüm kalmadı; döngü biter.",
+    "en": "No version is left in the list; the loop ends."
+   },
+   "why": {
+    "tr": "Sonuç: bütün geçmişte yalnızca birinci commit anahtarı taşıyor. Gerçek bir depoda anahtarı iptal edip yenisini üretmek gerekir; silmek yetmez.",
+    "en": "Result: in the whole history only the first commit carries the key. In a real repository you must cancel the key and create a new one; deleting is not enough."
+   },
+   "focus": {
+    "var": "history",
+    "index": 2
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "API_KEY": {
+       "r": "re.compile('apikey_[A-Za-z0-9]{20}')",
+       "t": "Pattern"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "API_KEY": {
+       "r": "re.compile('apikey_[A-Za-z0-9]{20}')",
+       "t": "Pattern"
+      },
+      "history": {
+       "r": "['URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4…",
+       "t": "list",
+       "items": [
+        "'URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4V…",
+        "'URL = \"https://api.example.com\"\\nKEY = os.environ[\"KEY\"]\\n'",
+        "'URL = \"https://api.example.com/v2\"\\nKEY = os.environ[\"KEY\"…"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "API_KEY": {
+       "r": "re.compile('apikey_[A-Za-z0-9]{20}')",
+       "t": "Pattern"
+      },
+      "history": {
+       "r": "['URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4…",
+       "t": "list",
+       "items": [
+        "'URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4V…",
+        "'URL = \"https://api.example.com\"\\nKEY = os.environ[\"KEY\"]\\n'",
+        "'URL = \"https://api.example.com/v2\"\\nKEY = os.environ[\"KEY\"…"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "today:   False\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "API_KEY": {
+       "r": "re.compile('apikey_[A-Za-z0-9]{20}')",
+       "t": "Pattern"
+      },
+      "history": {
+       "r": "['URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4…",
+       "t": "list",
+       "items": [
+        "'URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4V…",
+        "'URL = \"https://api.example.com\"\\nKEY = os.environ[\"KEY\"]\\n'",
+        "'URL = \"https://api.example.com/v2\"\\nKEY = os.environ[\"KEY\"…"
+       ],
+       "ref": 1
+      },
+      "number": {
+       "r": "1",
+       "t": "int"
+      },
+      "version": {
+       "r": "'URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4V…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "today:   False\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "API_KEY": {
+       "r": "re.compile('apikey_[A-Za-z0-9]{20}')",
+       "t": "Pattern"
+      },
+      "history": {
+       "r": "['URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4…",
+       "t": "list",
+       "items": [
+        "'URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4V…",
+        "'URL = \"https://api.example.com\"\\nKEY = os.environ[\"KEY\"]\\n'",
+        "'URL = \"https://api.example.com/v2\"\\nKEY = os.environ[\"KEY\"…"
+       ],
+       "ref": 1
+      },
+      "number": {
+       "r": "1",
+       "t": "int"
+      },
+      "version": {
+       "r": "'URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4V…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "today:   False\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "API_KEY": {
+       "r": "re.compile('apikey_[A-Za-z0-9]{20}')",
+       "t": "Pattern"
+      },
+      "history": {
+       "r": "['URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4…",
+       "t": "list",
+       "items": [
+        "'URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4V…",
+        "'URL = \"https://api.example.com\"\\nKEY = os.environ[\"KEY\"]\\n'",
+        "'URL = \"https://api.example.com/v2\"\\nKEY = os.environ[\"KEY\"…"
+       ],
+       "ref": 1
+      },
+      "number": {
+       "r": "1",
+       "t": "int"
+      },
+      "version": {
+       "r": "'URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4V…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "today:   False\ncommit 1 still has the key\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "API_KEY": {
+       "r": "re.compile('apikey_[A-Za-z0-9]{20}')",
+       "t": "Pattern"
+      },
+      "history": {
+       "r": "['URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4…",
+       "t": "list",
+       "items": [
+        "'URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4V…",
+        "'URL = \"https://api.example.com\"\\nKEY = os.environ[\"KEY\"]\\n'",
+        "'URL = \"https://api.example.com/v2\"\\nKEY = os.environ[\"KEY\"…"
+       ],
+       "ref": 1
+      },
+      "number": {
+       "r": "2",
+       "t": "int"
+      },
+      "version": {
+       "r": "'URL = \"https://api.example.com\"\\nKEY = os.environ[\"KEY\"]\\n'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "today:   False\ncommit 1 still has the key\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "API_KEY": {
+       "r": "re.compile('apikey_[A-Za-z0-9]{20}')",
+       "t": "Pattern"
+      },
+      "history": {
+       "r": "['URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4…",
+       "t": "list",
+       "items": [
+        "'URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4V…",
+        "'URL = \"https://api.example.com\"\\nKEY = os.environ[\"KEY\"]\\n'",
+        "'URL = \"https://api.example.com/v2\"\\nKEY = os.environ[\"KEY\"…"
+       ],
+       "ref": 1
+      },
+      "number": {
+       "r": "2",
+       "t": "int"
+      },
+      "version": {
+       "r": "'URL = \"https://api.example.com\"\\nKEY = os.environ[\"KEY\"]\\n'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "today:   False\ncommit 1 still has the key\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "API_KEY": {
+       "r": "re.compile('apikey_[A-Za-z0-9]{20}')",
+       "t": "Pattern"
+      },
+      "history": {
+       "r": "['URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4…",
+       "t": "list",
+       "items": [
+        "'URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4V…",
+        "'URL = \"https://api.example.com\"\\nKEY = os.environ[\"KEY\"]\\n'",
+        "'URL = \"https://api.example.com/v2\"\\nKEY = os.environ[\"KEY\"…"
+       ],
+       "ref": 1
+      },
+      "number": {
+       "r": "3",
+       "t": "int"
+      },
+      "version": {
+       "r": "'URL = \"https://api.example.com/v2\"\\nKEY = os.environ[\"KEY\"…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "today:   False\ncommit 1 still has the key\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "API_KEY": {
+       "r": "re.compile('apikey_[A-Za-z0-9]{20}')",
+       "t": "Pattern"
+      },
+      "history": {
+       "r": "['URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4…",
+       "t": "list",
+       "items": [
+        "'URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4V…",
+        "'URL = \"https://api.example.com\"\\nKEY = os.environ[\"KEY\"]\\n'",
+        "'URL = \"https://api.example.com/v2\"\\nKEY = os.environ[\"KEY\"…"
+       ],
+       "ref": 1
+      },
+      "number": {
+       "r": "3",
+       "t": "int"
+      },
+      "version": {
+       "r": "'URL = \"https://api.example.com/v2\"\\nKEY = os.environ[\"KEY\"…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "today:   False\ncommit 1 still has the key\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "API_KEY": {
+       "r": "re.compile('apikey_[A-Za-z0-9]{20}')",
+       "t": "Pattern"
+      },
+      "history": {
+       "r": "['URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4…",
+       "t": "list",
+       "items": [
+        "'URL = \"https://api.example.com\"\\nKEY = \"apikey_7Hq2Lm9Xc4V…",
+        "'URL = \"https://api.example.com\"\\nKEY = os.environ[\"KEY\"]\\n'",
+        "'URL = \"https://api.example.com/v2\"\\nKEY = os.environ[\"KEY\"…"
+       ],
+       "ref": 1
+      },
+      "number": {
+       "r": "3",
+       "t": "int"
+      },
+      "version": {
+       "r": "'URL = \"https://api.example.com/v2\"\\nKEY = os.environ[\"KEY\"…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "today:   False\ncommit 1 still has the key\n"
+  }
+ ]
+}

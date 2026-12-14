@@ -101,6 +101,10 @@ for ref in ["refs/heads/main", "refs/heads/login", "refs/tags/v1.4.2"]:
         print("  " + tag)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: etiketler -->
+
 ```text
 refs/heads/main
   ghcr.io/ada/greeter:4f2a9c8

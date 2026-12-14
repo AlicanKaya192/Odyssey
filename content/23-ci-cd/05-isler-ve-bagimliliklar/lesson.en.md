@@ -85,6 +85,10 @@ for number, wave in enumerate(waves(needs), start=1):
     print(number, wave)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: dalgalar -->
+
 ```text
 1 ['lint', 'test', 'docs']
 2 ['build']

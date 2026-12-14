@@ -20,6 +20,10 @@ for flaky in [1, 5, 20]:
     print(f"{flaky:>2} flaky tests: suite passes {chance:.0%}")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kararsiz -->
+
 ```text
  1 flaky tests: suite passes 98%
  5 flaky tests: suite passes 90%

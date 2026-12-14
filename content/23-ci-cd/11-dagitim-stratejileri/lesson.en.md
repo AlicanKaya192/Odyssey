@@ -82,6 +82,10 @@ for start in range(0, len(servers), batch):
     print(f"  after: new {len(updated)}, old {old}")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kademeli -->
+
 ```text
 updating web1, web2  serving 3/5
   after: new 2, old 3

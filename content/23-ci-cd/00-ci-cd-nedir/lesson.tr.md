@@ -141,6 +141,10 @@ if passed:
     print("pipeline passed")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: pipeline -->
+
 ```text
 install: ok
 lint: ok

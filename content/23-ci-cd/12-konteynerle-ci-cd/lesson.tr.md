@@ -97,6 +97,10 @@ for ref in ["refs/heads/main", "refs/heads/login", "refs/tags/v1.4.2"]:
         print("  " + tag)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: etiketler -->
+
 ```text
 refs/heads/main
   ghcr.io/ada/greeter:4f2a9c8

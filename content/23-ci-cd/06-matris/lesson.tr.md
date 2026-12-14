@@ -51,6 +51,10 @@ for combo in combos:
 print(len(combos), "jobs")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: matris -->
+
 ```text
 test (ubuntu-latest, 3.12)
 test (ubuntu-latest, 3.13)

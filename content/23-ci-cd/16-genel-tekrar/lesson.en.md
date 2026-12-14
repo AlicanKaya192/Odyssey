@@ -131,6 +131,10 @@ for problem in review(TEXT):
     print(problem)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: inceleme -->
+
 ```text
 permissions: read by default
 test: no timeout-minutes

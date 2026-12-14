@@ -188,6 +188,10 @@ print(yaml.safe_load('version: "3.10"'))
 print(yaml.safe_load("on: push"))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yaml-tuzaklari -->
+
 ```text
 {'version': 3.1}
 {'version': '3.10'}

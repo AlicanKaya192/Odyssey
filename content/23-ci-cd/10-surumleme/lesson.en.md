@@ -41,6 +41,10 @@ print(sorted(versions, key=as_tuple))
 print("1.10.0" > "1.9.0", as_tuple("1.10.0") > as_tuple("1.9.0"))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: surum-siralama -->
+
 ```text
 ['0.9.12', '1.10.0', '1.2.3', '1.9.0']
 ['0.9.12', '1.2.3', '1.9.0', '1.10.0']

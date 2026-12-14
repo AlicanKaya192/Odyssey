@@ -20,6 +20,10 @@ for flaky in [1, 5, 20]:
     print(f"{flaky:>2} flaky tests: suite passes {chance:.0%}")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kararsiz -->
+
 ```text
  1 flaky tests: suite passes 98%
  5 flaky tests: suite passes 90%

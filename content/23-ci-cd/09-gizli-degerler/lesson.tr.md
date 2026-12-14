@@ -39,6 +39,10 @@ for number, version in enumerate(history, start=1):
         print("commit", number, "still has the key")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: gizli-anahtar -->
+
 ```text
 today:   False
 commit 1 still has the key

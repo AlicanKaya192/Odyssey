@@ -76,6 +76,10 @@ renamed = {"lint": "success", "tests (3.12)": "success",
 print(merge_state(required, renamed))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: zorunlu-kontrol -->
+
 ```text
 ['lint', 'test (3.12)', 'test (3.13)']
 ready

@@ -83,6 +83,10 @@ for number, wave in enumerate(waves(needs), start=1):
     print(number, wave)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: dalgalar -->
+
 ```text
 1 ['lint', 'test', 'docs']
 2 ['build']

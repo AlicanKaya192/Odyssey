@@ -142,6 +142,10 @@ if passed:
     print("pipeline passed")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: pipeline -->
+
 ```text
 install: ok
 lint: ok

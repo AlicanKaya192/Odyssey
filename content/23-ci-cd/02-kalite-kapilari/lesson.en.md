@@ -127,6 +127,10 @@ def cart_total(prices, discount=0):
     return round(total, 2)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: indirim-denetimi -->
+
 Let us run only the two tests without a discount and count which lines
 ran:
 

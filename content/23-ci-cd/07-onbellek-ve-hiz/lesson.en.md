@@ -72,6 +72,10 @@ print(cache_key("Linux", after))
 print(cache_key("Windows", before))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: onbellek-anahtari -->
+
 ```text
 pip-Linux-74c0ae9e3910
 pip-Linux-74c0ae9e3910

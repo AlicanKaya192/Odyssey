@@ -38,6 +38,10 @@ def cart_total(prices, discount=0):
     return round(total, 2)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sepet -->
+
 This code lives in a file called `cart.py`.
 
 ## The first tests

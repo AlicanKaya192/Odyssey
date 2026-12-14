@@ -186,6 +186,10 @@ print(yaml.safe_load('version: "3.10"'))
 print(yaml.safe_load("on: push"))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yaml-tuzaklari -->
+
 ```text
 {'version': 3.1}
 {'version': '3.10'}

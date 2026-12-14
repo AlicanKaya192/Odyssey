@@ -40,6 +40,10 @@ for number, version in enumerate(history, start=1):
         print("commit", number, "still has the key")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gizli-anahtar -->
+
 ```text
 today:   False
 commit 1 still has the key

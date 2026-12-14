@@ -1,0 +1,787 @@
+{
+ "code": [
+  "import subprocess",
+  "import sys",
+  "import zipfile",
+  "from pathlib import Path",
+  "",
+  "project = Path(\"greeter-project\")",
+  "(project / \"greeter\").mkdir(parents=True)",
+  "(project / \"greeter\" / \"__init__.py\").write_text(",
+  "    'def hello():\\n    return \"Hello from greeter\"\\n')",
+  "(project / \"pyproject.toml\").write_text(",
+  "    '[build-system]\\nrequires = [\"setuptools\"]\\n'",
+  "    'build-backend = \"setuptools.build_meta\"\\n\\n'",
+  "    '[project]\\nname = \"greeter\"\\nversion = \"0.1.0\"\\n')",
+  "",
+  "subprocess.run([sys.executable, \"-m\", \"pip\", \"wheel\", \".\", \"--no-deps\",",
+  "                \"--no-build-isolation\", \"-w\", \"dist\", \"-q\"],",
+  "               cwd=project, check=True)",
+  "wheel = next((project / \"dist\").iterdir())",
+  "print(wheel.name)",
+  "for name in sorted(zipfile.ZipFile(wheel).namelist()):",
+  "    print(\"  \" + name)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`subprocess` içeri alınır.",
+    "en": "`subprocess` is imported."
+   },
+   "why": {
+    "tr": "`subprocess`, Python'dan başka bir programı çalıştırmanı sağlar. Burada pip'i çalıştıracağız.",
+    "en": "`subprocess` lets Python run another program. Here we will run pip."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`sys` içeri alınır.",
+    "en": "`sys` is imported."
+   },
+   "why": {
+    "tr": "`sys.executable`, şu an çalışan Python'un yolunu verir; pip'i aynı Python ile çalıştıracağız.",
+    "en": "`sys.executable` gives the path of the Python that is running now; we will run pip with the same Python."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`zipfile` içeri alınır.",
+    "en": "`zipfile` is imported."
+   },
+   "why": {
+    "tr": "Tekerlek dosyası aslında bir zip; içine bakmak için bu modül gerekiyor.",
+    "en": "A wheel file is really a zip; we need this module to look inside it."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`Path` içeri alınır.",
+    "en": "`Path` is imported."
+   },
+   "why": {
+    "tr": "`Path`, dosya ve klasör yollarını rahat yazmayı sağlar.",
+    "en": "`Path` makes it easy to write file and folder paths."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`project` yolu `greeter-project` olur.",
+    "en": "`project` becomes the path `greeter-project`."
+   },
+   "why": {
+    "tr": "Bu klasör henüz yok; yalnızca yolun kendisi tutuluyor. Kod geçici bir klasörde çalıştığı için gerçek projene dokunmaz.",
+    "en": "This folder does not exist yet; only the path itself is stored. The code runs in a temporary folder, so it does not touch your real project."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`greeter-project/greeter` klasörü oluşturulur.",
+    "en": "The folder `greeter-project/greeter` is created."
+   },
+   "why": {
+    "tr": "`parents=True`, üstteki `greeter-project` klasörü de yoksa onu da açar.",
+    "en": "`parents=True` also creates the `greeter-project` folder above it if it does not exist."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`greeter/__init__.py` dosyasına paketin kodu yazılır: `hello` adlı bir fonksiyon.",
+    "en": "The code of the package is written to `greeter/__init__.py`: a function called `hello`."
+   },
+   "why": {
+    "tr": "Paketin içi bu kadar küçük; amaç paketlemeyi görmek.",
+    "en": "The package is this small on purpose; the goal is to see the packaging."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`pyproject.toml` dosyası yazılır: derleme aracı, paketin adı ve sürümü.",
+    "en": "The file `pyproject.toml` is written: the build tool, the name and the version of the package."
+   },
+   "why": {
+    "tr": "Bu dosya paketin kimliğidir. `build-backend`, paketi hangi aracın derleyeceğini söyler. Sürüm `0.1.0`.",
+    "en": "This file is the identity card of the package. `build-backend` tells which tool will build the package. The version is `0.1.0`."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`pip wheel` çalışır: proje derlenir ve ürün `dist` klasörüne konur.",
+    "en": "`pip wheel` runs: the project is built and the result is put in the `dist` folder."
+   },
+   "why": {
+    "tr": "`--no-deps` bağımlılıkları derlemeye katmaz, `--no-build-isolation` kurulu araçları kullandırır (internet gerekmez), `check=True` komut başarısız olursa Python'u hata ile durdurur.",
+    "en": "`--no-deps` leaves the dependencies out of the build, `--no-build-isolation` makes it use the installed tools (no internet needed), and `check=True` stops Python with an error if the command fails."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`wheel` derlenen dosyanın yolu olur: `greeter-project/dist/greeter-0.1.0-py3-none-any.whl`.",
+    "en": "`wheel` becomes the path of the built file: `greeter-project/dist/greeter-0.1.0-py3-none-any.whl`."
+   },
+   "why": {
+    "tr": "`dist` klasöründe tek dosya var; `next(...)` listenin ilk (ve tek) elemanını alır.",
+    "en": "There is a single file in the `dist` folder; `next(...)` takes the first (and only) item."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`print` ekrana tekerleğin adını yazar: `greeter-0.1.0-py3-none-any.whl`.",
+    "en": "`print` shows the name of the wheel: `greeter-0.1.0-py3-none-any.whl`."
+   },
+   "why": {
+    "tr": "Ad paketin adını (`greeter`), sürümünü (`0.1.0`) ve nerede çalışacağını (`py3-none-any`: her Python 3, her işletim sistemi) taşır.",
+    "en": "The name carries the name of the package (`greeter`), its version (`0.1.0`) and where it runs (`py3-none-any`: every Python 3, every operating system)."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "greeter-0.1.0-py3-none-any.whl",
+     "greeter-0.1.0.zip",
+     "greeter.whl"
+    ],
+    "q": {
+     "tr": "Tekerleğin adı ekrana ne olarak yazılır?",
+     "en": "How is the name of the wheel shown on the screen?"
+    },
+    "explain": {
+     "tr": "Pip dosyaya paket adını, sürümü ve uyumluluk bilgisini yazar; hepsi adın içinde durur.",
+     "en": "Pip puts the package name, the version and the compatibility information in the file name; all of it sits inside the name."
+    }
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`for` tekerleğin içindeki dosya adlarını sırayla alır: önce `name` `'greeter-0.1.0.dist-info/METADATA'` olur.",
+    "en": "`for` takes the file names inside the wheel one by one: first `name` becomes `'greeter-0.1.0.dist-info/METADATA'`."
+   },
+   "why": {
+    "tr": "`namelist()` zip içindeki dosyaların listesini verir, `sorted` onları harf sırasına dizer. `-` işareti `/` işaretinden önce geldiği için `dist-info` dosyaları `greeter/` klasöründen önce çıkar.",
+    "en": "`namelist()` gives the list of files in the zip and `sorted` puts them in alphabetical order. The `-` sign comes before the `/` sign, so the `dist-info` files come before the `greeter/` folder."
+   },
+   "ask": {
+    "type": "value",
+    "var": "name",
+    "choices": [
+     "'greeter-0.1.0.dist-info/METADATA'",
+     "'greeter/__init__.py'",
+     "'greeter-0.1.0-py3-none-any.whl'"
+    ],
+    "q": {
+     "tr": "Dosya adları harf sırasına dizildi. İlk tur sonunda `name` ne olur?",
+     "en": "The file names were put in alphabetical order. What is `name` on the first pass?"
+    },
+    "explain": {
+     "tr": "Harf sırasında `greeter-0.1.0.dist-info/...` ile başlayanlar önce gelir. Kodun kendisi (`greeter/__init__.py`) en sona kalır. Tekerleğin kendi adı zip'in içinde yoktur.",
+     "en": "In alphabetical order the ones starting with `greeter-0.1.0.dist-info/...` come first. The code itself (`greeter/__init__.py`) comes last. The name of the wheel itself is not inside the zip."
+    }
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`print` ekrana `greeter-0.1.0.dist-info/METADATA` yazar (başında iki boşlukla).",
+    "en": "`print` shows `greeter-0.1.0.dist-info/METADATA` (with two spaces in front)."
+   },
+   "why": {
+    "tr": "`METADATA` paketin adını ve sürümünü tutar.",
+    "en": "`METADATA` holds the name and the version of the package."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "2. tur: `name` `'greeter-0.1.0.dist-info/RECORD'` olur.",
+    "en": "2nd pass: `name` becomes `'greeter-0.1.0.dist-info/RECORD'`."
+   },
+   "why": {
+    "tr": "Listedeki ikinci dosya.",
+    "en": "The second file in the list."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`print` ekrana `greeter-0.1.0.dist-info/RECORD` yazar.",
+    "en": "`print` shows `greeter-0.1.0.dist-info/RECORD`."
+   },
+   "why": {
+    "tr": "`RECORD` her dosyanın özetini (hash) tutar; kurulumda dosyaların bozulmadığı buradan denetlenir.",
+    "en": "`RECORD` keeps the fingerprint (hash) of every file; at install time it is used to check that no file is damaged."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "3. tur: `name` `'greeter-0.1.0.dist-info/WHEEL'` olur.",
+    "en": "3rd pass: `name` becomes `'greeter-0.1.0.dist-info/WHEEL'`."
+   },
+   "why": {
+    "tr": "Listedeki üçüncü dosya.",
+    "en": "The third file in the list."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`print` ekrana `greeter-0.1.0.dist-info/WHEEL` yazar.",
+    "en": "`print` shows `greeter-0.1.0.dist-info/WHEEL`."
+   },
+   "why": {
+    "tr": "`WHEEL` tekerleğin hangi araçla ve hangi biçimde derlendiğini yazar.",
+    "en": "`WHEEL` says with which tool and in which format the wheel was built."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "4. tur: `name` `'greeter-0.1.0.dist-info/top_level.txt'` olur.",
+    "en": "4th pass: `name` becomes `'greeter-0.1.0.dist-info/top_level.txt'`."
+   },
+   "why": {
+    "tr": "Listedeki dördüncü dosya.",
+    "en": "The fourth file in the list."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`print` ekrana `greeter-0.1.0.dist-info/top_level.txt` yazar.",
+    "en": "`print` shows `greeter-0.1.0.dist-info/top_level.txt`."
+   },
+   "why": {
+    "tr": "Bu dosya, kurulunca `import greeter` yazılacağını belirten en üst düzey paket adını tutar.",
+    "en": "This file holds the top-level package name, which says that `import greeter` will work after installing."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "5. tur: `name` `'greeter/__init__.py'` olur.",
+    "en": "5th pass: `name` becomes `'greeter/__init__.py'`."
+   },
+   "why": {
+    "tr": "Son dosya: paketin kodunun kendisi.",
+    "en": "The last file: the code of the package itself."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`print` ekrana `greeter/__init__.py` yazar.",
+    "en": "`print` shows `greeter/__init__.py`."
+   },
+   "why": {
+    "tr": "Paketin işe yarayan kısmı bu tek dosya. Diğer dört dosya `dist-info` klasöründe, paketin bilgileri.",
+    "en": "This single file is the useful part of the package. The other four files are in the `dist-info` folder, holding the information about the package."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "Listede dosya kalmadı; döngü biter.",
+    "en": "No file is left in the list; the loop ends."
+   },
+   "why": {
+    "tr": "Tekerleğin içinde toplam beş dosya var. Bir sonraki adımda bu tekerlek temiz bir yere kurulup denenir.",
+    "en": "There are five files in total inside the wheel. In the next step this wheel is installed in a clean place and tried out."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "project": {
+       "r": "Path('greeter-project')",
+       "t": "WindowsPath"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "project": {
+       "r": "Path('greeter-project')",
+       "t": "WindowsPath"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "project": {
+       "r": "Path('greeter-project')",
+       "t": "WindowsPath"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "project": {
+       "r": "Path('greeter-project')",
+       "t": "WindowsPath"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "project": {
+       "r": "Path('greeter-project')",
+       "t": "WindowsPath"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "project": {
+       "r": "Path('greeter-project')",
+       "t": "WindowsPath"
+      },
+      "wheel": {
+       "r": "Path('greeter-project/dist/greeter-0.1.0-py3-none-any.whl')",
+       "t": "WindowsPath"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "project": {
+       "r": "Path('greeter-project')",
+       "t": "WindowsPath"
+      },
+      "wheel": {
+       "r": "Path('greeter-project/dist/greeter-0.1.0-py3-none-any.whl')",
+       "t": "WindowsPath"
+      }
+     }
+    }
+   ],
+   "out": "greeter-0.1.0-py3-none-any.whl\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "project": {
+       "r": "Path('greeter-project')",
+       "t": "WindowsPath"
+      },
+      "wheel": {
+       "r": "Path('greeter-project/dist/greeter-0.1.0-py3-none-any.whl')",
+       "t": "WindowsPath"
+      },
+      "name": {
+       "r": "'greeter-0.1.0.dist-info/METADATA'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "greeter-0.1.0-py3-none-any.whl\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "project": {
+       "r": "Path('greeter-project')",
+       "t": "WindowsPath"
+      },
+      "wheel": {
+       "r": "Path('greeter-project/dist/greeter-0.1.0-py3-none-any.whl')",
+       "t": "WindowsPath"
+      },
+      "name": {
+       "r": "'greeter-0.1.0.dist-info/METADATA'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "greeter-0.1.0-py3-none-any.whl\n  greeter-0.1.0.dist-info/METADATA\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "project": {
+       "r": "Path('greeter-project')",
+       "t": "WindowsPath"
+      },
+      "wheel": {
+       "r": "Path('greeter-project/dist/greeter-0.1.0-py3-none-any.whl')",
+       "t": "WindowsPath"
+      },
+      "name": {
+       "r": "'greeter-0.1.0.dist-info/RECORD'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "greeter-0.1.0-py3-none-any.whl\n  greeter-0.1.0.dist-info/METADATA\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "project": {
+       "r": "Path('greeter-project')",
+       "t": "WindowsPath"
+      },
+      "wheel": {
+       "r": "Path('greeter-project/dist/greeter-0.1.0-py3-none-any.whl')",
+       "t": "WindowsPath"
+      },
+      "name": {
+       "r": "'greeter-0.1.0.dist-info/RECORD'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "greeter-0.1.0-py3-none-any.whl\n  greeter-0.1.0.dist-info/METADATA\n  greeter-0.1.0.dist-info/RECORD\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "project": {
+       "r": "Path('greeter-project')",
+       "t": "WindowsPath"
+      },
+      "wheel": {
+       "r": "Path('greeter-project/dist/greeter-0.1.0-py3-none-any.whl')",
+       "t": "WindowsPath"
+      },
+      "name": {
+       "r": "'greeter-0.1.0.dist-info/WHEEL'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "greeter-0.1.0-py3-none-any.whl\n  greeter-0.1.0.dist-info/METADATA\n  greeter-0.1.0.dist-info/RECORD\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "project": {
+       "r": "Path('greeter-project')",
+       "t": "WindowsPath"
+      },
+      "wheel": {
+       "r": "Path('greeter-project/dist/greeter-0.1.0-py3-none-any.whl')",
+       "t": "WindowsPath"
+      },
+      "name": {
+       "r": "'greeter-0.1.0.dist-info/WHEEL'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "greeter-0.1.0-py3-none-any.whl\n  greeter-0.1.0.dist-info/METADATA\n  greeter-0.1.0.dist-info/RECORD\n  greeter-0.1.0.dist-info/WHEEL\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "project": {
+       "r": "Path('greeter-project')",
+       "t": "WindowsPath"
+      },
+      "wheel": {
+       "r": "Path('greeter-project/dist/greeter-0.1.0-py3-none-any.whl')",
+       "t": "WindowsPath"
+      },
+      "name": {
+       "r": "'greeter-0.1.0.dist-info/top_level.txt'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "greeter-0.1.0-py3-none-any.whl\n  greeter-0.1.0.dist-info/METADATA\n  greeter-0.1.0.dist-info/RECORD\n  greeter-0.1.0.dist-info/WHEEL\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "project": {
+       "r": "Path('greeter-project')",
+       "t": "WindowsPath"
+      },
+      "wheel": {
+       "r": "Path('greeter-project/dist/greeter-0.1.0-py3-none-any.whl')",
+       "t": "WindowsPath"
+      },
+      "name": {
+       "r": "'greeter-0.1.0.dist-info/top_level.txt'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "greeter-0.1.0-py3-none-any.whl\n  greeter-0.1.0.dist-info/METADATA\n  greeter-0.1.0.dist-info/RECORD\n  greeter-0.1.0.dist-info/WHEEL\n  greeter-0.1.0.dist-info/top_level.txt\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "project": {
+       "r": "Path('greeter-project')",
+       "t": "WindowsPath"
+      },
+      "wheel": {
+       "r": "Path('greeter-project/dist/greeter-0.1.0-py3-none-any.whl')",
+       "t": "WindowsPath"
+      },
+      "name": {
+       "r": "'greeter/__init__.py'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "greeter-0.1.0-py3-none-any.whl\n  greeter-0.1.0.dist-info/METADATA\n  greeter-0.1.0.dist-info/RECORD\n  greeter-0.1.0.dist-info/WHEEL\n  greeter-0.1.0.dist-info/top_level.txt\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "project": {
+       "r": "Path('greeter-project')",
+       "t": "WindowsPath"
+      },
+      "wheel": {
+       "r": "Path('greeter-project/dist/greeter-0.1.0-py3-none-any.whl')",
+       "t": "WindowsPath"
+      },
+      "name": {
+       "r": "'greeter/__init__.py'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "greeter-0.1.0-py3-none-any.whl\n  greeter-0.1.0.dist-info/METADATA\n  greeter-0.1.0.dist-info/RECORD\n  greeter-0.1.0.dist-info/WHEEL\n  greeter-0.1.0.dist-info/top_level.txt\n  greeter/__init__.py\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "project": {
+       "r": "Path('greeter-project')",
+       "t": "WindowsPath"
+      },
+      "wheel": {
+       "r": "Path('greeter-project/dist/greeter-0.1.0-py3-none-any.whl')",
+       "t": "WindowsPath"
+      },
+      "name": {
+       "r": "'greeter/__init__.py'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "greeter-0.1.0-py3-none-any.whl\n  greeter-0.1.0.dist-info/METADATA\n  greeter-0.1.0.dist-info/RECORD\n  greeter-0.1.0.dist-info/WHEEL\n  greeter-0.1.0.dist-info/top_level.txt\n  greeter/__init__.py\n"
+  }
+ ]
+}
