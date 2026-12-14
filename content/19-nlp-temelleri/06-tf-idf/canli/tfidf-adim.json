@@ -1,0 +1,2468 @@
+{
+ "setup": [
+  "import math",
+  "docs = [\"the battery is great\", \"the battery died\", \"great price great sound\"]",
+  "vocab = sorted({w for d in docs for w in d.split()})",
+  "n = len(docs)",
+  "df = {w: sum(w in d.split() for d in docs) for w in vocab}",
+  "idf = {w: math.log((1 + n) / (1 + df[w])) + 1 for w in vocab}"
+ ],
+ "code": [
+  "def tfidf(doc):",
+  "    words = doc.split()",
+  "    raw = [words.count(w) * idf[w] for w in vocab]",
+  "    norm = math.sqrt(sum(x * x for x in raw))",
+  "    return [round(x / norm, 3) for x in raw]",
+  "",
+  "",
+  "for d in docs:",
+  "    print(tfidf(d))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`tfidf` fonksiyonu tanımlanır; henüz çalışmaz.",
+    "en": "The `tfidf` function is defined; it does not run yet."
+   },
+   "why": {
+    "tr": "`docs`, `vocab` ve `idf` önceki örnekte kuruldu, oynatıcıda baştan hazır görünüyor. `idf`, bir kelimenin ne kadar ayırt edici olduğunu söyler: az belgede geçen kelime büyük sayı alır.",
+    "en": "`docs`, `vocab` and `idf` were created in the previous example and show up as ready from the start. `idf` tells how distinctive a word is: a word found in few documents gets a bigger number."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "1. belge: `d`, `the battery is great` olur.",
+    "en": "1st document: `d` becomes `the battery is great`."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`tfidf` bu belgeyle çağrılır; içeride `doc` o belge olur.",
+    "en": "`tfidf` is called with this document; inside, `doc` is that document."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`words`, belgenin kelime listesi olur: `the`, `battery`, `is`, `great`.",
+    "en": "`words` becomes the word list of the document: `the`, `battery`, `is`, `great`."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`raw` yedi sayılık bir liste olur: her kelimenin belgedeki sayısı çarpı IDF'i. `battery` 1.288, `died` 0.0, `great` 1.288, `is` 1.693.",
+    "en": "`raw` becomes a list of seven numbers: the count of each word in the document times its IDF. `battery` 1.288, `died` 0.0, `great` 1.288, `is` 1.693."
+   },
+   "why": {
+    "tr": "Belgede olmayan kelime 0 alır. Çarpım iki şeyi birlikte taşır: kelime belgede ne kadar geçiyor (TF) ve ne kadar ayırt edici (IDF).",
+    "en": "A word missing from the document gets 0. The product carries two things together: how often the word occurs in the document (TF) and how distinctive it is (IDF)."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`norm` yaklaşık 2.8 olur: `raw` değerlerinin karelerinin toplamının karekökü.",
+    "en": "`norm` becomes about 2.8: the square root of the sum of the squares of the `raw` values."
+   },
+   "why": {
+    "tr": "Bu, vektörün uzunluğudur. Her değeri bu uzunluğa bölünce yeni vektörün uzunluğu tam 1 olur.",
+    "en": "This is the length of the vector. Dividing every value by this length makes the new vector exactly 1 long."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Her `raw` değeri `norm`'a bölünür ve üç basamağa yuvarlanır.",
+    "en": "Every `raw` value is divided by `norm` and rounded to three decimals."
+   },
+   "why": {
+    "tr": "Köşeli parantezin içindeki döngü, `raw`'ın her değerini tek tek böler. Bu işin hepsi tek adımda olur; sonuç sonraki adımda döndürülür.",
+    "en": "The loop inside the square brackets divides each value of `raw` one by one. All of that happens in one step; the result is returned in the next step."
+   }
+  },
+  {
+   "line": 5,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon `[0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]` döndürür; `print` onu yazar.",
+    "en": "The function returns `[0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]` and `print` shows it."
+   },
+   "why": {
+    "tr": "`is` yalnızca bir belgede geçtiği için en büyük ağırlığı (0.605) aldı. `the`, `battery` ve `great` iki belgede geçtiği için 0.46'da kaldı.",
+    "en": "`is` appears in only one document, so it got the biggest weight (0.605). `the`, `battery` and `great` appear in two documents, so they stay at 0.46."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]",
+     "[0.5, 0.0, 0.5, 0.5, 0.0, 0.0, 0.5]",
+     "[1, 0, 1, 1, 0, 0, 1]"
+    ],
+    "q": {
+     "tr": "Sence ekrana ne yazar?",
+     "en": "What do you think is printed?"
+    },
+    "explain": {
+     "tr": "Dört kelime de belgede 1 kez geçiyor ama `is` daha ayırt edici (IDF 1.693 > 1.288). Bu yüzden değerler eşit çıkmaz; `is` en büyüğü olur.",
+     "en": "All four words appear once in the document, but `is` is more distinctive (IDF 1.693 > 1.288). So the values are not equal; `is` gets the biggest one."
+    }
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "2. belge: `d`, `the battery died` olur.",
+    "en": "2nd document: `d` becomes `the battery died`."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`tfidf` ikinci belgeyle çağrılır.",
+    "en": "`tfidf` is called with the second document."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`words` üç kelimelik olur: `the`, `battery`, `died`.",
+    "en": "`words` holds three words: `the`, `battery`, `died`."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`raw` yeniden hesaplanır: `battery` 1.288, `died` 1.693; `the` da 1.288.",
+    "en": "`raw` is worked out again: `battery` 1.288, `died` 1.693; `the` is 1.288 too."
+   },
+   "why": {
+    "tr": "Bu belgede `great` yok, o yüzden sütunu 0.",
+    "en": "`great` is not in this document, so its column is 0."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`norm` yaklaşık 2.49 olur.",
+    "en": "`norm` becomes about 2.49."
+   },
+   "why": {
+    "tr": "Belge değişince vektörün uzunluğu da değişti; bu yüzden her belge kendi `norm`'una bölünür.",
+    "en": "The document changed, so the length of the vector changed too; that is why each document is divided by its own `norm`."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Bölme ve yuvarlama yapılır.",
+    "en": "The division and rounding are done."
+   }
+  },
+  {
+   "line": 5,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon `[0.518, 0.681, 0.0, 0.0, 0.0, 0.0, 0.518]` döndürür.",
+    "en": "The function returns `[0.518, 0.681, 0.0, 0.0, 0.0, 0.0, 0.518]`."
+   },
+   "why": {
+    "tr": "Bu belgede en ayırt edici kelime `died`: 0.681.",
+    "en": "The most distinctive word in this document is `died`: 0.681."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "3. belge: `d`, `great price great sound` olur.",
+    "en": "3rd document: `d` becomes `great price great sound`."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`tfidf` üçüncü belgeyle çağrılır.",
+    "en": "`tfidf` is called with the third document."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`words` dört kelimelik olur: `great`, `price`, `great`, `sound`.",
+    "en": "`words` holds four words: `great`, `price`, `great`, `sound`."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`raw` hesaplanır: `great` iki kez geçtiği için 2 × 1.288 = 2.575; `price` ve `sound` 1.693.",
+    "en": "`raw` is worked out: `great` appears twice, so 2 × 1.288 = 2.575; `price` and `sound` are 1.693."
+   },
+   "why": {
+    "tr": "Sık geçen kelimenin TF'i büyür; ayırt edici kelimenin IDF'i büyür. İkisi çarpılır.",
+    "en": "A word that occurs often gets a bigger TF; a distinctive word gets a bigger IDF. The two are multiplied."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`norm` yaklaşık 3.52 olur.",
+    "en": "`norm` becomes about 3.52."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Bölme ve yuvarlama yapılır.",
+    "en": "The division and rounding are done."
+   }
+  },
+  {
+   "line": 5,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon `[0.0, 0.0, 0.732, 0.0, 0.481, 0.481, 0.0]` döndürür.",
+    "en": "The function returns `[0.0, 0.0, 0.732, 0.0, 0.481, 0.481, 0.0]`."
+   },
+   "why": {
+    "tr": "`great` iki kez geçtiği için 0.732 ile en büyük ağırlığı aldı.",
+    "en": "`great` appears twice, so it got the biggest weight, 0.732."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[0.0, 0.0, 0.732, 0.0, 0.481, 0.481, 0.0]",
+     "[0.0, 0.0, 0.5, 0.0, 0.5, 0.5, 0.0]",
+     "[0.0, 0.0, 0.481, 0.0, 0.732, 0.732, 0.0]"
+    ],
+    "q": {
+     "tr": "Sence ekrana ne yazar?",
+     "en": "What do you think is printed?"
+    },
+    "explain": {
+     "tr": "`great` iki kez geçiyor ve IDF'i küçük; `price` ve `sound` bir kez geçiyor ama IDF'leri büyük. İki kez geçmenin etkisi daha ağır basıyor: `great` en büyük.",
+     "en": "`great` appears twice and has a small IDF; `price` and `sound` appear once but have bigger IDFs. Appearing twice weighs more: `great` is the biggest."
+    }
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Belge kalmadı, döngü biter.",
+    "en": "No documents are left, so the loop ends."
+   },
+   "why": {
+    "tr": "Üç satırın da uzunluğu 1. Uzun ve kısa belgeler artık aynı ölçekte; benzerlik hesabı bunun üstüne kurulacak.",
+    "en": "All three rows have length 1. Long and short documents are now on the same scale; similarity will be built on this."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'the battery is great'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'the battery is great'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "tfidf",
+     "vars": {
+      "doc": {
+       "r": "'the battery is great'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'the battery is great'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "tfidf",
+     "vars": {
+      "doc": {
+       "r": "'the battery is great'",
+       "t": "str"
+      },
+      "words": {
+       "r": "['the', 'battery', 'is', 'great']",
+       "t": "list",
+       "items": [
+        "'the'",
+        "'battery'",
+        "'is'",
+        "'great'"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'the battery is great'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "tfidf",
+     "vars": {
+      "doc": {
+       "r": "'the battery is great'",
+       "t": "str"
+      },
+      "words": {
+       "r": "['the', 'battery', 'is', 'great']",
+       "t": "list",
+       "items": [
+        "'the'",
+        "'battery'",
+        "'is'",
+        "'great'"
+       ],
+       "ref": 5
+      },
+      "raw": {
+       "r": "[1.2876820724517808, 0.0, 1.2876820724517808, 1.69314718055…",
+       "t": "list",
+       "items": [
+        "1.2876820724517808",
+        "0.0",
+        "1.2876820724517808",
+        "1.6931471805599454",
+        "0.0",
+        "0.0",
+        "1.2876820724517808"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'the battery is great'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "tfidf",
+     "vars": {
+      "doc": {
+       "r": "'the battery is great'",
+       "t": "str"
+      },
+      "words": {
+       "r": "['the', 'battery', 'is', 'great']",
+       "t": "list",
+       "items": [
+        "'the'",
+        "'battery'",
+        "'is'",
+        "'great'"
+       ],
+       "ref": 5
+      },
+      "raw": {
+       "r": "[1.2876820724517808, 0.0, 1.2876820724517808, 1.69314718055…",
+       "t": "list",
+       "items": [
+        "1.2876820724517808",
+        "0.0",
+        "1.2876820724517808",
+        "1.6931471805599454",
+        "0.0",
+        "0.0",
+        "1.2876820724517808"
+       ],
+       "ref": 6
+      },
+      "norm": {
+       "r": "2.8002004810690306",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'the battery is great'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "tfidf",
+     "vars": {
+      "doc": {
+       "r": "'the battery is great'",
+       "t": "str"
+      },
+      "words": {
+       "r": "['the', 'battery', 'is', 'great']",
+       "t": "list",
+       "items": [
+        "'the'",
+        "'battery'",
+        "'is'",
+        "'great'"
+       ],
+       "ref": 5
+      },
+      "raw": {
+       "r": "[1.2876820724517808, 0.0, 1.2876820724517808, 1.69314718055…",
+       "t": "list",
+       "items": [
+        "1.2876820724517808",
+        "0.0",
+        "1.2876820724517808",
+        "1.6931471805599454",
+        "0.0",
+        "0.0",
+        "1.2876820724517808"
+       ],
+       "ref": 6
+      },
+      "norm": {
+       "r": "2.8002004810690306",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "kind": "return",
+   "value": "[0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'the battery is great'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "[0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'the battery died'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "[0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'the battery died'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "tfidf",
+     "vars": {
+      "doc": {
+       "r": "'the battery died'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "[0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'the battery died'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "tfidf",
+     "vars": {
+      "doc": {
+       "r": "'the battery died'",
+       "t": "str"
+      },
+      "words": {
+       "r": "['the', 'battery', 'died']",
+       "t": "list",
+       "items": [
+        "'the'",
+        "'battery'",
+        "'died'"
+       ],
+       "ref": 8
+      }
+     }
+    }
+   ],
+   "out": "[0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'the battery died'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "tfidf",
+     "vars": {
+      "doc": {
+       "r": "'the battery died'",
+       "t": "str"
+      },
+      "words": {
+       "r": "['the', 'battery', 'died']",
+       "t": "list",
+       "items": [
+        "'the'",
+        "'battery'",
+        "'died'"
+       ],
+       "ref": 8
+      },
+      "raw": {
+       "r": "[1.2876820724517808, 1.6931471805599454, 0.0, 0.0, 0.0, 0.0…",
+       "t": "list",
+       "items": [
+        "1.2876820724517808",
+        "1.6931471805599454",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.2876820724517808"
+       ],
+       "ref": 9
+      }
+     }
+    }
+   ],
+   "out": "[0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'the battery died'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "tfidf",
+     "vars": {
+      "doc": {
+       "r": "'the battery died'",
+       "t": "str"
+      },
+      "words": {
+       "r": "['the', 'battery', 'died']",
+       "t": "list",
+       "items": [
+        "'the'",
+        "'battery'",
+        "'died'"
+       ],
+       "ref": 8
+      },
+      "raw": {
+       "r": "[1.2876820724517808, 1.6931471805599454, 0.0, 0.0, 0.0, 0.0…",
+       "t": "list",
+       "items": [
+        "1.2876820724517808",
+        "1.6931471805599454",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.2876820724517808"
+       ],
+       "ref": 9
+      },
+      "norm": {
+       "r": "2.4865634145272706",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "[0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'the battery died'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "tfidf",
+     "vars": {
+      "doc": {
+       "r": "'the battery died'",
+       "t": "str"
+      },
+      "words": {
+       "r": "['the', 'battery', 'died']",
+       "t": "list",
+       "items": [
+        "'the'",
+        "'battery'",
+        "'died'"
+       ],
+       "ref": 8
+      },
+      "raw": {
+       "r": "[1.2876820724517808, 1.6931471805599454, 0.0, 0.0, 0.0, 0.0…",
+       "t": "list",
+       "items": [
+        "1.2876820724517808",
+        "1.6931471805599454",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.2876820724517808"
+       ],
+       "ref": 9
+      },
+      "norm": {
+       "r": "2.4865634145272706",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "[0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]\n"
+  },
+  {
+   "line": 5,
+   "kind": "return",
+   "value": "[0.518, 0.681, 0.0, 0.0, 0.0, 0.0, 0.518]",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'the battery died'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "[0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]\n[0.518, 0.681, 0.0, 0.0, 0.0, 0.0, 0.518]\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'great price great sound'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "[0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]\n[0.518, 0.681, 0.0, 0.0, 0.0, 0.0, 0.518]\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'great price great sound'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "tfidf",
+     "vars": {
+      "doc": {
+       "r": "'great price great sound'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "[0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]\n[0.518, 0.681, 0.0, 0.0, 0.0, 0.0, 0.518]\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'great price great sound'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "tfidf",
+     "vars": {
+      "doc": {
+       "r": "'great price great sound'",
+       "t": "str"
+      },
+      "words": {
+       "r": "['great', 'price', 'great', 'sound']",
+       "t": "list",
+       "items": [
+        "'great'",
+        "'price'",
+        "'great'",
+        "'sound'"
+       ],
+       "ref": 11
+      }
+     }
+    }
+   ],
+   "out": "[0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]\n[0.518, 0.681, 0.0, 0.0, 0.0, 0.0, 0.518]\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'great price great sound'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "tfidf",
+     "vars": {
+      "doc": {
+       "r": "'great price great sound'",
+       "t": "str"
+      },
+      "words": {
+       "r": "['great', 'price', 'great', 'sound']",
+       "t": "list",
+       "items": [
+        "'great'",
+        "'price'",
+        "'great'",
+        "'sound'"
+       ],
+       "ref": 11
+      },
+      "raw": {
+       "r": "[0.0, 0.0, 2.5753641449035616, 0.0, 1.6931471805599454, 1.6…",
+       "t": "list",
+       "items": [
+        "0.0",
+        "0.0",
+        "2.5753641449035616",
+        "0.0",
+        "1.6931471805599454",
+        "1.6931471805599454",
+        "0.0"
+       ],
+       "ref": 12
+      }
+     }
+    }
+   ],
+   "out": "[0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]\n[0.518, 0.681, 0.0, 0.0, 0.0, 0.0, 0.518]\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'great price great sound'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "tfidf",
+     "vars": {
+      "doc": {
+       "r": "'great price great sound'",
+       "t": "str"
+      },
+      "words": {
+       "r": "['great', 'price', 'great', 'sound']",
+       "t": "list",
+       "items": [
+        "'great'",
+        "'price'",
+        "'great'",
+        "'sound'"
+       ],
+       "ref": 11
+      },
+      "raw": {
+       "r": "[0.0, 0.0, 2.5753641449035616, 0.0, 1.6931471805599454, 1.6…",
+       "t": "list",
+       "items": [
+        "0.0",
+        "0.0",
+        "2.5753641449035616",
+        "0.0",
+        "1.6931471805599454",
+        "1.6931471805599454",
+        "0.0"
+       ],
+       "ref": 12
+      },
+      "norm": {
+       "r": "3.5165317045252182",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "[0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]\n[0.518, 0.681, 0.0, 0.0, 0.0, 0.0, 0.518]\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'great price great sound'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "tfidf",
+     "vars": {
+      "doc": {
+       "r": "'great price great sound'",
+       "t": "str"
+      },
+      "words": {
+       "r": "['great', 'price', 'great', 'sound']",
+       "t": "list",
+       "items": [
+        "'great'",
+        "'price'",
+        "'great'",
+        "'sound'"
+       ],
+       "ref": 11
+      },
+      "raw": {
+       "r": "[0.0, 0.0, 2.5753641449035616, 0.0, 1.6931471805599454, 1.6…",
+       "t": "list",
+       "items": [
+        "0.0",
+        "0.0",
+        "2.5753641449035616",
+        "0.0",
+        "1.6931471805599454",
+        "1.6931471805599454",
+        "0.0"
+       ],
+       "ref": 12
+      },
+      "norm": {
+       "r": "3.5165317045252182",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "[0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]\n[0.518, 0.681, 0.0, 0.0, 0.0, 0.0, 0.518]\n"
+  },
+  {
+   "line": 5,
+   "kind": "return",
+   "value": "[0.0, 0.0, 0.732, 0.0, 0.481, 0.481, 0.0]",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'great price great sound'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "[0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]\n[0.518, 0.681, 0.0, 0.0, 0.0, 0.0, 0.518]\n[0.0, 0.0, 0.732, 0.0, 0.481, 0.481, 0.0]\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['the battery is great', 'the battery died', 'great price g…",
+       "t": "list",
+       "items": [
+        "'the battery is great'",
+        "'the battery died'",
+        "'great price great sound'"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+       "t": "list",
+       "items": [
+        "'battery'",
+        "'died'",
+        "'great'",
+        "'is'",
+        "'price'",
+        "'sound'",
+        "'the'"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "3",
+       "t": "int"
+      },
+      "df": {
+       "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+       "t": "dict",
+       "items": [
+        "'battery': 2",
+        "'died': 1",
+        "'great': 2",
+        "'is': 1",
+        "'price': 1",
+        "'sound': 1",
+        "'the': 2"
+       ],
+       "ref": 3
+      },
+      "idf": {
+       "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+       "t": "dict",
+       "items": [
+        "'battery': 1.2876820724517808",
+        "'died': 1.6931471805599454",
+        "'great': 1.2876820724517808",
+        "'is': 1.6931471805599454",
+        "'price': 1.6931471805599454",
+        "'sound': 1.6931471805599454",
+        "'the': 1.2876820724517808"
+       ],
+       "ref": 4
+      },
+      "tfidf": {
+       "r": "tfidf",
+       "t": "function"
+      },
+      "d": {
+       "r": "'great price great sound'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "[0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]\n[0.518, 0.681, 0.0, 0.0, 0.0, 0.0, 0.518]\n[0.0, 0.0, 0.732, 0.0, 0.481, 0.481, 0.0]\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "docs": {
+     "r": "['the battery is great', 'the battery died', 'great price g…",
+     "t": "list",
+     "items": [
+      "'the battery is great'",
+      "'the battery died'",
+      "'great price great sound'"
+     ],
+     "ref": 1
+    },
+    "vocab": {
+     "r": "['battery', 'died', 'great', 'is', 'price', 'sound', 'the']",
+     "t": "list",
+     "items": [
+      "'battery'",
+      "'died'",
+      "'great'",
+      "'is'",
+      "'price'",
+      "'sound'",
+      "'the'"
+     ],
+     "ref": 2
+    },
+    "n": {
+     "r": "3",
+     "t": "int"
+    },
+    "df": {
+     "r": "{'battery': 2, 'died': 1, 'great': 2, 'is': 1, 'price': 1, …",
+     "t": "dict",
+     "items": [
+      "'battery': 2",
+      "'died': 1",
+      "'great': 2",
+      "'is': 1",
+      "'price': 1",
+      "'sound': 1",
+      "'the': 2"
+     ],
+     "ref": 3
+    },
+    "idf": {
+     "r": "{'battery': 1.2876820724517808, 'died': 1.6931471805599454,…",
+     "t": "dict",
+     "items": [
+      "'battery': 1.2876820724517808",
+      "'died': 1.6931471805599454",
+      "'great': 1.2876820724517808",
+      "'is': 1.6931471805599454",
+      "'price': 1.6931471805599454",
+      "'sound': 1.6931471805599454",
+      "'the': 1.2876820724517808"
+     ],
+     "ref": 4
+    }
+   }
+  }
+ ]
+}

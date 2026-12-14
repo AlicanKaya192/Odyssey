@@ -165,6 +165,10 @@ for i, label in enumerate(lr.classes_):
     print(label, [str(words[j]) for j in top])
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ogrenilen-kelimeler -->
+
 ```text
 negative ['not', 'hate', 'worse', 'can', 'say']
 neutral ['okay', 'fine', 'delivery', 'took', 'job']

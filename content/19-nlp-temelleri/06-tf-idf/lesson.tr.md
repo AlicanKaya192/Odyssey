@@ -65,6 +65,10 @@ for d in docs:
     print(tfidf(d))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tfidf-adim -->
+
 ```text
 [0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]
 [0.518, 0.681, 0.0, 0.0, 0.0, 0.0, 0.518]

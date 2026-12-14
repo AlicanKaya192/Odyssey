@@ -178,6 +178,10 @@ for s in sentences("Dr. Lee paid $4.50 today. Great service! Would buy again."):
     print(repr(s))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: cumle-bolme -->
+
 ```text
 'Dr.'
 'Lee paid $4.50 today.'

@@ -163,6 +163,10 @@ for i, label in enumerate(lr.classes_):
     print(label, [str(words[j]) for j in top])
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ogrenilen-kelimeler -->
+
 ```text
 negative ['not', 'hate', 'worse', 'can', 'say']
 neutral ['okay', 'fine', 'delivery', 'took', 'job']

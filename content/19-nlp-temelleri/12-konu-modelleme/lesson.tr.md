@@ -208,6 +208,10 @@ for weights in nmf.transform(tfidf.transform(new)):
     print(weights.round(2).tolist())
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yeni-belge -->
+
 ```text
 [0.0, 0.0, 0.0, 0.36, 0.0]
 [0.03, 0.03, 0.0, 0.0, 0.0]

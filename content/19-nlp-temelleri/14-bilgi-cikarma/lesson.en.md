@@ -165,6 +165,10 @@ print(amount_roles("You refunded $10.00 but I paid more than that."))
 print(Counter(r for t in tickets for r in amount_roles(t["text"])))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: baglamla-anlam -->
+
 ```text
 ['refund']
 ['refund']

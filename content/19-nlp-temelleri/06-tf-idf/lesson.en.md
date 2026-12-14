@@ -67,6 +67,10 @@ for d in docs:
     print(tfidf(d))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tfidf-adim -->
+
 ```text
 [0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]
 [0.518, 0.681, 0.0, 0.0, 0.0, 0.0, 0.518]

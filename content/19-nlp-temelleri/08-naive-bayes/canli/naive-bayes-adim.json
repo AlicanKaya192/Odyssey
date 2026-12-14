@@ -1,0 +1,1052 @@
+{
+ "setup": [
+  "import numpy as np",
+  "from sklearn.feature_extraction.text import CountVectorizer",
+  "X_train = [\"great battery love it\", \"great price great sound\", \"love the sound\",",
+  "           \"terrible battery broke\", \"awful sound hate it\", \"it is okay\"]",
+  "y_train = np.array([\"positive\", \"positive\", \"positive\",",
+  "                   \"negative\", \"negative\", \"neutral\"])",
+  "vectorizer = CountVectorizer().fit(X_train)",
+  "A = vectorizer.transform(X_train)"
+ ],
+ "code": [
+  "classes = np.array(sorted(set(y_train)))",
+  "log_prior = np.log([(y_train == c).mean() for c in classes])",
+  "counts = np.array([",
+  "    np.asarray(A[y_train == c].sum(axis=0)).ravel() for c in classes])",
+  "smoothed = counts + 1",
+  "log_lik = np.log(smoothed / smoothed.sum(axis=1, keepdims=True))",
+  "print(classes.tolist(), log_prior.round(3).tolist())",
+  "print(log_lik.shape)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`classes` üç sınıf adının alfabetik listesi olur: `negative`, `neutral`, `positive`.",
+    "en": "`classes` becomes the alphabetical list of the three class names: `negative`, `neutral`, `positive`."
+   },
+   "why": {
+    "tr": "Bu şemada dersin 2000 yorumu yerine altı kısa yorum kullanılıyor; sayılar dersteki çıktıdan farklı, adımlar aynı. `set` tekrarları atar, `sorted` sıralar; tablolar bundan sonra hep bu sıradadır.",
+    "en": "This diagram uses six short reviews instead of the lesson's 2000, so the numbers differ from the lesson output; the steps are the same. `set` drops repeats and `sorted` orders them; the tables below always follow this order."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`log_prior` her sınıfın eğitimdeki payının logaritması olur: `negative` -1.099, `neutral` -1.792, `positive` -0.693.",
+    "en": "`log_prior` becomes the logarithm of each class's share in the training data: `negative` -1.099, `neutral` -1.792, `positive` -0.693."
+   },
+   "why": {
+    "tr": "Altı yorumdan ikisi negatif, biri nötr, üçü olumlu. Paylar 1'den küçük olduğu için logaritmaları negatif çıkar; en sık sınıf (olumlu) 0'a en yakın. Buna önsel (prior) denir: kelimelere bakmadan önce sınıfın payı.",
+    "en": "Of the six reviews, two are negative, one is neutral and three are positive. The shares are below 1, so their logarithms are negative; the most common class (positive) is closest to 0. This is called the prior: the share of the class before looking at any word."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`counts` 3 × 13'lük bir tablo olur: her satır bir sınıf, her sütun dağarcıktaki bir kelime.",
+    "en": "`counts` becomes a 3 × 13 table: each row is a class, each column is a vocabulary word."
+   },
+   "why": {
+    "tr": "Hücre, o sınıfın yorumlarında kelimenin kaç kez geçtiğini sayar. Örneğin olumlu satırda `great` 3 kez geçiyor.",
+    "en": "A cell counts how many times the word occurs in the reviews of that class. For example, `great` occurs 3 times in the positive row."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`smoothed`, `counts`'un her hücresine 1 eklenmiş hâli olur.",
+    "en": "`smoothed` becomes `counts` with 1 added to every cell."
+   },
+   "why": {
+    "tr": "Bu yumuşatmadır (Laplace). Bir sınıfta hiç görülmemiş kelimenin olasılığı 0 olursa, o kelimeyi içeren her belge o sınıftan sıfır olasılık alır. +1 her kelimeye küçük bir pay bırakır.",
+    "en": "This is smoothing (Laplace). If a word never seen in a class got probability 0, every document containing it would get zero probability for that class. Adding 1 leaves a small share for every word."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`log_lik` hazırlanır: her satır kendi toplamına bölünür, sonra logaritması alınır.",
+    "en": "`log_lik` is prepared: each row is divided by its own total, then the logarithm is taken."
+   },
+   "why": {
+    "tr": "Bölme her satırı olasılığa çevirir: o sınıfta rastgele seçilen bir kelimenin `great` olma olasılığı gibi. Logaritma, tahminde olasılıkları çarpmak yerine toplamayı sağlar.",
+    "en": "The division turns each row into probabilities: for example the chance that a random word of that class is `great`. The logarithm lets us add the probabilities instead of multiplying them when we predict."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Ekrana sınıf adları ve `log_prior` değerleri yazılır: `negative`, `neutral`, `positive` için `-1.099`, `-1.792`, `-0.693`.",
+    "en": "The class names and the `log_prior` values are printed: `-1.099`, `-1.792`, `-0.693` for `negative`, `neutral`, `positive`."
+   },
+   "why": {
+    "tr": "Değerler sınıf adlarıyla aynı sırada: önsel, `classes` sırasını izler.",
+    "en": "The values are in the same order as the class names: the prior follows the order of `classes`."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "['negative', 'neutral', 'positive'] [-1.099, -1.792, -0.693]",
+     "['negative', 'neutral', 'positive'] [0.333, 0.167, 0.5]",
+     "['negative', 'neutral', 'positive'] [-0.693, -1.792, -1.099]"
+    ],
+    "q": {
+     "tr": "Sence ekrana ne yazar?",
+     "en": "What do you think is printed?"
+    },
+    "explain": {
+     "tr": "Paylar 2/6, 1/6 ve 3/6; logaritmaları -1.099, -1.792 ve -0.693. Sıra `classes` sırası: ilk sayı `negative`'in.",
+     "en": "The shares are 2/6, 1/6 and 3/6; their logarithms are -1.099, -1.792 and -0.693. The order is that of `classes`: the first number belongs to `negative`."
+    }
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Ekrana `(3, 13)` yazılır: 3 sınıf, 13 kelime.",
+    "en": "`(3, 13)` is printed: 3 classes, 13 words."
+   },
+   "why": {
+    "tr": "`shape` önce satır, sonra sütun sayısını verir. Dersteki gerçek veride aynı tablo 3 × 326 çıkıyor.",
+    "en": "`shape` gives the number of rows first, then the number of columns. With the lesson's real data, the same table is 3 × 326."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "(3, 13)",
+     "(13, 3)",
+     "(6, 13)"
+    ],
+    "q": {
+     "tr": "Sence ekrana ne yazar?",
+     "en": "What do you think is printed?"
+    },
+    "explain": {
+     "tr": "Satırlar sınıflar (3), sütunlar kelimeler (13). `shape` önce satırı yazar. Altı yorum satır olmaz: tablo sınıf başına tek satır tutar.",
+     "en": "Rows are classes (3), columns are words (13). `shape` lists rows first. The six reviews are not rows here: the table keeps one row per class."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "CountVectorizer": {
+       "r": "CountVectorizer",
+       "t": "class"
+      },
+      "X_train": {
+       "r": "['great battery love it', 'great price great sound', 'love …",
+       "t": "list",
+       "items": [
+        "'great battery love it'",
+        "'great price great sound'",
+        "'love the sound'",
+        "'terrible battery broke'",
+        "'awful sound hate it'",
+        "'it is okay'"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "array(['positive', 'positive', 'positive', 'negative', 'neg…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "neutral"
+       ]
+      },
+      "vectorizer": {
+       "r": "CountVectorizer()",
+       "t": "CountVectorizer"
+      },
+      "A": {
+       "r": "<Compressed Sparse Row sparse matrix of dtype 'int64' with …",
+       "t": "csr_matrix"
+      },
+      "classes": {
+       "r": "array(['negative', 'neutral', 'positive'], dtype='<U8')",
+       "t": "ndarray",
+       "items": [
+        "negative",
+        "neutral",
+        "positive"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "CountVectorizer": {
+       "r": "CountVectorizer",
+       "t": "class"
+      },
+      "X_train": {
+       "r": "['great battery love it', 'great price great sound', 'love …",
+       "t": "list",
+       "items": [
+        "'great battery love it'",
+        "'great price great sound'",
+        "'love the sound'",
+        "'terrible battery broke'",
+        "'awful sound hate it'",
+        "'it is okay'"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "array(['positive', 'positive', 'positive', 'negative', 'neg…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "neutral"
+       ]
+      },
+      "vectorizer": {
+       "r": "CountVectorizer()",
+       "t": "CountVectorizer"
+      },
+      "A": {
+       "r": "<Compressed Sparse Row sparse matrix of dtype 'int64' with …",
+       "t": "csr_matrix"
+      },
+      "classes": {
+       "r": "array(['negative', 'neutral', 'positive'], dtype='<U8')",
+       "t": "ndarray",
+       "items": [
+        "negative",
+        "neutral",
+        "positive"
+       ]
+      },
+      "log_prior": {
+       "r": "array([-1.09861229, -1.79175947, -0.69314718])",
+       "t": "ndarray",
+       "items": [
+        "-1.0986122886681098",
+        "-1.791759469228055",
+        "-0.6931471805599453"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "CountVectorizer": {
+       "r": "CountVectorizer",
+       "t": "class"
+      },
+      "X_train": {
+       "r": "['great battery love it', 'great price great sound', 'love …",
+       "t": "list",
+       "items": [
+        "'great battery love it'",
+        "'great price great sound'",
+        "'love the sound'",
+        "'terrible battery broke'",
+        "'awful sound hate it'",
+        "'it is okay'"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "array(['positive', 'positive', 'positive', 'negative', 'neg…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "neutral"
+       ]
+      },
+      "vectorizer": {
+       "r": "CountVectorizer()",
+       "t": "CountVectorizer"
+      },
+      "A": {
+       "r": "<Compressed Sparse Row sparse matrix of dtype 'int64' with …",
+       "t": "csr_matrix"
+      },
+      "classes": {
+       "r": "array(['negative', 'neutral', 'positive'], dtype='<U8')",
+       "t": "ndarray",
+       "items": [
+        "negative",
+        "neutral",
+        "positive"
+       ]
+      },
+      "log_prior": {
+       "r": "array([-1.09861229, -1.79175947, -0.69314718])",
+       "t": "ndarray",
+       "items": [
+        "-1.0986122886681098",
+        "-1.791759469228055",
+        "-0.6931471805599453"
+       ]
+      },
+      "counts": {
+       "r": "array 3×13",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1",
+          "1",
+          "1",
+          "0",
+          "1",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "1"
+         ],
+         [
+          "0",
+          "1",
+          "0",
+          "3",
+          "0",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "CountVectorizer": {
+       "r": "CountVectorizer",
+       "t": "class"
+      },
+      "X_train": {
+       "r": "['great battery love it', 'great price great sound', 'love …",
+       "t": "list",
+       "items": [
+        "'great battery love it'",
+        "'great price great sound'",
+        "'love the sound'",
+        "'terrible battery broke'",
+        "'awful sound hate it'",
+        "'it is okay'"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "array(['positive', 'positive', 'positive', 'negative', 'neg…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "neutral"
+       ]
+      },
+      "vectorizer": {
+       "r": "CountVectorizer()",
+       "t": "CountVectorizer"
+      },
+      "A": {
+       "r": "<Compressed Sparse Row sparse matrix of dtype 'int64' with …",
+       "t": "csr_matrix"
+      },
+      "classes": {
+       "r": "array(['negative', 'neutral', 'positive'], dtype='<U8')",
+       "t": "ndarray",
+       "items": [
+        "negative",
+        "neutral",
+        "positive"
+       ]
+      },
+      "log_prior": {
+       "r": "array([-1.09861229, -1.79175947, -0.69314718])",
+       "t": "ndarray",
+       "items": [
+        "-1.0986122886681098",
+        "-1.791759469228055",
+        "-0.6931471805599453"
+       ]
+      },
+      "counts": {
+       "r": "array 3×13",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1",
+          "1",
+          "1",
+          "0",
+          "1",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "1"
+         ],
+         [
+          "0",
+          "1",
+          "0",
+          "3",
+          "0",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "smoothed": {
+       "r": "array 3×13",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2",
+          "2",
+          "2",
+          "1",
+          "2",
+          "1"
+         ],
+         [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1",
+          "2"
+         ],
+         [
+          "1",
+          "2",
+          "1",
+          "4",
+          "1",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "CountVectorizer": {
+       "r": "CountVectorizer",
+       "t": "class"
+      },
+      "X_train": {
+       "r": "['great battery love it', 'great price great sound', 'love …",
+       "t": "list",
+       "items": [
+        "'great battery love it'",
+        "'great price great sound'",
+        "'love the sound'",
+        "'terrible battery broke'",
+        "'awful sound hate it'",
+        "'it is okay'"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "array(['positive', 'positive', 'positive', 'negative', 'neg…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "neutral"
+       ]
+      },
+      "vectorizer": {
+       "r": "CountVectorizer()",
+       "t": "CountVectorizer"
+      },
+      "A": {
+       "r": "<Compressed Sparse Row sparse matrix of dtype 'int64' with …",
+       "t": "csr_matrix"
+      },
+      "classes": {
+       "r": "array(['negative', 'neutral', 'positive'], dtype='<U8')",
+       "t": "ndarray",
+       "items": [
+        "negative",
+        "neutral",
+        "positive"
+       ]
+      },
+      "log_prior": {
+       "r": "array([-1.09861229, -1.79175947, -0.69314718])",
+       "t": "ndarray",
+       "items": [
+        "-1.0986122886681098",
+        "-1.791759469228055",
+        "-0.6931471805599453"
+       ]
+      },
+      "counts": {
+       "r": "array 3×13",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1",
+          "1",
+          "1",
+          "0",
+          "1",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "1"
+         ],
+         [
+          "0",
+          "1",
+          "0",
+          "3",
+          "0",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "smoothed": {
+       "r": "array 3×13",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2",
+          "2",
+          "2",
+          "1",
+          "2",
+          "1"
+         ],
+         [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1",
+          "2"
+         ],
+         [
+          "1",
+          "2",
+          "1",
+          "4",
+          "1",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "log_lik": {
+       "r": "array 3×13",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-2.3025850929940455",
+          "-2.3025850929940455",
+          "-2.3025850929940455",
+          "-2.995732273553991",
+          "-2.3025850929940455",
+          "-2.995732273553991"
+         ],
+         [
+          "-2.772588722239781",
+          "-2.772588722239781",
+          "-2.772588722239781",
+          "-2.772588722239781",
+          "-2.772588722239781",
+          "-2.0794415416798357"
+         ],
+         [
+          "-3.1780538303479458",
+          "-2.4849066497880004",
+          "-3.1780538303479458",
+          "-1.791759469228055",
+          "-3.1780538303479458",
+          "-3.1780538303479458"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "CountVectorizer": {
+       "r": "CountVectorizer",
+       "t": "class"
+      },
+      "X_train": {
+       "r": "['great battery love it', 'great price great sound', 'love …",
+       "t": "list",
+       "items": [
+        "'great battery love it'",
+        "'great price great sound'",
+        "'love the sound'",
+        "'terrible battery broke'",
+        "'awful sound hate it'",
+        "'it is okay'"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "array(['positive', 'positive', 'positive', 'negative', 'neg…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "neutral"
+       ]
+      },
+      "vectorizer": {
+       "r": "CountVectorizer()",
+       "t": "CountVectorizer"
+      },
+      "A": {
+       "r": "<Compressed Sparse Row sparse matrix of dtype 'int64' with …",
+       "t": "csr_matrix"
+      },
+      "classes": {
+       "r": "array(['negative', 'neutral', 'positive'], dtype='<U8')",
+       "t": "ndarray",
+       "items": [
+        "negative",
+        "neutral",
+        "positive"
+       ]
+      },
+      "log_prior": {
+       "r": "array([-1.09861229, -1.79175947, -0.69314718])",
+       "t": "ndarray",
+       "items": [
+        "-1.0986122886681098",
+        "-1.791759469228055",
+        "-0.6931471805599453"
+       ]
+      },
+      "counts": {
+       "r": "array 3×13",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1",
+          "1",
+          "1",
+          "0",
+          "1",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "1"
+         ],
+         [
+          "0",
+          "1",
+          "0",
+          "3",
+          "0",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "smoothed": {
+       "r": "array 3×13",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2",
+          "2",
+          "2",
+          "1",
+          "2",
+          "1"
+         ],
+         [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1",
+          "2"
+         ],
+         [
+          "1",
+          "2",
+          "1",
+          "4",
+          "1",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "log_lik": {
+       "r": "array 3×13",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-2.3025850929940455",
+          "-2.3025850929940455",
+          "-2.3025850929940455",
+          "-2.995732273553991",
+          "-2.3025850929940455",
+          "-2.995732273553991"
+         ],
+         [
+          "-2.772588722239781",
+          "-2.772588722239781",
+          "-2.772588722239781",
+          "-2.772588722239781",
+          "-2.772588722239781",
+          "-2.0794415416798357"
+         ],
+         [
+          "-3.1780538303479458",
+          "-2.4849066497880004",
+          "-3.1780538303479458",
+          "-1.791759469228055",
+          "-3.1780538303479458",
+          "-3.1780538303479458"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "['negative', 'neutral', 'positive'] [-1.099, -1.792, -0.693]\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "CountVectorizer": {
+       "r": "CountVectorizer",
+       "t": "class"
+      },
+      "X_train": {
+       "r": "['great battery love it', 'great price great sound', 'love …",
+       "t": "list",
+       "items": [
+        "'great battery love it'",
+        "'great price great sound'",
+        "'love the sound'",
+        "'terrible battery broke'",
+        "'awful sound hate it'",
+        "'it is okay'"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "array(['positive', 'positive', 'positive', 'negative', 'neg…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "neutral"
+       ]
+      },
+      "vectorizer": {
+       "r": "CountVectorizer()",
+       "t": "CountVectorizer"
+      },
+      "A": {
+       "r": "<Compressed Sparse Row sparse matrix of dtype 'int64' with …",
+       "t": "csr_matrix"
+      },
+      "classes": {
+       "r": "array(['negative', 'neutral', 'positive'], dtype='<U8')",
+       "t": "ndarray",
+       "items": [
+        "negative",
+        "neutral",
+        "positive"
+       ]
+      },
+      "log_prior": {
+       "r": "array([-1.09861229, -1.79175947, -0.69314718])",
+       "t": "ndarray",
+       "items": [
+        "-1.0986122886681098",
+        "-1.791759469228055",
+        "-0.6931471805599453"
+       ]
+      },
+      "counts": {
+       "r": "array 3×13",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1",
+          "1",
+          "1",
+          "0",
+          "1",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "1"
+         ],
+         [
+          "0",
+          "1",
+          "0",
+          "3",
+          "0",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "smoothed": {
+       "r": "array 3×13",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2",
+          "2",
+          "2",
+          "1",
+          "2",
+          "1"
+         ],
+         [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1",
+          "2"
+         ],
+         [
+          "1",
+          "2",
+          "1",
+          "4",
+          "1",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "log_lik": {
+       "r": "array 3×13",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-2.3025850929940455",
+          "-2.3025850929940455",
+          "-2.3025850929940455",
+          "-2.995732273553991",
+          "-2.3025850929940455",
+          "-2.995732273553991"
+         ],
+         [
+          "-2.772588722239781",
+          "-2.772588722239781",
+          "-2.772588722239781",
+          "-2.772588722239781",
+          "-2.772588722239781",
+          "-2.0794415416798357"
+         ],
+         [
+          "-3.1780538303479458",
+          "-2.4849066497880004",
+          "-3.1780538303479458",
+          "-1.791759469228055",
+          "-3.1780538303479458",
+          "-3.1780538303479458"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "['negative', 'neutral', 'positive'] [-1.099, -1.792, -0.693]\n(3, 13)\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "CountVectorizer": {
+     "r": "CountVectorizer",
+     "t": "class"
+    },
+    "X_train": {
+     "r": "['great battery love it', 'great price great sound', 'love …",
+     "t": "list",
+     "items": [
+      "'great battery love it'",
+      "'great price great sound'",
+      "'love the sound'",
+      "'terrible battery broke'",
+      "'awful sound hate it'",
+      "'it is okay'"
+     ],
+     "ref": 1
+    },
+    "y_train": {
+     "r": "array(['positive', 'positive', 'positive', 'negative', 'neg…",
+     "t": "ndarray",
+     "items": [
+      "positive",
+      "positive",
+      "positive",
+      "negative",
+      "negative",
+      "neutral"
+     ]
+    },
+    "vectorizer": {
+     "r": "CountVectorizer()",
+     "t": "CountVectorizer"
+    },
+    "A": {
+     "r": "<Compressed Sparse Row sparse matrix of dtype 'int64' with …",
+     "t": "csr_matrix"
+    }
+   }
+  }
+ ]
+}

@@ -55,6 +55,10 @@ print(unicodedata.normalize("NFC", a) == unicodedata.normalize("NFC", b))
 print([unicodedata.name(c) for c in b[-2:]])
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ayni-gorunen -->
+
 ```text
 café café False 4 5
 True

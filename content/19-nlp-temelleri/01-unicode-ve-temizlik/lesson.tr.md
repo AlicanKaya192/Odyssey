@@ -55,6 +55,10 @@ print(unicodedata.normalize("NFC", a) == unicodedata.normalize("NFC", b))
 print([unicodedata.name(c) for c in b[-2:]])
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ayni-gorunen -->
+
 ```text
 café café False 4 5
 True

@@ -20,6 +20,10 @@ for d in docs:
     print([words.count(w) for w in vocab])
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: torba -->
+
 ```text
 ['battery', 'died', 'great', 'is', 'price', 'sound', 'the']
 [1, 0, 1, 1, 0, 0, 1]

@@ -25,6 +25,10 @@ tokens = "the fit is not good at all".split()
 print([t for t in tokens if t not in ENGLISH_STOP_WORDS])
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: durak-kelimeleri -->
+
 ```text
 318
 ['a', 'about', 'above', 'across', 'after', 'afterwards', 'again', 'against']

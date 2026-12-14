@@ -74,6 +74,10 @@ print(classes.tolist(), log_prior.round(3).tolist())
 print(log_lik.shape)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: naive-bayes-adim -->
+
 ```text
 ['negative', 'neutral', 'positive'] [-1.626, -1.933, -0.418]
 (3, 326)
