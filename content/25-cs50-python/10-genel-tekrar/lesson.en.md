@@ -222,6 +222,10 @@ Invalid name: ron
 Gryffindor, Hufflepuff, Ravenclaw, Slytherin
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: liste-okuyucu -->
+
 `ron` starts with a lowercase letter, so `Student` rejected it and the
 program skipped it and carried on. If no file name is given:
 

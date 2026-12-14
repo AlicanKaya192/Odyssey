@@ -142,6 +142,10 @@ True
 3 2 0
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kutu-hatti -->
+
 - Writing into the target and decoding back gives exactly the true boxes:
   encoding and decoding are inverses of each other.
 - NMS kept five of the six boxes: the second box shifted by one pixel on the

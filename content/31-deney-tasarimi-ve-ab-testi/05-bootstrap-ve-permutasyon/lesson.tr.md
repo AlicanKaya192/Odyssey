@@ -102,6 +102,10 @@ print(round(observed, 4), round(count / 5000, 4))
 0.0123 0.0016
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: permutasyon -->
+
 Permütasyon p'si 0,0016; İlk A/B Testinin Çözümlemesi
 bölümündeki z-testi 0,0012 vermişti. İki yöntem aynı yerde
 buluşuyor. Permütasyon testi hiçbir dağılım varsaymaz: yalnızca rastgele

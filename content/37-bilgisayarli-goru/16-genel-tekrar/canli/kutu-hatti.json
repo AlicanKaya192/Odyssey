@@ -1,0 +1,8582 @@
+{
+ "paths": [
+  "37-bilgisayarli-goru/16-genel-tekrar/exercises/mean-iou"
+ ],
+ "fold": 1,
+ "code": [
+  "import torch",
+  "from torchvision.ops import batched_nms, box_iou",
+  "from dl_data import make_scenes",
+  "",
+  "images, boxes, masks = make_scenes(100, size=32, seed=7)",
+  "scene = boxes[0]",
+  "S, SIZE, C = 4, 32, 3",
+  "CELL = SIZE / S",
+  "",
+  "",
+  "def encode(scene):",
+  "    target = torch.zeros(S, S, 5 + C)",
+  "    for x1, y1, x2, y2, label in scene:",
+  "        cx, cy = (x1 + x2) / 2, (y1 + y2) / 2",
+  "        row, col = int(cy // CELL), int(cx // CELL)",
+  "        target[row, col, :5] = torch.tensor(",
+  "            [1, cx / CELL - col, cy / CELL - row, (x2 - x1) / SIZE, (y2 - y1) / SIZE])",
+  "        target[row, col, 5 + label] = 1",
+  "    return target",
+  "",
+  "",
+  "def decode(target):",
+  "    found = []",
+  "    for row, col in torch.nonzero(target[..., 0] == 1).tolist():",
+  "        _, ox, oy, w, h = target[row, col, :5].tolist()",
+  "        cx, cy, w, h = (col + ox) * CELL, (row + oy) * CELL, w * SIZE, h * SIZE",
+  "        label = target[row, col, 5:].argmax().item()",
+  "        found.append([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, label])",
+  "    return found",
+  "",
+  "",
+  "decoded = decode(encode(scene))",
+  "print(sorted(decoded) == sorted([[float(v) for v in b[:4]] + [b[4]] for b in scene]))",
+  "",
+  "x1, y1, x2, y2, label = decoded[0]",
+  "shifted = [x1 + 1, y1, x2 + 1, y2, label]",
+  "wrong_class = [x1, y1, x2, y2, (label + 1) % 3]",
+  "extra = [shifted, wrong_class, [0, 0, 3, 3, 0]]",
+  "predicted = decoded + extra",
+  "scores = torch.tensor([0.9] * len(decoded) + [0.8, 0.7, 0.6])",
+  "xyxy = torch.tensor([b[:4] for b in predicted])",
+  "labels = torch.tensor([b[4] for b in predicted])",
+  "keep = batched_nms(xyxy, scores, labels, 0.5)",
+  "print(len(predicted), len(keep))",
+  "",
+  "truth = torch.tensor([b[:4] for b in scene], dtype=torch.float32)",
+  "used, tp, fp = set(), 0, 0",
+  "for k in keep.tolist():",
+  "    overlaps = box_iou(xyxy[k:k + 1], truth)[0]",
+  "    matches = [j for j in range(len(scene)) if j not in used",
+  "               and scene[j][4] == labels[k].item() and overlaps[j] >= 0.5]",
+  "    if matches:",
+  "        used.add(max(matches, key=lambda j: overlaps[j].item()))",
+  "        tp += 1",
+  "    else:",
+  "        fp += 1",
+  "print(tp, fp, len(scene) - len(used))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`torch` programa alınır.",
+    "en": "`torch` is brought into the program."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`batched_nms` ve `box_iou` alınır.",
+    "en": "`batched_nms` and `box_iou` are brought in."
+   },
+   "why": {
+    "tr": "`box_iou` iki kutunun ne kadar çakıştığını (IoU) ölçer; `batched_nms` aynı nesne için üst üste binen kutuları eler.",
+    "en": "`box_iou` measures how much two boxes overlap (IoU); `batched_nms` removes boxes that pile up on the same object."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Dersin hazır `make_scenes` fonksiyonu alınır.",
+    "en": "The lesson's ready-made `make_scenes` function is brought in."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "100 küçük (32×32) resim, her resmin kutuları ve maskeleri hazırlanır.",
+    "en": "100 small (32×32) images are made, together with the boxes and masks of every image."
+   },
+   "why": {
+    "tr": "`seed=7` her çalıştırmada aynı resimleri verir.",
+    "en": "`seed=7` gives the same images on every run."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`scene` ilk resmin nesneleridir: üç kutu, her biri `[sol, üst, sağ, alt, sınıf]`.",
+    "en": "`scene` holds the objects of the first image: three boxes, each as `[left, top, right, bottom, class]`."
+   },
+   "why": {
+    "tr": "İlk kutu `[17, 7, 26, 16, 1]`: sol üstü (17, 7), sağ altı (26, 16), sınıfı 1.",
+    "en": "The first box is `[17, 7, 26, 16, 1]`: top left (17, 7), bottom right (26, 16), class 1."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`S` 4, `SIZE` 32, `C` 3 olur.",
+    "en": "`S` is 4, `SIZE` is 32 and `C` is 3."
+   },
+   "why": {
+    "tr": "Resim 4×4'lük bir ızgaraya bölünecek (`S`), resim 32 piksel (`SIZE`) ve 3 sınıf var (`C`).",
+    "en": "The image will be cut into a 4×4 grid (`S`); the image is 32 pixels wide (`SIZE`) and there are 3 classes (`C`)."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`CELL` 8,0 olur: ızgaranın her hücresi 8×8 pikseldir.",
+    "en": "`CELL` becomes 8.0: every cell of the grid is 8×8 pixels."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`encode` fonksiyonu tanımlanır.",
+    "en": "The `encode` function is defined."
+   },
+   "why": {
+    "tr": "Gerçek kutuları, modelin öğreneceği hedef biçimine (ızgara) çevirecek.",
+    "en": "It will turn real boxes into the target format (a grid) that the model learns."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`decode` fonksiyonu tanımlanır.",
+    "en": "The `decode` function is defined."
+   },
+   "why": {
+    "tr": "`encode`'un tersini yapar: ızgaradan kutuları geri çıkarır.",
+    "en": "It does the opposite of `encode`: it takes the boxes back out of the grid."
+   }
+  },
+  {
+   "line": 32,
+   "what": {
+    "tr": "`encode(scene)` çağrılır; program fonksiyonun içine girer.",
+    "en": "`encode(scene)` is called; the program enters the function."
+   },
+   "why": {
+    "tr": "Önce içteki `encode` çalışır, sonucu `decode`'a verilecek.",
+    "en": "The inner `encode` runs first, and its result will be given to `decode`."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`target` 4×4 hücrenin her biri için 8 sayılık, hepsi sıfır bir tablodur.",
+    "en": "`target` is an all-zero table with 8 numbers for each of the 4×4 cells."
+   },
+   "why": {
+    "tr": "8 sayı: 5 kutu sayısı (nesne var mı, hücre içindeki x ve y yeri, genişlik, yükseklik) ve 3 sınıf.",
+    "en": "8 numbers: 5 box numbers (is there an object, x and y place inside the cell, width, height) and 3 classes."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Döngü `scene`'in ilk kutusunu alır: `[17, 7, 26, 16, 1]`.",
+    "en": "The loop takes the first box of `scene`: `[17, 7, 26, 16, 1]`."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "Kutunun merkezi bulunur: `cx` 21,5 ve `cy` 11,5.",
+    "en": "The centre of the box is found: `cx` is 21.5 and `cy` is 11.5."
+   },
+   "why": {
+    "tr": "Kutuyu, merkezinin düştüğü hücre temsil eder.",
+    "en": "The box is represented by the cell in which its centre falls."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Merkezin hangi hücrede olduğu bulunur: `row` 1, `col` 2.",
+    "en": "The cell that holds the centre is found: `row` is 1 and `col` is 2."
+   },
+   "why": {
+    "tr": "`//` tam bölme: 21,5 // 8 = 2 ve 11,5 // 8 = 1. Sayım 0'dan başlar.",
+    "en": "`//` is whole division: 21.5 // 8 = 2 and 11.5 // 8 = 1. Counting starts at 0."
+   },
+   "ask": {
+    "type": "value",
+    "var": "col",
+    "choices": [
+     "2",
+     "3",
+     "21"
+    ],
+    "q": {
+     "tr": "Bu satırdan sonra `col` ne olur?",
+     "en": "What is `col` after this line?"
+    },
+    "explain": {
+     "tr": "`cx` 21,5 ve hücre 8 piksel: 21,5 // 8 = 2 (tam bölme, yuvarlama değil). 3 yuvarlayınca çıkardı; 21 ise piksel yerinin kendisi.",
+     "en": "`cx` is 21.5 and a cell is 8 pixels: 21.5 // 8 = 2 (whole division, not rounding). Rounding would give 3, and 21 is just the pixel position."
+    }
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`target[1, 2, :5]` doldurulur: nesne var (1), hücre içindeki yeri, genişlik ve yükseklik oranı.",
+    "en": "`target[1, 2, :5]` is filled in: object present (1), its place inside the cell, and its width and height as fractions."
+   },
+   "why": {
+    "tr": "Yer ve boyut hücre ve resim boyuna oranlanır; böylece 0 ile 1 arasında küçük sayılar olur, model için öğrenmesi kolaydır.",
+    "en": "The place and size are divided by the cell and image size, giving small numbers between 0 and 1 that are easier for a model to learn."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "Sınıf 1 için o hücrenin sınıf bölümüne 1 yazılır.",
+    "en": "A 1 is written into the class part of that cell for class 1."
+   },
+   "why": {
+    "tr": "Sınıf bölümü \"tek sıcak\" (one-hot) biçimindedir: yalnızca doğru sınıf 1, diğerleri 0.",
+    "en": "The class part is one-hot: only the right class is 1 and the others are 0."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "Kalan iki kutu da aynı dört satırla yazıldı (13 adım oynatılmadı). Döngü bitti; sıra dönüş satırında.",
+    "en": "The other two boxes were written with the same four lines (13 steps were not played). The loop is over; the return line is next."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`encode` hedef tablosunu döndürür: üç hücrede \"nesne var\" işareti.",
+    "en": "`encode` returns the target table: three cells carry the \"object present\" mark."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "`decode(target)` içinde `found` boş bir liste olur.",
+    "en": "Inside `decode(target)`, `found` becomes an empty list."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "Döngü, ilk değeri 1 olan hücreyi bulur: (1, 1).",
+    "en": "The loop finds the first cell whose first value is 1: (1, 1)."
+   },
+   "why": {
+    "tr": "`torch.nonzero` \"nesne var\" işaretli hücrelerin yerini verir; üç nesne olduğu için üç hücre gelecek.",
+    "en": "`torch.nonzero` gives the places of the cells marked \"object present\"; there are three objects, so three cells will come."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "Hücredeki 5 sayıdan `ox`, `oy`, `w`, `h` alınır: 0,4375, 0,375, 0,21875 ve 0,25.",
+    "en": "`ox`, `oy`, `w` and `h` are taken from the 5 numbers of the cell: 0.4375, 0.375, 0.21875 and 0.25."
+   },
+   "why": {
+    "tr": "Baştaki `_` \"nesne var\" işaretidir; ona burada gerek yok, bu yüzden atılır.",
+    "en": "The leading `_` is the \"object present\" mark; it is not needed here, so it is thrown away."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "Piksel değerleri geri hesaplanır: merkez (11,5; 11,0), genişlik 7,0 ve yükseklik 8,0.",
+    "en": "The pixel values are worked out again: the centre is (11.5; 11.0), the width 7.0 and the height 8.0."
+   },
+   "why": {
+    "tr": "Hücre yeri ve oran, hücre ve resim boyuyla çarpılınca kodlamanın tersi yapılmış olur.",
+    "en": "Multiplying the cell position and the fractions by the cell and image size undoes the encoding."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "`label` 2 olur: sınıf bölümünde en büyük sayı 2 numaralı yerde.",
+    "en": "`label` becomes 2: the largest number in the class part is in place 2."
+   },
+   "why": {
+    "tr": "Hedefte yalnızca bir sınıf 1 olduğundan `argmax` bu sınıfı bulur.",
+    "en": "Only one class is 1 in the target, so `argmax` finds this class."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`found`'a ilk kutu eklenir: `[8.0, 7.0, 15.0, 15.0, 2]`.",
+    "en": "The first box is added to `found`: `[8.0, 7.0, 15.0, 15.0, 2]`."
+   },
+   "why": {
+    "tr": "Merkez ve boyuttan sol-üst ve sağ-alt köşeler çıkarılır: merkez eksi yarım boy, merkez artı yarım boy.",
+    "en": "The top-left and bottom-right corners come from the centre and size: centre minus half the size, centre plus half the size."
+   }
+  },
+  {
+   "line": 29,
+   "what": {
+    "tr": "Kalan iki hücre de aynı beş satırla çözüldü (9 adım oynatılmadı). `found` üç kutu tutuyor.",
+    "en": "The other two cells were decoded with the same five lines (9 steps were not played). `found` holds three boxes."
+   }
+  },
+  {
+   "line": 29,
+   "what": {
+    "tr": "`decode` üç kutuyu döndürür; `decoded` bu liste olur.",
+    "en": "`decode` returns the three boxes; `decoded` becomes this list."
+   },
+   "kind": "return",
+   "why": {
+    "tr": "İlk kutu `[8.0, 7.0, 15.0, 15.0, 2]`: hücre sırasıyla çözüldüğü için `scene`'dekinden başka sırada.",
+    "en": "The first box is `[8.0, 7.0, 15.0, 15.0, 2]`: the cells were decoded in grid order, so it is in a different order than in `scene`."
+   }
+  },
+  {
+   "line": 33,
+   "what": {
+    "tr": "Ekrana `True` yazılır: kodlayıp çözmek kutuları birebir geri verdi.",
+    "en": "`True` is printed: encoding and decoding gave the boxes back exactly."
+   },
+   "why": {
+    "tr": "Sıralama (`sorted`) yalnızca iki listenin sırası farklı olduğu için gerekli.",
+    "en": "`sorted` is needed only because the two lists are in a different order."
+   }
+  },
+  {
+   "line": 35,
+   "what": {
+    "tr": "`decoded`'in ilk kutusu `x1, y1, x2, y2, label` adlarına açılır: 8, 7, 15, 15 ve sınıf 2.",
+    "en": "The first box of `decoded` is unpacked into `x1, y1, x2, y2, label`: 8, 7, 15, 15 and class 2."
+   },
+   "why": {
+    "tr": "Şimdi bu kutudan, modelin yapabileceği hatalara benzeyen sahte tahminler üreteceğiz.",
+    "en": "Now we will make fake predictions from this box that look like mistakes a model could make."
+   }
+  },
+  {
+   "line": 36,
+   "what": {
+    "tr": "`shifted` kutunun bir piksel sağa kaymış kopyasıdır: `[9.0, 7.0, 16.0, 15.0, 2]`.",
+    "en": "`shifted` is a copy of the box moved one pixel to the right: `[9.0, 7.0, 16.0, 15.0, 2]`."
+   },
+   "why": {
+    "tr": "Aynı nesne için ikinci bir kutu, gerçek modelin sık yaptığı bir şey.",
+    "en": "A second box for the same object is something real models often do."
+   }
+  },
+  {
+   "line": 37,
+   "what": {
+    "tr": "`wrong_class` aynı kutudur ama sınıfı 0'dır.",
+    "en": "`wrong_class` is the same box but its class is 0."
+   },
+   "why": {
+    "tr": "`(label + 1) % 3` sınıfı bir ileri alır, 3'e gelince başa döner: (2 + 1) % 3 = 0.",
+    "en": "`(label + 1) % 3` moves the class one up and wraps around at 3: (2 + 1) % 3 = 0."
+   }
+  },
+  {
+   "line": 38,
+   "what": {
+    "tr": "`extra` üç sahte tahmindir: kaymış kutu, yanlış sınıflı kutu ve boşluğa konmuş küçük bir kutu `[0, 0, 3, 3, 0]`.",
+    "en": "`extra` holds three fake predictions: the shifted box, the box with the wrong class and a small box placed in empty space, `[0, 0, 3, 3, 0]`."
+   }
+  },
+  {
+   "line": 39,
+   "what": {
+    "tr": "`predicted` 6 kutu tutar: 3 doğru kutu ve 3 sahte tahmin.",
+    "en": "`predicted` holds 6 boxes: 3 right ones and 3 fake predictions."
+   }
+  },
+  {
+   "line": 40,
+   "what": {
+    "tr": "`scores` her kutuya bir güven puanı verir: doğrular 0,9; sahteler 0,8, 0,7 ve 0,6.",
+    "en": "`scores` gives every box a confidence score: the right ones 0.9; the fake ones 0.8, 0.7 and 0.6."
+   },
+   "why": {
+    "tr": "NMS çakışan kutulardan puanı yüksek olanı tutar.",
+    "en": "NMS keeps the one with the higher score among overlapping boxes."
+   }
+  },
+  {
+   "line": 41,
+   "what": {
+    "tr": "`xyxy` 6 kutunun köşe koordinatlarıdır (6×4 tablo).",
+    "en": "`xyxy` holds the corner coordinates of the 6 boxes (a 6×4 table)."
+   }
+  },
+  {
+   "line": 42,
+   "what": {
+    "tr": "`labels` kutuların sınıflarıdır: `[2, 1, 0, 2, 0, 0]`.",
+    "en": "`labels` are the classes of the boxes: `[2, 1, 0, 2, 0, 0]`."
+   }
+  },
+  {
+   "line": 43,
+   "what": {
+    "tr": "`keep` tutulan kutuların sırasıdır: `[0, 1, 2, 4, 5]`; 3 numaralı kutu elenmiş.",
+    "en": "`keep` holds the positions of the boxes that stay: `[0, 1, 2, 4, 5]`; box number 3 was removed."
+   },
+   "why": {
+    "tr": "3 numaralı kutu (kaymış kopya) 0 numaralıyla aynı sınıfta ve çok çakışıyor (IoU 0,75), puanı da düşük: elenir. 4 numaralı kutu aynı yerde ama sınıfı farklı; `batched_nms` her sınıfı ayrı değerlendirdiği için kalır.",
+    "en": "Box number 3 (the shifted copy) has the same class as box 0 and overlaps it a lot (IoU 0.75) with a lower score: it is removed. Box number 4 sits in the same place but has a different class; `batched_nms` treats every class on its own, so it stays."
+   },
+   "ask": {
+    "type": "value",
+    "var": "keep",
+    "choices": [
+     "tensor([0, 1, 2, 4, 5])",
+     "tensor([0, 1, 2, 3, 4, 5])",
+     "tensor([0, 1, 2])"
+    ],
+    "q": {
+     "tr": "Bu satırdan sonra `keep` ne olur?",
+     "en": "What is `keep` after this line?"
+    },
+    "explain": {
+     "tr": "Yalnızca 3 numaralı kutu elenir: aynı sınıftan ve çakışıyor. 4 numaralı kutu (yanlış sınıflı) farklı sınıf sayıldığı için kalır; 5 numaralı da hiçbir kutuyla çakışmıyor. Hiçbir şeyin elenmemesi ya da 3 kutunun kalması yanlış olurdu.",
+     "en": "Only box number 3 is removed: same class and overlapping. Box number 4 (the wrong class) counts as another class and stays; box number 5 overlaps no box. Nothing being removed, or only 3 boxes staying, would be wrong."
+    }
+   }
+  },
+  {
+   "line": 44,
+   "what": {
+    "tr": "Ekrana `6 5` yazılır: 6 kutudan 5'i kaldı.",
+    "en": "`6 5` is printed: 5 of the 6 boxes are left."
+   }
+  },
+  {
+   "line": 46,
+   "what": {
+    "tr": "`truth` gerçek kutuların köşe koordinatlarıdır (3×4 tablo).",
+    "en": "`truth` holds the corner coordinates of the real boxes (a 3×4 table)."
+   }
+  },
+  {
+   "line": 47,
+   "what": {
+    "tr": "Sayaçlar kurulur: `used` (eşleşen gerçek kutular, boş küme), `tp` 0 ve `fp` 0.",
+    "en": "The counters are made: `used` (matched real boxes, an empty set), `tp` 0 and `fp` 0."
+   },
+   "why": {
+    "tr": "`tp` doğru pozitif (doğru bulunan kutu), `fp` yanlış pozitif (yanlış ya da fazla kutu).",
+    "en": "`tp` is a true positive (a box found correctly) and `fp` a false positive (a wrong or extra box)."
+   }
+  },
+  {
+   "line": 48,
+   "what": {
+    "tr": "Döngü tutulan kutuların ilkini alır: `k` 0.",
+    "en": "The loop takes the first of the kept boxes: `k` is 0."
+   }
+  },
+  {
+   "line": 49,
+   "what": {
+    "tr": "`overlaps` bu kutunun üç gerçek kutuyla IoU'sudur: `[0, 0, 1]`.",
+    "en": "`overlaps` is the IoU of this box with the three real boxes: `[0, 0, 1]`."
+   },
+   "why": {
+    "tr": "IoU, iki kutunun ortak alanının birleşik alanına oranıdır: 1 tam örtüşme, 0 hiç örtüşmeme.",
+    "en": "IoU is the shared area of two boxes divided by their combined area: 1 means a perfect overlap and 0 no overlap."
+   }
+  },
+  {
+   "line": 50,
+   "what": {
+    "tr": "`matches` `[2]` olur: 2 numaralı gerçek kutu hem sınıfça hem IoU ≥ 0,5 olarak uyuyor ve daha önce eşleşmemiş.",
+    "en": "`matches` becomes `[2]`: real box number 2 fits both in class and with IoU ≥ 0.5, and has not been matched before."
+   },
+   "why": {
+    "tr": "Eşleşmek için üç şart birlikte gerekir: daha önce kullanılmamış, aynı sınıf, yeterince çakışma.",
+    "en": "A match needs three things together: not used before, the same class and enough overlap."
+   }
+  },
+  {
+   "line": 52,
+   "what": {
+    "tr": "`matches` boş değil, koşul doğru.",
+    "en": "`matches` is not empty, so the condition is true."
+   }
+  },
+  {
+   "line": 53,
+   "what": {
+    "tr": "`used`'a 2 eklenir: bu gerçek kutu artık eşleşti.",
+    "en": "2 is added to `used`: this real box is now matched."
+   },
+   "why": {
+    "tr": "Bir gerçek kutu yalnızca bir kez sayılsın diye kaydedilir.",
+    "en": "It is recorded so that a real box is counted only once."
+   }
+  },
+  {
+   "line": 54,
+   "what": {
+    "tr": "`tp` 1 olur.",
+    "en": "`tp` becomes 1."
+   }
+  },
+  {
+   "line": 56,
+   "what": {
+    "tr": "Diğer dört kutu da geçildi (33 adım oynatılmadı): `k` 0, 1, 2 doğru pozitif oldu, `tp` 3. `k` 4 için `matches` boş çıktı ve `fp` 1 oldu.",
+    "en": "The other four boxes were gone through too (33 steps were not played): `k` 0, 1 and 2 became true positives, so `tp` is 3. For `k` 4 `matches` was empty and `fp` became 1."
+   },
+   "why": {
+    "tr": "`k` 4 yanlış sınıflı kutudur: IoU'su 1,0 ama sınıfı tutmadığı için eşleşmedi. Çakışma tek başına yetmez, sınıf da doğru olmalı.",
+    "en": "`k` 4 is the box with the wrong class: its IoU is 1.0 but the class does not match, so it was not matched. Overlap alone is not enough; the class must be right too."
+   }
+  },
+  {
+   "line": 57,
+   "what": {
+    "tr": "Son kutu (`k` 5, boştaki küçük kutu) da eşleşmedi (8 adım oynatılmadı): `fp` 2. Ekrana `3 2 0` yazılır.",
+    "en": "The last box (`k` 5, the small box in empty space) was not matched either (8 steps were not played): `fp` is 2. `3 2 0` is printed."
+   },
+   "why": {
+    "tr": "3 doğru pozitif, 2 yanlış pozitif (yanlış sınıflı kutu ve boştaki kutu) ve `len(scene) - len(used)` = 3 − 3 = 0 kaçırılan gerçek kutu.",
+    "en": "3 true positives, 2 false positives (the box with the wrong class and the box in empty space) and `len(scene) - len(used)` = 3 − 3 = 0 real boxes missed."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "3 2 0",
+     "3 2 3",
+     "5 0 0"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar?",
+     "en": "What does it print?"
+    },
+    "explain": {
+     "tr": "Yazılan üç sayı: doğru pozitif 3, yanlış pozitif 2 ve kaçırılan `3 - 3 = 0`. Üçüncü sayı gerçek kutu sayısı değil, eşleşmeyen gerçek kutu sayısıdır; tutulan 5 kutunun hepsi doğru değildir.",
+     "en": "The three numbers printed: true positives 3, false positives 2 and missed `3 - 3 = 0`. The third number is not the count of real boxes but of real boxes left unmatched; not all 5 kept boxes are right."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 32,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0., 0., 0., 0., 0., 0., 0., 0.], [0., 0., 0., 0.,…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 4×4×8",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0., 0., 0., 0., 0., 0., 0., 0.], [0., 0., 0., 0.,…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 4×4×8",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "x1": {
+       "r": "17",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "26",
+       "t": "int"
+      },
+      "y2": {
+       "r": "16",
+       "t": "int"
+      },
+      "label": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0., 0., 0., 0., 0., 0., 0., 0.], [0., 0., 0., 0.,…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 4×4×8",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "x1": {
+       "r": "17",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "26",
+       "t": "int"
+      },
+      "y2": {
+       "r": "16",
+       "t": "int"
+      },
+      "label": {
+       "r": "1",
+       "t": "int"
+      },
+      "cx": {
+       "r": "21.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.5",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0., 0., 0., 0., 0., 0., 0., 0.], [0., 0., 0., 0.,…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 4×4×8",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "x1": {
+       "r": "17",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "26",
+       "t": "int"
+      },
+      "y2": {
+       "r": "16",
+       "t": "int"
+      },
+      "label": {
+       "r": "1",
+       "t": "int"
+      },
+      "cx": {
+       "r": "21.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 4×4×8",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "x1": {
+       "r": "17",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "26",
+       "t": "int"
+      },
+      "y2": {
+       "r": "16",
+       "t": "int"
+      },
+      "label": {
+       "r": "1",
+       "t": "int"
+      },
+      "cx": {
+       "r": "21.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 4×4×8",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "x1": {
+       "r": "17",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "26",
+       "t": "int"
+      },
+      "y2": {
+       "r": "16",
+       "t": "int"
+      },
+      "label": {
+       "r": "1",
+       "t": "int"
+      },
+      "cx": {
+       "r": "21.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "skipped": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 4×4×8",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "1",
+          "0.4375",
+          "0.375",
+          "0.2188",
+          "0.25",
+          "0"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "x1": {
+       "r": "8",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "15",
+       "t": "int"
+      },
+      "y2": {
+       "r": "15",
+       "t": "int"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "cx": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.0",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "kind": "return",
+   "value": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "decode",
+     "vars": {
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 4×4×8",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "1",
+          "0.4375",
+          "0.375",
+          "0.2188",
+          "0.25",
+          "0"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 3
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "decode",
+     "vars": {
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 4×4×8",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "1",
+          "0.4375",
+          "0.375",
+          "0.2188",
+          "0.25",
+          "0"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "found": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 3
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "decode",
+     "vars": {
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 4×4×8",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "1",
+          "0.4375",
+          "0.375",
+          "0.2188",
+          "0.25",
+          "0"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "found": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 1
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 3
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "decode",
+     "vars": {
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 4×4×8",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "1",
+          "0.4375",
+          "0.375",
+          "0.2188",
+          "0.25",
+          "0"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "found": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 1
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "1",
+       "t": "int"
+      },
+      "_": {
+       "r": "1.0",
+       "t": "float"
+      },
+      "ox": {
+       "r": "0.4375",
+       "t": "float"
+      },
+      "oy": {
+       "r": "0.375",
+       "t": "float"
+      },
+      "w": {
+       "r": "0.21875",
+       "t": "float"
+      },
+      "h": {
+       "r": "0.25",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 3
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "decode",
+     "vars": {
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 4×4×8",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "1",
+          "0.4375",
+          "0.375",
+          "0.2188",
+          "0.25",
+          "0"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "found": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 1
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "1",
+       "t": "int"
+      },
+      "_": {
+       "r": "1.0",
+       "t": "float"
+      },
+      "ox": {
+       "r": "0.4375",
+       "t": "float"
+      },
+      "oy": {
+       "r": "0.375",
+       "t": "float"
+      },
+      "w": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "h": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "cx": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.0",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 3
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "decode",
+     "vars": {
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 4×4×8",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "1",
+          "0.4375",
+          "0.375",
+          "0.2188",
+          "0.25",
+          "0"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "found": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 1
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "1",
+       "t": "int"
+      },
+      "_": {
+       "r": "1.0",
+       "t": "float"
+      },
+      "ox": {
+       "r": "0.4375",
+       "t": "float"
+      },
+      "oy": {
+       "r": "0.375",
+       "t": "float"
+      },
+      "w": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "h": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "cx": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 3
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "decode",
+     "vars": {
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 4×4×8",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "1",
+          "0.4375",
+          "0.375",
+          "0.2188",
+          "0.25",
+          "0"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "found": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2]]",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]"
+       ],
+       "ref": 1
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "1",
+       "t": "int"
+      },
+      "_": {
+       "r": "1.0",
+       "t": "float"
+      },
+      "ox": {
+       "r": "0.4375",
+       "t": "float"
+      },
+      "oy": {
+       "r": "0.375",
+       "t": "float"
+      },
+      "w": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "h": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "cx": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 29,
+   "skipped": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 3
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "decode",
+     "vars": {
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 4×4×8",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "1",
+          "0.4375",
+          "0.375",
+          "0.2188",
+          "0.25",
+          "0"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "found": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 1
+      },
+      "row": {
+       "r": "2",
+       "t": "int"
+      },
+      "col": {
+       "r": "3",
+       "t": "int"
+      },
+      "_": {
+       "r": "1.0",
+       "t": "float"
+      },
+      "ox": {
+       "r": "0.0",
+       "t": "float"
+      },
+      "oy": {
+       "r": "0.9375",
+       "t": "float"
+      },
+      "w": {
+       "r": "6.0",
+       "t": "float"
+      },
+      "h": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "cx": {
+       "r": "24.0",
+       "t": "float"
+      },
+      "cy": {
+       "r": "23.5",
+       "t": "float"
+      },
+      "label": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 29,
+   "kind": "return",
+   "value": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 33,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  },
+  {
+   "line": 35,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      },
+      "x1": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "y1": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "x2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "y2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  },
+  {
+   "line": 36,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      },
+      "x1": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "y1": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "x2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "y2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "shifted": {
+       "r": "[9.0, 7.0, 16.0, 15.0, 2]",
+       "t": "list",
+       "items": [
+        "9.0",
+        "7.0",
+        "16.0",
+        "15.0",
+        "2"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  },
+  {
+   "line": 37,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      },
+      "x1": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "y1": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "x2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "y2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "shifted": {
+       "r": "[9.0, 7.0, 16.0, 15.0, 2]",
+       "t": "list",
+       "items": [
+        "9.0",
+        "7.0",
+        "16.0",
+        "15.0",
+        "2"
+       ],
+       "ref": 4
+      },
+      "wrong_class": {
+       "r": "[8.0, 7.0, 15.0, 15.0, 0]",
+       "t": "list",
+       "items": [
+        "8.0",
+        "7.0",
+        "15.0",
+        "15.0",
+        "0"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  },
+  {
+   "line": 38,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      },
+      "x1": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "y1": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "x2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "y2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "shifted": {
+       "r": "[9.0, 7.0, 16.0, 15.0, 2]",
+       "t": "list",
+       "items": [
+        "9.0",
+        "7.0",
+        "16.0",
+        "15.0",
+        "2"
+       ],
+       "ref": 4
+      },
+      "wrong_class": {
+       "r": "[8.0, 7.0, 15.0, 15.0, 0]",
+       "t": "list",
+       "items": [
+        "8.0",
+        "7.0",
+        "15.0",
+        "15.0",
+        "0"
+       ],
+       "ref": 5
+      },
+      "extra": {
+       "r": "[[9.0, 7.0, 16.0, 15.0, 2], [8.0, 7.0, 15.0, 15.0, 0], [0, …",
+       "t": "list",
+       "items": [
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  },
+  {
+   "line": 39,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      },
+      "x1": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "y1": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "x2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "y2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "shifted": {
+       "r": "[9.0, 7.0, 16.0, 15.0, 2]",
+       "t": "list",
+       "items": [
+        "9.0",
+        "7.0",
+        "16.0",
+        "15.0",
+        "2"
+       ],
+       "ref": 4
+      },
+      "wrong_class": {
+       "r": "[8.0, 7.0, 15.0, 15.0, 0]",
+       "t": "list",
+       "items": [
+        "8.0",
+        "7.0",
+        "15.0",
+        "15.0",
+        "0"
+       ],
+       "ref": 5
+      },
+      "extra": {
+       "r": "[[9.0, 7.0, 16.0, 15.0, 2], [8.0, 7.0, 15.0, 15.0, 0], [0, …",
+       "t": "list",
+       "items": [
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 6
+      },
+      "predicted": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]",
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 7
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  },
+  {
+   "line": 40,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      },
+      "x1": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "y1": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "x2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "y2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "shifted": {
+       "r": "[9.0, 7.0, 16.0, 15.0, 2]",
+       "t": "list",
+       "items": [
+        "9.0",
+        "7.0",
+        "16.0",
+        "15.0",
+        "2"
+       ],
+       "ref": 4
+      },
+      "wrong_class": {
+       "r": "[8.0, 7.0, 15.0, 15.0, 0]",
+       "t": "list",
+       "items": [
+        "8.0",
+        "7.0",
+        "15.0",
+        "15.0",
+        "0"
+       ],
+       "ref": 5
+      },
+      "extra": {
+       "r": "[[9.0, 7.0, 16.0, 15.0, 2], [8.0, 7.0, 15.0, 15.0, 0], [0, …",
+       "t": "list",
+       "items": [
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 6
+      },
+      "predicted": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]",
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 7
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.9000, 0.9000, 0.8000, 0.7000, 0.6000])",
+       "t": "Tensor",
+       "items": [
+        "0.9",
+        "0.9",
+        "0.9",
+        "0.8",
+        "0.7",
+        "0.6"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  },
+  {
+   "line": 41,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      },
+      "x1": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "y1": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "x2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "y2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "shifted": {
+       "r": "[9.0, 7.0, 16.0, 15.0, 2]",
+       "t": "list",
+       "items": [
+        "9.0",
+        "7.0",
+        "16.0",
+        "15.0",
+        "2"
+       ],
+       "ref": 4
+      },
+      "wrong_class": {
+       "r": "[8.0, 7.0, 15.0, 15.0, 0]",
+       "t": "list",
+       "items": [
+        "8.0",
+        "7.0",
+        "15.0",
+        "15.0",
+        "0"
+       ],
+       "ref": 5
+      },
+      "extra": {
+       "r": "[[9.0, 7.0, 16.0, 15.0, 2], [8.0, 7.0, 15.0, 15.0, 0], [0, …",
+       "t": "list",
+       "items": [
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 6
+      },
+      "predicted": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]",
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 7
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.9000, 0.9000, 0.8000, 0.7000, 0.6000])",
+       "t": "Tensor",
+       "items": [
+        "0.9",
+        "0.9",
+        "0.9",
+        "0.8",
+        "0.7",
+        "0.6"
+       ]
+      },
+      "xyxy": {
+       "r": "tensor([[ 8., 7., 15., 15.], [17., 7., 26., 16.], [21., 20.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 6×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "9",
+          "7",
+          "16",
+          "15"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "0",
+          "0",
+          "3",
+          "3"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  },
+  {
+   "line": 42,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      },
+      "x1": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "y1": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "x2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "y2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "shifted": {
+       "r": "[9.0, 7.0, 16.0, 15.0, 2]",
+       "t": "list",
+       "items": [
+        "9.0",
+        "7.0",
+        "16.0",
+        "15.0",
+        "2"
+       ],
+       "ref": 4
+      },
+      "wrong_class": {
+       "r": "[8.0, 7.0, 15.0, 15.0, 0]",
+       "t": "list",
+       "items": [
+        "8.0",
+        "7.0",
+        "15.0",
+        "15.0",
+        "0"
+       ],
+       "ref": 5
+      },
+      "extra": {
+       "r": "[[9.0, 7.0, 16.0, 15.0, 2], [8.0, 7.0, 15.0, 15.0, 0], [0, …",
+       "t": "list",
+       "items": [
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 6
+      },
+      "predicted": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]",
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 7
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.9000, 0.9000, 0.8000, 0.7000, 0.6000])",
+       "t": "Tensor",
+       "items": [
+        "0.9",
+        "0.9",
+        "0.9",
+        "0.8",
+        "0.7",
+        "0.6"
+       ]
+      },
+      "xyxy": {
+       "r": "tensor([[ 8., 7., 15., 15.], [17., 7., 26., 16.], [21., 20.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 6×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "9",
+          "7",
+          "16",
+          "15"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "0",
+          "0",
+          "3",
+          "3"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "labels": {
+       "r": "tensor([2, 1, 0, 2, 0, 0])",
+       "t": "Tensor",
+       "items": [
+        "2",
+        "1",
+        "0",
+        "2",
+        "0",
+        "0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  },
+  {
+   "line": 43,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      },
+      "x1": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "y1": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "x2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "y2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "shifted": {
+       "r": "[9.0, 7.0, 16.0, 15.0, 2]",
+       "t": "list",
+       "items": [
+        "9.0",
+        "7.0",
+        "16.0",
+        "15.0",
+        "2"
+       ],
+       "ref": 4
+      },
+      "wrong_class": {
+       "r": "[8.0, 7.0, 15.0, 15.0, 0]",
+       "t": "list",
+       "items": [
+        "8.0",
+        "7.0",
+        "15.0",
+        "15.0",
+        "0"
+       ],
+       "ref": 5
+      },
+      "extra": {
+       "r": "[[9.0, 7.0, 16.0, 15.0, 2], [8.0, 7.0, 15.0, 15.0, 0], [0, …",
+       "t": "list",
+       "items": [
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 6
+      },
+      "predicted": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]",
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 7
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.9000, 0.9000, 0.8000, 0.7000, 0.6000])",
+       "t": "Tensor",
+       "items": [
+        "0.9",
+        "0.9",
+        "0.9",
+        "0.8",
+        "0.7",
+        "0.6"
+       ]
+      },
+      "xyxy": {
+       "r": "tensor([[ 8., 7., 15., 15.], [17., 7., 26., 16.], [21., 20.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 6×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "9",
+          "7",
+          "16",
+          "15"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "0",
+          "0",
+          "3",
+          "3"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "labels": {
+       "r": "tensor([2, 1, 0, 2, 0, 0])",
+       "t": "Tensor",
+       "items": [
+        "2",
+        "1",
+        "0",
+        "2",
+        "0",
+        "0"
+       ]
+      },
+      "keep": {
+       "r": "tensor([0, 1, 2, 4, 5])",
+       "t": "Tensor",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "4",
+        "5"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  },
+  {
+   "line": 44,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      },
+      "x1": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "y1": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "x2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "y2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "shifted": {
+       "r": "[9.0, 7.0, 16.0, 15.0, 2]",
+       "t": "list",
+       "items": [
+        "9.0",
+        "7.0",
+        "16.0",
+        "15.0",
+        "2"
+       ],
+       "ref": 4
+      },
+      "wrong_class": {
+       "r": "[8.0, 7.0, 15.0, 15.0, 0]",
+       "t": "list",
+       "items": [
+        "8.0",
+        "7.0",
+        "15.0",
+        "15.0",
+        "0"
+       ],
+       "ref": 5
+      },
+      "extra": {
+       "r": "[[9.0, 7.0, 16.0, 15.0, 2], [8.0, 7.0, 15.0, 15.0, 0], [0, …",
+       "t": "list",
+       "items": [
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 6
+      },
+      "predicted": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]",
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 7
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.9000, 0.9000, 0.8000, 0.7000, 0.6000])",
+       "t": "Tensor",
+       "items": [
+        "0.9",
+        "0.9",
+        "0.9",
+        "0.8",
+        "0.7",
+        "0.6"
+       ]
+      },
+      "xyxy": {
+       "r": "tensor([[ 8., 7., 15., 15.], [17., 7., 26., 16.], [21., 20.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 6×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "9",
+          "7",
+          "16",
+          "15"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "0",
+          "0",
+          "3",
+          "3"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "labels": {
+       "r": "tensor([2, 1, 0, 2, 0, 0])",
+       "t": "Tensor",
+       "items": [
+        "2",
+        "1",
+        "0",
+        "2",
+        "0",
+        "0"
+       ]
+      },
+      "keep": {
+       "r": "tensor([0, 1, 2, 4, 5])",
+       "t": "Tensor",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "4",
+        "5"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "True\n6 5\n"
+  },
+  {
+   "line": 46,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      },
+      "x1": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "y1": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "x2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "y2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "shifted": {
+       "r": "[9.0, 7.0, 16.0, 15.0, 2]",
+       "t": "list",
+       "items": [
+        "9.0",
+        "7.0",
+        "16.0",
+        "15.0",
+        "2"
+       ],
+       "ref": 4
+      },
+      "wrong_class": {
+       "r": "[8.0, 7.0, 15.0, 15.0, 0]",
+       "t": "list",
+       "items": [
+        "8.0",
+        "7.0",
+        "15.0",
+        "15.0",
+        "0"
+       ],
+       "ref": 5
+      },
+      "extra": {
+       "r": "[[9.0, 7.0, 16.0, 15.0, 2], [8.0, 7.0, 15.0, 15.0, 0], [0, …",
+       "t": "list",
+       "items": [
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 6
+      },
+      "predicted": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]",
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 7
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.9000, 0.9000, 0.8000, 0.7000, 0.6000])",
+       "t": "Tensor",
+       "items": [
+        "0.9",
+        "0.9",
+        "0.9",
+        "0.8",
+        "0.7",
+        "0.6"
+       ]
+      },
+      "xyxy": {
+       "r": "tensor([[ 8., 7., 15., 15.], [17., 7., 26., 16.], [21., 20.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 6×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "9",
+          "7",
+          "16",
+          "15"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "0",
+          "0",
+          "3",
+          "3"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "labels": {
+       "r": "tensor([2, 1, 0, 2, 0, 0])",
+       "t": "Tensor",
+       "items": [
+        "2",
+        "1",
+        "0",
+        "2",
+        "0",
+        "0"
+       ]
+      },
+      "keep": {
+       "r": "tensor([0, 1, 2, 4, 5])",
+       "t": "Tensor",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "4",
+        "5"
+       ]
+      },
+      "truth": {
+       "r": "tensor([[17., 7., 26., 16.], [21., 20., 27., 27.], [ 8., 7.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 3×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      }
+     }
+    }
+   ],
+   "out": "True\n6 5\n"
+  },
+  {
+   "line": 47,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      },
+      "x1": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "y1": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "x2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "y2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "shifted": {
+       "r": "[9.0, 7.0, 16.0, 15.0, 2]",
+       "t": "list",
+       "items": [
+        "9.0",
+        "7.0",
+        "16.0",
+        "15.0",
+        "2"
+       ],
+       "ref": 4
+      },
+      "wrong_class": {
+       "r": "[8.0, 7.0, 15.0, 15.0, 0]",
+       "t": "list",
+       "items": [
+        "8.0",
+        "7.0",
+        "15.0",
+        "15.0",
+        "0"
+       ],
+       "ref": 5
+      },
+      "extra": {
+       "r": "[[9.0, 7.0, 16.0, 15.0, 2], [8.0, 7.0, 15.0, 15.0, 0], [0, …",
+       "t": "list",
+       "items": [
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 6
+      },
+      "predicted": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]",
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 7
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.9000, 0.9000, 0.8000, 0.7000, 0.6000])",
+       "t": "Tensor",
+       "items": [
+        "0.9",
+        "0.9",
+        "0.9",
+        "0.8",
+        "0.7",
+        "0.6"
+       ]
+      },
+      "xyxy": {
+       "r": "tensor([[ 8., 7., 15., 15.], [17., 7., 26., 16.], [21., 20.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 6×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "9",
+          "7",
+          "16",
+          "15"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "0",
+          "0",
+          "3",
+          "3"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "labels": {
+       "r": "tensor([2, 1, 0, 2, 0, 0])",
+       "t": "Tensor",
+       "items": [
+        "2",
+        "1",
+        "0",
+        "2",
+        "0",
+        "0"
+       ]
+      },
+      "keep": {
+       "r": "tensor([0, 1, 2, 4, 5])",
+       "t": "Tensor",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "4",
+        "5"
+       ]
+      },
+      "truth": {
+       "r": "tensor([[17., 7., 26., 16.], [21., 20., 27., 27.], [ 8., 7.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 3×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "used": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 8
+      },
+      "tp": {
+       "r": "0",
+       "t": "int"
+      },
+      "fp": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "True\n6 5\n"
+  },
+  {
+   "line": 48,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      },
+      "x1": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "y1": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "x2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "y2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "shifted": {
+       "r": "[9.0, 7.0, 16.0, 15.0, 2]",
+       "t": "list",
+       "items": [
+        "9.0",
+        "7.0",
+        "16.0",
+        "15.0",
+        "2"
+       ],
+       "ref": 4
+      },
+      "wrong_class": {
+       "r": "[8.0, 7.0, 15.0, 15.0, 0]",
+       "t": "list",
+       "items": [
+        "8.0",
+        "7.0",
+        "15.0",
+        "15.0",
+        "0"
+       ],
+       "ref": 5
+      },
+      "extra": {
+       "r": "[[9.0, 7.0, 16.0, 15.0, 2], [8.0, 7.0, 15.0, 15.0, 0], [0, …",
+       "t": "list",
+       "items": [
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 6
+      },
+      "predicted": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]",
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 7
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.9000, 0.9000, 0.8000, 0.7000, 0.6000])",
+       "t": "Tensor",
+       "items": [
+        "0.9",
+        "0.9",
+        "0.9",
+        "0.8",
+        "0.7",
+        "0.6"
+       ]
+      },
+      "xyxy": {
+       "r": "tensor([[ 8., 7., 15., 15.], [17., 7., 26., 16.], [21., 20.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 6×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "9",
+          "7",
+          "16",
+          "15"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "0",
+          "0",
+          "3",
+          "3"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "labels": {
+       "r": "tensor([2, 1, 0, 2, 0, 0])",
+       "t": "Tensor",
+       "items": [
+        "2",
+        "1",
+        "0",
+        "2",
+        "0",
+        "0"
+       ]
+      },
+      "keep": {
+       "r": "tensor([0, 1, 2, 4, 5])",
+       "t": "Tensor",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "4",
+        "5"
+       ]
+      },
+      "truth": {
+       "r": "tensor([[17., 7., 26., 16.], [21., 20., 27., 27.], [ 8., 7.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 3×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "used": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 8
+      },
+      "tp": {
+       "r": "0",
+       "t": "int"
+      },
+      "fp": {
+       "r": "0",
+       "t": "int"
+      },
+      "k": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "True\n6 5\n"
+  },
+  {
+   "line": 49,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      },
+      "x1": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "y1": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "x2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "y2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "shifted": {
+       "r": "[9.0, 7.0, 16.0, 15.0, 2]",
+       "t": "list",
+       "items": [
+        "9.0",
+        "7.0",
+        "16.0",
+        "15.0",
+        "2"
+       ],
+       "ref": 4
+      },
+      "wrong_class": {
+       "r": "[8.0, 7.0, 15.0, 15.0, 0]",
+       "t": "list",
+       "items": [
+        "8.0",
+        "7.0",
+        "15.0",
+        "15.0",
+        "0"
+       ],
+       "ref": 5
+      },
+      "extra": {
+       "r": "[[9.0, 7.0, 16.0, 15.0, 2], [8.0, 7.0, 15.0, 15.0, 0], [0, …",
+       "t": "list",
+       "items": [
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 6
+      },
+      "predicted": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]",
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 7
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.9000, 0.9000, 0.8000, 0.7000, 0.6000])",
+       "t": "Tensor",
+       "items": [
+        "0.9",
+        "0.9",
+        "0.9",
+        "0.8",
+        "0.7",
+        "0.6"
+       ]
+      },
+      "xyxy": {
+       "r": "tensor([[ 8., 7., 15., 15.], [17., 7., 26., 16.], [21., 20.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 6×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "9",
+          "7",
+          "16",
+          "15"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "0",
+          "0",
+          "3",
+          "3"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "labels": {
+       "r": "tensor([2, 1, 0, 2, 0, 0])",
+       "t": "Tensor",
+       "items": [
+        "2",
+        "1",
+        "0",
+        "2",
+        "0",
+        "0"
+       ]
+      },
+      "keep": {
+       "r": "tensor([0, 1, 2, 4, 5])",
+       "t": "Tensor",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "4",
+        "5"
+       ]
+      },
+      "truth": {
+       "r": "tensor([[17., 7., 26., 16.], [21., 20., 27., 27.], [ 8., 7.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 3×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "used": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 8
+      },
+      "tp": {
+       "r": "0",
+       "t": "int"
+      },
+      "fp": {
+       "r": "0",
+       "t": "int"
+      },
+      "k": {
+       "r": "0",
+       "t": "int"
+      },
+      "overlaps": {
+       "r": "tensor([0., 0., 1.])",
+       "t": "Tensor",
+       "items": [
+        "0",
+        "0",
+        "1"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "True\n6 5\n"
+  },
+  {
+   "line": 50,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      },
+      "x1": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "y1": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "x2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "y2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "shifted": {
+       "r": "[9.0, 7.0, 16.0, 15.0, 2]",
+       "t": "list",
+       "items": [
+        "9.0",
+        "7.0",
+        "16.0",
+        "15.0",
+        "2"
+       ],
+       "ref": 4
+      },
+      "wrong_class": {
+       "r": "[8.0, 7.0, 15.0, 15.0, 0]",
+       "t": "list",
+       "items": [
+        "8.0",
+        "7.0",
+        "15.0",
+        "15.0",
+        "0"
+       ],
+       "ref": 5
+      },
+      "extra": {
+       "r": "[[9.0, 7.0, 16.0, 15.0, 2], [8.0, 7.0, 15.0, 15.0, 0], [0, …",
+       "t": "list",
+       "items": [
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 6
+      },
+      "predicted": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]",
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 7
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.9000, 0.9000, 0.8000, 0.7000, 0.6000])",
+       "t": "Tensor",
+       "items": [
+        "0.9",
+        "0.9",
+        "0.9",
+        "0.8",
+        "0.7",
+        "0.6"
+       ]
+      },
+      "xyxy": {
+       "r": "tensor([[ 8., 7., 15., 15.], [17., 7., 26., 16.], [21., 20.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 6×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "9",
+          "7",
+          "16",
+          "15"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "0",
+          "0",
+          "3",
+          "3"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "labels": {
+       "r": "tensor([2, 1, 0, 2, 0, 0])",
+       "t": "Tensor",
+       "items": [
+        "2",
+        "1",
+        "0",
+        "2",
+        "0",
+        "0"
+       ]
+      },
+      "keep": {
+       "r": "tensor([0, 1, 2, 4, 5])",
+       "t": "Tensor",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "4",
+        "5"
+       ]
+      },
+      "truth": {
+       "r": "tensor([[17., 7., 26., 16.], [21., 20., 27., 27.], [ 8., 7.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 3×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "used": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 8
+      },
+      "tp": {
+       "r": "0",
+       "t": "int"
+      },
+      "fp": {
+       "r": "0",
+       "t": "int"
+      },
+      "k": {
+       "r": "0",
+       "t": "int"
+      },
+      "overlaps": {
+       "r": "tensor([0., 0., 1.])",
+       "t": "Tensor",
+       "items": [
+        "0",
+        "0",
+        "1"
+       ]
+      },
+      "matches": {
+       "r": "[2]",
+       "t": "list",
+       "items": [
+        "2"
+       ],
+       "ref": 9
+      }
+     }
+    }
+   ],
+   "out": "True\n6 5\n"
+  },
+  {
+   "line": 52,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      },
+      "x1": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "y1": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "x2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "y2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "shifted": {
+       "r": "[9.0, 7.0, 16.0, 15.0, 2]",
+       "t": "list",
+       "items": [
+        "9.0",
+        "7.0",
+        "16.0",
+        "15.0",
+        "2"
+       ],
+       "ref": 4
+      },
+      "wrong_class": {
+       "r": "[8.0, 7.0, 15.0, 15.0, 0]",
+       "t": "list",
+       "items": [
+        "8.0",
+        "7.0",
+        "15.0",
+        "15.0",
+        "0"
+       ],
+       "ref": 5
+      },
+      "extra": {
+       "r": "[[9.0, 7.0, 16.0, 15.0, 2], [8.0, 7.0, 15.0, 15.0, 0], [0, …",
+       "t": "list",
+       "items": [
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 6
+      },
+      "predicted": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]",
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 7
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.9000, 0.9000, 0.8000, 0.7000, 0.6000])",
+       "t": "Tensor",
+       "items": [
+        "0.9",
+        "0.9",
+        "0.9",
+        "0.8",
+        "0.7",
+        "0.6"
+       ]
+      },
+      "xyxy": {
+       "r": "tensor([[ 8., 7., 15., 15.], [17., 7., 26., 16.], [21., 20.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 6×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "9",
+          "7",
+          "16",
+          "15"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "0",
+          "0",
+          "3",
+          "3"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "labels": {
+       "r": "tensor([2, 1, 0, 2, 0, 0])",
+       "t": "Tensor",
+       "items": [
+        "2",
+        "1",
+        "0",
+        "2",
+        "0",
+        "0"
+       ]
+      },
+      "keep": {
+       "r": "tensor([0, 1, 2, 4, 5])",
+       "t": "Tensor",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "4",
+        "5"
+       ]
+      },
+      "truth": {
+       "r": "tensor([[17., 7., 26., 16.], [21., 20., 27., 27.], [ 8., 7.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 3×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "used": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 8
+      },
+      "tp": {
+       "r": "0",
+       "t": "int"
+      },
+      "fp": {
+       "r": "0",
+       "t": "int"
+      },
+      "k": {
+       "r": "0",
+       "t": "int"
+      },
+      "overlaps": {
+       "r": "tensor([0., 0., 1.])",
+       "t": "Tensor",
+       "items": [
+        "0",
+        "0",
+        "1"
+       ]
+      },
+      "matches": {
+       "r": "[2]",
+       "t": "list",
+       "items": [
+        "2"
+       ],
+       "ref": 9
+      }
+     }
+    }
+   ],
+   "out": "True\n6 5\n"
+  },
+  {
+   "line": 53,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      },
+      "x1": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "y1": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "x2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "y2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "shifted": {
+       "r": "[9.0, 7.0, 16.0, 15.0, 2]",
+       "t": "list",
+       "items": [
+        "9.0",
+        "7.0",
+        "16.0",
+        "15.0",
+        "2"
+       ],
+       "ref": 4
+      },
+      "wrong_class": {
+       "r": "[8.0, 7.0, 15.0, 15.0, 0]",
+       "t": "list",
+       "items": [
+        "8.0",
+        "7.0",
+        "15.0",
+        "15.0",
+        "0"
+       ],
+       "ref": 5
+      },
+      "extra": {
+       "r": "[[9.0, 7.0, 16.0, 15.0, 2], [8.0, 7.0, 15.0, 15.0, 0], [0, …",
+       "t": "list",
+       "items": [
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 6
+      },
+      "predicted": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]",
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 7
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.9000, 0.9000, 0.8000, 0.7000, 0.6000])",
+       "t": "Tensor",
+       "items": [
+        "0.9",
+        "0.9",
+        "0.9",
+        "0.8",
+        "0.7",
+        "0.6"
+       ]
+      },
+      "xyxy": {
+       "r": "tensor([[ 8., 7., 15., 15.], [17., 7., 26., 16.], [21., 20.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 6×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "9",
+          "7",
+          "16",
+          "15"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "0",
+          "0",
+          "3",
+          "3"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "labels": {
+       "r": "tensor([2, 1, 0, 2, 0, 0])",
+       "t": "Tensor",
+       "items": [
+        "2",
+        "1",
+        "0",
+        "2",
+        "0",
+        "0"
+       ]
+      },
+      "keep": {
+       "r": "tensor([0, 1, 2, 4, 5])",
+       "t": "Tensor",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "4",
+        "5"
+       ]
+      },
+      "truth": {
+       "r": "tensor([[17., 7., 26., 16.], [21., 20., 27., 27.], [ 8., 7.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 3×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "used": {
+       "r": "{2}",
+       "t": "set",
+       "items": [
+        "2"
+       ],
+       "ref": 8
+      },
+      "tp": {
+       "r": "0",
+       "t": "int"
+      },
+      "fp": {
+       "r": "0",
+       "t": "int"
+      },
+      "k": {
+       "r": "0",
+       "t": "int"
+      },
+      "overlaps": {
+       "r": "tensor([0., 0., 1.])",
+       "t": "Tensor",
+       "items": [
+        "0",
+        "0",
+        "1"
+       ]
+      },
+      "matches": {
+       "r": "[2]",
+       "t": "list",
+       "items": [
+        "2"
+       ],
+       "ref": 9
+      }
+     }
+    }
+   ],
+   "out": "True\n6 5\n"
+  },
+  {
+   "line": 54,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      },
+      "x1": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "y1": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "x2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "y2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "shifted": {
+       "r": "[9.0, 7.0, 16.0, 15.0, 2]",
+       "t": "list",
+       "items": [
+        "9.0",
+        "7.0",
+        "16.0",
+        "15.0",
+        "2"
+       ],
+       "ref": 4
+      },
+      "wrong_class": {
+       "r": "[8.0, 7.0, 15.0, 15.0, 0]",
+       "t": "list",
+       "items": [
+        "8.0",
+        "7.0",
+        "15.0",
+        "15.0",
+        "0"
+       ],
+       "ref": 5
+      },
+      "extra": {
+       "r": "[[9.0, 7.0, 16.0, 15.0, 2], [8.0, 7.0, 15.0, 15.0, 0], [0, …",
+       "t": "list",
+       "items": [
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 6
+      },
+      "predicted": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]",
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 7
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.9000, 0.9000, 0.8000, 0.7000, 0.6000])",
+       "t": "Tensor",
+       "items": [
+        "0.9",
+        "0.9",
+        "0.9",
+        "0.8",
+        "0.7",
+        "0.6"
+       ]
+      },
+      "xyxy": {
+       "r": "tensor([[ 8., 7., 15., 15.], [17., 7., 26., 16.], [21., 20.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 6×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "9",
+          "7",
+          "16",
+          "15"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "0",
+          "0",
+          "3",
+          "3"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "labels": {
+       "r": "tensor([2, 1, 0, 2, 0, 0])",
+       "t": "Tensor",
+       "items": [
+        "2",
+        "1",
+        "0",
+        "2",
+        "0",
+        "0"
+       ]
+      },
+      "keep": {
+       "r": "tensor([0, 1, 2, 4, 5])",
+       "t": "Tensor",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "4",
+        "5"
+       ]
+      },
+      "truth": {
+       "r": "tensor([[17., 7., 26., 16.], [21., 20., 27., 27.], [ 8., 7.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 3×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "used": {
+       "r": "{2}",
+       "t": "set",
+       "items": [
+        "2"
+       ],
+       "ref": 8
+      },
+      "tp": {
+       "r": "1",
+       "t": "int"
+      },
+      "fp": {
+       "r": "0",
+       "t": "int"
+      },
+      "k": {
+       "r": "0",
+       "t": "int"
+      },
+      "overlaps": {
+       "r": "tensor([0., 0., 1.])",
+       "t": "Tensor",
+       "items": [
+        "0",
+        "0",
+        "1"
+       ]
+      },
+      "matches": {
+       "r": "[2]",
+       "t": "list",
+       "items": [
+        "2"
+       ],
+       "ref": 9
+      }
+     }
+    }
+   ],
+   "out": "True\n6 5\n"
+  },
+  {
+   "line": 56,
+   "skipped": 33,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      },
+      "x1": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "y1": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "x2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "y2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "shifted": {
+       "r": "[9.0, 7.0, 16.0, 15.0, 2]",
+       "t": "list",
+       "items": [
+        "9.0",
+        "7.0",
+        "16.0",
+        "15.0",
+        "2"
+       ],
+       "ref": 4
+      },
+      "wrong_class": {
+       "r": "[8.0, 7.0, 15.0, 15.0, 0]",
+       "t": "list",
+       "items": [
+        "8.0",
+        "7.0",
+        "15.0",
+        "15.0",
+        "0"
+       ],
+       "ref": 5
+      },
+      "extra": {
+       "r": "[[9.0, 7.0, 16.0, 15.0, 2], [8.0, 7.0, 15.0, 15.0, 0], [0, …",
+       "t": "list",
+       "items": [
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 6
+      },
+      "predicted": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]",
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 7
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.9000, 0.9000, 0.8000, 0.7000, 0.6000])",
+       "t": "Tensor",
+       "items": [
+        "0.9",
+        "0.9",
+        "0.9",
+        "0.8",
+        "0.7",
+        "0.6"
+       ]
+      },
+      "xyxy": {
+       "r": "tensor([[ 8., 7., 15., 15.], [17., 7., 26., 16.], [21., 20.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 6×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "9",
+          "7",
+          "16",
+          "15"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "0",
+          "0",
+          "3",
+          "3"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "labels": {
+       "r": "tensor([2, 1, 0, 2, 0, 0])",
+       "t": "Tensor",
+       "items": [
+        "2",
+        "1",
+        "0",
+        "2",
+        "0",
+        "0"
+       ]
+      },
+      "keep": {
+       "r": "tensor([0, 1, 2, 4, 5])",
+       "t": "Tensor",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "4",
+        "5"
+       ]
+      },
+      "truth": {
+       "r": "tensor([[17., 7., 26., 16.], [21., 20., 27., 27.], [ 8., 7.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 3×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "used": {
+       "r": "{0, 1, 2}",
+       "t": "set",
+       "items": [
+        "0",
+        "1",
+        "2"
+       ],
+       "ref": 8
+      },
+      "tp": {
+       "r": "3",
+       "t": "int"
+      },
+      "fp": {
+       "r": "1",
+       "t": "int"
+      },
+      "k": {
+       "r": "4",
+       "t": "int"
+      },
+      "overlaps": {
+       "r": "tensor([0., 0., 1.])",
+       "t": "Tensor",
+       "items": [
+        "0",
+        "0",
+        "1"
+       ]
+      },
+      "matches": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 9
+      }
+     }
+    }
+   ],
+   "out": "True\n6 5\n"
+  },
+  {
+   "line": 57,
+   "skipped": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "scene": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 2
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "decode": {
+       "r": "decode",
+       "t": "function"
+      },
+      "decoded": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]"
+       ],
+       "ref": 3
+      },
+      "x1": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "y1": {
+       "r": "7.0",
+       "t": "float"
+      },
+      "x2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "y2": {
+       "r": "15.0",
+       "t": "float"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "shifted": {
+       "r": "[9.0, 7.0, 16.0, 15.0, 2]",
+       "t": "list",
+       "items": [
+        "9.0",
+        "7.0",
+        "16.0",
+        "15.0",
+        "2"
+       ],
+       "ref": 4
+      },
+      "wrong_class": {
+       "r": "[8.0, 7.0, 15.0, 15.0, 0]",
+       "t": "list",
+       "items": [
+        "8.0",
+        "7.0",
+        "15.0",
+        "15.0",
+        "0"
+       ],
+       "ref": 5
+      },
+      "extra": {
+       "r": "[[9.0, 7.0, 16.0, 15.0, 2], [8.0, 7.0, 15.0, 15.0, 0], [0, …",
+       "t": "list",
+       "items": [
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 6
+      },
+      "predicted": {
+       "r": "[[8.0, 7.0, 15.0, 15.0, 2], [17.0, 7.0, 26.0, 16.0, 1], [21…",
+       "t": "list",
+       "items": [
+        "[8.0, 7.0, 15.0, 15.0, 2]",
+        "[17.0, 7.0, 26.0, 16.0, 1]",
+        "[21.0, 20.0, 27.0, 27.0, 0]",
+        "[9.0, 7.0, 16.0, 15.0, 2]",
+        "[8.0, 7.0, 15.0, 15.0, 0]",
+        "[0, 0, 3, 3, 0]"
+       ],
+       "ref": 7
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.9000, 0.9000, 0.8000, 0.7000, 0.6000])",
+       "t": "Tensor",
+       "items": [
+        "0.9",
+        "0.9",
+        "0.9",
+        "0.8",
+        "0.7",
+        "0.6"
+       ]
+      },
+      "xyxy": {
+       "r": "tensor([[ 8., 7., 15., 15.], [17., 7., 26., 16.], [21., 20.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 6×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "9",
+          "7",
+          "16",
+          "15"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ],
+         [
+          "0",
+          "0",
+          "3",
+          "3"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "labels": {
+       "r": "tensor([2, 1, 0, 2, 0, 0])",
+       "t": "Tensor",
+       "items": [
+        "2",
+        "1",
+        "0",
+        "2",
+        "0",
+        "0"
+       ]
+      },
+      "keep": {
+       "r": "tensor([0, 1, 2, 4, 5])",
+       "t": "Tensor",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "4",
+        "5"
+       ]
+      },
+      "truth": {
+       "r": "tensor([[17., 7., 26., 16.], [21., 20., 27., 27.], [ 8., 7.…",
+       "t": "Tensor",
+       "table": {
+        "name": "tensor 3×4",
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "17",
+          "7",
+          "26",
+          "16"
+         ],
+         [
+          "21",
+          "20",
+          "27",
+          "27"
+         ],
+         [
+          "8",
+          "7",
+          "15",
+          "15"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "used": {
+       "r": "{0, 1, 2}",
+       "t": "set",
+       "items": [
+        "0",
+        "1",
+        "2"
+       ],
+       "ref": 8
+      },
+      "tp": {
+       "r": "3",
+       "t": "int"
+      },
+      "fp": {
+       "r": "2",
+       "t": "int"
+      },
+      "k": {
+       "r": "5",
+       "t": "int"
+      },
+      "overlaps": {
+       "r": "tensor([0., 0., 0.])",
+       "t": "Tensor",
+       "items": [
+        "0",
+        "0",
+        "0"
+       ]
+      },
+      "matches": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 9
+      }
+     }
+    }
+   ],
+   "out": "True\n6 5\n3 2 0\n"
+  }
+ ]
+}

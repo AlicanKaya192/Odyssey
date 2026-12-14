@@ -142,6 +142,10 @@ stop 8 best 3
 test 87.0
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tam-egitim -->
+
 - The starting loss (1.2) is close to `log 3 ≈ 1.1`: the types
   and the initialisation are healthy.
 - Training stopped at epoch 8; the best validation loss was

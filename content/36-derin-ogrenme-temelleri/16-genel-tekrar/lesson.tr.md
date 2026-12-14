@@ -140,6 +140,10 @@ stop 8 best 3
 test 87.0
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tam-egitim -->
+
 - Başlangıç kaybı (1,2) `log 3 ≈ 1,1`'e yakın: türler ve
   başlatma sağlıklı.
 - Eğitim 8. turda durdu; en iyi doğrulama kaybı

@@ -140,6 +140,10 @@ True
 3 2 0
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kutu-hatti -->
+
 - Hedefe yazıp geri çözmek gerçek kutuları birebir veriyor: kodlama ve çözme
   birbirinin tersi.
 - Altı kutudan NMS beşini tuttu: aynı nesneye bir piksel kaymış ikinci kutu

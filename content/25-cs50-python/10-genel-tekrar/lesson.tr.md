@@ -220,6 +220,10 @@ Invalid name: ron
 Gryffindor, Hufflepuff, Ravenclaw, Slytherin
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: liste-okuyucu -->
+
 `ron` küçük harfle başladığı için `Student` onu reddetti ve program onu
 atlayıp devam etti. Dosya adı verilmezse:
 

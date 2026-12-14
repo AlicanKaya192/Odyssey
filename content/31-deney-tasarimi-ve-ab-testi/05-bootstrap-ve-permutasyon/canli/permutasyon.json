@@ -1,0 +1,2125 @@
+{
+ "paths": [
+  "31-deney-tasarimi-ve-ab-testi/05-bootstrap-ve-permutasyon/exercises/permutation-buying"
+ ],
+ "fold": 2,
+ "setup": [
+  "import numpy as np",
+  "from ab_data import make_experiment",
+  "test = make_experiment()",
+  "rev_a = test.loc[test[\"group\"] == \"A\", \"revenue\"].to_numpy()",
+  "rev_b = test.loc[test[\"group\"] == \"B\", \"revenue\"].to_numpy()",
+  "rng = np.random.default_rng(501)",
+  "for _ in range(2000):",
+  "    sample_a = rng.choice(rev_a, size=len(rev_a))",
+  "    sample_b = rng.choice(rev_b, size=len(rev_b))",
+  "order_a = rev_a[rev_a > 0]",
+  "order_b = rev_b[rev_b > 0]",
+  "for _ in range(2000):",
+  "    np.median(rng.choice(order_b, size=len(order_b))) - np.median(rng.choice(order_a, size=len(order_a)))",
+  "del rev_a, rev_b, sample_a, sample_b, order_a, order_b, make_experiment, _"
+ ],
+ "code": [
+  "labels = (test[\"group\"] == \"B\").to_numpy()",
+  "bought = test[\"bought\"].to_numpy()",
+  "observed = bought[labels].mean() - bought[~labels].mean()",
+  "count = 0",
+  "for _ in range(5000):",
+  "    shuffled = rng.permutation(labels)",
+  "    diff_perm = bought[shuffled].mean() - bought[~shuffled].mean()",
+  "    count += abs(diff_perm) >= abs(observed)",
+  "print(round(observed, 4), round(count / 5000, 4))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`labels` her kişi için `True` (B grubu) ya da `False` (A grubu) tutar: 30000 değer.",
+    "en": "`labels` holds `True` (group B) or `False` (group A) for every person: 30000 values."
+   },
+   "why": {
+    "tr": "Karıştıracağımız şey bu etiketlerdir. Hazırlıkta `test` tablosu ve rastgele sayı üreticisi `rng` kuruldu.",
+    "en": "These labels are what we will shuffle. The setup already created the `test` table and the random number generator `rng`."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`bought` her kişinin satın alıp almadığını tutar: 1 aldı, 0 almadı.",
+    "en": "`bought` holds whether each person bought: 1 for bought, 0 for did not buy."
+   },
+   "why": {
+    "tr": "Satın alma 0 ve 1 olduğu için bir grubun ortalaması o grubun satın alma oranıdır.",
+    "en": "Because buying is 0 and 1, the mean of a group is that group's purchase rate."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`observed` gerçek fark olur: B'nin satın alma oranı eksi A'nın oranı, yaklaşık 0,0123.",
+    "en": "`observed` becomes the real difference: B's purchase rate minus A's rate, about 0.0123."
+   },
+   "why": {
+    "tr": "`bought[labels]` B grubunun değerlerini, `~labels` (tersi) A grubunu seçer. Karıştırılmış farkları bu sayıyla karşılaştıracağız.",
+    "en": "`bought[labels]` picks the values of group B and `~labels` (the opposite) picks group A. We will compare the shuffled differences with this number."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`count` 0 olur.",
+    "en": "`count` is set to 0."
+   },
+   "why": {
+    "tr": "Karıştırılmış farkın gerçek farktan en az o kadar uç çıktığı turların sayısı burada birikecek.",
+    "en": "The number of rounds in which the shuffled difference is at least as extreme as the real one will build up here."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "5000 turluk döngü başlar; ilk turda `_` 0'dır.",
+    "en": "The 5000-round loop starts; in the first round `_` is 0."
+   },
+   "why": {
+    "tr": "`_` yalnızca turu sayar, içinde kullanmıyoruz. Her turda etiketleri bir kez karıştıracağız.",
+    "en": "`_` only counts the rounds; we do not use it inside. In every round we will shuffle the labels once."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`shuffled` etiketlerin karıştırılmış hâlidir: aynı sayıda `True` ve `False`, ama kişilere rastgele dağılmış.",
+    "en": "`shuffled` is the shuffled version of the labels: the same number of `True` and `False`, but spread over people at random."
+   },
+   "why": {
+    "tr": "H₀ (B'nin hiçbir etkisi yok) doğruysa kişinin A mı B mi olduğu fark etmezdi. Karıştırma, o dünyayı taklit eder.",
+    "en": "If H₀ (B has no effect) is true, it would not matter whether a person is in A or B. Shuffling imitates that world."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`diff_perm` karıştırılmış etiketlerle bulunan fark: yaklaşık 0,0000086, yani neredeyse sıfır.",
+    "en": "`diff_perm` is the difference found with the shuffled labels: about 0.0000086, almost zero."
+   },
+   "why": {
+    "tr": "Etiketler rastgele olduğu için fark şansa kalır ve sıfır civarında çıkar.",
+    "en": "The labels are random, so the difference is left to chance and comes out near zero."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Karışık fark gerçek farktan küçük olduğu için koşul yanlış çıkar; `count` 0 kalır.",
+    "en": "The shuffled difference is smaller than the real one, so the condition is false and `count` stays 0."
+   },
+   "why": {
+    "tr": "`True` 1, `False` 0 sayılır; bu yüzden `+=` koşulu sağlayan turları sayar. `abs` farkın yönüne bakmaz, yalnızca büyüklüğüne bakar.",
+    "en": "`True` counts as 1 and `False` as 0, so `+=` counts the rounds that meet the condition. `abs` ignores the direction of the difference and looks only at its size."
+   },
+   "ask": {
+    "type": "value",
+    "var": "count",
+    "choices": [
+     "0",
+     "1",
+     "False"
+    ],
+    "q": {
+     "tr": "Bu satırdan sonra `count` kaç olur?",
+     "en": "What is `count` after this line?"
+    },
+    "explain": {
+     "tr": "Karışık fark (yaklaşık 0,0000086) gerçek farktan (0,0123) küçük; koşul `False`, yani 0 eklenir. `count` bir koşulun sonucunu değil, kaç kez doğru çıktığını tutar.",
+     "en": "The shuffled difference (about 0.0000086) is smaller than the real one (0.0123); the condition is `False`, so 0 is added. `count` keeps how many times the condition was true, not the result of one condition."
+    }
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "İkinci tur başlar: `_` 1 olur.",
+    "en": "The second round starts: `_` becomes 1."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Etiketler yeniden karıştırılır; `shuffled` bu turda başka bir sıra alır.",
+    "en": "The labels are shuffled again; `shuffled` gets a different order in this round."
+   },
+   "why": {
+    "tr": "Her tur tek bir \"H₀ dünyası\" denemesidir; her seferinde farklı çıkar.",
+    "en": "Each round is one trial of an \"H₀ world\"; it comes out different every time."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Bu turda `diff_perm` yaklaşık 0,0049: ilkinden büyük ama gerçek farkın (0,0123) altında.",
+    "en": "In this round `diff_perm` is about 0.0049: bigger than the first one but still below the real difference (0.0123)."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Koşul yine yanlış; `count` 0 kalır.",
+    "en": "The condition is false again; `count` stays 0."
+   },
+   "why": {
+    "tr": "Şansla bile bazen biraz büyük fark çıkar; ama gerçek fark kadar büyük çıkması nadirdir.",
+    "en": "Even by chance a fairly large difference shows up now and then; but one as large as the real difference is rare."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "5000 tur bitti; ilk iki turdan sonraki 4998 tur oynatılmadı. `count` 8 olmuş: yalnızca 8 karıştırmada fark en az 0,0123 kadar uç çıktı.",
+    "en": "All 5000 rounds are done; the 4998 rounds after the first two were not played. `count` has reached 8: only in 8 shufflings the difference was at least as extreme as 0.0123."
+   },
+   "why": {
+    "tr": "p değeri bu payın kendisidir: 8 / 5000 = 0,0016. Şansla bu kadar büyük fark çok nadir; bu, B'nin etkisinin olmadığı varsayımıyla pek uyuşmuyor.",
+    "en": "The p value is this share: 8 / 5000 = 0.0016. Such a large difference by chance is very rare; this fits poorly with the assumption that B has no effect."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "0.0123 0.0016",
+     "0.0123 8",
+     "0.0123 0.9984"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar?",
+     "en": "What does it print?"
+    },
+    "explain": {
+     "tr": "İlk sayı gerçek fark (0,0123). İkincisi `count / 5000`, yani 8 / 5000 = 0,0016. Yalnızca `count` yazmak ya da 1'den çıkarmak yanlış olurdu.",
+     "en": "The first number is the real difference (0.0123). The second is `count / 5000`, that is 8 / 5000 = 0.0016. Printing just `count` or subtracting it from 1 would be wrong."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "13"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "4"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "7"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "2"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "labels": {
+       "r": "array([False, True, False, ..., True, True, False], shape=(…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "13"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "4"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "7"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "2"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "labels": {
+       "r": "array([False, True, False, ..., True, True, False], shape=(…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0, 0, 0, ..., 0, 0, 0], shape=(30000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "13"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "4"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "7"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "2"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "labels": {
+       "r": "array([False, True, False, ..., True, True, False], shape=(…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0, 0, 0, ..., 0, 0, 0], shape=(30000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "observed": {
+       "r": "0.012275407266487168",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "13"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "4"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "7"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "2"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "labels": {
+       "r": "array([False, True, False, ..., True, True, False], shape=(…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0, 0, 0, ..., 0, 0, 0], shape=(30000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "observed": {
+       "r": "0.012275407266487168",
+       "t": "float64"
+      },
+      "count": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "13"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "4"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "7"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "2"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "labels": {
+       "r": "array([False, True, False, ..., True, True, False], shape=(…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0, 0, 0, ..., 0, 0, 0], shape=(30000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "observed": {
+       "r": "0.012275407266487168",
+       "t": "float64"
+      },
+      "count": {
+       "r": "0",
+       "t": "int"
+      },
+      "_": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "13"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "4"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "7"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "2"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "labels": {
+       "r": "array([False, True, False, ..., True, True, False], shape=(…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0, 0, 0, ..., 0, 0, 0], shape=(30000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "observed": {
+       "r": "0.012275407266487168",
+       "t": "float64"
+      },
+      "count": {
+       "r": "0",
+       "t": "int"
+      },
+      "_": {
+       "r": "0",
+       "t": "int"
+      },
+      "shuffled": {
+       "r": "array([False, False, False, ..., True, True, True], shape=(…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "True",
+        "True",
+        "True",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "13"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "4"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "7"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "2"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "labels": {
+       "r": "array([False, True, False, ..., True, True, False], shape=(…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0, 0, 0, ..., 0, 0, 0], shape=(30000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "observed": {
+       "r": "0.012275407266487168",
+       "t": "float64"
+      },
+      "count": {
+       "r": "0",
+       "t": "int"
+      },
+      "_": {
+       "r": "0",
+       "t": "int"
+      },
+      "shuffled": {
+       "r": "array([False, False, False, ..., True, True, True], shape=(…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "True",
+        "True",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "diff_perm": {
+       "r": "8.648953506176782e-06",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "13"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "4"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "7"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "2"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "labels": {
+       "r": "array([False, True, False, ..., True, True, False], shape=(…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0, 0, 0, ..., 0, 0, 0], shape=(30000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "observed": {
+       "r": "0.012275407266487168",
+       "t": "float64"
+      },
+      "count": {
+       "r": "0",
+       "t": "int64"
+      },
+      "_": {
+       "r": "0",
+       "t": "int"
+      },
+      "shuffled": {
+       "r": "array([False, False, False, ..., True, True, True], shape=(…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "True",
+        "True",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "diff_perm": {
+       "r": "8.648953506176782e-06",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "13"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "4"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "7"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "2"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "labels": {
+       "r": "array([False, True, False, ..., True, True, False], shape=(…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0, 0, 0, ..., 0, 0, 0], shape=(30000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "observed": {
+       "r": "0.012275407266487168",
+       "t": "float64"
+      },
+      "count": {
+       "r": "0",
+       "t": "int64"
+      },
+      "_": {
+       "r": "1",
+       "t": "int"
+      },
+      "shuffled": {
+       "r": "array([False, False, False, ..., True, True, True], shape=(…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "True",
+        "True",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "diff_perm": {
+       "r": "8.648953506176782e-06",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "13"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "4"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "7"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "2"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "labels": {
+       "r": "array([False, True, False, ..., True, True, False], shape=(…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0, 0, 0, ..., 0, 0, 0], shape=(30000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "observed": {
+       "r": "0.012275407266487168",
+       "t": "float64"
+      },
+      "count": {
+       "r": "0",
+       "t": "int64"
+      },
+      "_": {
+       "r": "1",
+       "t": "int"
+      },
+      "shuffled": {
+       "r": "array([ True, True, True, ..., True, False, False], shape=(…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "True",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "True",
+        "True",
+        "…"
+       ]
+      },
+      "diff_perm": {
+       "r": "8.648953506176782e-06",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "13"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "4"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "7"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "2"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "labels": {
+       "r": "array([False, True, False, ..., True, True, False], shape=(…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0, 0, 0, ..., 0, 0, 0], shape=(30000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "observed": {
+       "r": "0.012275407266487168",
+       "t": "float64"
+      },
+      "count": {
+       "r": "0",
+       "t": "int64"
+      },
+      "_": {
+       "r": "1",
+       "t": "int"
+      },
+      "shuffled": {
+       "r": "array([ True, True, True, ..., True, False, False], shape=(…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "True",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "True",
+        "True",
+        "…"
+       ]
+      },
+      "diff_perm": {
+       "r": "0.0049420191445963685",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "13"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "4"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "7"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "2"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "labels": {
+       "r": "array([False, True, False, ..., True, True, False], shape=(…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0, 0, 0, ..., 0, 0, 0], shape=(30000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "observed": {
+       "r": "0.012275407266487168",
+       "t": "float64"
+      },
+      "count": {
+       "r": "0",
+       "t": "int64"
+      },
+      "_": {
+       "r": "1",
+       "t": "int"
+      },
+      "shuffled": {
+       "r": "array([ True, True, True, ..., True, False, False], shape=(…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "True",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "True",
+        "True",
+        "…"
+       ]
+      },
+      "diff_perm": {
+       "r": "0.0049420191445963685",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "skipped": 14995,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "13"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "4"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "7"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "2"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "labels": {
+       "r": "array([False, True, False, ..., True, True, False], shape=(…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0, 0, 0, ..., 0, 0, 0], shape=(30000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "observed": {
+       "r": "0.012275407266487168",
+       "t": "float64"
+      },
+      "count": {
+       "r": "8",
+       "t": "int64"
+      },
+      "_": {
+       "r": "4999",
+       "t": "int"
+      },
+      "shuffled": {
+       "r": "array([False, True, False, ..., False, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "True",
+        "False",
+        "True",
+        "True",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "diff_perm": {
+       "r": "-0.0035913779426947484",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "0.0123 0.0016\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "test": {
+     "r": "DataFrame 30000×8",
+     "t": "DataFrame",
+     "table": {
+      "cols": [
+       "user_id",
+       "day",
+       "group",
+       "platform",
+       "sessions"
+      ],
+      "index": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "4",
+       "5"
+      ],
+      "rows": [
+       [
+        "'E00001'",
+        "1",
+        "'A'",
+        "'desktop'",
+        "13"
+       ],
+       [
+        "'E00002'",
+        "1",
+        "'B'",
+        "'mobile'",
+        "4"
+       ],
+       [
+        "'E00003'",
+        "1",
+        "'A'",
+        "'mobile'",
+        "7"
+       ],
+       [
+        "'E00004'",
+        "1",
+        "'A'",
+        "'desktop'",
+        "1"
+       ],
+       [
+        "'E00005'",
+        "1",
+        "'B'",
+        "'mobile'",
+        "1"
+       ],
+       [
+        "'E00006'",
+        "1",
+        "'A'",
+        "'desktop'",
+        "2"
+       ]
+      ],
+      "more": true,
+      "wide": true
+     }
+    },
+    "rng": {
+     "r": "Generator(PCG64)",
+     "t": "Generator"
+    }
+   }
+  }
+ ]
+}

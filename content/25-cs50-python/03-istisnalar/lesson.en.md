@@ -167,6 +167,10 @@ What's x? 50
 x is 50
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: try-except -->
+
 `while True` loops forever; once the user gives the right input, the `break`
 in `else` leaves the loop and the result is printed. A user who types something
 wrong is asked again.

@@ -59,6 +59,10 @@ fixed [10042, 9990, 9968] 1714
 thompson [402, 1566, 28032] 1909
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: thompson -->
+
 Sabit bölme her kola yaklaşık 10 000 kişi gönderiyor. Thompson
 örneklemesi kısa sürede üçüncü kolun iyi olduğunu görüp ziyaretçilerin
 çoğunu ona yönlendiriyor; en kötü kola yalnızca 402 kişi gidiyor.

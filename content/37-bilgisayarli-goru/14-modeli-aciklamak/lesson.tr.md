@@ -166,6 +166,10 @@ circle (4, 4) [8, 8, 22, 22]
 square (1, 3) [9, 2, 17, 11]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: grad-cam -->
+
 - `torch.autograd.grad` gradyanı yalnızca istediğimiz tensör için veriyor;
   ağırlıkların `.grad`'ına dokunmuyor.
 - İlk resim üçgen: haritanın tepesi (2, 2) hücresinde, yani resmin 8–11.

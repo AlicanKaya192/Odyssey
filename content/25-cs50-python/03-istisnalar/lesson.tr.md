@@ -166,6 +166,10 @@ What's x? 50
 x is 50
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: try-except -->
+
 `while True` sonsuza kadar döner; kullanıcı doğru girdiyi verince `else`
 içindeki `break` döngüden çıkar ve sonuç yazılır. Yanlış yazan kullanıcıya
 yeniden sorulur.

@@ -387,6 +387,10 @@ if matches := re.search(r"^(.+), *(.+)$", name):
 print(f"hello, {name}")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ad-eslestir -->
+
 The output is the same.
 
 ## Extracting: re.sub

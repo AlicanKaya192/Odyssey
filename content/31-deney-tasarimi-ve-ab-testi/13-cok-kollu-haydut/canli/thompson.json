@@ -1,0 +1,3759 @@
+{
+ "fold": 2,
+ "code": [
+  "import numpy as np",
+  "",
+  "RATES = np.array([0.050, 0.055, 0.065])",
+  "VISITORS, BATCH = 30000, 500",
+  "",
+  "",
+  "def fixed_split(seed):",
+  "    rng = np.random.default_rng(seed)",
+  "    arm = rng.integers(0, 3, VISITORS)",
+  "    bought = rng.random(VISITORS) < RATES[arm]",
+  "    return np.bincount(arm, minlength=3), np.bincount(arm, bought, 3)",
+  "",
+  "",
+  "def thompson(seed):",
+  "    rng = np.random.default_rng(seed)",
+  "    n = np.zeros(3)",
+  "    k = np.zeros(3)",
+  "    for _ in range(VISITORS // BATCH):",
+  "        draws = rng.beta(1 + k, 1 + n - k, (BATCH, 3))",
+  "        arm = draws.argmax(axis=1)",
+  "        bought = rng.random(BATCH) < RATES[arm]",
+  "        n += np.bincount(arm, minlength=3)",
+  "        k += np.bincount(arm, bought, 3)",
+  "    return n, k",
+  "",
+  "",
+  "for name, method in [(\"fixed\", fixed_split), (\"thompson\", thompson)]:",
+  "    n, k = method(1)",
+  "    print(name, n.astype(int).tolist(), int(k.sum()))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`numpy` kütüphanesi programa alınır.",
+    "en": "The `numpy` library is brought into the program."
+   },
+   "why": {
+    "tr": "Sayı dizileriyle ve rastgele sayılarla çalışmak için kullanılır.",
+    "en": "It is used for working with arrays of numbers and with random numbers."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`RATES` üç kolun gerçek satın alma oranlarını tutar: %5, %5,5 ve %6,5.",
+    "en": "`RATES` holds the real purchase rates of the three arms: 5%, 5.5% and 6.5%."
+   },
+   "why": {
+    "tr": "Çok kollu haydutta her seçenek bir **kol**dur; burada üç sayfa tasarımı gibi düşün. Gerçek hayatta oranları bilmeyiz; benzetimde biliyoruz ki yöntemin işe yarayıp yaramadığını ölçebilelim.",
+    "en": "In a multi-armed bandit every option is an **arm**; think of three page designs here. In real life we do not know the rates; in a simulation we do, so we can measure whether a method works."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`VISITORS` 30000, `BATCH` 500 olur.",
+    "en": "`VISITORS` is 30000 and `BATCH` is 500."
+   },
+   "why": {
+    "tr": "Toplam 30000 ziyaretçi gelecek. Thompson yöntemi öğrendiklerini her 500 kişide bir günceller.",
+    "en": "In total 30000 visitors will come. The Thompson method updates what it has learned after every 500 people."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`fixed_split` fonksiyonu tanımlanır; içi çağrılınca çalışır.",
+    "en": "The `fixed_split` function is defined; its body runs when it is called."
+   },
+   "why": {
+    "tr": "Bu, sabit bölme: ziyaretçileri kollara eşit şansla dağıtır.",
+    "en": "This is the fixed split: it spreads visitors over the arms with equal chance."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`thompson` fonksiyonu tanımlanır.",
+    "en": "The `thompson` function is defined."
+   },
+   "why": {
+    "tr": "Bu, Thompson örneklemesi: iyi görünen kola giderek daha çok ziyaretçi gönderir.",
+    "en": "This is Thompson sampling: it sends more and more visitors to the arm that looks good."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "Döngü iki yöntemi sırayla dener. İlk turda `name` `'fixed'`, `method` `fixed_split` fonksiyonudur.",
+    "en": "The loop tries the two methods in turn. In the first round `name` is `'fixed'` and `method` is the `fixed_split` function."
+   },
+   "why": {
+    "tr": "Python'da bir fonksiyon da bir değişkende durabilir; sonra `method(1)` diye çağrılır.",
+    "en": "In Python a function can also sit in a variable; it is then called as `method(1)`."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`method(1)` çağrılır: `fixed_split` tohum (`seed`) 1 ile çalışır.",
+    "en": "`method(1)` is called: `fixed_split` runs with seed 1."
+   },
+   "why": {
+    "tr": "Tohum, rastgele sayıların her çalıştırmada aynı çıkmasını sağlar.",
+    "en": "The seed makes the random numbers come out the same on every run."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Tohum 1'den bir rastgele sayı üreteci (`rng`) kurulur.",
+    "en": "A random number generator (`rng`) is made from seed 1."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`arm` 30000 ziyaretçinin her birine 0, 1 ya da 2 numaralı bir kol atar.",
+    "en": "`arm` gives each of the 30000 visitors arm number 0, 1 or 2."
+   },
+   "why": {
+    "tr": "Sabit bölmede kolu şans belirler; ziyaretçilerin üçte biri her kola düşer.",
+    "en": "In the fixed split chance decides the arm; about a third of the visitors land on each arm."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`bought` her ziyaretçi için `True` ya da `False` olur: satın aldı mı.",
+    "en": "`bought` is `True` or `False` for every visitor: did they buy."
+   },
+   "why": {
+    "tr": "`RATES[arm]` her ziyaretçiye kendi kolunun oranını verir; rastgele sayı o orandan küçükse satın alır.",
+    "en": "`RATES[arm]` gives each visitor the rate of their own arm; if the random number is below that rate they buy."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "İki sayım hazırlanır: her kola kaç kişi düştüğü ve her kolda kaç kişinin satın aldığı.",
+    "en": "Two counts are worked out: how many people landed on each arm and how many bought on each arm."
+   },
+   "why": {
+    "tr": "`np.bincount` her kol numarasının kaç kez geçtiğini sayar; ikinci kullanımda `bought` ağırlık olur, yani yalnızca satın alanlar sayılır.",
+    "en": "`np.bincount` counts how often each arm number occurs; in the second use `bought` is the weight, so only the buyers are counted."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Fonksiyon `n = [10042, 9990, 9968]` ve `k = [506, 573, 635]` döndürür.",
+    "en": "The function returns `n = [10042, 9990, 9968]` and `k = [506, 573, 635]`."
+   },
+   "kind": "return",
+   "why": {
+    "tr": "`n` kollara düşen kişi sayısı, `k` satın alanların sayısı. Kollar yaklaşık eşit kişi aldı.",
+    "en": "`n` is the number of people per arm and `k` the number of buyers. The arms got about the same number of people."
+   }
+  },
+  {
+   "line": 29,
+   "what": {
+    "tr": "Ekrana `fixed [10042, 9990, 9968] 1714` yazılır.",
+    "en": "`fixed [10042, 9990, 9968] 1714` is printed."
+   },
+   "why": {
+    "tr": "`k.sum()` bütün kollardaki satın alanları toplar: 506 + 573 + 635 = 1714 satış.",
+    "en": "`k.sum()` adds up the buyers of all arms: 506 + 573 + 635 = 1714 sales."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "fixed [10042, 9990, 9968] 1714",
+     "fixed [10042, 9990, 9968] 30000",
+     "fixed [506, 573, 635] 1714"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar?",
+     "en": "What does it print?"
+    },
+    "explain": {
+     "tr": "Önce yöntemin adı, sonra kollara düşen kişi sayıları (`n`), en sonda toplam satış (`k.sum()`). `k` satın alanları, `n` kişi sayısını tutar; toplam 30000 değil 1714'tür.",
+     "en": "First the name of the method, then the number of people per arm (`n`), and last the total sales (`k.sum()`). `k` holds the buyers and `n` the people; the total is 1714, not 30000."
+    }
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "İkinci tur: `name` `'thompson'`, `method` `thompson` fonksiyonu olur.",
+    "en": "Second round: `name` is `'thompson'` and `method` is the `thompson` function."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "Bu kez `method(1)` `thompson(1)` demektir.",
+    "en": "This time `method(1)` means `thompson(1)`."
+   },
+   "why": {
+    "tr": "Aynı satır, `method` değişkenindeki fonksiyona göre başka bir işi yapar.",
+    "en": "The same line does a different job depending on the function stored in `method`."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Aynı tohumla yeni bir rastgele sayı üreteci kurulur.",
+    "en": "A new random number generator is made with the same seed."
+   },
+   "why": {
+    "tr": "Aynı tohum, iki yöntemin aynı koşullarda karşılaştırılmasını sağlar.",
+    "en": "The same seed lets the two methods be compared under the same conditions."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`n` üç sıfırdan oluşur: şimdiye kadar hiçbir kola kimse gösterilmedi.",
+    "en": "`n` is made of three zeros: so far nobody has been shown any arm."
+   },
+   "why": {
+    "tr": "`n` her kola şimdiye kadar gösterilen kişi sayısını tutacak.",
+    "en": "`n` will hold how many people have been shown each arm so far."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`k` de üç sıfır olur.",
+    "en": "`k` is three zeros as well."
+   },
+   "why": {
+    "tr": "`k` her kolda şimdiye kadar satın alanların sayısını tutacak.",
+    "en": "`k` will hold how many people have bought on each arm so far."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "60 turluk döngü başlar: 30000 / 500 = 60. İlk turda `_` 0'dır.",
+    "en": "The 60-round loop starts: 30000 / 500 = 60. In the first round `_` is 0."
+   },
+   "why": {
+    "tr": "Her tur 500 ziyaretçilik bir gruptur.",
+    "en": "Each round is a group of 500 visitors."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`draws` 500 satır, 3 sütunlu bir tablo olur: her ziyaretçi için her kola bir olası oran çekilir.",
+    "en": "`draws` becomes a table with 500 rows and 3 columns: for every visitor, a possible rate is drawn for each arm."
+   },
+   "why": {
+    "tr": "Çekim, o kol hakkında bildiklerimize göre yapılır (Beta dağılımı). Henüz hiçbir şey bilinmediği için üç kol da aynı belirsizlikle başlar.",
+    "en": "The draw depends on what we know about that arm (a Beta distribution). Since nothing is known yet, all three arms start with the same uncertainty."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`arm` her ziyaretçiye, çekilen değeri en büyük olan kolu seçer.",
+    "en": "`arm` picks for each visitor the arm whose drawn value is the largest."
+   },
+   "why": {
+    "tr": "`argmax(axis=1)` her satırda en büyük değerin hangi sütunda olduğunu bulur. Bu yüzden kollar şansa ve bilgiye göre seçilir.",
+    "en": "`argmax(axis=1)` finds, in every row, the column with the largest value. That is how arms are chosen by chance and by knowledge."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`bought` bu 500 ziyaretçinin satın alıp almadığını, gösterilen kolun gerçek oranına göre belirler.",
+    "en": "`bought` decides whether these 500 visitors buy, according to the real rate of the arm they were shown."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`n` [187, 146, 167] olur: ilk turda kollar yaklaşık eşit sayıda ziyaretçi aldı.",
+    "en": "`n` becomes [187, 146, 167]: in the first round the arms got about the same number of visitors."
+   },
+   "why": {
+    "tr": "Henüz bir şey öğrenilmediği için dağılım sabit bölmeye benziyor.",
+    "en": "Nothing has been learned yet, so the split looks like the fixed split."
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "`k` [4, 8, 12] olur. Oranlar: yaklaşık %2,1, %5,5 ve %7,2.",
+    "en": "`k` becomes [4, 8, 12]. The rates are about 2.1%, 5.5% and 7.2%."
+   },
+   "why": {
+    "tr": "Üçüncü kol (2 numaralı) şimdilik en iyi görünüyor. Gerçek oranı 0,065 olan kol bu turda şansla biraz yüksek çıktı.",
+    "en": "The third arm (number 2) looks best for now. The arm with the real rate of 0.065 came out a little high by chance in this round."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "İkinci tur başlar: `_` 1 olur.",
+    "en": "The second round starts: `_` becomes 1."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`draws` bu kez `k` ve `n - k` ile çekilir: bildiklerimiz çekimleri değiştirdi.",
+    "en": "`draws` is now drawn with `k` and `n - k`: what we have learned changes the draws."
+   },
+   "why": {
+    "tr": "`n - k` satın almayanların sayısıdır. Çok satın alan kolun çekilen değerleri daha büyük çıkmaya başlar.",
+    "en": "`n - k` is the number of people who did not buy. The values drawn for an arm with many purchases start to come out larger."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`arm` artık çoğunlukla 2 ve 1 numaralı kolları seçer; 0 numaralı kol neredeyse hiç seçilmez.",
+    "en": "`arm` now mostly picks arms 2 and 1; arm 0 is hardly picked."
+   },
+   "why": {
+    "tr": "Kötü görünen kolun çekilen değerleri çoğu zaman diğerlerinden küçük kalır.",
+    "en": "The values drawn for the arm that looks bad usually stay smaller than the others."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`bought` yeni 500 ziyaretçi için yeniden belirlenir.",
+    "en": "`bought` is decided again for the 500 new visitors."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`n` [190, 284, 526] olur: 500 yeni ziyaretçiden 359'u üçüncü kola gitti.",
+    "en": "`n` becomes [190, 284, 526]: 359 of the 500 new visitors went to the third arm."
+   },
+   "why": {
+    "tr": "İlk turda 167 olan üçüncü kol, ikinci turda 526'ya çıktı; birinci kola yalnızca 3 kişi düştü.",
+    "en": "The third arm went from 167 in the first round to 526 in the second; only 3 people went to the first arm."
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "`k` [4, 14, 41] olur.",
+    "en": "`k` becomes [4, 14, 41]."
+   },
+   "why": {
+    "tr": "Satış sayıları kolların ziyaretçi sayısını izliyor; Thompson iyi görünen kolu daha çok deneyip bilgisini güçlendirir.",
+    "en": "The sales follow the number of visitors per arm; Thompson tries the arm that looks good more often and so strengthens what it knows."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "Kalan 58 tur (`_` 2'den 59'a) oynatılmadı; döngü bitti ve fonksiyon sonucu döndürmeye hazır: `n` [402, 1566, 28032], `k` [12, 88, 1809].",
+    "en": "The remaining 58 rounds (`_` from 2 to 59) were not played; the loop is over and the function is ready to return: `n` is [402, 1566, 28032] and `k` is [12, 88, 1809]."
+   },
+   "why": {
+    "tr": "Her turda aynı beş satır çalıştı. Kollar 402, 1566 ve 28032 ziyaretçi aldı: en iyi kola ziyaretçilerin çoğu gitti.",
+    "en": "The same five lines ran in every round. The arms got 402, 1566 and 28032 visitors: most visitors went to the best arm."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "Fonksiyon `n` ve `k`'yi döndürür.",
+    "en": "The function returns `n` and `k`."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 29,
+   "what": {
+    "tr": "Ekrana `thompson [402, 1566, 28032] 1909` yazılır.",
+    "en": "`thompson [402, 1566, 28032] 1909` is printed."
+   },
+   "why": {
+    "tr": "Satış 1909: sabit bölmenin 1714'ünden yaklaşık 195 fazla. Fazla ziyaretçi iyi kola gittiği için.",
+    "en": "1909 sales: about 195 more than the 1714 of the fixed split. The extra visitors went to the good arm."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "thompson [402, 1566, 28032] 1909",
+     "thompson [10042, 9990, 9968] 1714",
+     "thompson [28032, 1566, 402] 1909"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar?",
+     "en": "What does it print?"
+    },
+    "explain": {
+     "tr": "En iyi kol son sıradaki (oranı 0,065); onu en çok ziyaretçi gördü: 28032. Sıra kol numarasını izler, yani 402 başta, 28032 sonda yazılır. Sabit bölmenin sonucu da bu olmazdı: Thompson ziyaretçileri eşit dağıtmaz.",
+     "en": "The best arm is the last one (rate 0.065); it got the most visitors: 28032. The order follows the arm number, so 402 is first and 28032 last. Nor would it be the fixed split's result: Thompson does not spread visitors evenly."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'fixed'",
+       "t": "str"
+      },
+      "method": {
+       "r": "fixed_split",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'fixed'",
+       "t": "str"
+      },
+      "method": {
+       "r": "fixed_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "fixed_split",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'fixed'",
+       "t": "str"
+      },
+      "method": {
+       "r": "fixed_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "fixed_split",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'fixed'",
+       "t": "str"
+      },
+      "method": {
+       "r": "fixed_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "fixed_split",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "arm": {
+       "r": "array([1, 1, 2, ..., 0, 0, 1], shape=(30000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "1",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'fixed'",
+       "t": "str"
+      },
+      "method": {
+       "r": "fixed_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "fixed_split",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "arm": {
+       "r": "array([1, 1, 2, ..., 0, 0, 1], shape=(30000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "1",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([False, False, False, ..., False, False, False], shap…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'fixed'",
+       "t": "str"
+      },
+      "method": {
+       "r": "fixed_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "fixed_split",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "arm": {
+       "r": "array([1, 1, 2, ..., 0, 0, 1], shape=(30000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "1",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([False, False, False, ..., False, False, False], shap…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "value": "(array([10042, 9990, 9968]), array([506., 573., 635.]))",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'fixed'",
+       "t": "str"
+      },
+      "method": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([10042, 9990, 9968])",
+       "t": "ndarray",
+       "items": [
+        "10042",
+        "9990",
+        "9968"
+       ]
+      },
+      "k": {
+       "r": "array([506., 573., 635.])",
+       "t": "ndarray",
+       "items": [
+        "506.0",
+        "573.0",
+        "635.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 29,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'fixed'",
+       "t": "str"
+      },
+      "method": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([10042, 9990, 9968])",
+       "t": "ndarray",
+       "items": [
+        "10042",
+        "9990",
+        "9968"
+       ]
+      },
+      "k": {
+       "r": "array([506., 573., 635.])",
+       "t": "ndarray",
+       "items": [
+        "506.0",
+        "573.0",
+        "635.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\n"
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'thompson'",
+       "t": "str"
+      },
+      "method": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([10042, 9990, 9968])",
+       "t": "ndarray",
+       "items": [
+        "10042",
+        "9990",
+        "9968"
+       ]
+      },
+      "k": {
+       "r": "array([506., 573., 635.])",
+       "t": "ndarray",
+       "items": [
+        "506.0",
+        "573.0",
+        "635.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\n"
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'thompson'",
+       "t": "str"
+      },
+      "method": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([10042, 9990, 9968])",
+       "t": "ndarray",
+       "items": [
+        "10042",
+        "9990",
+        "9968"
+       ]
+      },
+      "k": {
+       "r": "array([506., 573., 635.])",
+       "t": "ndarray",
+       "items": [
+        "506.0",
+        "573.0",
+        "635.0"
+       ]
+      }
+     }
+    },
+    {
+     "func": "thompson",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'thompson'",
+       "t": "str"
+      },
+      "method": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([10042, 9990, 9968])",
+       "t": "ndarray",
+       "items": [
+        "10042",
+        "9990",
+        "9968"
+       ]
+      },
+      "k": {
+       "r": "array([506., 573., 635.])",
+       "t": "ndarray",
+       "items": [
+        "506.0",
+        "573.0",
+        "635.0"
+       ]
+      }
+     }
+    },
+    {
+     "func": "thompson",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'thompson'",
+       "t": "str"
+      },
+      "method": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([10042, 9990, 9968])",
+       "t": "ndarray",
+       "items": [
+        "10042",
+        "9990",
+        "9968"
+       ]
+      },
+      "k": {
+       "r": "array([506., 573., 635.])",
+       "t": "ndarray",
+       "items": [
+        "506.0",
+        "573.0",
+        "635.0"
+       ]
+      }
+     }
+    },
+    {
+     "func": "thompson",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "array([0., 0., 0.])",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'thompson'",
+       "t": "str"
+      },
+      "method": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([10042, 9990, 9968])",
+       "t": "ndarray",
+       "items": [
+        "10042",
+        "9990",
+        "9968"
+       ]
+      },
+      "k": {
+       "r": "array([506., 573., 635.])",
+       "t": "ndarray",
+       "items": [
+        "506.0",
+        "573.0",
+        "635.0"
+       ]
+      }
+     }
+    },
+    {
+     "func": "thompson",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "array([0., 0., 0.])",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0"
+       ]
+      },
+      "k": {
+       "r": "array([0., 0., 0.])",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'thompson'",
+       "t": "str"
+      },
+      "method": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([10042, 9990, 9968])",
+       "t": "ndarray",
+       "items": [
+        "10042",
+        "9990",
+        "9968"
+       ]
+      },
+      "k": {
+       "r": "array([506., 573., 635.])",
+       "t": "ndarray",
+       "items": [
+        "506.0",
+        "573.0",
+        "635.0"
+       ]
+      }
+     }
+    },
+    {
+     "func": "thompson",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "array([0., 0., 0.])",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0"
+       ]
+      },
+      "k": {
+       "r": "array([0., 0., 0.])",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0"
+       ]
+      },
+      "_": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\n"
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'thompson'",
+       "t": "str"
+      },
+      "method": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([10042, 9990, 9968])",
+       "t": "ndarray",
+       "items": [
+        "10042",
+        "9990",
+        "9968"
+       ]
+      },
+      "k": {
+       "r": "array([506., 573., 635.])",
+       "t": "ndarray",
+       "items": [
+        "506.0",
+        "573.0",
+        "635.0"
+       ]
+      }
+     }
+    },
+    {
+     "func": "thompson",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "array([0., 0., 0.])",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0"
+       ]
+      },
+      "k": {
+       "r": "array([0., 0., 0.])",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0"
+       ]
+      },
+      "_": {
+       "r": "0",
+       "t": "int"
+      },
+      "draws": {
+       "r": "array 500×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4241693540850218",
+          "0.9522498839140637",
+          "0.4006842166838428"
+         ],
+         [
+          "0.24954021870439594",
+          "0.4368161548977596",
+          "0.6615510429103771"
+         ],
+         [
+          "0.8166492447567286",
+          "0.0696834234695993",
+          "0.8804843460528344"
+         ],
+         [
+          "0.6950929434575477",
+          "0.15288328886289315",
+          "0.19277669372030426"
+         ],
+         [
+          "0.7011373116164943",
+          "0.9747747630226262",
+          "0.2518498404928165"
+         ],
+         [
+          "0.23789469939724722",
+          "0.9601124314430506",
+          "0.7289433775624466"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'thompson'",
+       "t": "str"
+      },
+      "method": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([10042, 9990, 9968])",
+       "t": "ndarray",
+       "items": [
+        "10042",
+        "9990",
+        "9968"
+       ]
+      },
+      "k": {
+       "r": "array([506., 573., 635.])",
+       "t": "ndarray",
+       "items": [
+        "506.0",
+        "573.0",
+        "635.0"
+       ]
+      }
+     }
+    },
+    {
+     "func": "thompson",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "array([0., 0., 0.])",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0"
+       ]
+      },
+      "k": {
+       "r": "array([0., 0., 0.])",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0"
+       ]
+      },
+      "_": {
+       "r": "0",
+       "t": "int"
+      },
+      "draws": {
+       "r": "array 500×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4241693540850218",
+          "0.9522498839140637",
+          "0.4006842166838428"
+         ],
+         [
+          "0.24954021870439594",
+          "0.4368161548977596",
+          "0.6615510429103771"
+         ],
+         [
+          "0.8166492447567286",
+          "0.0696834234695993",
+          "0.8804843460528344"
+         ],
+         [
+          "0.6950929434575477",
+          "0.15288328886289315",
+          "0.19277669372030426"
+         ],
+         [
+          "0.7011373116164943",
+          "0.9747747630226262",
+          "0.2518498404928165"
+         ],
+         [
+          "0.23789469939724722",
+          "0.9601124314430506",
+          "0.7289433775624466"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "arm": {
+       "r": "array([1, 2, 2, 0, 1, 1, 1, 2, 2, 1, 0, 2, 0, 0, 2, 2, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "2",
+        "2",
+        "0",
+        "1",
+        "1",
+        "1",
+        "2",
+        "2",
+        "1",
+        "0",
+        "2",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'thompson'",
+       "t": "str"
+      },
+      "method": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([10042, 9990, 9968])",
+       "t": "ndarray",
+       "items": [
+        "10042",
+        "9990",
+        "9968"
+       ]
+      },
+      "k": {
+       "r": "array([506., 573., 635.])",
+       "t": "ndarray",
+       "items": [
+        "506.0",
+        "573.0",
+        "635.0"
+       ]
+      }
+     }
+    },
+    {
+     "func": "thompson",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "array([0., 0., 0.])",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0"
+       ]
+      },
+      "k": {
+       "r": "array([0., 0., 0.])",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0"
+       ]
+      },
+      "_": {
+       "r": "0",
+       "t": "int"
+      },
+      "draws": {
+       "r": "array 500×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4241693540850218",
+          "0.9522498839140637",
+          "0.4006842166838428"
+         ],
+         [
+          "0.24954021870439594",
+          "0.4368161548977596",
+          "0.6615510429103771"
+         ],
+         [
+          "0.8166492447567286",
+          "0.0696834234695993",
+          "0.8804843460528344"
+         ],
+         [
+          "0.6950929434575477",
+          "0.15288328886289315",
+          "0.19277669372030426"
+         ],
+         [
+          "0.7011373116164943",
+          "0.9747747630226262",
+          "0.2518498404928165"
+         ],
+         [
+          "0.23789469939724722",
+          "0.9601124314430506",
+          "0.7289433775624466"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "arm": {
+       "r": "array([1, 2, 2, 0, 1, 1, 1, 2, 2, 1, 0, 2, 0, 0, 2, 2, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "2",
+        "2",
+        "0",
+        "1",
+        "1",
+        "1",
+        "2",
+        "2",
+        "1",
+        "0",
+        "2",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([False, False, False, False, False, True, False, True…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\n"
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'thompson'",
+       "t": "str"
+      },
+      "method": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([10042, 9990, 9968])",
+       "t": "ndarray",
+       "items": [
+        "10042",
+        "9990",
+        "9968"
+       ]
+      },
+      "k": {
+       "r": "array([506., 573., 635.])",
+       "t": "ndarray",
+       "items": [
+        "506.0",
+        "573.0",
+        "635.0"
+       ]
+      }
+     }
+    },
+    {
+     "func": "thompson",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "array([187., 146., 167.])",
+       "t": "ndarray",
+       "items": [
+        "187.0",
+        "146.0",
+        "167.0"
+       ]
+      },
+      "k": {
+       "r": "array([0., 0., 0.])",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0"
+       ]
+      },
+      "_": {
+       "r": "0",
+       "t": "int"
+      },
+      "draws": {
+       "r": "array 500×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4241693540850218",
+          "0.9522498839140637",
+          "0.4006842166838428"
+         ],
+         [
+          "0.24954021870439594",
+          "0.4368161548977596",
+          "0.6615510429103771"
+         ],
+         [
+          "0.8166492447567286",
+          "0.0696834234695993",
+          "0.8804843460528344"
+         ],
+         [
+          "0.6950929434575477",
+          "0.15288328886289315",
+          "0.19277669372030426"
+         ],
+         [
+          "0.7011373116164943",
+          "0.9747747630226262",
+          "0.2518498404928165"
+         ],
+         [
+          "0.23789469939724722",
+          "0.9601124314430506",
+          "0.7289433775624466"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "arm": {
+       "r": "array([1, 2, 2, 0, 1, 1, 1, 2, 2, 1, 0, 2, 0, 0, 2, 2, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "2",
+        "2",
+        "0",
+        "1",
+        "1",
+        "1",
+        "2",
+        "2",
+        "1",
+        "0",
+        "2",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([False, False, False, False, False, True, False, True…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\n"
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'thompson'",
+       "t": "str"
+      },
+      "method": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([10042, 9990, 9968])",
+       "t": "ndarray",
+       "items": [
+        "10042",
+        "9990",
+        "9968"
+       ]
+      },
+      "k": {
+       "r": "array([506., 573., 635.])",
+       "t": "ndarray",
+       "items": [
+        "506.0",
+        "573.0",
+        "635.0"
+       ]
+      }
+     }
+    },
+    {
+     "func": "thompson",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "array([187., 146., 167.])",
+       "t": "ndarray",
+       "items": [
+        "187.0",
+        "146.0",
+        "167.0"
+       ]
+      },
+      "k": {
+       "r": "array([ 4., 8., 12.])",
+       "t": "ndarray",
+       "items": [
+        "4.0",
+        "8.0",
+        "12.0"
+       ]
+      },
+      "_": {
+       "r": "0",
+       "t": "int"
+      },
+      "draws": {
+       "r": "array 500×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4241693540850218",
+          "0.9522498839140637",
+          "0.4006842166838428"
+         ],
+         [
+          "0.24954021870439594",
+          "0.4368161548977596",
+          "0.6615510429103771"
+         ],
+         [
+          "0.8166492447567286",
+          "0.0696834234695993",
+          "0.8804843460528344"
+         ],
+         [
+          "0.6950929434575477",
+          "0.15288328886289315",
+          "0.19277669372030426"
+         ],
+         [
+          "0.7011373116164943",
+          "0.9747747630226262",
+          "0.2518498404928165"
+         ],
+         [
+          "0.23789469939724722",
+          "0.9601124314430506",
+          "0.7289433775624466"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "arm": {
+       "r": "array([1, 2, 2, 0, 1, 1, 1, 2, 2, 1, 0, 2, 0, 0, 2, 2, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "2",
+        "2",
+        "0",
+        "1",
+        "1",
+        "1",
+        "2",
+        "2",
+        "1",
+        "0",
+        "2",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([False, False, False, False, False, True, False, True…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'thompson'",
+       "t": "str"
+      },
+      "method": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([10042, 9990, 9968])",
+       "t": "ndarray",
+       "items": [
+        "10042",
+        "9990",
+        "9968"
+       ]
+      },
+      "k": {
+       "r": "array([506., 573., 635.])",
+       "t": "ndarray",
+       "items": [
+        "506.0",
+        "573.0",
+        "635.0"
+       ]
+      }
+     }
+    },
+    {
+     "func": "thompson",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "array([187., 146., 167.])",
+       "t": "ndarray",
+       "items": [
+        "187.0",
+        "146.0",
+        "167.0"
+       ]
+      },
+      "k": {
+       "r": "array([ 4., 8., 12.])",
+       "t": "ndarray",
+       "items": [
+        "4.0",
+        "8.0",
+        "12.0"
+       ]
+      },
+      "_": {
+       "r": "1",
+       "t": "int"
+      },
+      "draws": {
+       "r": "array 500×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4241693540850218",
+          "0.9522498839140637",
+          "0.4006842166838428"
+         ],
+         [
+          "0.24954021870439594",
+          "0.4368161548977596",
+          "0.6615510429103771"
+         ],
+         [
+          "0.8166492447567286",
+          "0.0696834234695993",
+          "0.8804843460528344"
+         ],
+         [
+          "0.6950929434575477",
+          "0.15288328886289315",
+          "0.19277669372030426"
+         ],
+         [
+          "0.7011373116164943",
+          "0.9747747630226262",
+          "0.2518498404928165"
+         ],
+         [
+          "0.23789469939724722",
+          "0.9601124314430506",
+          "0.7289433775624466"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "arm": {
+       "r": "array([1, 2, 2, 0, 1, 1, 1, 2, 2, 1, 0, 2, 0, 0, 2, 2, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "2",
+        "2",
+        "0",
+        "1",
+        "1",
+        "1",
+        "2",
+        "2",
+        "1",
+        "0",
+        "2",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([False, False, False, False, False, True, False, True…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\n"
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'thompson'",
+       "t": "str"
+      },
+      "method": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([10042, 9990, 9968])",
+       "t": "ndarray",
+       "items": [
+        "10042",
+        "9990",
+        "9968"
+       ]
+      },
+      "k": {
+       "r": "array([506., 573., 635.])",
+       "t": "ndarray",
+       "items": [
+        "506.0",
+        "573.0",
+        "635.0"
+       ]
+      }
+     }
+    },
+    {
+     "func": "thompson",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "array([187., 146., 167.])",
+       "t": "ndarray",
+       "items": [
+        "187.0",
+        "146.0",
+        "167.0"
+       ]
+      },
+      "k": {
+       "r": "array([ 4., 8., 12.])",
+       "t": "ndarray",
+       "items": [
+        "4.0",
+        "8.0",
+        "12.0"
+       ]
+      },
+      "_": {
+       "r": "1",
+       "t": "int"
+      },
+      "draws": {
+       "r": "array 500×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.021578242043336932",
+          "0.06514495169369722",
+          "0.08204500012951463"
+         ],
+         [
+          "0.01568640636812046",
+          "0.09519932232301792",
+          "0.06733863865881952"
+         ],
+         [
+          "0.020800419000534656",
+          "0.05882362645702182",
+          "0.0477679354292191"
+         ],
+         [
+          "0.009190802352937557",
+          "0.045041614733626695",
+          "0.056914041810321746"
+         ],
+         [
+          "0.051149627637537",
+          "0.06999121933267638",
+          "0.05906600442777485"
+         ],
+         [
+          "0.05564573966064836",
+          "0.05505122783832051",
+          "0.10957346772935746"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "arm": {
+       "r": "array([1, 2, 2, 0, 1, 1, 1, 2, 2, 1, 0, 2, 0, 0, 2, 2, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "2",
+        "2",
+        "0",
+        "1",
+        "1",
+        "1",
+        "2",
+        "2",
+        "1",
+        "0",
+        "2",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([False, False, False, False, False, True, False, True…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'thompson'",
+       "t": "str"
+      },
+      "method": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([10042, 9990, 9968])",
+       "t": "ndarray",
+       "items": [
+        "10042",
+        "9990",
+        "9968"
+       ]
+      },
+      "k": {
+       "r": "array([506., 573., 635.])",
+       "t": "ndarray",
+       "items": [
+        "506.0",
+        "573.0",
+        "635.0"
+       ]
+      }
+     }
+    },
+    {
+     "func": "thompson",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "array([187., 146., 167.])",
+       "t": "ndarray",
+       "items": [
+        "187.0",
+        "146.0",
+        "167.0"
+       ]
+      },
+      "k": {
+       "r": "array([ 4., 8., 12.])",
+       "t": "ndarray",
+       "items": [
+        "4.0",
+        "8.0",
+        "12.0"
+       ]
+      },
+      "_": {
+       "r": "1",
+       "t": "int"
+      },
+      "draws": {
+       "r": "array 500×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.021578242043336932",
+          "0.06514495169369722",
+          "0.08204500012951463"
+         ],
+         [
+          "0.01568640636812046",
+          "0.09519932232301792",
+          "0.06733863865881952"
+         ],
+         [
+          "0.020800419000534656",
+          "0.05882362645702182",
+          "0.0477679354292191"
+         ],
+         [
+          "0.009190802352937557",
+          "0.045041614733626695",
+          "0.056914041810321746"
+         ],
+         [
+          "0.051149627637537",
+          "0.06999121933267638",
+          "0.05906600442777485"
+         ],
+         [
+          "0.05564573966064836",
+          "0.05505122783832051",
+          "0.10957346772935746"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "arm": {
+       "r": "array([2, 1, 1, 2, 1, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 1, 2…",
+       "t": "ndarray",
+       "items": [
+        "2",
+        "1",
+        "1",
+        "2",
+        "1",
+        "2",
+        "2",
+        "2",
+        "1",
+        "2",
+        "2",
+        "2",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([False, False, False, False, False, True, False, True…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'thompson'",
+       "t": "str"
+      },
+      "method": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([10042, 9990, 9968])",
+       "t": "ndarray",
+       "items": [
+        "10042",
+        "9990",
+        "9968"
+       ]
+      },
+      "k": {
+       "r": "array([506., 573., 635.])",
+       "t": "ndarray",
+       "items": [
+        "506.0",
+        "573.0",
+        "635.0"
+       ]
+      }
+     }
+    },
+    {
+     "func": "thompson",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "array([187., 146., 167.])",
+       "t": "ndarray",
+       "items": [
+        "187.0",
+        "146.0",
+        "167.0"
+       ]
+      },
+      "k": {
+       "r": "array([ 4., 8., 12.])",
+       "t": "ndarray",
+       "items": [
+        "4.0",
+        "8.0",
+        "12.0"
+       ]
+      },
+      "_": {
+       "r": "1",
+       "t": "int"
+      },
+      "draws": {
+       "r": "array 500×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.021578242043336932",
+          "0.06514495169369722",
+          "0.08204500012951463"
+         ],
+         [
+          "0.01568640636812046",
+          "0.09519932232301792",
+          "0.06733863865881952"
+         ],
+         [
+          "0.020800419000534656",
+          "0.05882362645702182",
+          "0.0477679354292191"
+         ],
+         [
+          "0.009190802352937557",
+          "0.045041614733626695",
+          "0.056914041810321746"
+         ],
+         [
+          "0.051149627637537",
+          "0.06999121933267638",
+          "0.05906600442777485"
+         ],
+         [
+          "0.05564573966064836",
+          "0.05505122783832051",
+          "0.10957346772935746"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "arm": {
+       "r": "array([2, 1, 1, 2, 1, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 1, 2…",
+       "t": "ndarray",
+       "items": [
+        "2",
+        "1",
+        "1",
+        "2",
+        "1",
+        "2",
+        "2",
+        "2",
+        "1",
+        "2",
+        "2",
+        "2",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([False, False, False, False, False, False, False, Fal…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\n"
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'thompson'",
+       "t": "str"
+      },
+      "method": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([10042, 9990, 9968])",
+       "t": "ndarray",
+       "items": [
+        "10042",
+        "9990",
+        "9968"
+       ]
+      },
+      "k": {
+       "r": "array([506., 573., 635.])",
+       "t": "ndarray",
+       "items": [
+        "506.0",
+        "573.0",
+        "635.0"
+       ]
+      }
+     }
+    },
+    {
+     "func": "thompson",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "array([190., 284., 526.])",
+       "t": "ndarray",
+       "items": [
+        "190.0",
+        "284.0",
+        "526.0"
+       ]
+      },
+      "k": {
+       "r": "array([ 4., 8., 12.])",
+       "t": "ndarray",
+       "items": [
+        "4.0",
+        "8.0",
+        "12.0"
+       ]
+      },
+      "_": {
+       "r": "1",
+       "t": "int"
+      },
+      "draws": {
+       "r": "array 500×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.021578242043336932",
+          "0.06514495169369722",
+          "0.08204500012951463"
+         ],
+         [
+          "0.01568640636812046",
+          "0.09519932232301792",
+          "0.06733863865881952"
+         ],
+         [
+          "0.020800419000534656",
+          "0.05882362645702182",
+          "0.0477679354292191"
+         ],
+         [
+          "0.009190802352937557",
+          "0.045041614733626695",
+          "0.056914041810321746"
+         ],
+         [
+          "0.051149627637537",
+          "0.06999121933267638",
+          "0.05906600442777485"
+         ],
+         [
+          "0.05564573966064836",
+          "0.05505122783832051",
+          "0.10957346772935746"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "arm": {
+       "r": "array([2, 1, 1, 2, 1, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 1, 2…",
+       "t": "ndarray",
+       "items": [
+        "2",
+        "1",
+        "1",
+        "2",
+        "1",
+        "2",
+        "2",
+        "2",
+        "1",
+        "2",
+        "2",
+        "2",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([False, False, False, False, False, False, False, Fal…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\n"
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'thompson'",
+       "t": "str"
+      },
+      "method": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([10042, 9990, 9968])",
+       "t": "ndarray",
+       "items": [
+        "10042",
+        "9990",
+        "9968"
+       ]
+      },
+      "k": {
+       "r": "array([506., 573., 635.])",
+       "t": "ndarray",
+       "items": [
+        "506.0",
+        "573.0",
+        "635.0"
+       ]
+      }
+     }
+    },
+    {
+     "func": "thompson",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "array([190., 284., 526.])",
+       "t": "ndarray",
+       "items": [
+        "190.0",
+        "284.0",
+        "526.0"
+       ]
+      },
+      "k": {
+       "r": "array([ 4., 14., 41.])",
+       "t": "ndarray",
+       "items": [
+        "4.0",
+        "14.0",
+        "41.0"
+       ]
+      },
+      "_": {
+       "r": "1",
+       "t": "int"
+      },
+      "draws": {
+       "r": "array 500×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.021578242043336932",
+          "0.06514495169369722",
+          "0.08204500012951463"
+         ],
+         [
+          "0.01568640636812046",
+          "0.09519932232301792",
+          "0.06733863865881952"
+         ],
+         [
+          "0.020800419000534656",
+          "0.05882362645702182",
+          "0.0477679354292191"
+         ],
+         [
+          "0.009190802352937557",
+          "0.045041614733626695",
+          "0.056914041810321746"
+         ],
+         [
+          "0.051149627637537",
+          "0.06999121933267638",
+          "0.05906600442777485"
+         ],
+         [
+          "0.05564573966064836",
+          "0.05505122783832051",
+          "0.10957346772935746"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "arm": {
+       "r": "array([2, 1, 1, 2, 1, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 1, 2…",
+       "t": "ndarray",
+       "items": [
+        "2",
+        "1",
+        "1",
+        "2",
+        "1",
+        "2",
+        "2",
+        "2",
+        "1",
+        "2",
+        "2",
+        "2",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([False, False, False, False, False, False, False, Fal…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\n"
+  },
+  {
+   "line": 24,
+   "skipped": 291,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'thompson'",
+       "t": "str"
+      },
+      "method": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([10042, 9990, 9968])",
+       "t": "ndarray",
+       "items": [
+        "10042",
+        "9990",
+        "9968"
+       ]
+      },
+      "k": {
+       "r": "array([506., 573., 635.])",
+       "t": "ndarray",
+       "items": [
+        "506.0",
+        "573.0",
+        "635.0"
+       ]
+      }
+     }
+    },
+    {
+     "func": "thompson",
+     "vars": {
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "array([ 402., 1566., 28032.])",
+       "t": "ndarray",
+       "items": [
+        "402.0",
+        "1566.0",
+        "28032.0"
+       ]
+      },
+      "k": {
+       "r": "array([ 12., 88., 1809.])",
+       "t": "ndarray",
+       "items": [
+        "12.0",
+        "88.0",
+        "1809.0"
+       ]
+      },
+      "_": {
+       "r": "59",
+       "t": "int"
+      },
+      "draws": {
+       "r": "array 500×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.040035505796874045",
+          "0.04778928490024926",
+          "0.06145380761149466"
+         ],
+         [
+          "0.025231768645491138",
+          "0.056856404585236615",
+          "0.06301883589595068"
+         ],
+         [
+          "0.02637803464915561",
+          "0.05917389892791083",
+          "0.06508885339082099"
+         ],
+         [
+          "0.03218850045744993",
+          "0.049370998800989996",
+          "0.06286749355072134"
+         ],
+         [
+          "0.03806736942487356",
+          "0.044677321254500024",
+          "0.06494218396220285"
+         ],
+         [
+          "0.022607185136242807",
+          "0.052915018609915675",
+          "0.06410368654185747"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "arm": {
+       "r": "array([2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2…",
+       "t": "ndarray",
+       "items": [
+        "2",
+        "2",
+        "2",
+        "2",
+        "2",
+        "2",
+        "2",
+        "2",
+        "2",
+        "2",
+        "2",
+        "2",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([False, False, False, False, False, False, False, Fal…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\n"
+  },
+  {
+   "line": 24,
+   "kind": "return",
+   "value": "(array([ 402., 1566., 28032.]), array([ 12., 88., 1809.]))",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'thompson'",
+       "t": "str"
+      },
+      "method": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([ 402., 1566., 28032.])",
+       "t": "ndarray",
+       "items": [
+        "402.0",
+        "1566.0",
+        "28032.0"
+       ]
+      },
+      "k": {
+       "r": "array([ 12., 88., 1809.])",
+       "t": "ndarray",
+       "items": [
+        "12.0",
+        "88.0",
+        "1809.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\n"
+  },
+  {
+   "line": 29,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RATES": {
+       "r": "array([0.05 , 0.055, 0.065])",
+       "t": "ndarray",
+       "items": [
+        "0.05",
+        "0.055",
+        "0.065"
+       ]
+      },
+      "VISITORS": {
+       "r": "30000",
+       "t": "int"
+      },
+      "BATCH": {
+       "r": "500",
+       "t": "int"
+      },
+      "fixed_split": {
+       "r": "fixed_split",
+       "t": "function"
+      },
+      "thompson": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "name": {
+       "r": "'thompson'",
+       "t": "str"
+      },
+      "method": {
+       "r": "thompson",
+       "t": "function"
+      },
+      "n": {
+       "r": "array([ 402., 1566., 28032.])",
+       "t": "ndarray",
+       "items": [
+        "402.0",
+        "1566.0",
+        "28032.0"
+       ]
+      },
+      "k": {
+       "r": "array([ 12., 88., 1809.])",
+       "t": "ndarray",
+       "items": [
+        "12.0",
+        "88.0",
+        "1809.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "fixed [10042, 9990, 9968] 1714\nthompson [402, 1566, 28032] 1909\n"
+  }
+ ]
+}

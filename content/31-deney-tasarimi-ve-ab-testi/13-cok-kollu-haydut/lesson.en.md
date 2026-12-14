@@ -62,6 +62,10 @@ fixed [10042, 9990, 9968] 1714
 thompson [402, 1566, 28032] 1909
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: thompson -->
+
 The fixed split sends about 10,000 people to each arm. Thompson sampling
 soon sees that the third arm is good and directs most visitors to it; only
 402 people go to the worst arm. Sales are 1,909 instead of

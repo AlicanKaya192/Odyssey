@@ -168,6 +168,10 @@ circle (4, 4) [8, 8, 22, 22]
 square (1, 3) [9, 2, 17, 11]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: grad-cam -->
+
 - `torch.autograd.grad` gives the gradient only for the tensor we ask for; it
   does not touch the weights' `.grad`.
 - The first picture is a triangle: the map peaks in cell (2, 2), that is rows

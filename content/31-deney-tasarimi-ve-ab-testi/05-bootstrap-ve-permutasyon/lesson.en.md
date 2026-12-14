@@ -105,6 +105,10 @@ print(round(observed, 4), round(count / 5000, 4))
 0.0123 0.0016
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: permutasyon -->
+
 The permutation p is 0.0016; the z-test in the Analysing Your
 First A/B Test section gave 0.0012. The two methods meet. The
 permutation test assumes no distribution: it rests only on random

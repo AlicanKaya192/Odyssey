@@ -384,6 +384,10 @@ if matches := re.search(r"^(.+), *(.+)$", name):
 print(f"hello, {name}")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ad-eslestir -->
+
 Çıktı aynı.
 
 ## Çıkarmak: re.sub
