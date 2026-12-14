@@ -1380,6 +1380,10 @@ print(len(fig.axes), ax.get_ylim()[1] < ax2.get_ylim()[1])
 2 True
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: cift-eksen -->
+
 <figure class="fig">
 <svg style="stroke-linejoin:round;stroke-linecap:butt" xmlns:xlink="http://www.w3.org/1999/xlink" width="440.39952pt" height="224.39952pt" viewBox="0 0 440.39952 224.39952" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <g id="figure_1">

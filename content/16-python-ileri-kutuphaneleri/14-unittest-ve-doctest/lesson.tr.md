@@ -89,6 +89,10 @@ test_fraction
 AssertionError: 1 != 1.5
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: hatali-test -->
+
 - `average` yanlışlıkla `//` (tam bölme) kullanıyor. `[2, 4]` için sonuç
   yine doğru (3), hata yalnızca küsuratlı ortalamada çıkıyor. **Tek bir
   "mutlu yol" testi bu hatayı kaçırırdı**; testler kenar durumları da

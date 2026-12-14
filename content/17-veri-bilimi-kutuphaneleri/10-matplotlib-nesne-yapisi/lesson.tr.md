@@ -62,6 +62,10 @@ week | sales | Weekly sales
 XAxis 0.85 4.15
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: anatomi -->
+
 <figure class="fig">
 <svg style="stroke-linejoin:round;stroke-linecap:butt" xmlns:xlink="http://www.w3.org/1999/xlink" width="376.563281pt" height="226.838906pt" viewBox="0 0 376.563281 226.838906" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <g id="figure_1">

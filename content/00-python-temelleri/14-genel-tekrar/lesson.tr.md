@@ -45,6 +45,10 @@ def load_scores(path: str) -> dict[str, int]:
     return scores
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: puan-oku -->
+
 Bu on satırda **dokuz bölüm** var: değişkenler, operatörler, koşullar,
 döngüler, fonksiyonlar, sözlükler, hata yakalama, tip belirtimleri, dosya
 işlemleri. Hiçbiri tek başına yeterli değildi; birlikte bir iş yapıyorlar.

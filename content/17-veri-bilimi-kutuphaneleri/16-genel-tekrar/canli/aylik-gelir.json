@@ -1,0 +1,3490 @@
+{
+ "code": [
+  "import matplotlib.pyplot as plt",
+  "import numpy as np",
+  "import pandas as pd",
+  "from scipy import stats",
+  "",
+  "rng = np.random.default_rng(16)",
+  "days = pd.date_range(\"2026-01-01\", periods=120, freq=\"D\")",
+  "orders = pd.DataFrame({",
+  "    \"date\": rng.choice(days, 600),",
+  "    \"store\": pd.Categorical(rng.choice([\"Izmir\", \"Ankara\"], 600)),",
+  "    \"amount\": rng.gamma(4, 30, 600).round(2),",
+  "})",
+  "monthly = (orders.set_index(\"date\").groupby(\"store\", observed=True)[\"amount\"]",
+  "           .resample(\"ME\").sum().unstack(0).round(0).astype(int))",
+  "print(monthly.index.strftime(\"%Y-%m\").tolist())",
+  "print(monthly.to_dict(orient=\"list\"))",
+  "izmir = orders.loc[orders[\"store\"] == \"Izmir\", \"amount\"]",
+  "ankara = orders.loc[orders[\"store\"] == \"Ankara\", \"amount\"]",
+  "res = stats.ttest_ind(izmir, ankara, equal_var=False)",
+  "low, high = res.confidence_interval()",
+  "print(round(float(izmir.mean() - ankara.mean()), 2), round(float(res.pvalue), 3))",
+  "print(round(float(low), 2), round(float(high), 2))",
+  "fig, ax = plt.subplots(figsize=(6, 3), layout=\"constrained\")",
+  "for name in monthly.columns:",
+  "    ax.plot(monthly.index, monthly[name], marker=\"o\", label=name)",
+  "ax.set(title=\"Monthly revenue\", ylabel=\"amount\")",
+  "ax.legend()",
+  "fig.savefig(\"monthly.png\")",
+  "print(len(ax.lines))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`matplotlib.pyplot` `plt` adıyla içe aktarılır.",
+    "en": "`matplotlib.pyplot` is imported as `plt`."
+   },
+   "why": {
+    "tr": "Grafiği çizecek kütüphane bu.",
+    "en": "This is the library that will draw the chart."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`numpy` `np` adıyla içe aktarılır.",
+    "en": "`numpy` is imported as `np`."
+   },
+   "why": {
+    "tr": "Rastgele sayı üretmek ve dizilerle çalışmak için.",
+    "en": "For generating random numbers and working with arrays."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`pandas` `pd` adıyla içe aktarılır.",
+    "en": "`pandas` is imported as `pd`."
+   },
+   "why": {
+    "tr": "Tabloları (DataFrame) ve tarihleri o yönetecek.",
+    "en": "It will handle the tables (DataFrames) and the dates."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`scipy`'den `stats` modülü alınır.",
+    "en": "The `stats` module is taken from `scipy`."
+   },
+   "why": {
+    "tr": "İstatistik testi (`ttest_ind`) bu modülde.",
+    "en": "The statistical test (`ttest_ind`) lives in this module."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`rng` sabit tohumlu (16) bir rastgele sayı üretecidir.",
+    "en": "`rng` is a random number generator with a fixed seed (16)."
+   },
+   "why": {
+    "tr": "Tohum sabit olduğu için kodu her çalıştırdığında aynı sayılar çıkar; sonuçlar tekrarlanabilir.",
+    "en": "Because the seed is fixed, the same numbers come out every time you run the code; the results are repeatable."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`days` 1 Ocak 2026'dan başlayan 120 günlük bir tarih listesidir.",
+    "en": "`days` is a list of 120 dates starting on 1 January 2026."
+   },
+   "why": {
+    "tr": "120 gün, 30 Nisan'da biter (31 + 28 + 31 + 30). Yani dört tam ay.",
+    "en": "120 days end on 30 April (31 + 28 + 31 + 30). That is four full months."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`orders` 600 satır ve 3 sütunlu bir tablo olur: tarih, mağaza, tutar.",
+    "en": "`orders` becomes a table of 600 rows and 3 columns: date, store, amount."
+   },
+   "why": {
+    "tr": "Her sipariş için rastgele bir gün, bir mağaza (Izmir ya da Ankara) ve `gamma` dağılımından bir tutar seçildi. `Categorical` mağazayı sınırlı sayıda değeri olan bir kategori yapar.",
+    "en": "For each order a random day, a store (Izmir or Ankara) and an amount from a `gamma` distribution were chosen. `Categorical` makes the store a category with a limited number of values."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`monthly` 4 satır, 2 sütunlu bir tablo olur: satırlar aylar, sütunlar mağazalar, içi aylık toplam ciro.",
+    "en": "`monthly` becomes a table of 4 rows and 2 columns: months as rows, stores as columns, monthly revenue inside."
+   },
+   "why": {
+    "tr": "`set_index(\"date\")` tarihi indekse taşır, `groupby(\"store\")` mağazaya böler, `resample(\"ME\")` ay sonuna göre toplar, `unstack(0)` mağazaları sütuna çevirir.",
+    "en": "`set_index(\"date\")` moves the date into the index, `groupby(\"store\")` splits by store, `resample(\"ME\")` totals by month end and `unstack(0)` turns the stores into columns."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Dört ayın adı yazılır: Ocak'tan Nisan'a.",
+    "en": "The names of the four months are printed: January to April."
+   },
+   "why": {
+    "tr": "`resample` her ayı kendi son gününe etiketler; `strftime(\"%Y-%m\")` bunu yıl-ay biçimine çevirir.",
+    "en": "`resample` labels every month with its last day; `strftime(\"%Y-%m\")` turns that into a year-month format."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "['2026-01', '2026-02', '2026-03', '2026-04']",
+     "['2026-01', '2026-02', '2026-03']",
+     "['2026-01', '2026-02', '2026-03', '2026-04', '2026-05']"
+    ],
+    "q": {
+     "tr": "Bu satır ekrana ne yazar?",
+     "en": "What does this line print?"
+    },
+    "explain": {
+     "tr": "Tarihler 1 Ocak'tan 120 gün sürüyor ve 30 Nisan'da bitiyor; Mayıs'a hiç gün düşmüyor. Dört ay çıkar.",
+     "en": "The dates run for 120 days from 1 January and end on 30 April; no day falls in May. That gives four months."
+    }
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "Aylık cirolar mağaza başına liste olarak yazılır: Ankara ve Izmir'in her biri için dört sayı.",
+    "en": "The monthly revenues are printed as one list per store: four numbers each for Ankara and Izmir."
+   },
+   "why": {
+    "tr": "Bu sayılar grafikteki noktaların yüksekliğidir. Ocak'ta Izmir 10863, Ankara 9413.",
+    "en": "These numbers are the heights of the points in the chart. In January Izmir has 10863 and Ankara 9413."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`izmir` yalnızca Izmir siparişlerinin tutarlarını tutar: 304 sipariş.",
+    "en": "`izmir` holds only the amounts of the Izmir orders: 304 orders."
+   },
+   "why": {
+    "tr": "`orders[\"store\"] == \"Izmir\"` her satıra `True`/`False` verir; `loc` yalnızca `True` olanların `amount` sütununu alır.",
+    "en": "`orders[\"store\"] == \"Izmir\"` gives `True`/`False` for each row; `loc` keeps the `amount` column of the `True` ones only."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`ankara` Ankara siparişlerinin tutarlarını tutar: 296 sipariş.",
+    "en": "`ankara` holds the amounts of the Ankara orders: 296 orders."
+   },
+   "why": {
+    "tr": "304 + 296 = 600: her sipariş iki gruptan birine girdi.",
+    "en": "304 + 296 = 600: every order went into exactly one of the two groups."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`ttest_ind` iki grubu karşılaştırır ve sonucu `res` nesnesine koyar.",
+    "en": "`ttest_ind` compares the two groups and stores the result in the `res` object."
+   },
+   "why": {
+    "tr": "`equal_var=False` iki grubun yayılımının eşit olmak zorunda olmadığını söyler (Welch testi). Soru şu: ortalamalardaki fark, şansla açıklanamayacak kadar büyük mü?",
+    "en": "`equal_var=False` says the two groups need not have the same spread (Welch's test). The question is: is the difference between the means too large to be explained by chance?"
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`res`'ten fark için güven aralığı alınır: `low` yaklaşık -3.0, `high` yaklaşık 16.22.",
+    "en": "The confidence interval of the difference is taken from `res`: `low` is about -3.0 and `high` about 16.22."
+   },
+   "why": {
+    "tr": "Güven aralığı, gerçek farkın büyük olasılıkla içinde kaldığı bölgedir. Bu aralık 0'ı da içine alıyor; yani fark hiç yok olabilir.",
+    "en": "A confidence interval is the range in which the true difference most likely lies. This interval includes 0, so there may be no difference at all."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "Izmir ortalaması Ankara'dan 6.61 fazla; p değeri 0.177: `6.61 0.177` yazılır.",
+    "en": "The Izmir mean is 6.61 higher than Ankara's and the p value is 0.177: `6.61 0.177` is printed."
+   },
+   "why": {
+    "tr": "p değeri, \"gerçekte fark yokken bu kadar büyük bir fark ne kadar olası?\" sorusunun cevabıdır. 0.05'ten büyük olduğu için fark gösterildi sayılmaz.",
+    "en": "The p value answers: \"if there were truly no difference, how likely is a gap this big?\" It is larger than 0.05, so a difference is not considered shown."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "6.61 0.177",
+     "6.61 0.012",
+     "0.177 6.61"
+    ],
+    "q": {
+     "tr": "Bu satır ekrana ne yazar?",
+     "en": "What does this line print?"
+    },
+    "explain": {
+     "tr": "Önce `izmir.mean() - ankara.mean()` yazılır: 6.61. Sonra p değeri 0.177. İkincisi yeterince küçük olmadığı için fark kanıtlanmış sayılmaz.",
+     "en": "First `izmir.mean() - ankara.mean()` is printed: 6.61. Then the p value 0.177. The second is not small enough, so the difference is not proven."
+    }
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "Aralığın uçları yazılır: `-3.0 16.22`.",
+    "en": "The ends of the interval are printed: `-3.0 16.22`."
+   },
+   "why": {
+    "tr": "Alt uç negatif: Ankara da daha yüksek olabilir. Veri farkı göstermeye yetmiyor.",
+    "en": "The lower end is negative: Ankara could be higher too. The data is not enough to show a difference."
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "Bir Figure ve içinde tek Axes kurulur: `fig` ve `ax`.",
+    "en": "One Figure with a single Axes is created: `fig` and `ax`."
+   },
+   "why": {
+    "tr": "Şimdi `monthly` tablosunu bu Axes'e çizeceğiz.",
+    "en": "Now we will draw the `monthly` table on this Axes."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "1. tur: `name` ilk sütunun adı olan 'Ankara' olur.",
+    "en": "1st pass: `name` takes the name of the first column, 'Ankara'."
+   },
+   "why": {
+    "tr": "`monthly.columns` sütun adlarının listesidir: Ankara, Izmir. Döngü her mağaza için bir çizgi çizecek.",
+    "en": "`monthly.columns` is the list of column names: Ankara, Izmir. The loop will draw one line per store."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "Ankara'nın dört aylık cirosu, işaretli bir çizgi olarak `ax`'e eklenir.",
+    "en": "Ankara's four monthly revenues are added to `ax` as a line with markers."
+   },
+   "why": {
+    "tr": "`monthly.index` x değerlerini (aylar), `monthly[name]` y değerlerini verir. `label=name` çizgiye adını verir; açıklama kutusu bunu kullanacak.",
+    "en": "`monthly.index` gives the x values (months) and `monthly[name]` the y values. `label=name` gives the line its name; the legend will use it."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "2. tur: `name` 'Izmir' olur.",
+    "en": "2nd pass: `name` becomes 'Izmir'."
+   },
+   "why": {
+    "tr": "Sıradaki sütun.",
+    "en": "The next column."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "Izmir'in cirosu ikinci çizgi olarak eklenir.",
+    "en": "Izmir's revenue is added as the second line."
+   },
+   "why": {
+    "tr": "Aynı satır, bu kez farklı `name` ile: döngü kodu tekrar yazmadan iki çizgi çizer.",
+    "en": "The same line, this time with a different `name`: the loop draws two lines without repeating code."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "Sütun kalmadı, döngü biter; `name` son değerinde, 'Izmir'de kalır.",
+    "en": "No columns are left and the loop ends; `name` stays at its last value, 'Izmir'."
+   },
+   "why": {
+    "tr": "Döngü bitince `for` satırı son kez bakıp çıkar.",
+    "en": "When the loop ends, the `for` line takes one last look and exits."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "Grafiğe başlık ve y ekseni adı yazılır.",
+    "en": "The title and the y axis name are written on the chart."
+   },
+   "why": {
+    "tr": "`ax.set(...)` birkaç yazıyı tek çağrıda ayarlar; şema `title` ve `ylabel`'ı gösteriyor.",
+    "en": "`ax.set(...)` sets several texts in one call; the diagram shows `title` and `ylabel`."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "Açıklama kutusu eklenir.",
+    "en": "The legend is added."
+   },
+   "why": {
+    "tr": "Kutudaki adlar `plot`'taki `label=name` değerleri: Ankara ve Izmir.",
+    "en": "The names in the box are the `label=name` values from `plot`: Ankara and Izmir."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "Grafik `monthly.png` dosyasına kaydedilir.",
+    "en": "The chart is saved to the file `monthly.png`."
+   },
+   "why": {
+    "tr": "`savefig` Figure'ı bir resim dosyası yapar; ekranda göstermeden de grafik üretebilirsin.",
+    "en": "`savefig` turns the Figure into an image file; you can produce charts without showing them on screen."
+   }
+  },
+  {
+   "line": 29,
+   "what": {
+    "tr": "`ax.lines` içindeki çizgi sayısı yazılır: `2`.",
+    "en": "The number of lines in `ax.lines` is printed: `2`."
+   },
+   "why": {
+    "tr": "Döngü iki tur döndü ve her turda bir çizgi eklendi; dört ay çizgi sayısını değil, her çizginin nokta sayısını belirler.",
+    "en": "The loop ran twice and added one line per pass; the four months set the number of points on each line, not the number of lines."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "2",
+     "4",
+     "1"
+    ],
+    "q": {
+     "tr": "Bu satır ekrana ne yazar?",
+     "en": "What does this line print?"
+    },
+    "explain": {
+     "tr": "Her `plot` çağrısı bir çizgi ekler ve çağrı iki kez yapıldı (Ankara, Izmir). Dört, bir çizgideki nokta sayısıdır.",
+     "en": "Every `plot` call adds one line and it was called twice (Ankara, Izmir). Four is the number of points on one line."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      },
+      "orders": {
+       "r": "DataFrame 600×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "store",
+         "amount"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2026-03-06 00:00:00",
+          "'Ankara'",
+          "142.99"
+         ],
+         [
+          "2026-03-10 00:00:00",
+          "'Izmir'",
+          "99.54"
+         ],
+         [
+          "2026-04-09 00:00:00",
+          "'Ankara'",
+          "122.32"
+         ],
+         [
+          "2026-02-21 00:00:00",
+          "'Izmir'",
+          "182.83"
+         ],
+         [
+          "2026-04-03 00:00:00",
+          "'Ankara'",
+          "25.39"
+         ],
+         [
+          "2026-01-12 00:00:00",
+          "'Ankara'",
+          "158.47"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      },
+      "orders": {
+       "r": "DataFrame 600×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "store",
+         "amount"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2026-03-06 00:00:00",
+          "'Ankara'",
+          "142.99"
+         ],
+         [
+          "2026-03-10 00:00:00",
+          "'Izmir'",
+          "99.54"
+         ],
+         [
+          "2026-04-09 00:00:00",
+          "'Ankara'",
+          "122.32"
+         ],
+         [
+          "2026-02-21 00:00:00",
+          "'Izmir'",
+          "182.83"
+         ],
+         [
+          "2026-04-03 00:00:00",
+          "'Ankara'",
+          "25.39"
+         ],
+         [
+          "2026-01-12 00:00:00",
+          "'Ankara'",
+          "158.47"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "monthly": {
+       "r": "DataFrame 4×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "Ankara",
+         "Izmir"
+        ],
+        "index": [
+         "2026-01-31 00:00:00",
+         "2026-02-28 00:00:00",
+         "2026-03-31 00:00:00",
+         "2026-04-30 00:00:00"
+        ],
+        "rows": [
+         [
+          "9413",
+          "10863"
+         ],
+         [
+          "8160",
+          "7946"
+         ],
+         [
+          "8430",
+          "9156"
+         ],
+         [
+          "8263",
+          "9237"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      },
+      "orders": {
+       "r": "DataFrame 600×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "store",
+         "amount"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2026-03-06 00:00:00",
+          "'Ankara'",
+          "142.99"
+         ],
+         [
+          "2026-03-10 00:00:00",
+          "'Izmir'",
+          "99.54"
+         ],
+         [
+          "2026-04-09 00:00:00",
+          "'Ankara'",
+          "122.32"
+         ],
+         [
+          "2026-02-21 00:00:00",
+          "'Izmir'",
+          "182.83"
+         ],
+         [
+          "2026-04-03 00:00:00",
+          "'Ankara'",
+          "25.39"
+         ],
+         [
+          "2026-01-12 00:00:00",
+          "'Ankara'",
+          "158.47"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "monthly": {
+       "r": "DataFrame 4×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "Ankara",
+         "Izmir"
+        ],
+        "index": [
+         "2026-01-31 00:00:00",
+         "2026-02-28 00:00:00",
+         "2026-03-31 00:00:00",
+         "2026-04-30 00:00:00"
+        ],
+        "rows": [
+         [
+          "9413",
+          "10863"
+         ],
+         [
+          "8160",
+          "7946"
+         ],
+         [
+          "8430",
+          "9156"
+         ],
+         [
+          "8263",
+          "9237"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      }
+     }
+    }
+   ],
+   "out": "['2026-01', '2026-02', '2026-03', '2026-04']\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      },
+      "orders": {
+       "r": "DataFrame 600×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "store",
+         "amount"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2026-03-06 00:00:00",
+          "'Ankara'",
+          "142.99"
+         ],
+         [
+          "2026-03-10 00:00:00",
+          "'Izmir'",
+          "99.54"
+         ],
+         [
+          "2026-04-09 00:00:00",
+          "'Ankara'",
+          "122.32"
+         ],
+         [
+          "2026-02-21 00:00:00",
+          "'Izmir'",
+          "182.83"
+         ],
+         [
+          "2026-04-03 00:00:00",
+          "'Ankara'",
+          "25.39"
+         ],
+         [
+          "2026-01-12 00:00:00",
+          "'Ankara'",
+          "158.47"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "monthly": {
+       "r": "DataFrame 4×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "Ankara",
+         "Izmir"
+        ],
+        "index": [
+         "2026-01-31 00:00:00",
+         "2026-02-28 00:00:00",
+         "2026-03-31 00:00:00",
+         "2026-04-30 00:00:00"
+        ],
+        "rows": [
+         [
+          "9413",
+          "10863"
+         ],
+         [
+          "8160",
+          "7946"
+         ],
+         [
+          "8430",
+          "9156"
+         ],
+         [
+          "8263",
+          "9237"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      }
+     }
+    }
+   ],
+   "out": "['2026-01', '2026-02', '2026-03', '2026-04']\n{'Ankara': [9413, 8160, 8430, 8263], 'Izmir': [10863, 7946, 9156, 9237]}\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      },
+      "orders": {
+       "r": "DataFrame 600×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "store",
+         "amount"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2026-03-06 00:00:00",
+          "'Ankara'",
+          "142.99"
+         ],
+         [
+          "2026-03-10 00:00:00",
+          "'Izmir'",
+          "99.54"
+         ],
+         [
+          "2026-04-09 00:00:00",
+          "'Ankara'",
+          "122.32"
+         ],
+         [
+          "2026-02-21 00:00:00",
+          "'Izmir'",
+          "182.83"
+         ],
+         [
+          "2026-04-03 00:00:00",
+          "'Ankara'",
+          "25.39"
+         ],
+         [
+          "2026-01-12 00:00:00",
+          "'Ankara'",
+          "158.47"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "monthly": {
+       "r": "DataFrame 4×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "Ankara",
+         "Izmir"
+        ],
+        "index": [
+         "2026-01-31 00:00:00",
+         "2026-02-28 00:00:00",
+         "2026-03-31 00:00:00",
+         "2026-04-30 00:00:00"
+        ],
+        "rows": [
+         [
+          "9413",
+          "10863"
+         ],
+         [
+          "8160",
+          "7946"
+         ],
+         [
+          "8430",
+          "9156"
+         ],
+         [
+          "8263",
+          "9237"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "izmir": {
+       "r": "Series (304)",
+       "t": "Series",
+       "items": [
+        "1: 99.54",
+        "3: 182.83",
+        "6: 125.9",
+        "8: 125.03",
+        "9: 51.09",
+        "11: 198.17",
+        "14: 66.27",
+        "16: 143.84",
+        "18: 183.13",
+        "21: 137.78",
+        "22: 110.92",
+        "26: 101.56",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "['2026-01', '2026-02', '2026-03', '2026-04']\n{'Ankara': [9413, 8160, 8430, 8263], 'Izmir': [10863, 7946, 9156, 9237]}\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      },
+      "orders": {
+       "r": "DataFrame 600×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "store",
+         "amount"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2026-03-06 00:00:00",
+          "'Ankara'",
+          "142.99"
+         ],
+         [
+          "2026-03-10 00:00:00",
+          "'Izmir'",
+          "99.54"
+         ],
+         [
+          "2026-04-09 00:00:00",
+          "'Ankara'",
+          "122.32"
+         ],
+         [
+          "2026-02-21 00:00:00",
+          "'Izmir'",
+          "182.83"
+         ],
+         [
+          "2026-04-03 00:00:00",
+          "'Ankara'",
+          "25.39"
+         ],
+         [
+          "2026-01-12 00:00:00",
+          "'Ankara'",
+          "158.47"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "monthly": {
+       "r": "DataFrame 4×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "Ankara",
+         "Izmir"
+        ],
+        "index": [
+         "2026-01-31 00:00:00",
+         "2026-02-28 00:00:00",
+         "2026-03-31 00:00:00",
+         "2026-04-30 00:00:00"
+        ],
+        "rows": [
+         [
+          "9413",
+          "10863"
+         ],
+         [
+          "8160",
+          "7946"
+         ],
+         [
+          "8430",
+          "9156"
+         ],
+         [
+          "8263",
+          "9237"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "izmir": {
+       "r": "Series (304)",
+       "t": "Series",
+       "items": [
+        "1: 99.54",
+        "3: 182.83",
+        "6: 125.9",
+        "8: 125.03",
+        "9: 51.09",
+        "11: 198.17",
+        "14: 66.27",
+        "16: 143.84",
+        "18: 183.13",
+        "21: 137.78",
+        "22: 110.92",
+        "26: 101.56",
+        "…"
+       ]
+      },
+      "ankara": {
+       "r": "Series (296)",
+       "t": "Series",
+       "items": [
+        "0: 142.99",
+        "2: 122.32",
+        "4: 25.39",
+        "5: 158.47",
+        "7: 141.17",
+        "10: 25.51",
+        "12: 50.15",
+        "13: 129.64",
+        "15: 81.92",
+        "17: 127.22",
+        "19: 83.8",
+        "20: 129.91",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "['2026-01', '2026-02', '2026-03', '2026-04']\n{'Ankara': [9413, 8160, 8430, 8263], 'Izmir': [10863, 7946, 9156, 9237]}\n"
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      },
+      "orders": {
+       "r": "DataFrame 600×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "store",
+         "amount"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2026-03-06 00:00:00",
+          "'Ankara'",
+          "142.99"
+         ],
+         [
+          "2026-03-10 00:00:00",
+          "'Izmir'",
+          "99.54"
+         ],
+         [
+          "2026-04-09 00:00:00",
+          "'Ankara'",
+          "122.32"
+         ],
+         [
+          "2026-02-21 00:00:00",
+          "'Izmir'",
+          "182.83"
+         ],
+         [
+          "2026-04-03 00:00:00",
+          "'Ankara'",
+          "25.39"
+         ],
+         [
+          "2026-01-12 00:00:00",
+          "'Ankara'",
+          "158.47"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "monthly": {
+       "r": "DataFrame 4×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "Ankara",
+         "Izmir"
+        ],
+        "index": [
+         "2026-01-31 00:00:00",
+         "2026-02-28 00:00:00",
+         "2026-03-31 00:00:00",
+         "2026-04-30 00:00:00"
+        ],
+        "rows": [
+         [
+          "9413",
+          "10863"
+         ],
+         [
+          "8160",
+          "7946"
+         ],
+         [
+          "8430",
+          "9156"
+         ],
+         [
+          "8263",
+          "9237"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "izmir": {
+       "r": "Series (304)",
+       "t": "Series",
+       "items": [
+        "1: 99.54",
+        "3: 182.83",
+        "6: 125.9",
+        "8: 125.03",
+        "9: 51.09",
+        "11: 198.17",
+        "14: 66.27",
+        "16: 143.84",
+        "18: 183.13",
+        "21: 137.78",
+        "22: 110.92",
+        "26: 101.56",
+        "…"
+       ]
+      },
+      "ankara": {
+       "r": "Series (296)",
+       "t": "Series",
+       "items": [
+        "0: 142.99",
+        "2: 122.32",
+        "4: 25.39",
+        "5: 158.47",
+        "7: 141.17",
+        "10: 25.51",
+        "12: 50.15",
+        "13: 129.64",
+        "15: 81.92",
+        "17: 127.22",
+        "19: 83.8",
+        "20: 129.91",
+        "…"
+       ]
+      },
+      "res": {
+       "r": "TtestResult(statistic=np.float64(1.3508181223749631), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "1.3508181223749631",
+        "0.17726824615454523"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "['2026-01', '2026-02', '2026-03', '2026-04']\n{'Ankara': [9413, 8160, 8430, 8263], 'Izmir': [10863, 7946, 9156, 9237]}\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      },
+      "orders": {
+       "r": "DataFrame 600×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "store",
+         "amount"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2026-03-06 00:00:00",
+          "'Ankara'",
+          "142.99"
+         ],
+         [
+          "2026-03-10 00:00:00",
+          "'Izmir'",
+          "99.54"
+         ],
+         [
+          "2026-04-09 00:00:00",
+          "'Ankara'",
+          "122.32"
+         ],
+         [
+          "2026-02-21 00:00:00",
+          "'Izmir'",
+          "182.83"
+         ],
+         [
+          "2026-04-03 00:00:00",
+          "'Ankara'",
+          "25.39"
+         ],
+         [
+          "2026-01-12 00:00:00",
+          "'Ankara'",
+          "158.47"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "monthly": {
+       "r": "DataFrame 4×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "Ankara",
+         "Izmir"
+        ],
+        "index": [
+         "2026-01-31 00:00:00",
+         "2026-02-28 00:00:00",
+         "2026-03-31 00:00:00",
+         "2026-04-30 00:00:00"
+        ],
+        "rows": [
+         [
+          "9413",
+          "10863"
+         ],
+         [
+          "8160",
+          "7946"
+         ],
+         [
+          "8430",
+          "9156"
+         ],
+         [
+          "8263",
+          "9237"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "izmir": {
+       "r": "Series (304)",
+       "t": "Series",
+       "items": [
+        "1: 99.54",
+        "3: 182.83",
+        "6: 125.9",
+        "8: 125.03",
+        "9: 51.09",
+        "11: 198.17",
+        "14: 66.27",
+        "16: 143.84",
+        "18: 183.13",
+        "21: 137.78",
+        "22: 110.92",
+        "26: 101.56",
+        "…"
+       ]
+      },
+      "ankara": {
+       "r": "Series (296)",
+       "t": "Series",
+       "items": [
+        "0: 142.99",
+        "2: 122.32",
+        "4: 25.39",
+        "5: 158.47",
+        "7: 141.17",
+        "10: 25.51",
+        "12: 50.15",
+        "13: 129.64",
+        "15: 81.92",
+        "17: 127.22",
+        "19: 83.8",
+        "20: 129.91",
+        "…"
+       ]
+      },
+      "res": {
+       "r": "TtestResult(statistic=np.float64(1.3508181223749631), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "1.3508181223749631",
+        "0.17726824615454523"
+       ]
+      },
+      "low": {
+       "r": "-3.0010179132595436",
+       "t": "float64"
+      },
+      "high": {
+       "r": "16.223996220514152",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "['2026-01', '2026-02', '2026-03', '2026-04']\n{'Ankara': [9413, 8160, 8430, 8263], 'Izmir': [10863, 7946, 9156, 9237]}\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      },
+      "orders": {
+       "r": "DataFrame 600×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "store",
+         "amount"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2026-03-06 00:00:00",
+          "'Ankara'",
+          "142.99"
+         ],
+         [
+          "2026-03-10 00:00:00",
+          "'Izmir'",
+          "99.54"
+         ],
+         [
+          "2026-04-09 00:00:00",
+          "'Ankara'",
+          "122.32"
+         ],
+         [
+          "2026-02-21 00:00:00",
+          "'Izmir'",
+          "182.83"
+         ],
+         [
+          "2026-04-03 00:00:00",
+          "'Ankara'",
+          "25.39"
+         ],
+         [
+          "2026-01-12 00:00:00",
+          "'Ankara'",
+          "158.47"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "monthly": {
+       "r": "DataFrame 4×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "Ankara",
+         "Izmir"
+        ],
+        "index": [
+         "2026-01-31 00:00:00",
+         "2026-02-28 00:00:00",
+         "2026-03-31 00:00:00",
+         "2026-04-30 00:00:00"
+        ],
+        "rows": [
+         [
+          "9413",
+          "10863"
+         ],
+         [
+          "8160",
+          "7946"
+         ],
+         [
+          "8430",
+          "9156"
+         ],
+         [
+          "8263",
+          "9237"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "izmir": {
+       "r": "Series (304)",
+       "t": "Series",
+       "items": [
+        "1: 99.54",
+        "3: 182.83",
+        "6: 125.9",
+        "8: 125.03",
+        "9: 51.09",
+        "11: 198.17",
+        "14: 66.27",
+        "16: 143.84",
+        "18: 183.13",
+        "21: 137.78",
+        "22: 110.92",
+        "26: 101.56",
+        "…"
+       ]
+      },
+      "ankara": {
+       "r": "Series (296)",
+       "t": "Series",
+       "items": [
+        "0: 142.99",
+        "2: 122.32",
+        "4: 25.39",
+        "5: 158.47",
+        "7: 141.17",
+        "10: 25.51",
+        "12: 50.15",
+        "13: 129.64",
+        "15: 81.92",
+        "17: 127.22",
+        "19: 83.8",
+        "20: 129.91",
+        "…"
+       ]
+      },
+      "res": {
+       "r": "TtestResult(statistic=np.float64(1.3508181223749631), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "1.3508181223749631",
+        "0.17726824615454523"
+       ]
+      },
+      "low": {
+       "r": "-3.0010179132595436",
+       "t": "float64"
+      },
+      "high": {
+       "r": "16.223996220514152",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "['2026-01', '2026-02', '2026-03', '2026-04']\n{'Ankara': [9413, 8160, 8430, 8263], 'Izmir': [10863, 7946, 9156, 9237]}\n6.61 0.177\n"
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      },
+      "orders": {
+       "r": "DataFrame 600×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "store",
+         "amount"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2026-03-06 00:00:00",
+          "'Ankara'",
+          "142.99"
+         ],
+         [
+          "2026-03-10 00:00:00",
+          "'Izmir'",
+          "99.54"
+         ],
+         [
+          "2026-04-09 00:00:00",
+          "'Ankara'",
+          "122.32"
+         ],
+         [
+          "2026-02-21 00:00:00",
+          "'Izmir'",
+          "182.83"
+         ],
+         [
+          "2026-04-03 00:00:00",
+          "'Ankara'",
+          "25.39"
+         ],
+         [
+          "2026-01-12 00:00:00",
+          "'Ankara'",
+          "158.47"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "monthly": {
+       "r": "DataFrame 4×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "Ankara",
+         "Izmir"
+        ],
+        "index": [
+         "2026-01-31 00:00:00",
+         "2026-02-28 00:00:00",
+         "2026-03-31 00:00:00",
+         "2026-04-30 00:00:00"
+        ],
+        "rows": [
+         [
+          "9413",
+          "10863"
+         ],
+         [
+          "8160",
+          "7946"
+         ],
+         [
+          "8430",
+          "9156"
+         ],
+         [
+          "8263",
+          "9237"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "izmir": {
+       "r": "Series (304)",
+       "t": "Series",
+       "items": [
+        "1: 99.54",
+        "3: 182.83",
+        "6: 125.9",
+        "8: 125.03",
+        "9: 51.09",
+        "11: 198.17",
+        "14: 66.27",
+        "16: 143.84",
+        "18: 183.13",
+        "21: 137.78",
+        "22: 110.92",
+        "26: 101.56",
+        "…"
+       ]
+      },
+      "ankara": {
+       "r": "Series (296)",
+       "t": "Series",
+       "items": [
+        "0: 142.99",
+        "2: 122.32",
+        "4: 25.39",
+        "5: 158.47",
+        "7: 141.17",
+        "10: 25.51",
+        "12: 50.15",
+        "13: 129.64",
+        "15: 81.92",
+        "17: 127.22",
+        "19: 83.8",
+        "20: 129.91",
+        "…"
+       ]
+      },
+      "res": {
+       "r": "TtestResult(statistic=np.float64(1.3508181223749631), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "1.3508181223749631",
+        "0.17726824615454523"
+       ]
+      },
+      "low": {
+       "r": "-3.0010179132595436",
+       "t": "float64"
+      },
+      "high": {
+       "r": "16.223996220514152",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "['2026-01', '2026-02', '2026-03', '2026-04']\n{'Ankara': [9413, 8160, 8430, 8263], 'Izmir': [10863, 7946, 9156, 9237]}\n6.61 0.177\n-3.0 16.22\n"
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      },
+      "orders": {
+       "r": "DataFrame 600×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "store",
+         "amount"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2026-03-06 00:00:00",
+          "'Ankara'",
+          "142.99"
+         ],
+         [
+          "2026-03-10 00:00:00",
+          "'Izmir'",
+          "99.54"
+         ],
+         [
+          "2026-04-09 00:00:00",
+          "'Ankara'",
+          "122.32"
+         ],
+         [
+          "2026-02-21 00:00:00",
+          "'Izmir'",
+          "182.83"
+         ],
+         [
+          "2026-04-03 00:00:00",
+          "'Ankara'",
+          "25.39"
+         ],
+         [
+          "2026-01-12 00:00:00",
+          "'Ankara'",
+          "158.47"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "monthly": {
+       "r": "DataFrame 4×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "Ankara",
+         "Izmir"
+        ],
+        "index": [
+         "2026-01-31 00:00:00",
+         "2026-02-28 00:00:00",
+         "2026-03-31 00:00:00",
+         "2026-04-30 00:00:00"
+        ],
+        "rows": [
+         [
+          "9413",
+          "10863"
+         ],
+         [
+          "8160",
+          "7946"
+         ],
+         [
+          "8430",
+          "9156"
+         ],
+         [
+          "8263",
+          "9237"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "izmir": {
+       "r": "Series (304)",
+       "t": "Series",
+       "items": [
+        "1: 99.54",
+        "3: 182.83",
+        "6: 125.9",
+        "8: 125.03",
+        "9: 51.09",
+        "11: 198.17",
+        "14: 66.27",
+        "16: 143.84",
+        "18: 183.13",
+        "21: 137.78",
+        "22: 110.92",
+        "26: 101.56",
+        "…"
+       ]
+      },
+      "ankara": {
+       "r": "Series (296)",
+       "t": "Series",
+       "items": [
+        "0: 142.99",
+        "2: 122.32",
+        "4: 25.39",
+        "5: 158.47",
+        "7: 141.17",
+        "10: 25.51",
+        "12: 50.15",
+        "13: 129.64",
+        "15: 81.92",
+        "17: 127.22",
+        "19: 83.8",
+        "20: 129.91",
+        "…"
+       ]
+      },
+      "res": {
+       "r": "TtestResult(statistic=np.float64(1.3508181223749631), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "1.3508181223749631",
+        "0.17726824615454523"
+       ]
+      },
+      "low": {
+       "r": "-3.0010179132595436",
+       "t": "float64"
+      },
+      "high": {
+       "r": "16.223996220514152",
+       "t": "float64"
+      },
+      "fig": {
+       "r": "<Figure size 600x300 with 1 Axes>",
+       "t": "Figure"
+      },
+      "ax": {
+       "r": "<Axes: >",
+       "t": "Axes"
+      }
+     }
+    }
+   ],
+   "out": "['2026-01', '2026-02', '2026-03', '2026-04']\n{'Ankara': [9413, 8160, 8430, 8263], 'Izmir': [10863, 7946, 9156, 9237]}\n6.61 0.177\n-3.0 16.22\n"
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      },
+      "orders": {
+       "r": "DataFrame 600×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "store",
+         "amount"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2026-03-06 00:00:00",
+          "'Ankara'",
+          "142.99"
+         ],
+         [
+          "2026-03-10 00:00:00",
+          "'Izmir'",
+          "99.54"
+         ],
+         [
+          "2026-04-09 00:00:00",
+          "'Ankara'",
+          "122.32"
+         ],
+         [
+          "2026-02-21 00:00:00",
+          "'Izmir'",
+          "182.83"
+         ],
+         [
+          "2026-04-03 00:00:00",
+          "'Ankara'",
+          "25.39"
+         ],
+         [
+          "2026-01-12 00:00:00",
+          "'Ankara'",
+          "158.47"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "monthly": {
+       "r": "DataFrame 4×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "Ankara",
+         "Izmir"
+        ],
+        "index": [
+         "2026-01-31 00:00:00",
+         "2026-02-28 00:00:00",
+         "2026-03-31 00:00:00",
+         "2026-04-30 00:00:00"
+        ],
+        "rows": [
+         [
+          "9413",
+          "10863"
+         ],
+         [
+          "8160",
+          "7946"
+         ],
+         [
+          "8430",
+          "9156"
+         ],
+         [
+          "8263",
+          "9237"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "izmir": {
+       "r": "Series (304)",
+       "t": "Series",
+       "items": [
+        "1: 99.54",
+        "3: 182.83",
+        "6: 125.9",
+        "8: 125.03",
+        "9: 51.09",
+        "11: 198.17",
+        "14: 66.27",
+        "16: 143.84",
+        "18: 183.13",
+        "21: 137.78",
+        "22: 110.92",
+        "26: 101.56",
+        "…"
+       ]
+      },
+      "ankara": {
+       "r": "Series (296)",
+       "t": "Series",
+       "items": [
+        "0: 142.99",
+        "2: 122.32",
+        "4: 25.39",
+        "5: 158.47",
+        "7: 141.17",
+        "10: 25.51",
+        "12: 50.15",
+        "13: 129.64",
+        "15: 81.92",
+        "17: 127.22",
+        "19: 83.8",
+        "20: 129.91",
+        "…"
+       ]
+      },
+      "res": {
+       "r": "TtestResult(statistic=np.float64(1.3508181223749631), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "1.3508181223749631",
+        "0.17726824615454523"
+       ]
+      },
+      "low": {
+       "r": "-3.0010179132595436",
+       "t": "float64"
+      },
+      "high": {
+       "r": "16.223996220514152",
+       "t": "float64"
+      },
+      "fig": {
+       "r": "<Figure size 600x300 with 1 Axes>",
+       "t": "Figure"
+      },
+      "ax": {
+       "r": "<Axes: >",
+       "t": "Axes"
+      },
+      "name": {
+       "r": "'Ankara'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "['2026-01', '2026-02', '2026-03', '2026-04']\n{'Ankara': [9413, 8160, 8430, 8263], 'Izmir': [10863, 7946, 9156, 9237]}\n6.61 0.177\n-3.0 16.22\n"
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      },
+      "orders": {
+       "r": "DataFrame 600×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "store",
+         "amount"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2026-03-06 00:00:00",
+          "'Ankara'",
+          "142.99"
+         ],
+         [
+          "2026-03-10 00:00:00",
+          "'Izmir'",
+          "99.54"
+         ],
+         [
+          "2026-04-09 00:00:00",
+          "'Ankara'",
+          "122.32"
+         ],
+         [
+          "2026-02-21 00:00:00",
+          "'Izmir'",
+          "182.83"
+         ],
+         [
+          "2026-04-03 00:00:00",
+          "'Ankara'",
+          "25.39"
+         ],
+         [
+          "2026-01-12 00:00:00",
+          "'Ankara'",
+          "158.47"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "monthly": {
+       "r": "DataFrame 4×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "Ankara",
+         "Izmir"
+        ],
+        "index": [
+         "2026-01-31 00:00:00",
+         "2026-02-28 00:00:00",
+         "2026-03-31 00:00:00",
+         "2026-04-30 00:00:00"
+        ],
+        "rows": [
+         [
+          "9413",
+          "10863"
+         ],
+         [
+          "8160",
+          "7946"
+         ],
+         [
+          "8430",
+          "9156"
+         ],
+         [
+          "8263",
+          "9237"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "izmir": {
+       "r": "Series (304)",
+       "t": "Series",
+       "items": [
+        "1: 99.54",
+        "3: 182.83",
+        "6: 125.9",
+        "8: 125.03",
+        "9: 51.09",
+        "11: 198.17",
+        "14: 66.27",
+        "16: 143.84",
+        "18: 183.13",
+        "21: 137.78",
+        "22: 110.92",
+        "26: 101.56",
+        "…"
+       ]
+      },
+      "ankara": {
+       "r": "Series (296)",
+       "t": "Series",
+       "items": [
+        "0: 142.99",
+        "2: 122.32",
+        "4: 25.39",
+        "5: 158.47",
+        "7: 141.17",
+        "10: 25.51",
+        "12: 50.15",
+        "13: 129.64",
+        "15: 81.92",
+        "17: 127.22",
+        "19: 83.8",
+        "20: 129.91",
+        "…"
+       ]
+      },
+      "res": {
+       "r": "TtestResult(statistic=np.float64(1.3508181223749631), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "1.3508181223749631",
+        "0.17726824615454523"
+       ]
+      },
+      "low": {
+       "r": "-3.0010179132595436",
+       "t": "float64"
+      },
+      "high": {
+       "r": "16.223996220514152",
+       "t": "float64"
+      },
+      "fig": {
+       "r": "<Figure size 600x300 with 1 Axes>",
+       "t": "Figure"
+      },
+      "ax": {
+       "r": "<Axes: >",
+       "t": "Axes"
+      },
+      "name": {
+       "r": "'Ankara'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "['2026-01', '2026-02', '2026-03', '2026-04']\n{'Ankara': [9413, 8160, 8430, 8263], 'Izmir': [10863, 7946, 9156, 9237]}\n6.61 0.177\n-3.0 16.22\n"
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      },
+      "orders": {
+       "r": "DataFrame 600×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "store",
+         "amount"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2026-03-06 00:00:00",
+          "'Ankara'",
+          "142.99"
+         ],
+         [
+          "2026-03-10 00:00:00",
+          "'Izmir'",
+          "99.54"
+         ],
+         [
+          "2026-04-09 00:00:00",
+          "'Ankara'",
+          "122.32"
+         ],
+         [
+          "2026-02-21 00:00:00",
+          "'Izmir'",
+          "182.83"
+         ],
+         [
+          "2026-04-03 00:00:00",
+          "'Ankara'",
+          "25.39"
+         ],
+         [
+          "2026-01-12 00:00:00",
+          "'Ankara'",
+          "158.47"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "monthly": {
+       "r": "DataFrame 4×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "Ankara",
+         "Izmir"
+        ],
+        "index": [
+         "2026-01-31 00:00:00",
+         "2026-02-28 00:00:00",
+         "2026-03-31 00:00:00",
+         "2026-04-30 00:00:00"
+        ],
+        "rows": [
+         [
+          "9413",
+          "10863"
+         ],
+         [
+          "8160",
+          "7946"
+         ],
+         [
+          "8430",
+          "9156"
+         ],
+         [
+          "8263",
+          "9237"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "izmir": {
+       "r": "Series (304)",
+       "t": "Series",
+       "items": [
+        "1: 99.54",
+        "3: 182.83",
+        "6: 125.9",
+        "8: 125.03",
+        "9: 51.09",
+        "11: 198.17",
+        "14: 66.27",
+        "16: 143.84",
+        "18: 183.13",
+        "21: 137.78",
+        "22: 110.92",
+        "26: 101.56",
+        "…"
+       ]
+      },
+      "ankara": {
+       "r": "Series (296)",
+       "t": "Series",
+       "items": [
+        "0: 142.99",
+        "2: 122.32",
+        "4: 25.39",
+        "5: 158.47",
+        "7: 141.17",
+        "10: 25.51",
+        "12: 50.15",
+        "13: 129.64",
+        "15: 81.92",
+        "17: 127.22",
+        "19: 83.8",
+        "20: 129.91",
+        "…"
+       ]
+      },
+      "res": {
+       "r": "TtestResult(statistic=np.float64(1.3508181223749631), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "1.3508181223749631",
+        "0.17726824615454523"
+       ]
+      },
+      "low": {
+       "r": "-3.0010179132595436",
+       "t": "float64"
+      },
+      "high": {
+       "r": "16.223996220514152",
+       "t": "float64"
+      },
+      "fig": {
+       "r": "<Figure size 600x300 with 1 Axes>",
+       "t": "Figure"
+      },
+      "ax": {
+       "r": "<Axes: >",
+       "t": "Axes"
+      },
+      "name": {
+       "r": "'Izmir'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "['2026-01', '2026-02', '2026-03', '2026-04']\n{'Ankara': [9413, 8160, 8430, 8263], 'Izmir': [10863, 7946, 9156, 9237]}\n6.61 0.177\n-3.0 16.22\n"
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      },
+      "orders": {
+       "r": "DataFrame 600×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "store",
+         "amount"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2026-03-06 00:00:00",
+          "'Ankara'",
+          "142.99"
+         ],
+         [
+          "2026-03-10 00:00:00",
+          "'Izmir'",
+          "99.54"
+         ],
+         [
+          "2026-04-09 00:00:00",
+          "'Ankara'",
+          "122.32"
+         ],
+         [
+          "2026-02-21 00:00:00",
+          "'Izmir'",
+          "182.83"
+         ],
+         [
+          "2026-04-03 00:00:00",
+          "'Ankara'",
+          "25.39"
+         ],
+         [
+          "2026-01-12 00:00:00",
+          "'Ankara'",
+          "158.47"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "monthly": {
+       "r": "DataFrame 4×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "Ankara",
+         "Izmir"
+        ],
+        "index": [
+         "2026-01-31 00:00:00",
+         "2026-02-28 00:00:00",
+         "2026-03-31 00:00:00",
+         "2026-04-30 00:00:00"
+        ],
+        "rows": [
+         [
+          "9413",
+          "10863"
+         ],
+         [
+          "8160",
+          "7946"
+         ],
+         [
+          "8430",
+          "9156"
+         ],
+         [
+          "8263",
+          "9237"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "izmir": {
+       "r": "Series (304)",
+       "t": "Series",
+       "items": [
+        "1: 99.54",
+        "3: 182.83",
+        "6: 125.9",
+        "8: 125.03",
+        "9: 51.09",
+        "11: 198.17",
+        "14: 66.27",
+        "16: 143.84",
+        "18: 183.13",
+        "21: 137.78",
+        "22: 110.92",
+        "26: 101.56",
+        "…"
+       ]
+      },
+      "ankara": {
+       "r": "Series (296)",
+       "t": "Series",
+       "items": [
+        "0: 142.99",
+        "2: 122.32",
+        "4: 25.39",
+        "5: 158.47",
+        "7: 141.17",
+        "10: 25.51",
+        "12: 50.15",
+        "13: 129.64",
+        "15: 81.92",
+        "17: 127.22",
+        "19: 83.8",
+        "20: 129.91",
+        "…"
+       ]
+      },
+      "res": {
+       "r": "TtestResult(statistic=np.float64(1.3508181223749631), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "1.3508181223749631",
+        "0.17726824615454523"
+       ]
+      },
+      "low": {
+       "r": "-3.0010179132595436",
+       "t": "float64"
+      },
+      "high": {
+       "r": "16.223996220514152",
+       "t": "float64"
+      },
+      "fig": {
+       "r": "<Figure size 600x300 with 1 Axes>",
+       "t": "Figure"
+      },
+      "ax": {
+       "r": "<Axes: >",
+       "t": "Axes"
+      },
+      "name": {
+       "r": "'Izmir'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "['2026-01', '2026-02', '2026-03', '2026-04']\n{'Ankara': [9413, 8160, 8430, 8263], 'Izmir': [10863, 7946, 9156, 9237]}\n6.61 0.177\n-3.0 16.22\n"
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      },
+      "orders": {
+       "r": "DataFrame 600×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "store",
+         "amount"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2026-03-06 00:00:00",
+          "'Ankara'",
+          "142.99"
+         ],
+         [
+          "2026-03-10 00:00:00",
+          "'Izmir'",
+          "99.54"
+         ],
+         [
+          "2026-04-09 00:00:00",
+          "'Ankara'",
+          "122.32"
+         ],
+         [
+          "2026-02-21 00:00:00",
+          "'Izmir'",
+          "182.83"
+         ],
+         [
+          "2026-04-03 00:00:00",
+          "'Ankara'",
+          "25.39"
+         ],
+         [
+          "2026-01-12 00:00:00",
+          "'Ankara'",
+          "158.47"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "monthly": {
+       "r": "DataFrame 4×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "Ankara",
+         "Izmir"
+        ],
+        "index": [
+         "2026-01-31 00:00:00",
+         "2026-02-28 00:00:00",
+         "2026-03-31 00:00:00",
+         "2026-04-30 00:00:00"
+        ],
+        "rows": [
+         [
+          "9413",
+          "10863"
+         ],
+         [
+          "8160",
+          "7946"
+         ],
+         [
+          "8430",
+          "9156"
+         ],
+         [
+          "8263",
+          "9237"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "izmir": {
+       "r": "Series (304)",
+       "t": "Series",
+       "items": [
+        "1: 99.54",
+        "3: 182.83",
+        "6: 125.9",
+        "8: 125.03",
+        "9: 51.09",
+        "11: 198.17",
+        "14: 66.27",
+        "16: 143.84",
+        "18: 183.13",
+        "21: 137.78",
+        "22: 110.92",
+        "26: 101.56",
+        "…"
+       ]
+      },
+      "ankara": {
+       "r": "Series (296)",
+       "t": "Series",
+       "items": [
+        "0: 142.99",
+        "2: 122.32",
+        "4: 25.39",
+        "5: 158.47",
+        "7: 141.17",
+        "10: 25.51",
+        "12: 50.15",
+        "13: 129.64",
+        "15: 81.92",
+        "17: 127.22",
+        "19: 83.8",
+        "20: 129.91",
+        "…"
+       ]
+      },
+      "res": {
+       "r": "TtestResult(statistic=np.float64(1.3508181223749631), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "1.3508181223749631",
+        "0.17726824615454523"
+       ]
+      },
+      "low": {
+       "r": "-3.0010179132595436",
+       "t": "float64"
+      },
+      "high": {
+       "r": "16.223996220514152",
+       "t": "float64"
+      },
+      "fig": {
+       "r": "<Figure size 600x300 with 1 Axes>",
+       "t": "Figure"
+      },
+      "ax": {
+       "r": "<Axes: >",
+       "t": "Axes"
+      },
+      "name": {
+       "r": "'Izmir'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "['2026-01', '2026-02', '2026-03', '2026-04']\n{'Ankara': [9413, 8160, 8430, 8263], 'Izmir': [10863, 7946, 9156, 9237]}\n6.61 0.177\n-3.0 16.22\n"
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      },
+      "orders": {
+       "r": "DataFrame 600×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "store",
+         "amount"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2026-03-06 00:00:00",
+          "'Ankara'",
+          "142.99"
+         ],
+         [
+          "2026-03-10 00:00:00",
+          "'Izmir'",
+          "99.54"
+         ],
+         [
+          "2026-04-09 00:00:00",
+          "'Ankara'",
+          "122.32"
+         ],
+         [
+          "2026-02-21 00:00:00",
+          "'Izmir'",
+          "182.83"
+         ],
+         [
+          "2026-04-03 00:00:00",
+          "'Ankara'",
+          "25.39"
+         ],
+         [
+          "2026-01-12 00:00:00",
+          "'Ankara'",
+          "158.47"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "monthly": {
+       "r": "DataFrame 4×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "Ankara",
+         "Izmir"
+        ],
+        "index": [
+         "2026-01-31 00:00:00",
+         "2026-02-28 00:00:00",
+         "2026-03-31 00:00:00",
+         "2026-04-30 00:00:00"
+        ],
+        "rows": [
+         [
+          "9413",
+          "10863"
+         ],
+         [
+          "8160",
+          "7946"
+         ],
+         [
+          "8430",
+          "9156"
+         ],
+         [
+          "8263",
+          "9237"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "izmir": {
+       "r": "Series (304)",
+       "t": "Series",
+       "items": [
+        "1: 99.54",
+        "3: 182.83",
+        "6: 125.9",
+        "8: 125.03",
+        "9: 51.09",
+        "11: 198.17",
+        "14: 66.27",
+        "16: 143.84",
+        "18: 183.13",
+        "21: 137.78",
+        "22: 110.92",
+        "26: 101.56",
+        "…"
+       ]
+      },
+      "ankara": {
+       "r": "Series (296)",
+       "t": "Series",
+       "items": [
+        "0: 142.99",
+        "2: 122.32",
+        "4: 25.39",
+        "5: 158.47",
+        "7: 141.17",
+        "10: 25.51",
+        "12: 50.15",
+        "13: 129.64",
+        "15: 81.92",
+        "17: 127.22",
+        "19: 83.8",
+        "20: 129.91",
+        "…"
+       ]
+      },
+      "res": {
+       "r": "TtestResult(statistic=np.float64(1.3508181223749631), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "1.3508181223749631",
+        "0.17726824615454523"
+       ]
+      },
+      "low": {
+       "r": "-3.0010179132595436",
+       "t": "float64"
+      },
+      "high": {
+       "r": "16.223996220514152",
+       "t": "float64"
+      },
+      "fig": {
+       "r": "<Figure size 600x300 with 1 Axes>",
+       "t": "Figure"
+      },
+      "ax": {
+       "r": "<Axes: title={'center': 'Monthly revenue'}, ylabel='amount'>",
+       "t": "Axes"
+      },
+      "name": {
+       "r": "'Izmir'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "['2026-01', '2026-02', '2026-03', '2026-04']\n{'Ankara': [9413, 8160, 8430, 8263], 'Izmir': [10863, 7946, 9156, 9237]}\n6.61 0.177\n-3.0 16.22\n"
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      },
+      "orders": {
+       "r": "DataFrame 600×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "store",
+         "amount"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2026-03-06 00:00:00",
+          "'Ankara'",
+          "142.99"
+         ],
+         [
+          "2026-03-10 00:00:00",
+          "'Izmir'",
+          "99.54"
+         ],
+         [
+          "2026-04-09 00:00:00",
+          "'Ankara'",
+          "122.32"
+         ],
+         [
+          "2026-02-21 00:00:00",
+          "'Izmir'",
+          "182.83"
+         ],
+         [
+          "2026-04-03 00:00:00",
+          "'Ankara'",
+          "25.39"
+         ],
+         [
+          "2026-01-12 00:00:00",
+          "'Ankara'",
+          "158.47"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "monthly": {
+       "r": "DataFrame 4×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "Ankara",
+         "Izmir"
+        ],
+        "index": [
+         "2026-01-31 00:00:00",
+         "2026-02-28 00:00:00",
+         "2026-03-31 00:00:00",
+         "2026-04-30 00:00:00"
+        ],
+        "rows": [
+         [
+          "9413",
+          "10863"
+         ],
+         [
+          "8160",
+          "7946"
+         ],
+         [
+          "8430",
+          "9156"
+         ],
+         [
+          "8263",
+          "9237"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "izmir": {
+       "r": "Series (304)",
+       "t": "Series",
+       "items": [
+        "1: 99.54",
+        "3: 182.83",
+        "6: 125.9",
+        "8: 125.03",
+        "9: 51.09",
+        "11: 198.17",
+        "14: 66.27",
+        "16: 143.84",
+        "18: 183.13",
+        "21: 137.78",
+        "22: 110.92",
+        "26: 101.56",
+        "…"
+       ]
+      },
+      "ankara": {
+       "r": "Series (296)",
+       "t": "Series",
+       "items": [
+        "0: 142.99",
+        "2: 122.32",
+        "4: 25.39",
+        "5: 158.47",
+        "7: 141.17",
+        "10: 25.51",
+        "12: 50.15",
+        "13: 129.64",
+        "15: 81.92",
+        "17: 127.22",
+        "19: 83.8",
+        "20: 129.91",
+        "…"
+       ]
+      },
+      "res": {
+       "r": "TtestResult(statistic=np.float64(1.3508181223749631), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "1.3508181223749631",
+        "0.17726824615454523"
+       ]
+      },
+      "low": {
+       "r": "-3.0010179132595436",
+       "t": "float64"
+      },
+      "high": {
+       "r": "16.223996220514152",
+       "t": "float64"
+      },
+      "fig": {
+       "r": "<Figure size 600x300 with 1 Axes>",
+       "t": "Figure"
+      },
+      "ax": {
+       "r": "<Axes: title={'center': 'Monthly revenue'}, ylabel='amount'>",
+       "t": "Axes"
+      },
+      "name": {
+       "r": "'Izmir'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "['2026-01', '2026-02', '2026-03', '2026-04']\n{'Ankara': [9413, 8160, 8430, 8263], 'Izmir': [10863, 7946, 9156, 9237]}\n6.61 0.177\n-3.0 16.22\n"
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      },
+      "orders": {
+       "r": "DataFrame 600×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "store",
+         "amount"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2026-03-06 00:00:00",
+          "'Ankara'",
+          "142.99"
+         ],
+         [
+          "2026-03-10 00:00:00",
+          "'Izmir'",
+          "99.54"
+         ],
+         [
+          "2026-04-09 00:00:00",
+          "'Ankara'",
+          "122.32"
+         ],
+         [
+          "2026-02-21 00:00:00",
+          "'Izmir'",
+          "182.83"
+         ],
+         [
+          "2026-04-03 00:00:00",
+          "'Ankara'",
+          "25.39"
+         ],
+         [
+          "2026-01-12 00:00:00",
+          "'Ankara'",
+          "158.47"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "monthly": {
+       "r": "DataFrame 4×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "Ankara",
+         "Izmir"
+        ],
+        "index": [
+         "2026-01-31 00:00:00",
+         "2026-02-28 00:00:00",
+         "2026-03-31 00:00:00",
+         "2026-04-30 00:00:00"
+        ],
+        "rows": [
+         [
+          "9413",
+          "10863"
+         ],
+         [
+          "8160",
+          "7946"
+         ],
+         [
+          "8430",
+          "9156"
+         ],
+         [
+          "8263",
+          "9237"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "izmir": {
+       "r": "Series (304)",
+       "t": "Series",
+       "items": [
+        "1: 99.54",
+        "3: 182.83",
+        "6: 125.9",
+        "8: 125.03",
+        "9: 51.09",
+        "11: 198.17",
+        "14: 66.27",
+        "16: 143.84",
+        "18: 183.13",
+        "21: 137.78",
+        "22: 110.92",
+        "26: 101.56",
+        "…"
+       ]
+      },
+      "ankara": {
+       "r": "Series (296)",
+       "t": "Series",
+       "items": [
+        "0: 142.99",
+        "2: 122.32",
+        "4: 25.39",
+        "5: 158.47",
+        "7: 141.17",
+        "10: 25.51",
+        "12: 50.15",
+        "13: 129.64",
+        "15: 81.92",
+        "17: 127.22",
+        "19: 83.8",
+        "20: 129.91",
+        "…"
+       ]
+      },
+      "res": {
+       "r": "TtestResult(statistic=np.float64(1.3508181223749631), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "1.3508181223749631",
+        "0.17726824615454523"
+       ]
+      },
+      "low": {
+       "r": "-3.0010179132595436",
+       "t": "float64"
+      },
+      "high": {
+       "r": "16.223996220514152",
+       "t": "float64"
+      },
+      "fig": {
+       "r": "<Figure size 600x300 with 1 Axes>",
+       "t": "Figure"
+      },
+      "ax": {
+       "r": "<Axes: title={'center': 'Monthly revenue'}, ylabel='amount'>",
+       "t": "Axes"
+      },
+      "name": {
+       "r": "'Izmir'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "['2026-01', '2026-02', '2026-03', '2026-04']\n{'Ankara': [9413, 8160, 8430, 8263], 'Izmir': [10863, 7946, 9156, 9237]}\n6.61 0.177\n-3.0 16.22\n"
+  },
+  {
+   "line": 29,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "days": {
+       "r": "DatetimeIndex(['2026-01-01', '2026-01-02', '2026-01-03', '2…",
+       "t": "DatetimeIndex"
+      },
+      "orders": {
+       "r": "DataFrame 600×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "store",
+         "amount"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2026-03-06 00:00:00",
+          "'Ankara'",
+          "142.99"
+         ],
+         [
+          "2026-03-10 00:00:00",
+          "'Izmir'",
+          "99.54"
+         ],
+         [
+          "2026-04-09 00:00:00",
+          "'Ankara'",
+          "122.32"
+         ],
+         [
+          "2026-02-21 00:00:00",
+          "'Izmir'",
+          "182.83"
+         ],
+         [
+          "2026-04-03 00:00:00",
+          "'Ankara'",
+          "25.39"
+         ],
+         [
+          "2026-01-12 00:00:00",
+          "'Ankara'",
+          "158.47"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "monthly": {
+       "r": "DataFrame 4×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "Ankara",
+         "Izmir"
+        ],
+        "index": [
+         "2026-01-31 00:00:00",
+         "2026-02-28 00:00:00",
+         "2026-03-31 00:00:00",
+         "2026-04-30 00:00:00"
+        ],
+        "rows": [
+         [
+          "9413",
+          "10863"
+         ],
+         [
+          "8160",
+          "7946"
+         ],
+         [
+          "8430",
+          "9156"
+         ],
+         [
+          "8263",
+          "9237"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      },
+      "izmir": {
+       "r": "Series (304)",
+       "t": "Series",
+       "items": [
+        "1: 99.54",
+        "3: 182.83",
+        "6: 125.9",
+        "8: 125.03",
+        "9: 51.09",
+        "11: 198.17",
+        "14: 66.27",
+        "16: 143.84",
+        "18: 183.13",
+        "21: 137.78",
+        "22: 110.92",
+        "26: 101.56",
+        "…"
+       ]
+      },
+      "ankara": {
+       "r": "Series (296)",
+       "t": "Series",
+       "items": [
+        "0: 142.99",
+        "2: 122.32",
+        "4: 25.39",
+        "5: 158.47",
+        "7: 141.17",
+        "10: 25.51",
+        "12: 50.15",
+        "13: 129.64",
+        "15: 81.92",
+        "17: 127.22",
+        "19: 83.8",
+        "20: 129.91",
+        "…"
+       ]
+      },
+      "res": {
+       "r": "TtestResult(statistic=np.float64(1.3508181223749631), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "1.3508181223749631",
+        "0.17726824615454523"
+       ]
+      },
+      "low": {
+       "r": "-3.0010179132595436",
+       "t": "float64"
+      },
+      "high": {
+       "r": "16.223996220514152",
+       "t": "float64"
+      },
+      "fig": {
+       "r": "<Figure size 600x300 with 1 Axes>",
+       "t": "Figure"
+      },
+      "ax": {
+       "r": "<Axes: title={'center': 'Monthly revenue'}, ylabel='amount'>",
+       "t": "Axes"
+      },
+      "name": {
+       "r": "'Izmir'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "['2026-01', '2026-02', '2026-03', '2026-04']\n{'Ankara': [9413, 8160, 8430, 8263], 'Izmir': [10863, 7946, 9156, 9237]}\n6.61 0.177\n-3.0 16.22\n2\n"
+  }
+ ]
+}

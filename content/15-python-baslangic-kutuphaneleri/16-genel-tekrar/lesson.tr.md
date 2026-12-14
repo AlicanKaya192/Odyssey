@@ -148,6 +148,10 @@ connection lost,2
 timeout,1
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: hata-gunlugu -->
+
 Her satır bir bölümden geliyor: dosya `pathlib` ile yazılıp okunuyor, satır
 `re` ile parçalanıyor, zaman `datetime` ile çözülüyor, sayım `Counter` ile
 yapılıyor, rapor `csv` ile yazılıyor. Hiçbir paket kurulmadı.

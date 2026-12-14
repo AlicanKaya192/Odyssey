@@ -149,6 +149,10 @@ connection lost,2
 timeout,1
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: hata-gunlugu -->
+
 Every line comes from a section: the file is written and read with
 `pathlib`, the line is split with `re`, the time is parsed with `datetime`,
 the counting is done with `Counter`, the report is written with `csv`. No

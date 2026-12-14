@@ -1,0 +1,2523 @@
+{
+ "code": [
+  "import csv",
+  "import re",
+  "from collections import Counter",
+  "from datetime import datetime",
+  "from pathlib import Path",
+  "",
+  "log = Path(\"app.log\")",
+  "log.write_text(",
+  "    \"2026-03-15 10:02:11 ERROR [db] connection lost\\n\"",
+  "    \"2026-03-15 10:02:15 INFO [web] request ok\\n\"",
+  "    \"2026-03-15 11:40:03 ERROR [web] timeout\\n\"",
+  "    \"2026-03-16 09:05:44 ERROR [db] connection lost\\n\",",
+  "    encoding=\"utf-8\",",
+  ")",
+  "LINE = re.compile(r\"(\\S+ \\S+) (\\w+) \\[(\\w+)\\] (.+)\")",
+  "errors = Counter()",
+  "by_day = Counter()",
+  "for line in log.read_text(encoding=\"utf-8\").splitlines():",
+  "    m = LINE.fullmatch(line)",
+  "    if m and m[2] == \"ERROR\":",
+  "        when = datetime.strptime(m[1], \"%Y-%m-%d %H:%M:%S\")",
+  "        errors[m[4]] += 1",
+  "        by_day[when.date().isoformat()] += 1",
+  "with open(\"report.csv\", \"w\", newline=\"\", encoding=\"utf-8\") as f:",
+  "    writer = csv.writer(f)",
+  "    writer.writerow([\"message\", \"count\"])",
+  "    writer.writerows(errors.most_common())",
+  "print(dict(by_day))",
+  "print(Path(\"report.csv\").read_text(encoding=\"utf-8\"))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`csv` modülü içe aktarılır.",
+    "en": "The `csv` module is imported."
+   },
+   "why": {
+    "tr": "Raporu CSV (virgülle ayrılmış tablo) olarak yazmak için.",
+    "en": "To write the report as CSV (a comma-separated table)."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`re` modülü içe aktarılır.",
+    "en": "The `re` module is imported."
+   },
+   "why": {
+    "tr": "Satırları kalıba göre parçalamak için (düzenli ifade).",
+    "en": "To split lines by a pattern (a regular expression)."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`collections`'tan `Counter` alınır.",
+    "en": "`Counter` is taken from `collections`."
+   },
+   "why": {
+    "tr": "`Counter` saymak için hazır bir sözlüktür: olmayan anahtar 0'dan başlar.",
+    "en": "`Counter` is a ready-made dictionary for counting: a missing key starts from 0."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`datetime` modülünden `datetime` sınıfı alınır.",
+    "en": "The `datetime` class is taken from the `datetime` module."
+   },
+   "why": {
+    "tr": "Metin olarak yazılmış tarihi gerçek bir tarihe çevirmek için.",
+    "en": "To turn a date written as text into a real date."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`pathlib`'ten `Path` alınır.",
+    "en": "`Path` is taken from `pathlib`."
+   },
+   "why": {
+    "tr": "`Path` dosya yollarını metin yerine nesne olarak tutar ve okuma yazma yöntemleri verir.",
+    "en": "`Path` holds file paths as objects instead of text and offers reading and writing methods."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`log` `app.log` dosya yolunu tutar. Dosya henüz yok.",
+    "en": "`log` holds the file path `app.log`. The file does not exist yet."
+   },
+   "why": {
+    "tr": "`Path(...)` yalnızca yolu hazırlar, dosyayı oluşturmaz.",
+    "en": "`Path(...)` only prepares the path; it does not create the file."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`write_text` dosyayı oluşturur ve dört satırlık kayıt metnini yazar.",
+    "en": "`write_text` creates the file and writes the four lines of log text."
+   },
+   "why": {
+    "tr": "Her satır `tarih saat SEVİYE [modül] ileti` biçiminde. Dört kayıttan üçü `ERROR`, biri `INFO`.",
+    "en": "Each line has the form `date time LEVEL [module] message`. Three of the four records are `ERROR`, one is `INFO`."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`LINE` bir kalıp (düzenli ifade) olur: tarih ve saat, seviye, köşeli parantez içinde modül, ileti.",
+    "en": "`LINE` becomes a pattern (a regular expression): date and time, level, the module in square brackets, message."
+   },
+   "why": {
+    "tr": "Parantezler gruplar açar: 1 tarih+saat, 2 seviye, 3 modül, 4 ileti. Satırdan bir parçayı sonra `m[4]` gibi çekeceğiz. Başındaki `r`, ters bölüleri olduğu gibi bırakır.",
+    "en": "The parentheses open groups: 1 date+time, 2 level, 3 module, 4 message. Later we pull a piece out of a line with `m[4]`. The `r` in front keeps the backslashes as they are."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`errors` boş bir `Counter` olur.",
+    "en": "`errors` becomes an empty `Counter`."
+   },
+   "why": {
+    "tr": "Burada her hata iletisinden kaç tane olduğu sayılacak.",
+    "en": "It will count how many times each error message appears."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`by_day` ikinci bir boş `Counter` olur.",
+    "en": "`by_day` becomes a second empty `Counter`."
+   },
+   "why": {
+    "tr": "Burada her günde kaç hata olduğu sayılacak.",
+    "en": "It will count how many errors happened on each day."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "1. tur: `line` dosyanın ilk satırını alır: `2026-03-15 10:02:11 ERROR [db] connection lost`.",
+    "en": "1st pass: `line` takes the first line of the file: `2026-03-15 10:02:11 ERROR [db] connection lost`."
+   },
+   "why": {
+    "tr": "`read_text().splitlines()` dosyayı okur ve satırlara böler; `\\n` işaretleri zaten atılmış gelir.",
+    "en": "`read_text().splitlines()` reads the file and splits it into lines; the `\\n` marks are already removed."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`LINE.fullmatch(line)` satırı kalıpla eşler; sonuç bir eşleşme nesnesi, `m` olur.",
+    "en": "`LINE.fullmatch(line)` matches the line against the pattern; the result is a match object, `m`."
+   },
+   "why": {
+    "tr": "`fullmatch` satırın tamamının kalıba uymasını ister. Uymazsa `None` verir.",
+    "en": "`fullmatch` needs the whole line to fit the pattern. If it does not, it gives `None`."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`m` var ve `m[2]` (seviye) `\"ERROR\"` olduğu için koşul `True` olur; içeri girilir.",
+    "en": "`m` exists and `m[2]` (the level) is `\"ERROR\"`, so the condition is `True`; the block is entered."
+   },
+   "why": {
+    "tr": "`m and ...` önce eşleşme olup olmadığına bakar. `None` ise `m[2]`'ye hiç dokunulmaz, böylece hata çıkmaz.",
+    "en": "`m and ...` first checks whether there is a match. If it is `None`, `m[2]` is never touched, so no error occurs."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`strptime` `m[1]`'deki metni gerçek bir tarihe çevirir: `when` 15 Mart 2026, 10:02:11 olur.",
+    "en": "`strptime` turns the text in `m[1]` into a real date: `when` becomes 15 March 2026, 10:02:11."
+   },
+   "why": {
+    "tr": "`\"%Y-%m-%d %H:%M:%S\"` biçimi: yıl-ay-gün saat:dakika:saniye. Metin bu biçime uymazsa `ValueError` çıkar.",
+    "en": "The format `\"%Y-%m-%d %H:%M:%S\"` means year-month-day hour:minute:second. If the text does not fit it, a `ValueError` is raised."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`errors` içinde `'connection lost'` 1 olur.",
+    "en": "`'connection lost'` becomes 1 in `errors`."
+   },
+   "why": {
+    "tr": "`m[4]` iletiyi verir. `Counter`'da olmayan anahtar 0'dan başladığı için `+= 1` onu 1 yapar.",
+    "en": "`m[4]` gives the message. A key missing in a `Counter` starts at 0, so `+= 1` makes it 1."
+   },
+   "ask": {
+    "type": "value",
+    "var": "errors",
+    "choices": [
+     "Counter({'connection lost': 1})",
+     "Counter({'db': 1})",
+     "Counter({'ERROR': 1})"
+    ],
+    "q": {
+     "tr": "Sence bu satırdan sonra `errors` ne olur?",
+     "en": "What do you think `errors` is after this line?"
+    },
+    "explain": {
+     "tr": "`m[4]` kalıptaki dördüncü grup, yani ileti: `connection lost`. Seviye `m[2]`, modül `m[3]`.",
+     "en": "`m[4]` is the fourth group of the pattern, the message: `connection lost`. The level is `m[2]` and the module is `m[3]`."
+    }
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "`by_day` içinde `'2026-03-15'` 1 olur.",
+    "en": "`'2026-03-15'` becomes 1 in `by_day`."
+   },
+   "why": {
+    "tr": "`when.date().isoformat()` saati atıp yalnızca günü `2026-03-15` biçiminde verir; sayaç gün başına sayar.",
+    "en": "`when.date().isoformat()` drops the time and gives only the day as `2026-03-15`; the counter counts per day."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "2. tur: `line` ikinci satırı alır: `2026-03-15 10:02:15 INFO [web] request ok`.",
+    "en": "2nd pass: `line` takes the second line: `2026-03-15 10:02:15 INFO [web] request ok`."
+   },
+   "why": {
+    "tr": "Bu bir hata değil, bilgi kaydı.",
+    "en": "This is not an error but an information record."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "Satır kalıba uyar; `m` yeni eşleşme olur.",
+    "en": "The line fits the pattern; `m` becomes the new match."
+   },
+   "why": {
+    "tr": "Eşleşme var, ama seviye `INFO`.",
+    "en": "There is a match, but the level is `INFO`."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`m[2]` `\"INFO\"` olduğu için koşul `False`; içerideki satırlar atlanır.",
+    "en": "`m[2]` is `\"INFO\"`, so the condition is `False`; the lines inside are skipped."
+   },
+   "why": {
+    "tr": "Sayaçlara dokunulmaz; `when` hâlâ ilk satırın zamanında kalır.",
+    "en": "The counters are not touched; `when` still holds the time of the first line."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "3. tur: `line` üçüncü satırı alır: `2026-03-15 11:40:03 ERROR [web] timeout`.",
+    "en": "3rd pass: `line` takes the third line: `2026-03-15 11:40:03 ERROR [web] timeout`."
+   },
+   "why": {
+    "tr": "`m` ve `when` hâlâ eski turdan; yeni değerler sıradaki satırlarda gelecek.",
+    "en": "`m` and `when` still come from the old pass; the new values arrive in the next lines."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     18,
+     21,
+     22
+    ],
+    "q": {
+     "tr": "Önceki satır bir `INFO` kaydıydı. Bu adımda hangi satır çalışır?",
+     "en": "The previous line was an `INFO` record. Which line runs in this step?"
+    },
+    "explain": {
+     "tr": "`INFO` satırında koşul `False` olduğu için içerisi çalışmadı ve `for` bir sonraki satıra geçti (18. satır). `ERROR` olmayan kayıtlar sayılmaz.",
+     "en": "On the `INFO` line the condition was `False`, so the inside did not run and the `for` moved on to the next line (line 18). Records that are not `ERROR` are not counted."
+    }
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`m` bu satırın eşleşmesi olur.",
+    "en": "`m` becomes the match of this line."
+   },
+   "why": {
+    "tr": "Seviye `ERROR`, modül `web`, ileti `timeout`.",
+    "en": "The level is `ERROR`, the module is `web`, the message is `timeout`."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`ERROR` olduğu için koşul `True`; içeri girilir.",
+    "en": "It is `ERROR`, so the condition is `True`; the block is entered."
+   },
+   "why": {
+    "tr": "Üç `ERROR` satırından ikincisi.",
+    "en": "The second of the three `ERROR` lines."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`when` 15 Mart 2026, 11:40:03 olur.",
+    "en": "`when` becomes 15 March 2026, 11:40:03."
+   },
+   "why": {
+    "tr": "Aynı gün, farklı saat.",
+    "en": "Same day, different time."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`errors`'a `'timeout': 1` eklenir.",
+    "en": "`'timeout': 1` is added to `errors`."
+   },
+   "why": {
+    "tr": "Yeni bir ileti, yeni anahtar; 0'dan başlayıp 1 olur.",
+    "en": "A new message, a new key; it starts at 0 and becomes 1."
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "`by_day` içinde `'2026-03-15'` 2 olur.",
+    "en": "`'2026-03-15'` becomes 2 in `by_day`."
+   },
+   "why": {
+    "tr": "Aynı günün ikinci hatası: sayaç var olan değere ekler.",
+    "en": "The second error of the same day: the counter adds to the existing value."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "4. tur: `line` son satırı alır: `2026-03-16 09:05:44 ERROR [db] connection lost`.",
+    "en": "4th pass: `line` takes the last line: `2026-03-16 09:05:44 ERROR [db] connection lost`."
+   },
+   "why": {
+    "tr": "Başka bir gün, ama ilk hatayla aynı ileti.",
+    "en": "A different day, but the same message as the first error."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`m` son satırın eşleşmesi olur.",
+    "en": "`m` becomes the match of the last line."
+   },
+   "why": {
+    "tr": "Seviye `ERROR`, modül `db`.",
+    "en": "The level is `ERROR`, the module is `db`."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "Koşul `True`; içeri girilir.",
+    "en": "The condition is `True`; the block is entered."
+   },
+   "why": {
+    "tr": "Üçüncü `ERROR` satırı.",
+    "en": "The third `ERROR` line."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`when` 16 Mart 2026, 09:05:44 olur.",
+    "en": "`when` becomes 16 March 2026, 09:05:44."
+   },
+   "why": {
+    "tr": "Gün değişti.",
+    "en": "The day has changed."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`errors` içinde `'connection lost'` 2 olur.",
+    "en": "`'connection lost'` becomes 2 in `errors`."
+   },
+   "why": {
+    "tr": "Bu ileti daha önce görülmüştü; `Counter` yeni anahtar açmaz, var olanı 1 artırır.",
+    "en": "This message was seen before; `Counter` does not open a new key, it raises the existing one by 1."
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "`by_day` içinde `'2026-03-16'` 1 olur.",
+    "en": "`'2026-03-16'` becomes 1 in `by_day`."
+   },
+   "why": {
+    "tr": "Yeni gün, yeni anahtar.",
+    "en": "A new day, a new key."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "Dosyada satır kalmadı; `for` döngüsü biter.",
+    "en": "No lines are left in the file; the `for` loop ends."
+   },
+   "why": {
+    "tr": "Sayım bitti: iki ileti türü, iki gün.",
+    "en": "Counting is done: two kinds of message, two days."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "`report.csv` yazma kipinde (`\"w\"`) açılır ve `f` adına yazılır.",
+    "en": "`report.csv` is opened in write mode (`\"w\"`) and stored in `f`."
+   },
+   "why": {
+    "tr": "`\"w\"` dosyayı oluşturur; varsa içini siler. `newline=\"\"` Windows'ta CSV'de araya boş satır girmesini önler.",
+    "en": "`\"w\"` creates the file and wipes it if it exists. `newline=\"\"` keeps blank lines from appearing in the CSV on Windows."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`csv.writer(f)` dosyaya satır yazan bir yazıcı verir: `writer`.",
+    "en": "`csv.writer(f)` gives a writer that writes rows into the file: `writer`."
+   },
+   "why": {
+    "tr": "Virgül ve tırnak işlerini `csv` kendisi halleder.",
+    "en": "`csv` takes care of commas and quotes by itself."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "Başlık satırı yazılır: `message,count`.",
+    "en": "The header row is written: `message,count`."
+   },
+   "why": {
+    "tr": "`writerow` tek satır yazar; liste elemanları sütun olur.",
+    "en": "`writerow` writes one row; the list items become the columns."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "`errors.most_common()` ileti sayılarını çoktan aza sıralar; `writerows` hepsini satır olarak yazar.",
+    "en": "`errors.most_common()` sorts the message counts from most to least; `writerows` writes them all as rows."
+   },
+   "why": {
+    "tr": "Dosyaya `connection lost,2` ve `timeout,1` satırları gider.",
+    "en": "The rows `connection lost,2` and `timeout,1` go into the file."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "`with` bloğu biter; `report.csv` kapanır ve içindekiler diske yazılır.",
+    "en": "The `with` block ends; `report.csv` closes and its content is written to disk."
+   },
+   "why": {
+    "tr": "Kapatmayı `with` kendisi yaptı.",
+    "en": "`with` did the closing itself."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "Günlük hata sayıları yazılır: `{'2026-03-15': 2, '2026-03-16': 1}`.",
+    "en": "The daily error counts are printed: `{'2026-03-15': 2, '2026-03-16': 1}`."
+   },
+   "why": {
+    "tr": "`dict(...)` `Counter`'ı sade sözlüğe çevirir. 15 Mart'ta iki hata var; `INFO` kaydı sayılmadı.",
+    "en": "`dict(...)` turns the `Counter` into a plain dictionary. There are two errors on 15 March; the `INFO` record was not counted."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "{'2026-03-15': 2, '2026-03-16': 1}",
+     "{'2026-03-15': 3, '2026-03-16': 1}",
+     "{'2026-03-15': 1, '2026-03-16': 1}"
+    ],
+    "q": {
+     "tr": "Bu satır ekrana ne yazar?",
+     "en": "What does this line print?"
+    },
+    "explain": {
+     "tr": "15 Mart'ta iki `ERROR` var (10:02 ve 11:40); aynı günün `INFO` kaydı sayılmadı. 16 Mart'ta bir `ERROR` var.",
+     "en": "There are two `ERROR` records on 15 March (10:02 and 11:40); the `INFO` record of that day was not counted. There is one `ERROR` on 16 March."
+    }
+   }
+  },
+  {
+   "line": 29,
+   "what": {
+    "tr": "Yazılan rapor dosyası geri okunur ve ekrana basılır: başlık, sonra `connection lost,2` ve `timeout,1`.",
+    "en": "The report file just written is read back and printed: the header, then `connection lost,2` and `timeout,1`."
+   },
+   "why": {
+    "tr": "Bütün parçalar birlikte çalıştı: dosya (`pathlib`), kalıp (`re`), tarih (`datetime`), sayım (`Counter`) ve rapor (`csv`).",
+    "en": "All the parts worked together: file (`pathlib`), pattern (`re`), date (`datetime`), counting (`Counter`) and report (`csv`)."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter()",
+       "t": "Counter",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter()",
+       "t": "Counter",
+       "items": [],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter()",
+       "t": "Counter",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter()",
+       "t": "Counter",
+       "items": [],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter()",
+       "t": "Counter",
+       "items": [],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-15 10:02:11 ERROR [db] connection lost'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter()",
+       "t": "Counter",
+       "items": [],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter()",
+       "t": "Counter",
+       "items": [],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-15 10:02:11 ERROR [db] connection lost'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 46), match='2026-03-15 10:02:11 …",
+       "t": "Match"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter()",
+       "t": "Counter",
+       "items": [],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter()",
+       "t": "Counter",
+       "items": [],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-15 10:02:11 ERROR [db] connection lost'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 46), match='2026-03-15 10:02:11 …",
+       "t": "Match"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter()",
+       "t": "Counter",
+       "items": [],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter()",
+       "t": "Counter",
+       "items": [],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-15 10:02:11 ERROR [db] connection lost'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 46), match='2026-03-15 10:02:11 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 15, 10, 2, 11)",
+       "t": "datetime"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter()",
+       "t": "Counter",
+       "items": [],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-15 10:02:11 ERROR [db] connection lost'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 46), match='2026-03-15 10:02:11 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 15, 10, 2, 11)",
+       "t": "datetime"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 1})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 1"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-15 10:02:11 ERROR [db] connection lost'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 46), match='2026-03-15 10:02:11 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 15, 10, 2, 11)",
+       "t": "datetime"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 1})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 1"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-15 10:02:15 INFO [web] request ok'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 46), match='2026-03-15 10:02:11 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 15, 10, 2, 11)",
+       "t": "datetime"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 1})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 1"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-15 10:02:15 INFO [web] request ok'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 41), match='2026-03-15 10:02:15 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 15, 10, 2, 11)",
+       "t": "datetime"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 1})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 1"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-15 10:02:15 INFO [web] request ok'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 41), match='2026-03-15 10:02:15 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 15, 10, 2, 11)",
+       "t": "datetime"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 1})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 1"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-15 11:40:03 ERROR [web] timeout'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 41), match='2026-03-15 10:02:15 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 15, 10, 2, 11)",
+       "t": "datetime"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 1})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 1"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-15 11:40:03 ERROR [web] timeout'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 39), match='2026-03-15 11:40:03 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 15, 10, 2, 11)",
+       "t": "datetime"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 1})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 1"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-15 11:40:03 ERROR [web] timeout'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 39), match='2026-03-15 11:40:03 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 15, 10, 2, 11)",
+       "t": "datetime"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 1})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 1"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-15 11:40:03 ERROR [web] timeout'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 39), match='2026-03-15 11:40:03 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 15, 11, 40, 3)",
+       "t": "datetime"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 1, 'timeout': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 1",
+        "'timeout': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 1})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 1"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-15 11:40:03 ERROR [web] timeout'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 39), match='2026-03-15 11:40:03 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 15, 11, 40, 3)",
+       "t": "datetime"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 1, 'timeout': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 1",
+        "'timeout': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 2})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 2"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-15 11:40:03 ERROR [web] timeout'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 39), match='2026-03-15 11:40:03 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 15, 11, 40, 3)",
+       "t": "datetime"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 1, 'timeout': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 1",
+        "'timeout': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 2})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 2"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-16 09:05:44 ERROR [db] connection lost'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 39), match='2026-03-15 11:40:03 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 15, 11, 40, 3)",
+       "t": "datetime"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 1, 'timeout': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 1",
+        "'timeout': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 2})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 2"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-16 09:05:44 ERROR [db] connection lost'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 46), match='2026-03-16 09:05:44 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 15, 11, 40, 3)",
+       "t": "datetime"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 1, 'timeout': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 1",
+        "'timeout': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 2})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 2"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-16 09:05:44 ERROR [db] connection lost'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 46), match='2026-03-16 09:05:44 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 15, 11, 40, 3)",
+       "t": "datetime"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 1, 'timeout': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 1",
+        "'timeout': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 2})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 2"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-16 09:05:44 ERROR [db] connection lost'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 46), match='2026-03-16 09:05:44 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 16, 9, 5, 44)",
+       "t": "datetime"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 2, 'timeout': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 2",
+        "'timeout': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 2})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 2"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-16 09:05:44 ERROR [db] connection lost'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 46), match='2026-03-16 09:05:44 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 16, 9, 5, 44)",
+       "t": "datetime"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 2, 'timeout': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 2",
+        "'timeout': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 2, '2026-03-16': 1})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 2",
+        "'2026-03-16': 1"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-16 09:05:44 ERROR [db] connection lost'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 46), match='2026-03-16 09:05:44 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 16, 9, 5, 44)",
+       "t": "datetime"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 2, 'timeout': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 2",
+        "'timeout': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 2, '2026-03-16': 1})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 2",
+        "'2026-03-16': 1"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-16 09:05:44 ERROR [db] connection lost'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 46), match='2026-03-16 09:05:44 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 16, 9, 5, 44)",
+       "t": "datetime"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 2, 'timeout': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 2",
+        "'timeout': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 2, '2026-03-16': 1})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 2",
+        "'2026-03-16': 1"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-16 09:05:44 ERROR [db] connection lost'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 46), match='2026-03-16 09:05:44 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 16, 9, 5, 44)",
+       "t": "datetime"
+      },
+      "f": {
+       "r": "TextIOWrapper('report.csv')",
+       "t": "TextIOWrapper"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 2, 'timeout': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 2",
+        "'timeout': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 2, '2026-03-16': 1})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 2",
+        "'2026-03-16': 1"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-16 09:05:44 ERROR [db] connection lost'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 46), match='2026-03-16 09:05:44 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 16, 9, 5, 44)",
+       "t": "datetime"
+      },
+      "f": {
+       "r": "TextIOWrapper('report.csv')",
+       "t": "TextIOWrapper"
+      },
+      "writer": {
+       "r": "writer",
+       "t": "writer",
+       "items": [],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 2, 'timeout': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 2",
+        "'timeout': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 2, '2026-03-16': 1})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 2",
+        "'2026-03-16': 1"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-16 09:05:44 ERROR [db] connection lost'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 46), match='2026-03-16 09:05:44 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 16, 9, 5, 44)",
+       "t": "datetime"
+      },
+      "f": {
+       "r": "TextIOWrapper('report.csv')",
+       "t": "TextIOWrapper"
+      },
+      "writer": {
+       "r": "writer",
+       "t": "writer",
+       "items": [],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 2, 'timeout': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 2",
+        "'timeout': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 2, '2026-03-16': 1})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 2",
+        "'2026-03-16': 1"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-16 09:05:44 ERROR [db] connection lost'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 46), match='2026-03-16 09:05:44 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 16, 9, 5, 44)",
+       "t": "datetime"
+      },
+      "f": {
+       "r": "TextIOWrapper('report.csv')",
+       "t": "TextIOWrapper"
+      },
+      "writer": {
+       "r": "writer",
+       "t": "writer",
+       "items": [],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 2, 'timeout': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 2",
+        "'timeout': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 2, '2026-03-16': 1})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 2",
+        "'2026-03-16': 1"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-16 09:05:44 ERROR [db] connection lost'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 46), match='2026-03-16 09:05:44 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 16, 9, 5, 44)",
+       "t": "datetime"
+      },
+      "f": {
+       "r": "TextIOWrapper('report.csv')",
+       "t": "TextIOWrapper"
+      },
+      "writer": {
+       "r": "writer",
+       "t": "writer",
+       "items": [],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 2, 'timeout': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 2",
+        "'timeout': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 2, '2026-03-16': 1})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 2",
+        "'2026-03-16': 1"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-16 09:05:44 ERROR [db] connection lost'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 46), match='2026-03-16 09:05:44 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 16, 9, 5, 44)",
+       "t": "datetime"
+      },
+      "f": {
+       "r": "TextIOWrapper('report.csv')",
+       "t": "TextIOWrapper"
+      },
+      "writer": {
+       "r": "writer",
+       "t": "writer",
+       "items": [],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "{'2026-03-15': 2, '2026-03-16': 1}\n"
+  },
+  {
+   "line": 29,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "datetime": {
+       "r": "datetime",
+       "t": "class"
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "log": {
+       "r": "Path('app.log')",
+       "t": "WindowsPath"
+      },
+      "LINE": {
+       "r": "re.compile('(\\\\S+ \\\\S+) (\\\\w+) \\\\[(\\\\w+)\\\\] (.+)')",
+       "t": "Pattern"
+      },
+      "errors": {
+       "r": "Counter({'connection lost': 2, 'timeout': 1})",
+       "t": "Counter",
+       "items": [
+        "'connection lost': 2",
+        "'timeout': 1"
+       ],
+       "ref": 1
+      },
+      "by_day": {
+       "r": "Counter({'2026-03-15': 2, '2026-03-16': 1})",
+       "t": "Counter",
+       "items": [
+        "'2026-03-15': 2",
+        "'2026-03-16': 1"
+       ],
+       "ref": 2
+      },
+      "line": {
+       "r": "'2026-03-16 09:05:44 ERROR [db] connection lost'",
+       "t": "str"
+      },
+      "m": {
+       "r": "<re.Match object; span=(0, 46), match='2026-03-16 09:05:44 …",
+       "t": "Match"
+      },
+      "when": {
+       "r": "datetime.datetime(2026, 3, 16, 9, 5, 44)",
+       "t": "datetime"
+      },
+      "f": {
+       "r": "TextIOWrapper('report.csv')",
+       "t": "TextIOWrapper"
+      },
+      "writer": {
+       "r": "writer",
+       "t": "writer",
+       "items": [],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "{'2026-03-15': 2, '2026-03-16': 1}\nmessage,count\nconnection lost,2\ntimeout,1\n\n"
+  }
+ ]
+}

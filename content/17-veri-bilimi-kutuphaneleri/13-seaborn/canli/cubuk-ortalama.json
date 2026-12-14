@@ -1,0 +1,1103 @@
+{
+ "setup": [
+  "import matplotlib.pyplot as plt",
+  "import numpy as np",
+  "import pandas as pd",
+  "import seaborn as sns",
+  "",
+  "rng = np.random.default_rng(14)",
+  "n = 240",
+  "df = pd.DataFrame({",
+  "    \"store\": rng.choice([\"Izmir\", \"Ankara\", \"Bursa\"], n),",
+  "    \"day\": rng.choice([\"Mon\", \"Tue\", \"Wed\", \"Thu\", \"Fri\", \"Sat\", \"Sun\"], n),",
+  "    \"hour\": rng.integers(9, 21, n),",
+  "})",
+  "df[\"weekend\"] = df[\"day\"].isin([\"Sat\", \"Sun\"])",
+  "noise = rng.normal(0, 15, n)",
+  "df[\"sales\"] = (50 + 4 * df[\"hour\"] + 30 * df[\"weekend\"] + noise).round(1)"
+ ],
+ "code": [
+  "fig, ax = plt.subplots(figsize=(6, 3), layout=\"constrained\")",
+  "sns.barplot(df, x=\"store\", y=\"sales\", order=[\"Izmir\", \"Ankara\", \"Bursa\"], ax=ax)",
+  "heights = [round(float(p.get_height()), 1) for p in ax.patches]",
+  "means = df.groupby(\"store\")[\"sales\"].mean().round(1)",
+  "print(heights)",
+  "print(means[[\"Izmir\", \"Ankara\", \"Bursa\"]].tolist())",
+  "print(df.groupby(\"store\")[\"sales\"].sum().round(0).astype(int).to_dict())"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "Bir Figure ve içinde tek Axes (çizim alanı) kurulur: `fig` ve `ax`.",
+    "en": "One Figure with a single Axes (drawing area) is created: `fig` and `ax`."
+   },
+   "why": {
+    "tr": "seaborn kendi tuvalini açmaz; çizimi verdiğimiz `ax`'e yapar. `df` satış tablosu (240 satır, 5 sütun) hazırlıkta kuruldu.",
+    "en": "seaborn does not open a canvas of its own; it draws on the `ax` we give it. The sales table `df` (240 rows, 5 columns) was built in the setup."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`sns.barplot` her mağaza için bir çubuk çizer; `ax`'in eksen adları `store` ve `sales` olur.",
+    "en": "`sns.barplot` draws one bar per store; the axis names of `ax` become `store` and `sales`."
+   },
+   "why": {
+    "tr": "Eksen adlarını seaborn, `x=` ve `y=` ile verdiğimiz sütun adlarından yazar. `order=` çubukların sırasını belirler.",
+    "en": "seaborn writes the axis names from the column names we gave with `x=` and `y=`. `order=` sets the order of the bars."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Her çubuğun yüksekliği okunur: `heights` `[116.6, 116.9, 118.9]` olur.",
+    "en": "The height of each bar is read: `heights` becomes `[116.6, 116.9, 118.9]`."
+   },
+   "why": {
+    "tr": "`ax.patches` çizilmiş dikdörtgenlerdir; bir çubuğun `get_height()` değeri, o çubuğun gösterdiği sayıdır.",
+    "en": "`ax.patches` are the rectangles that were drawn; the `get_height()` of a bar is the number that bar shows."
+   },
+   "ask": {
+    "type": "value",
+    "var": "heights",
+    "choices": [
+     "[116.6, 116.9, 118.9]",
+     "[10140, 7714, 10341]"
+    ],
+    "q": {
+     "tr": "Sence üç çubuğun yüksekliği (`heights`) nasıl çıkar?",
+     "en": "How do you think the heights of the three bars (`heights`) come out?"
+    },
+    "explain": {
+     "tr": "`barplot` her grubun **ortalamasını** çizer, toplamını değil; ortalamalar birbirine yakın olduğu için çubuklar da neredeyse eşit boyda.",
+     "en": "`barplot` draws the **mean** of each group, not the total; the means are close, so the bars are almost the same height."
+    }
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "pandas ile her mağazanın `sales` ortalaması hesaplanır ve `means` olur.",
+    "en": "pandas works out the mean `sales` of each store and stores it in `means`."
+   },
+   "why": {
+    "tr": "`groupby(\"store\")` satırları mağazaya göre gruplar, `mean()` her grubun ortalamasını alır, `round(1)` tek ondalığa yuvarlar.",
+    "en": "`groupby(\"store\")` groups the rows by store, `mean()` takes the mean of each group and `round(1)` rounds to one decimal."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Çubuk yükseklikleri yazılır: `[116.6, 116.9, 118.9]`.",
+    "en": "The bar heights are printed: `[116.6, 116.9, 118.9]`."
+   },
+   "why": {
+    "tr": "Bu, grafikte görülen değerdir.",
+    "en": "These are the values you see in the chart."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Pandas ortalamaları aynı sırayla yazılır: `[116.6, 116.9, 118.9]`.",
+    "en": "The pandas means are printed in the same order: `[116.6, 116.9, 118.9]`."
+   },
+   "why": {
+    "tr": "İki liste birebir aynı: `barplot`'un çubuğu, `groupby` ortalamasından başka bir şey değil. `means[[...]]` sırayı çubuklarla eşitlemek için.",
+    "en": "The two lists are identical: a `barplot` bar is nothing but the `groupby` mean. `means[[...]]` makes the order match the bars."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Aynı gruplar için toplamlar yazılır: Ankara 7714, Bursa 10341, Izmir 10140.",
+    "en": "The totals for the same groups are printed: Ankara 7714, Bursa 10341, Izmir 10140."
+   },
+   "why": {
+    "tr": "Toplamda Ankara belirgin küçük, çünkü ortalaması yakın olsa da kaydı daha az. Çubuk toplamı değil ortalamayı gösterir; toplam isteniyorsa `estimator=\"sum\"` verilir.",
+    "en": "In totals Ankara is clearly smaller: its mean is close to the others, but it has fewer records. A bar shows the mean, not the total; for totals pass `estimator=\"sum\"`."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "240",
+       "t": "int"
+      },
+      "df": {
+       "r": "DataFrame 240×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "store",
+         "day",
+         "hour",
+         "weekend",
+         "sales"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "'Tue'",
+          "13",
+          "False",
+          "97.3"
+         ],
+         [
+          "'Bursa'",
+          "'Sat'",
+          "9",
+          "True",
+          "134.3"
+         ],
+         [
+          "'Ankara'",
+          "'Thu'",
+          "9",
+          "False",
+          "117.1"
+         ],
+         [
+          "'Ankara'",
+          "'Thu'",
+          "18",
+          "False",
+          "108.5"
+         ],
+         [
+          "'Izmir'",
+          "'Fri'",
+          "14",
+          "False",
+          "113.4"
+         ],
+         [
+          "'Bursa'",
+          "'Mon'",
+          "16",
+          "False",
+          "116.5"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "noise": {
+       "r": "array([ -4.7048822 , 18.30514379, 31.14374795, -13.50482971…",
+       "t": "ndarray",
+       "items": [
+        "-4.704882198182721",
+        "18.30514379198693",
+        "31.143747951176483",
+        "-13.50482971242206",
+        "7.3700141456785255",
+        "2.5217787904952993",
+        "-4.443773061367368",
+        "-4.392748718944135",
+        "-4.602582805415798",
+        "0.32283109322597925",
+        "-22.63839443876199",
+        "0.3695478283674148",
+        "…"
+       ]
+      },
+      "fig": {
+       "r": "<Figure size 600x300 with 1 Axes>",
+       "t": "Figure"
+      },
+      "ax": {
+       "r": "<Axes: >",
+       "t": "Axes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "240",
+       "t": "int"
+      },
+      "df": {
+       "r": "DataFrame 240×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "store",
+         "day",
+         "hour",
+         "weekend",
+         "sales"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "'Tue'",
+          "13",
+          "False",
+          "97.3"
+         ],
+         [
+          "'Bursa'",
+          "'Sat'",
+          "9",
+          "True",
+          "134.3"
+         ],
+         [
+          "'Ankara'",
+          "'Thu'",
+          "9",
+          "False",
+          "117.1"
+         ],
+         [
+          "'Ankara'",
+          "'Thu'",
+          "18",
+          "False",
+          "108.5"
+         ],
+         [
+          "'Izmir'",
+          "'Fri'",
+          "14",
+          "False",
+          "113.4"
+         ],
+         [
+          "'Bursa'",
+          "'Mon'",
+          "16",
+          "False",
+          "116.5"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "noise": {
+       "r": "array([ -4.7048822 , 18.30514379, 31.14374795, -13.50482971…",
+       "t": "ndarray",
+       "items": [
+        "-4.704882198182721",
+        "18.30514379198693",
+        "31.143747951176483",
+        "-13.50482971242206",
+        "7.3700141456785255",
+        "2.5217787904952993",
+        "-4.443773061367368",
+        "-4.392748718944135",
+        "-4.602582805415798",
+        "0.32283109322597925",
+        "-22.63839443876199",
+        "0.3695478283674148",
+        "…"
+       ]
+      },
+      "fig": {
+       "r": "<Figure size 600x300 with 1 Axes>",
+       "t": "Figure"
+      },
+      "ax": {
+       "r": "<Axes: xlabel='store', ylabel='sales'>",
+       "t": "Axes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "240",
+       "t": "int"
+      },
+      "df": {
+       "r": "DataFrame 240×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "store",
+         "day",
+         "hour",
+         "weekend",
+         "sales"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "'Tue'",
+          "13",
+          "False",
+          "97.3"
+         ],
+         [
+          "'Bursa'",
+          "'Sat'",
+          "9",
+          "True",
+          "134.3"
+         ],
+         [
+          "'Ankara'",
+          "'Thu'",
+          "9",
+          "False",
+          "117.1"
+         ],
+         [
+          "'Ankara'",
+          "'Thu'",
+          "18",
+          "False",
+          "108.5"
+         ],
+         [
+          "'Izmir'",
+          "'Fri'",
+          "14",
+          "False",
+          "113.4"
+         ],
+         [
+          "'Bursa'",
+          "'Mon'",
+          "16",
+          "False",
+          "116.5"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "noise": {
+       "r": "array([ -4.7048822 , 18.30514379, 31.14374795, -13.50482971…",
+       "t": "ndarray",
+       "items": [
+        "-4.704882198182721",
+        "18.30514379198693",
+        "31.143747951176483",
+        "-13.50482971242206",
+        "7.3700141456785255",
+        "2.5217787904952993",
+        "-4.443773061367368",
+        "-4.392748718944135",
+        "-4.602582805415798",
+        "0.32283109322597925",
+        "-22.63839443876199",
+        "0.3695478283674148",
+        "…"
+       ]
+      },
+      "fig": {
+       "r": "<Figure size 600x300 with 1 Axes>",
+       "t": "Figure"
+      },
+      "ax": {
+       "r": "<Axes: xlabel='store', ylabel='sales'>",
+       "t": "Axes"
+      },
+      "heights": {
+       "r": "[116.6, 116.9, 118.9]",
+       "t": "list",
+       "items": [
+        "116.6",
+        "116.9",
+        "118.9"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "240",
+       "t": "int"
+      },
+      "df": {
+       "r": "DataFrame 240×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "store",
+         "day",
+         "hour",
+         "weekend",
+         "sales"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "'Tue'",
+          "13",
+          "False",
+          "97.3"
+         ],
+         [
+          "'Bursa'",
+          "'Sat'",
+          "9",
+          "True",
+          "134.3"
+         ],
+         [
+          "'Ankara'",
+          "'Thu'",
+          "9",
+          "False",
+          "117.1"
+         ],
+         [
+          "'Ankara'",
+          "'Thu'",
+          "18",
+          "False",
+          "108.5"
+         ],
+         [
+          "'Izmir'",
+          "'Fri'",
+          "14",
+          "False",
+          "113.4"
+         ],
+         [
+          "'Bursa'",
+          "'Mon'",
+          "16",
+          "False",
+          "116.5"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "noise": {
+       "r": "array([ -4.7048822 , 18.30514379, 31.14374795, -13.50482971…",
+       "t": "ndarray",
+       "items": [
+        "-4.704882198182721",
+        "18.30514379198693",
+        "31.143747951176483",
+        "-13.50482971242206",
+        "7.3700141456785255",
+        "2.5217787904952993",
+        "-4.443773061367368",
+        "-4.392748718944135",
+        "-4.602582805415798",
+        "0.32283109322597925",
+        "-22.63839443876199",
+        "0.3695478283674148",
+        "…"
+       ]
+      },
+      "fig": {
+       "r": "<Figure size 600x300 with 1 Axes>",
+       "t": "Figure"
+      },
+      "ax": {
+       "r": "<Axes: xlabel='store', ylabel='sales'>",
+       "t": "Axes"
+      },
+      "heights": {
+       "r": "[116.6, 116.9, 118.9]",
+       "t": "list",
+       "items": [
+        "116.6",
+        "116.9",
+        "118.9"
+       ],
+       "ref": 1
+      },
+      "means": {
+       "r": "Series (3)",
+       "t": "Series",
+       "items": [
+        "Ankara: 116.9",
+        "Bursa: 118.9",
+        "Izmir: 116.6"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "240",
+       "t": "int"
+      },
+      "df": {
+       "r": "DataFrame 240×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "store",
+         "day",
+         "hour",
+         "weekend",
+         "sales"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "'Tue'",
+          "13",
+          "False",
+          "97.3"
+         ],
+         [
+          "'Bursa'",
+          "'Sat'",
+          "9",
+          "True",
+          "134.3"
+         ],
+         [
+          "'Ankara'",
+          "'Thu'",
+          "9",
+          "False",
+          "117.1"
+         ],
+         [
+          "'Ankara'",
+          "'Thu'",
+          "18",
+          "False",
+          "108.5"
+         ],
+         [
+          "'Izmir'",
+          "'Fri'",
+          "14",
+          "False",
+          "113.4"
+         ],
+         [
+          "'Bursa'",
+          "'Mon'",
+          "16",
+          "False",
+          "116.5"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "noise": {
+       "r": "array([ -4.7048822 , 18.30514379, 31.14374795, -13.50482971…",
+       "t": "ndarray",
+       "items": [
+        "-4.704882198182721",
+        "18.30514379198693",
+        "31.143747951176483",
+        "-13.50482971242206",
+        "7.3700141456785255",
+        "2.5217787904952993",
+        "-4.443773061367368",
+        "-4.392748718944135",
+        "-4.602582805415798",
+        "0.32283109322597925",
+        "-22.63839443876199",
+        "0.3695478283674148",
+        "…"
+       ]
+      },
+      "fig": {
+       "r": "<Figure size 600x300 with 1 Axes>",
+       "t": "Figure"
+      },
+      "ax": {
+       "r": "<Axes: xlabel='store', ylabel='sales'>",
+       "t": "Axes"
+      },
+      "heights": {
+       "r": "[116.6, 116.9, 118.9]",
+       "t": "list",
+       "items": [
+        "116.6",
+        "116.9",
+        "118.9"
+       ],
+       "ref": 1
+      },
+      "means": {
+       "r": "Series (3)",
+       "t": "Series",
+       "items": [
+        "Ankara: 116.9",
+        "Bursa: 118.9",
+        "Izmir: 116.6"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "[116.6, 116.9, 118.9]\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "240",
+       "t": "int"
+      },
+      "df": {
+       "r": "DataFrame 240×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "store",
+         "day",
+         "hour",
+         "weekend",
+         "sales"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "'Tue'",
+          "13",
+          "False",
+          "97.3"
+         ],
+         [
+          "'Bursa'",
+          "'Sat'",
+          "9",
+          "True",
+          "134.3"
+         ],
+         [
+          "'Ankara'",
+          "'Thu'",
+          "9",
+          "False",
+          "117.1"
+         ],
+         [
+          "'Ankara'",
+          "'Thu'",
+          "18",
+          "False",
+          "108.5"
+         ],
+         [
+          "'Izmir'",
+          "'Fri'",
+          "14",
+          "False",
+          "113.4"
+         ],
+         [
+          "'Bursa'",
+          "'Mon'",
+          "16",
+          "False",
+          "116.5"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "noise": {
+       "r": "array([ -4.7048822 , 18.30514379, 31.14374795, -13.50482971…",
+       "t": "ndarray",
+       "items": [
+        "-4.704882198182721",
+        "18.30514379198693",
+        "31.143747951176483",
+        "-13.50482971242206",
+        "7.3700141456785255",
+        "2.5217787904952993",
+        "-4.443773061367368",
+        "-4.392748718944135",
+        "-4.602582805415798",
+        "0.32283109322597925",
+        "-22.63839443876199",
+        "0.3695478283674148",
+        "…"
+       ]
+      },
+      "fig": {
+       "r": "<Figure size 600x300 with 1 Axes>",
+       "t": "Figure"
+      },
+      "ax": {
+       "r": "<Axes: xlabel='store', ylabel='sales'>",
+       "t": "Axes"
+      },
+      "heights": {
+       "r": "[116.6, 116.9, 118.9]",
+       "t": "list",
+       "items": [
+        "116.6",
+        "116.9",
+        "118.9"
+       ],
+       "ref": 1
+      },
+      "means": {
+       "r": "Series (3)",
+       "t": "Series",
+       "items": [
+        "Ankara: 116.9",
+        "Bursa: 118.9",
+        "Izmir: 116.6"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "[116.6, 116.9, 118.9]\n[116.6, 116.9, 118.9]\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "n": {
+       "r": "240",
+       "t": "int"
+      },
+      "df": {
+       "r": "DataFrame 240×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "store",
+         "day",
+         "hour",
+         "weekend",
+         "sales"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "'Tue'",
+          "13",
+          "False",
+          "97.3"
+         ],
+         [
+          "'Bursa'",
+          "'Sat'",
+          "9",
+          "True",
+          "134.3"
+         ],
+         [
+          "'Ankara'",
+          "'Thu'",
+          "9",
+          "False",
+          "117.1"
+         ],
+         [
+          "'Ankara'",
+          "'Thu'",
+          "18",
+          "False",
+          "108.5"
+         ],
+         [
+          "'Izmir'",
+          "'Fri'",
+          "14",
+          "False",
+          "113.4"
+         ],
+         [
+          "'Bursa'",
+          "'Mon'",
+          "16",
+          "False",
+          "116.5"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "noise": {
+       "r": "array([ -4.7048822 , 18.30514379, 31.14374795, -13.50482971…",
+       "t": "ndarray",
+       "items": [
+        "-4.704882198182721",
+        "18.30514379198693",
+        "31.143747951176483",
+        "-13.50482971242206",
+        "7.3700141456785255",
+        "2.5217787904952993",
+        "-4.443773061367368",
+        "-4.392748718944135",
+        "-4.602582805415798",
+        "0.32283109322597925",
+        "-22.63839443876199",
+        "0.3695478283674148",
+        "…"
+       ]
+      },
+      "fig": {
+       "r": "<Figure size 600x300 with 1 Axes>",
+       "t": "Figure"
+      },
+      "ax": {
+       "r": "<Axes: xlabel='store', ylabel='sales'>",
+       "t": "Axes"
+      },
+      "heights": {
+       "r": "[116.6, 116.9, 118.9]",
+       "t": "list",
+       "items": [
+        "116.6",
+        "116.9",
+        "118.9"
+       ],
+       "ref": 1
+      },
+      "means": {
+       "r": "Series (3)",
+       "t": "Series",
+       "items": [
+        "Ankara: 116.9",
+        "Bursa: 118.9",
+        "Izmir: 116.6"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "[116.6, 116.9, 118.9]\n[116.6, 116.9, 118.9]\n{'Ankara': 7714, 'Bursa': 10341, 'Izmir': 10140}\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "rng": {
+     "r": "Generator(PCG64)",
+     "t": "Generator"
+    },
+    "n": {
+     "r": "240",
+     "t": "int"
+    },
+    "df": {
+     "r": "DataFrame 240×5",
+     "t": "DataFrame",
+     "table": {
+      "cols": [
+       "store",
+       "day",
+       "hour",
+       "weekend",
+       "sales"
+      ],
+      "index": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "4",
+       "5"
+      ],
+      "rows": [
+       [
+        "'Izmir'",
+        "'Tue'",
+        "13",
+        "False",
+        "97.3"
+       ],
+       [
+        "'Bursa'",
+        "'Sat'",
+        "9",
+        "True",
+        "134.3"
+       ],
+       [
+        "'Ankara'",
+        "'Thu'",
+        "9",
+        "False",
+        "117.1"
+       ],
+       [
+        "'Ankara'",
+        "'Thu'",
+        "18",
+        "False",
+        "108.5"
+       ],
+       [
+        "'Izmir'",
+        "'Fri'",
+        "14",
+        "False",
+        "113.4"
+       ],
+       [
+        "'Bursa'",
+        "'Mon'",
+        "16",
+        "False",
+        "116.5"
+       ]
+      ],
+      "more": true,
+      "wide": false
+     }
+    },
+    "noise": {
+     "r": "array([ -4.7048822 , 18.30514379, 31.14374795, -13.50482971…",
+     "t": "ndarray",
+     "items": [
+      "-4.704882198182721",
+      "18.30514379198693",
+      "31.143747951176483",
+      "-13.50482971242206",
+      "7.3700141456785255",
+      "2.5217787904952993",
+      "-4.443773061367368",
+      "-4.392748718944135",
+      "-4.602582805415798",
+      "0.32283109322597925",
+      "-22.63839443876199",
+      "0.3695478283674148",
+      "…"
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -113,6 +113,10 @@ print(len(ax.lines))
 2
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: aylik-gelir -->
+
 <figure class="fig">
 <svg style="stroke-linejoin:round;stroke-linecap:butt" xmlns:xlink="http://www.w3.org/1999/xlink" width="440.398185pt" height="224.39952pt" viewBox="0 0 440.398185 224.39952" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <g id="figure_1">

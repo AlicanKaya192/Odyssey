@@ -45,6 +45,10 @@ def load_scores(path: str) -> dict[str, int]:
     return scores
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: puan-oku -->
+
 There are **nine sections** in those ten lines: variables, operators,
 conditions, loops, functions, dictionaries, error handling, type annotations
 and file handling. None of them was enough on its own; together they do a job.

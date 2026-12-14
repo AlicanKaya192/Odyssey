@@ -88,6 +88,10 @@ test_fraction
 AssertionError: 1 != 1.5
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: hatali-test -->
+
 - `average` uses `//` (floor division) by mistake. For `[2, 4]` the result is
   still right (3); the bug only shows with an average that has a fraction.
   **A single "happy path" test would have missed this bug**; tests must cover

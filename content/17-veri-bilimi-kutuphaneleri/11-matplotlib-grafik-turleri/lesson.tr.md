@@ -580,6 +580,10 @@ print([float(p.get_y()) for p in right.patches[3:]])
 [80.0, 120.0, 50.0]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: gruplu-yigili -->
+
 <figure class="fig">
 <svg style="stroke-linejoin:round;stroke-linecap:butt" xmlns:xlink="http://www.w3.org/1999/xlink" width="548.39952pt" height="224.39952pt" viewBox="0 0 548.39952 224.39952" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <g id="figure_1">
