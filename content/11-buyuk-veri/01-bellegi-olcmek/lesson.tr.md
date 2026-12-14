@@ -156,6 +156,10 @@ print(df["city"].memory_usage())
 print(df["city"].memory_usage(deep=True))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: derin-olcum -->
+
 ```text
 800132
 5546681

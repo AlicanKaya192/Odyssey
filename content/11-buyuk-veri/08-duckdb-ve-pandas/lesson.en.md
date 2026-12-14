@@ -182,6 +182,10 @@ print(city_orders("Izmir"), city_orders("Konya"))
 print(city_orders("Izmir' OR '1'='1"))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: parametre -->
+
 ```text
 129921 69896
 0

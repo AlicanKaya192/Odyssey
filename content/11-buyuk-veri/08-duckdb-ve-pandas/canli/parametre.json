@@ -1,0 +1,1080 @@
+{
+ "setup": [
+  "import duckdb",
+  "import pandas as pd",
+  "df = pd.DataFrame({",
+  "    \"order_id\": range(1, 16),",
+  "    \"order_time\": pd.date_range(\"2024-11-10\", periods=15, freq=\"4D\").astype(str),",
+  "    \"customer_id\": [(i * 7919) % 90000 + 1000 for i in range(15)],",
+  "    \"city\": [[\"Istanbul\", \"Trabzon\", \"Konya\", \"Izmir\"][i % 4] for i in range(15)],",
+  "    \"category\": [[\"toys\", \"clothing\", \"electronics\"][i % 3] for i in range(15)],",
+  "    \"quantity\": [i % 5 + 1 for i in range(15)],",
+  "    \"unit_price\": [round(50 + (i * 137.31) % 400, 2) for i in range(15)],",
+  "    \"payment\": [[\"card\", \"transfer\", \"cash\"][i % 3] for i in range(15)],",
+  "})",
+  "df.to_parquet(\"orders.parquet\", index=False)"
+ ],
+ "code": [
+  "def city_orders(city):",
+  "    return duckdb.execute(",
+  "        \"SELECT count(*) FROM 'orders.parquet' WHERE city = ?\", [city]",
+  "    ).fetchone()[0]",
+  "",
+  "print(city_orders(\"Izmir\"), city_orders(\"Konya\"))",
+  "print(city_orders(\"Izmir' OR '1'='1\"))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`city_orders` fonksiyonu tanımlanır.",
+    "en": "The function `city_orders` is defined."
+   },
+   "why": {
+    "tr": "`def` fonksiyonu yalnızca hazırlar, içini çalıştırmaz. Bu örnekteki `orders.parquet` dosyası 15 siparişlik küçük bir örnek.",
+    "en": "`def` only sets the function up, it does not run its body. The `orders.parquet` file in this example is a small sample of 15 orders."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`city_orders(\"Izmir\")` çağrılır: `city` `'Izmir'` olur.",
+    "en": "`city_orders(\"Izmir\")` is called: `city` becomes `'Izmir'`."
+   },
+   "why": {
+    "tr": "`print` iki çağrıyı da hesaplayıp sonra yazacak; bu yüzden ekrana henüz bir şey çıkmadı.",
+    "en": "`print` will work out both calls and write afterwards, so nothing is on the screen yet."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`execute` sorguyu çalıştırır: `?` yerine `'Izmir'` konur.",
+    "en": "`execute` runs the query: `?` is replaced by `'Izmir'`."
+   },
+   "why": {
+    "tr": "Değer, sorgu metnine yapıştırılmaz; ayrı gönderilir. DuckDB onu her zaman veri sayar.",
+    "en": "The value is not pasted into the query text; it is sent separately. DuckDB always treats it as data."
+   }
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon 3 döndürür: Izmir'in 3 siparişi var.",
+    "en": "The function returns 3: Izmir has 3 orders."
+   },
+   "why": {
+    "tr": "`fetchone()` sonucun ilk satırını verir, `[0]` o satırın ilk değerini alır. Sıra şimdi ikinci çağrıda.",
+    "en": "`fetchone()` gives the first row of the result and `[0]` takes the first value of that row. Next comes the second call."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`city_orders(\"Konya\")` içinde `execute` çalışır: `city` `'Konya'`.",
+    "en": "Inside `city_orders(\"Konya\")` `execute` runs: `city` is `'Konya'`."
+   },
+   "why": {
+    "tr": "Aynı fonksiyon başka bir değerle çağrıldı; sorgu aynı, `?` yerine konan değer farklı.",
+    "en": "The same function was called with another value; the query is the same, only the value that replaces `?` differs."
+   }
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon 4 döndürür; `print` ekrana `3 4` yazar.",
+    "en": "The function returns 4; `print` shows `3 4` on screen."
+   },
+   "why": {
+    "tr": "`print` iki sonucu araya boşluk koyarak yazar.",
+    "en": "`print` writes the two results with a space between them."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`city_orders(\"Izmir' OR '1'='1\")` çağrılır: `city` içinde tırnaklı, kötü niyetli bir metin olur.",
+    "en": "`city_orders(\"Izmir' OR '1'='1\")` is called: `city` holds a malicious text with quotes in it."
+   },
+   "why": {
+    "tr": "Bu metin sorgunun içine yapıştırılsaydı `OR '1'='1'` her satırda doğru olur ve sorgu bütün siparişleri sayardı. Buna SQL enjeksiyonu denir.",
+    "en": "If this text were pasted into the query, `OR '1'='1'` would be true for every row and the query would count every order. This is called SQL injection."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`execute` sorguyu çalıştırır: metin `?` yerine **veri** olarak konur.",
+    "en": "`execute` runs the query: the text replaces `?` as **data**."
+   },
+   "why": {
+    "tr": "DuckDB bu metni sorgunun parçası saymaz; adı tam olarak bu metin olan bir şehir arar.",
+    "en": "DuckDB does not treat the text as part of the query; it looks for a city whose name is exactly this text."
+   }
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon 0 döndürür; `print` ekrana `0` yazar.",
+    "en": "The function returns 0; `print` shows `0` on screen."
+   },
+   "why": {
+    "tr": "Böyle bir şehir yok, bu yüzden hiç satır eşleşmedi. Metin sorguya birleştirilseydi 15 sipariş sayılırdı.",
+    "en": "There is no such city, so no row matched. If the text had been joined into the query, 15 orders would have been counted."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "15",
+     "0",
+     "3"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar?",
+     "en": "What does it show?"
+    },
+    "explain": {
+     "tr": "`?` ile verilen değer sorgunun parçası olamaz. Metin bir şehir adı gibi aranır; öyle bir şehir olmadığı için sonuç 0. 15 yalnızca metin sorguya birleştirilseydi çıkardı.",
+     "en": "A value given with `?` cannot become part of the query. The text is looked up like a city name; there is no such city, so the result is 0. You would get 15 only if the text were joined into the query."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "df": {
+       "r": "DataFrame 15×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category",
+         "quantity"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'2024-11-10'",
+          "1000",
+          "'Istanbul'",
+          "'toys'",
+          "1"
+         ],
+         [
+          "2",
+          "'2024-11-14'",
+          "8919",
+          "'Trabzon'",
+          "'clothing'",
+          "2"
+         ],
+         [
+          "3",
+          "'2024-11-18'",
+          "16838",
+          "'Konya'",
+          "'electronics'",
+          "3"
+         ],
+         [
+          "4",
+          "'2024-11-22'",
+          "24757",
+          "'Izmir'",
+          "'toys'",
+          "4"
+         ],
+         [
+          "5",
+          "'2024-11-26'",
+          "32676",
+          "'Istanbul'",
+          "'clothing'",
+          "5"
+         ],
+         [
+          "6",
+          "'2024-11-30'",
+          "40595",
+          "'Trabzon'",
+          "'electronics'",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "city_orders": {
+       "r": "city_orders",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "df": {
+       "r": "DataFrame 15×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category",
+         "quantity"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'2024-11-10'",
+          "1000",
+          "'Istanbul'",
+          "'toys'",
+          "1"
+         ],
+         [
+          "2",
+          "'2024-11-14'",
+          "8919",
+          "'Trabzon'",
+          "'clothing'",
+          "2"
+         ],
+         [
+          "3",
+          "'2024-11-18'",
+          "16838",
+          "'Konya'",
+          "'electronics'",
+          "3"
+         ],
+         [
+          "4",
+          "'2024-11-22'",
+          "24757",
+          "'Izmir'",
+          "'toys'",
+          "4"
+         ],
+         [
+          "5",
+          "'2024-11-26'",
+          "32676",
+          "'Istanbul'",
+          "'clothing'",
+          "5"
+         ],
+         [
+          "6",
+          "'2024-11-30'",
+          "40595",
+          "'Trabzon'",
+          "'electronics'",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "city_orders": {
+       "r": "city_orders",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "city_orders",
+     "vars": {
+      "city": {
+       "r": "'Izmir'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "df": {
+       "r": "DataFrame 15×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category",
+         "quantity"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'2024-11-10'",
+          "1000",
+          "'Istanbul'",
+          "'toys'",
+          "1"
+         ],
+         [
+          "2",
+          "'2024-11-14'",
+          "8919",
+          "'Trabzon'",
+          "'clothing'",
+          "2"
+         ],
+         [
+          "3",
+          "'2024-11-18'",
+          "16838",
+          "'Konya'",
+          "'electronics'",
+          "3"
+         ],
+         [
+          "4",
+          "'2024-11-22'",
+          "24757",
+          "'Izmir'",
+          "'toys'",
+          "4"
+         ],
+         [
+          "5",
+          "'2024-11-26'",
+          "32676",
+          "'Istanbul'",
+          "'clothing'",
+          "5"
+         ],
+         [
+          "6",
+          "'2024-11-30'",
+          "40595",
+          "'Trabzon'",
+          "'electronics'",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "city_orders": {
+       "r": "city_orders",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "city_orders",
+     "vars": {
+      "city": {
+       "r": "'Izmir'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "value": "3",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "df": {
+       "r": "DataFrame 15×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category",
+         "quantity"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'2024-11-10'",
+          "1000",
+          "'Istanbul'",
+          "'toys'",
+          "1"
+         ],
+         [
+          "2",
+          "'2024-11-14'",
+          "8919",
+          "'Trabzon'",
+          "'clothing'",
+          "2"
+         ],
+         [
+          "3",
+          "'2024-11-18'",
+          "16838",
+          "'Konya'",
+          "'electronics'",
+          "3"
+         ],
+         [
+          "4",
+          "'2024-11-22'",
+          "24757",
+          "'Izmir'",
+          "'toys'",
+          "4"
+         ],
+         [
+          "5",
+          "'2024-11-26'",
+          "32676",
+          "'Istanbul'",
+          "'clothing'",
+          "5"
+         ],
+         [
+          "6",
+          "'2024-11-30'",
+          "40595",
+          "'Trabzon'",
+          "'electronics'",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "city_orders": {
+       "r": "city_orders",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "city_orders",
+     "vars": {
+      "city": {
+       "r": "'Konya'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "df": {
+       "r": "DataFrame 15×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category",
+         "quantity"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'2024-11-10'",
+          "1000",
+          "'Istanbul'",
+          "'toys'",
+          "1"
+         ],
+         [
+          "2",
+          "'2024-11-14'",
+          "8919",
+          "'Trabzon'",
+          "'clothing'",
+          "2"
+         ],
+         [
+          "3",
+          "'2024-11-18'",
+          "16838",
+          "'Konya'",
+          "'electronics'",
+          "3"
+         ],
+         [
+          "4",
+          "'2024-11-22'",
+          "24757",
+          "'Izmir'",
+          "'toys'",
+          "4"
+         ],
+         [
+          "5",
+          "'2024-11-26'",
+          "32676",
+          "'Istanbul'",
+          "'clothing'",
+          "5"
+         ],
+         [
+          "6",
+          "'2024-11-30'",
+          "40595",
+          "'Trabzon'",
+          "'electronics'",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "city_orders": {
+       "r": "city_orders",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "city_orders",
+     "vars": {
+      "city": {
+       "r": "'Konya'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "value": "4",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "df": {
+       "r": "DataFrame 15×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category",
+         "quantity"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'2024-11-10'",
+          "1000",
+          "'Istanbul'",
+          "'toys'",
+          "1"
+         ],
+         [
+          "2",
+          "'2024-11-14'",
+          "8919",
+          "'Trabzon'",
+          "'clothing'",
+          "2"
+         ],
+         [
+          "3",
+          "'2024-11-18'",
+          "16838",
+          "'Konya'",
+          "'electronics'",
+          "3"
+         ],
+         [
+          "4",
+          "'2024-11-22'",
+          "24757",
+          "'Izmir'",
+          "'toys'",
+          "4"
+         ],
+         [
+          "5",
+          "'2024-11-26'",
+          "32676",
+          "'Istanbul'",
+          "'clothing'",
+          "5"
+         ],
+         [
+          "6",
+          "'2024-11-30'",
+          "40595",
+          "'Trabzon'",
+          "'electronics'",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "city_orders": {
+       "r": "city_orders",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "3 4\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "df": {
+       "r": "DataFrame 15×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category",
+         "quantity"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'2024-11-10'",
+          "1000",
+          "'Istanbul'",
+          "'toys'",
+          "1"
+         ],
+         [
+          "2",
+          "'2024-11-14'",
+          "8919",
+          "'Trabzon'",
+          "'clothing'",
+          "2"
+         ],
+         [
+          "3",
+          "'2024-11-18'",
+          "16838",
+          "'Konya'",
+          "'electronics'",
+          "3"
+         ],
+         [
+          "4",
+          "'2024-11-22'",
+          "24757",
+          "'Izmir'",
+          "'toys'",
+          "4"
+         ],
+         [
+          "5",
+          "'2024-11-26'",
+          "32676",
+          "'Istanbul'",
+          "'clothing'",
+          "5"
+         ],
+         [
+          "6",
+          "'2024-11-30'",
+          "40595",
+          "'Trabzon'",
+          "'electronics'",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "city_orders": {
+       "r": "city_orders",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "city_orders",
+     "vars": {
+      "city": {
+       "r": "\"Izmir' OR '1'='1\"",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "3 4\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "df": {
+       "r": "DataFrame 15×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category",
+         "quantity"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'2024-11-10'",
+          "1000",
+          "'Istanbul'",
+          "'toys'",
+          "1"
+         ],
+         [
+          "2",
+          "'2024-11-14'",
+          "8919",
+          "'Trabzon'",
+          "'clothing'",
+          "2"
+         ],
+         [
+          "3",
+          "'2024-11-18'",
+          "16838",
+          "'Konya'",
+          "'electronics'",
+          "3"
+         ],
+         [
+          "4",
+          "'2024-11-22'",
+          "24757",
+          "'Izmir'",
+          "'toys'",
+          "4"
+         ],
+         [
+          "5",
+          "'2024-11-26'",
+          "32676",
+          "'Istanbul'",
+          "'clothing'",
+          "5"
+         ],
+         [
+          "6",
+          "'2024-11-30'",
+          "40595",
+          "'Trabzon'",
+          "'electronics'",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "city_orders": {
+       "r": "city_orders",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "city_orders",
+     "vars": {
+      "city": {
+       "r": "\"Izmir' OR '1'='1\"",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "3 4\n"
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "value": "0",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "df": {
+       "r": "DataFrame 15×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category",
+         "quantity"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'2024-11-10'",
+          "1000",
+          "'Istanbul'",
+          "'toys'",
+          "1"
+         ],
+         [
+          "2",
+          "'2024-11-14'",
+          "8919",
+          "'Trabzon'",
+          "'clothing'",
+          "2"
+         ],
+         [
+          "3",
+          "'2024-11-18'",
+          "16838",
+          "'Konya'",
+          "'electronics'",
+          "3"
+         ],
+         [
+          "4",
+          "'2024-11-22'",
+          "24757",
+          "'Izmir'",
+          "'toys'",
+          "4"
+         ],
+         [
+          "5",
+          "'2024-11-26'",
+          "32676",
+          "'Istanbul'",
+          "'clothing'",
+          "5"
+         ],
+         [
+          "6",
+          "'2024-11-30'",
+          "40595",
+          "'Trabzon'",
+          "'electronics'",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "city_orders": {
+       "r": "city_orders",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "3 4\n0\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "df": {
+     "r": "DataFrame 15×8",
+     "t": "DataFrame",
+     "table": {
+      "cols": [
+       "order_id",
+       "order_time",
+       "customer_id",
+       "city",
+       "category",
+       "quantity"
+      ],
+      "index": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "4",
+       "5"
+      ],
+      "rows": [
+       [
+        "1",
+        "'2024-11-10'",
+        "1000",
+        "'Istanbul'",
+        "'toys'",
+        "1"
+       ],
+       [
+        "2",
+        "'2024-11-14'",
+        "8919",
+        "'Trabzon'",
+        "'clothing'",
+        "2"
+       ],
+       [
+        "3",
+        "'2024-11-18'",
+        "16838",
+        "'Konya'",
+        "'electronics'",
+        "3"
+       ],
+       [
+        "4",
+        "'2024-11-22'",
+        "24757",
+        "'Izmir'",
+        "'toys'",
+        "4"
+       ],
+       [
+        "5",
+        "'2024-11-26'",
+        "32676",
+        "'Istanbul'",
+        "'clothing'",
+        "5"
+       ],
+       [
+        "6",
+        "'2024-11-30'",
+        "40595",
+        "'Trabzon'",
+        "'electronics'",
+        "1"
+       ]
+      ],
+      "more": true
+     }
+    }
+   }
+  }
+ ]
+}

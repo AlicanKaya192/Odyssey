@@ -54,6 +54,10 @@ print(df["order_time"].dtype, df["city"].dtype)
 print(back["order_time"].dtype, back["city"].dtype)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tur-kaybi -->
+
 ```text
 datetime64[us] category
 str str

@@ -181,6 +181,10 @@ print(city_orders("Izmir"), city_orders("Konya"))
 print(city_orders("Izmir' OR '1'='1"))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: parametre -->
+
 ```text
 129921 69896
 0

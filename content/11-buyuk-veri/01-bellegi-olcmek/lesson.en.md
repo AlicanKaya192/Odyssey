@@ -159,6 +159,10 @@ print(df["city"].memory_usage())
 print(df["city"].memory_usage(deep=True))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: derin-olcum -->
+
 ```text
 800132
 5546681

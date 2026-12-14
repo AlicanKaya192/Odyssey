@@ -33,6 +33,10 @@ print(r)
 print(r.fetchall())
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tembel-sorgu -->
+
 ```text
 ┌─────────┐
 │ orders  │

@@ -32,6 +32,10 @@ print(r)
 print(r.fetchall())
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tembel-sorgu -->
+
 ```text
 ┌─────────┐
 │ orders  │

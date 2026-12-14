@@ -193,6 +193,10 @@ recent = pd.concat(parts, ignore_index=True)
 print(recent.groupby("month").size().to_dict())
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bolum-okuma -->
+
 ```text
 {'2024-12': 85002, '2025-01': 6750}
 ```

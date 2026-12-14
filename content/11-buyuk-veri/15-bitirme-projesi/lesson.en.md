@@ -126,6 +126,10 @@ for month, part in orders.groupby("month"):
 print(sorted(os.listdir("lake"))[:3], len(os.listdir("lake")))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bolum-klasorleri -->
+
 ```text
 ['month=2024-01', 'month=2024-02', 'month=2024-03'] 12
 ```

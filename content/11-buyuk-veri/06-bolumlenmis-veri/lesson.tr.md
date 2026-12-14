@@ -190,6 +190,10 @@ recent = pd.concat(parts, ignore_index=True)
 print(recent.groupby("month").size().to_dict())
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bolum-okuma -->
+
 ```text
 {'2024-12': 85002, '2025-01': 6750}
 ```

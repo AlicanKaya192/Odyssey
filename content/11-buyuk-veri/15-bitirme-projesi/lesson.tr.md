@@ -124,6 +124,10 @@ for month, part in orders.groupby("month"):
 print(sorted(os.listdir("lake"))[:3], len(os.listdir("lake")))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bolum-klasorleri -->
+
 ```text
 ['month=2024-01', 'month=2024-02', 'month=2024-03'] 12
 ```
