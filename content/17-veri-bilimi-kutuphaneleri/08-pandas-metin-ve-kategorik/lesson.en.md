@@ -20,6 +20,10 @@ print(clean.tolist(), clean.nunique())
 print(clean.str.len().tolist())
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: metin-temizleme -->
+
 ```text
 str 4
 ['Izmir', 'Izmir', 'Izmir', 'Ankara', nan] 2

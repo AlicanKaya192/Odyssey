@@ -1,0 +1,802 @@
+{
+ "code": [
+  "import pandas as pd",
+  "",
+  "df = pd.DataFrame({\"city\": [\"Izmir\", \"Ankara\", \"Bursa\", \"Izmir\"],",
+  "                   \"qty\": [5, 12, 3, 20], \"price\": [10.0, 8.0, 9.0, 7.5]})",
+  "limit = 4",
+  "a = df[(df[\"qty\"] > limit) & (df[\"city\"] == \"Izmir\")]",
+  "b = df.query(\"qty > @limit and city == 'Izmir'\")",
+  "print(a.equals(b), b.index.tolist())",
+  "result = (",
+  "    df.assign(total=lambda d: d[\"qty\"] * d[\"price\"])",
+  "      .query(\"total > 40\")",
+  "      .groupby(\"city\")[\"total\"].sum()",
+  "      .sort_values(ascending=False)",
+  ")",
+  "print(result.to_dict())"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "pandas `pd` adıyla yüklenir.",
+    "en": "pandas is loaded under the name `pd`."
+   },
+   "why": {
+    "tr": "Aşağıda bir tablodan satır süzmenin iki yolunu karşılaştıracağız.",
+    "en": "Below we compare two ways of filtering rows from a table."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`df` 4 satır 3 sütunluk bir tablo olur: şehir, adet (`qty`) ve fiyat (`price`).",
+    "en": "`df` becomes a table with 4 rows and 3 columns: city, quantity (`qty`) and price (`price`)."
+   },
+   "why": {
+    "tr": "Her satır bir satış kaydı: Izmir iki kez, Ankara ve Bursa birer kez geçiyor.",
+    "en": "Each row is a sales record: Izmir appears twice, Ankara and Bursa once each."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`limit` adlı değişken 4 olur.",
+    "en": "A variable called `limit` becomes 4."
+   },
+   "why": {
+    "tr": "Süzgeçte kullanılacak eşik değeri. Hem normal yazımda hem `query` içinde kullanacağız.",
+    "en": "The threshold used in the filter. We will use it both in the normal form and inside `query`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`a` 2 satırlı olur: adedi 4'ten büyük olan Izmir satırları (0. ve 3. satır).",
+    "en": "`a` has 2 rows: the Izmir rows whose quantity is above 4 (rows 0 and 3)."
+   },
+   "why": {
+    "tr": "Her koşul ayrı yazılıp `&` (ve) ile birleştirilir. Parantezler şart: yoksa `&` karşılaştırmadan önce çalışır ve hata çıkar.",
+    "en": "Each condition is written separately and joined with `&` (and). The parentheses are required: without them `&` runs before the comparison and gives an error."
+   },
+   "ask": {
+    "type": "value",
+    "var": "a",
+    "choices": [
+     "DataFrame 2×3",
+     "DataFrame 3×3"
+    ],
+    "q": {
+     "tr": "`a` kaç satırlı olur? (Sayılar: satır×sütun)",
+     "en": "How many rows does `a` have? (Numbers: rows×columns)"
+    },
+    "explain": {
+     "tr": "Adedi 4'ten büyük üç satır var (5, 12, 20) ama biri Ankara. İki koşul birlikte sağlanmalı: yalnızca 2 satır kalır.",
+     "en": "Three rows have a quantity above 4 (5, 12, 20) but one is Ankara. Both conditions must hold: only 2 rows are left."
+    }
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`b` de 2 satırlı olur: `a` ile aynı satırlar.",
+    "en": "`b` also has 2 rows: the same rows as `a`."
+   },
+   "why": {
+    "tr": "`query`, koşulu tek bir metin olarak yazdırır: `and` kelimesi okunaklıdır, parantez gerekmez. `@limit` 'şu Python değişkenini kullan' demek; yani 4 içeri girer.",
+    "en": "`query` lets you write the condition as one piece of text: the word `and` is easy to read and no parentheses are needed. `@limit` means 'use this Python variable'; so the 4 goes in."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Ekrana `True [0, 3]` yazılır: iki tablo aynı, satır etiketleri 0 ve 3.",
+    "en": "`True [0, 3]` is printed: the two tables are the same, the row labels are 0 and 3."
+   },
+   "why": {
+    "tr": "`equals` iki tablonun değerlerini ve etiketlerini karşılaştırır. Süzme satır etiketlerini korur; yeniden 0, 1 diye numaralamaz.",
+    "en": "`equals` compares the values and labels of two tables. Filtering keeps the row labels; it does not renumber them as 0, 1."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "True [0, 3]",
+     "True [0, 1]",
+     "False [0, 3]"
+    ],
+    "q": {
+     "tr": "`a` ve `b` aynı mı ve `b`'de hangi satır etiketleri kalmış?",
+     "en": "Are `a` and `b` the same, and which row labels are left in `b`?"
+    },
+    "explain": {
+     "tr": "İki yazım aynı sonucu verir. Kalan satırlar eskiden 0. ve 3. satırdı ve etiketleri değişmez.",
+     "en": "The two forms give the same result. The remaining rows used to be rows 0 and 3 and keep their labels."
+    }
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`result` iki değerli bir seri olur: Izmir 200.0, Ankara 96.0.",
+    "en": "`result` becomes a series of two values: Izmir 200.0, Ankara 96.0."
+   },
+   "why": {
+    "tr": "Parantezli zincir beş işi art arda yapar: `assign` adet × fiyat ile `total` ekler (50, 96, 27, 150); `query` 40'tan küçük 27'yi eler; `groupby` şehre göre gruplar ve toplar (Izmir: 50 + 150); `sort_values` büyükten küçüğe dizer.",
+    "en": "The chain in parentheses does five jobs one after another: `assign` adds `total` as quantity × price (50, 96, 27, 150); `query` removes 27, which is not above 40; `groupby` groups by city and sums (Izmir: 50 + 150); `sort_values` orders from large to small."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Ekrana `{'Izmir': 200.0, 'Ankara': 96.0}` yazılır.",
+    "en": "`{'Izmir': 200.0, 'Ankara': 96.0}` is printed."
+   },
+   "why": {
+    "tr": "`to_dict()` seriyi sözlüğe (etiket: değer) çevirir. Bursa'nın tek satırı (27) süzgeçten geçemediği için hiç görünmez.",
+    "en": "`to_dict()` turns the series into a dictionary (label: value). Bursa's only row (27) did not pass the filter, so it does not appear at all."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "df": {
+       "r": "DataFrame 4×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "city",
+         "qty",
+         "price"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "5",
+          "10.0"
+         ],
+         [
+          "'Ankara'",
+          "12",
+          "8.0"
+         ],
+         [
+          "'Bursa'",
+          "3",
+          "9.0"
+         ],
+         [
+          "'Izmir'",
+          "20",
+          "7.5"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "df": {
+       "r": "DataFrame 4×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "city",
+         "qty",
+         "price"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "5",
+          "10.0"
+         ],
+         [
+          "'Ankara'",
+          "12",
+          "8.0"
+         ],
+         [
+          "'Bursa'",
+          "3",
+          "9.0"
+         ],
+         [
+          "'Izmir'",
+          "20",
+          "7.5"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "limit": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "df": {
+       "r": "DataFrame 4×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "city",
+         "qty",
+         "price"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "5",
+          "10.0"
+         ],
+         [
+          "'Ankara'",
+          "12",
+          "8.0"
+         ],
+         [
+          "'Bursa'",
+          "3",
+          "9.0"
+         ],
+         [
+          "'Izmir'",
+          "20",
+          "7.5"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "limit": {
+       "r": "4",
+       "t": "int"
+      },
+      "a": {
+       "r": "DataFrame 2×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "city",
+         "qty",
+         "price"
+        ],
+        "index": [
+         "0",
+         "3"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "5",
+          "10.0"
+         ],
+         [
+          "'Izmir'",
+          "20",
+          "7.5"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "df": {
+       "r": "DataFrame 4×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "city",
+         "qty",
+         "price"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "5",
+          "10.0"
+         ],
+         [
+          "'Ankara'",
+          "12",
+          "8.0"
+         ],
+         [
+          "'Bursa'",
+          "3",
+          "9.0"
+         ],
+         [
+          "'Izmir'",
+          "20",
+          "7.5"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "limit": {
+       "r": "4",
+       "t": "int"
+      },
+      "a": {
+       "r": "DataFrame 2×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "city",
+         "qty",
+         "price"
+        ],
+        "index": [
+         "0",
+         "3"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "5",
+          "10.0"
+         ],
+         [
+          "'Izmir'",
+          "20",
+          "7.5"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "b": {
+       "r": "DataFrame 2×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "city",
+         "qty",
+         "price"
+        ],
+        "index": [
+         "0",
+         "3"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "5",
+          "10.0"
+         ],
+         [
+          "'Izmir'",
+          "20",
+          "7.5"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "df": {
+       "r": "DataFrame 4×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "city",
+         "qty",
+         "price"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "5",
+          "10.0"
+         ],
+         [
+          "'Ankara'",
+          "12",
+          "8.0"
+         ],
+         [
+          "'Bursa'",
+          "3",
+          "9.0"
+         ],
+         [
+          "'Izmir'",
+          "20",
+          "7.5"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "limit": {
+       "r": "4",
+       "t": "int"
+      },
+      "a": {
+       "r": "DataFrame 2×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "city",
+         "qty",
+         "price"
+        ],
+        "index": [
+         "0",
+         "3"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "5",
+          "10.0"
+         ],
+         [
+          "'Izmir'",
+          "20",
+          "7.5"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "b": {
+       "r": "DataFrame 2×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "city",
+         "qty",
+         "price"
+        ],
+        "index": [
+         "0",
+         "3"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "5",
+          "10.0"
+         ],
+         [
+          "'Izmir'",
+          "20",
+          "7.5"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    }
+   ],
+   "out": "True [0, 3]\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "df": {
+       "r": "DataFrame 4×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "city",
+         "qty",
+         "price"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "5",
+          "10.0"
+         ],
+         [
+          "'Ankara'",
+          "12",
+          "8.0"
+         ],
+         [
+          "'Bursa'",
+          "3",
+          "9.0"
+         ],
+         [
+          "'Izmir'",
+          "20",
+          "7.5"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "limit": {
+       "r": "4",
+       "t": "int"
+      },
+      "a": {
+       "r": "DataFrame 2×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "city",
+         "qty",
+         "price"
+        ],
+        "index": [
+         "0",
+         "3"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "5",
+          "10.0"
+         ],
+         [
+          "'Izmir'",
+          "20",
+          "7.5"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "b": {
+       "r": "DataFrame 2×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "city",
+         "qty",
+         "price"
+        ],
+        "index": [
+         "0",
+         "3"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "5",
+          "10.0"
+         ],
+         [
+          "'Izmir'",
+          "20",
+          "7.5"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "result": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "Izmir: 200.0",
+        "Ankara: 96.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "True [0, 3]\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "df": {
+       "r": "DataFrame 4×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "city",
+         "qty",
+         "price"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "5",
+          "10.0"
+         ],
+         [
+          "'Ankara'",
+          "12",
+          "8.0"
+         ],
+         [
+          "'Bursa'",
+          "3",
+          "9.0"
+         ],
+         [
+          "'Izmir'",
+          "20",
+          "7.5"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "limit": {
+       "r": "4",
+       "t": "int"
+      },
+      "a": {
+       "r": "DataFrame 2×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "city",
+         "qty",
+         "price"
+        ],
+        "index": [
+         "0",
+         "3"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "5",
+          "10.0"
+         ],
+         [
+          "'Izmir'",
+          "20",
+          "7.5"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "b": {
+       "r": "DataFrame 2×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "city",
+         "qty",
+         "price"
+        ],
+        "index": [
+         "0",
+         "3"
+        ],
+        "rows": [
+         [
+          "'Izmir'",
+          "5",
+          "10.0"
+         ],
+         [
+          "'Izmir'",
+          "20",
+          "7.5"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "result": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "Izmir: 200.0",
+        "Ankara: 96.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "True [0, 3]\n{'Izmir': 200.0, 'Ankara': 96.0}\n"
+  }
+ ]
+}

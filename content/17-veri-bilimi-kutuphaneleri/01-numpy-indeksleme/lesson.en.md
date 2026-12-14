@@ -74,6 +74,10 @@ m[m > 10] = 0
 print(m[2].tolist())
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gorunum-kopya -->
+
 ```text
 100 True
 1 False

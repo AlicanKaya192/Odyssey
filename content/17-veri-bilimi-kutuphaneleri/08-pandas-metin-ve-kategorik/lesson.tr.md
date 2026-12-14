@@ -19,6 +19,10 @@ print(clean.tolist(), clean.nunique())
 print(clean.str.len().tolist())
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: metin-temizleme -->
+
 ```text
 str 4
 ['Izmir', 'Izmir', 'Izmir', 'Ankara', nan] 2

@@ -19,6 +19,10 @@ print(long)
 print(wide.shape, long.shape)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: melt -->
+
 ```text
      city month  sales
 0   Izmir   jan     80

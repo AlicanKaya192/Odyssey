@@ -72,6 +72,10 @@ m[m > 10] = 0
 print(m[2].tolist())
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: gorunum-kopya -->
+
 ```text
 100 True
 1 False

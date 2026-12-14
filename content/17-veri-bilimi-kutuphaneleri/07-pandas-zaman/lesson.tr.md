@@ -145,6 +145,10 @@ print(s.rolling(3).mean().round(1).tolist())
 print(s.rolling("3D").mean().round(1).tolist())
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kaydirma-yuvarlanan -->
+
 ```text
 [nan, 100.0, 110.0, 99.0, 120.0]
 [nan, 10.0, -11.0, 21.0, 0.0]

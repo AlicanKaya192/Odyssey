@@ -49,6 +49,10 @@ print(np.array([300]).astype(np.int8))
 print(np.iinfo(np.int64).max)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tasma -->
+
 ```text
 -128 127
 [-56 -16] int8

@@ -22,6 +22,10 @@ for how in ["inner", "left", "right", "outer"]:
 print(orders.merge(customers, on="customer", how="left"))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: birlestirme-turleri -->
+
 ```text
 inner 3 [1, 2, 3]
 left 4 [1, 2, 3, 4]

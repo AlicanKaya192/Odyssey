@@ -807,6 +807,10 @@ print(round(float(spline(fine).min()), 2), round(float(pchip(fine).min()), 2))
 print(round(float(np.interp(15, hours, temp)), 2), round(float(spline(15)), 2))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: interpolasyon -->
+
 ```text
 18.5
 18.61 18.7

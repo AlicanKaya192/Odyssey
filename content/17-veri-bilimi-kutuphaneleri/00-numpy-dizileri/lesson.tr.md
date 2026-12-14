@@ -49,6 +49,10 @@ print(np.array([300]).astype(np.int8))
 print(np.iinfo(np.int64).max)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tasma -->
+
 ```text
 -128 127
 [-56 -16] int8

@@ -22,6 +22,10 @@ for how in ["inner", "left", "right", "outer"]:
 print(orders.merge(customers, on="customer", how="left"))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: birlestirme-turleri -->
+
 ```text
 inner 3 [1, 2, 3]
 left 4 [1, 2, 3, 4]

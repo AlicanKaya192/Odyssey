@@ -20,6 +20,10 @@ print(long)
 print(wide.shape, long.shape)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: melt -->
+
 ```text
      city month  sales
 0   Izmir   jan     80

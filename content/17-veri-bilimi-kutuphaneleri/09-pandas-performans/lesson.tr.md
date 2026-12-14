@@ -172,6 +172,10 @@ result = (
 print(result.to_dict())
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: filtre-query -->
+
 ```text
 True [0, 3]
 {'Izmir': 200.0, 'Ankara': 96.0}

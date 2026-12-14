@@ -19,6 +19,10 @@ print(col + row)
 print(np.broadcast_shapes((5, 3), (3,)), np.broadcast_shapes((3, 1), (1, 4)))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yayinlama -->
+
 ```text
 (3, 1) (4,) (3, 4)
 [[11 21 31 41]

@@ -145,6 +145,10 @@ print(res.expected_freq.round(1).tolist())
 print((table[:, 0] / table.sum(axis=1)).round(2).tolist())
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ki-kare -->
+
 ```text
 26.07 1 3.29e-07
 [[67.5, 82.5], [67.5, 82.5]]

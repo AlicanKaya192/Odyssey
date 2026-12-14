@@ -81,6 +81,10 @@ print(x.round(3), np.allclose(A @ x, b))
 print(np.linalg.inv(A).round(3).tolist(), round(float(np.linalg.det(A)), 6))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: dogrusal-sistem -->
+
 ```text
 [4. 7.] [[2. 2.]
  [1. 6.]]

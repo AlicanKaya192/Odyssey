@@ -177,6 +177,10 @@ result = (
 print(result.to_dict())
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: filtre-query -->
+
 ```text
 True [0, 3]
 {'Izmir': 200.0, 'Ankara': 96.0}

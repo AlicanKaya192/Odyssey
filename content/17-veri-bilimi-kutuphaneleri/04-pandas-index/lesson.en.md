@@ -19,6 +19,10 @@ print(jan.add(feb, fill_value=0).to_dict())
 print((jan.values + feb.values).tolist())
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: indeks-hizalama -->
+
 ```text
 Ankara    220.0
 Bursa       NaN

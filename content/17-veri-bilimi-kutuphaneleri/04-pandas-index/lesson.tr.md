@@ -20,6 +20,10 @@ print(jan.add(feb, fill_value=0).to_dict())
 print((jan.values + feb.values).tolist())
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: indeks-hizalama -->
+
 ```text
 Ankara    220.0
 Bursa       NaN

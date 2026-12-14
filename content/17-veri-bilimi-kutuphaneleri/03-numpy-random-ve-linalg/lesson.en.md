@@ -81,6 +81,10 @@ print(x.round(3), np.allclose(A @ x, b))
 print(np.linalg.inv(A).round(3).tolist(), round(float(np.linalg.det(A)), 6))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: dogrusal-sistem -->
+
 ```text
 [4. 7.] [[2. 2.]
  [1. 6.]]
