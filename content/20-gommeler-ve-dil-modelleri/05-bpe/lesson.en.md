@@ -124,6 +124,10 @@ for word in ["refund", "refunded", "parcel", "pracel", "zebra"]:
     print(word, encode(word, merges))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bpe-parcala -->
+
 ```text
 refund ['refund</w>']
 refunded ['refun', 'd', 'ed</w>']

@@ -93,6 +93,10 @@ print(forward(params, A_train[:2])[2].round(3))
 print(round(loss(params, A_train, y_train), 3), round(np.log(3), 3))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ileri-hesap -->
+
 ```text
 [[0.335 0.326 0.339]
  [0.334 0.336 0.329]]

@@ -1,0 +1,5812 @@
+{
+ "code": [
+  "unseen = sum(1 for s in test for a, b in zip(s, s[1:]) if (a, b) not in bigrams)",
+  "print(unseen, sum(len(s) - 1 for s in test))",
+  "",
+  "",
+  "def p_bigram(a, b, k):",
+  "    return (bigrams[a, b] + k) / (context[a] + k * len(vocab))",
+  "",
+  "",
+  "def logprob(words, k=0.01):",
+  "    s = [\"<s>\"] + words + [\"</s>\"]",
+  "    return sum(math.log(p_bigram(a, b, k)) for a, b in zip(s, s[1:]))",
+  "",
+  "",
+  "for text in [\"where is my order ?\", \"order my is where ?\"]:",
+  "    print(text, round(logprob(text.split()), 2))"
+ ],
+ "setup": [
+  "import math",
+  "from collections import Counter",
+  "",
+  "train = [[\"<s>\", \"where\", \"is\", \"my\", \"order\", \"?\", \"</s>\"],",
+  "         [\"<s>\", \"where\", \"is\", \"my\", \"card\", \"?\", \"</s>\"],",
+  "         [\"<s>\", \"my\", \"order\", \"is\", \"late\", \"</s>\"]]",
+  "vocab = {w for s in train for w in s} | {\"<unk>\"}",
+  "test = [[\"<s>\", \"my\", \"card\", \"is\", \"late\", \"</s>\"]]",
+  "bigrams = Counter((a, b) for s in train for a, b in zip(s, s[1:]))",
+  "context = Counter(a for s in train for a in s[:-1])"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`unseen` 1 olur: test cümlesindeki bir çift eğitimde hiç görülmemiş.",
+    "en": "`unseen` becomes 1: one pair in the test sentence was never seen in training."
+   },
+   "why": {
+    "tr": "Test cümlesindeki beş çiftten `card is` eğitimde yok; öteki dördü var. Başka bir deyişle model bu ikiliyi hiç görmedi.",
+    "en": "Of the five pairs in the test sentence, `card is` is not in training; the other four are. In other words the model never saw this two-word sequence."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Ekrana `1 5` yazılır: 5 çiftin 1'i görülmemiş.",
+    "en": "`1 5` is printed: 1 of the 5 pairs is unseen."
+   },
+   "why": {
+    "tr": "Bir çift bile görülmemişse, sayımdan hesaplanan olasılık 0 olur ve bütün cümlenin olasılığı 0'a iner.",
+    "en": "If even one pair is unseen, the probability computed from counts is 0 and the probability of the whole sentence drops to 0."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`p_bigram` fonksiyonu tanımlanır: `a`'dan sonra `b` gelme olasılığı.",
+    "en": "The function `p_bigram` is defined: the probability that `b` follows `a`."
+   },
+   "why": {
+    "tr": "Çiftin sayısı, `a`'nın görülme sayısına bölünür. Paya ve paydaya küçük bir `k` eklenir (add-k düzgünleştirme); böylece hiç görülmemiş çiftin olasılığı 0 olmaz.",
+    "en": "The count of the pair is divided by how often `a` was seen. A small `k` is added (add-k smoothing), so an unseen pair does not get probability 0."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`logprob` fonksiyonu tanımlanır: bir cümlenin log olasılığı.",
+    "en": "The function `logprob` is defined: the log probability of a sentence."
+   },
+   "why": {
+    "tr": "Çok sayıda küçük olasılığı çarpmak yerine logaritmalarını toplar; sayılar sıfıra yuvarlanmaz.",
+    "en": "Instead of multiplying many small probabilities it adds up their logarithms; the numbers do not round down to zero."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "Döngü ilk metni alır: `where is my order ?`.",
+    "en": "The loop takes the first text: `where is my order ?`."
+   },
+   "why": {
+    "tr": "İlk metin doğal sıradaki bir cümle.",
+    "en": null
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`logprob(text.split())` çağrılır: `words` beş kelimelik liste olur, `k` 0.01.",
+    "en": "`logprob(text.split())` is called: `words` becomes a list of five words and `k` is 0.01."
+   },
+   "why": {
+    "tr": "`split()` metni boşluklardan kelimelere ayırır.",
+    "en": null
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`s` cümlenin başına `<s>`, sonuna `</s>` eklenmiş hâlidir: yedi sembol.",
+    "en": "`s` is the sentence with `<s>` added at the start and `</s>` at the end: seven symbols."
+   },
+   "why": {
+    "tr": "Bu işaretler, \"cümle başı\" ve \"cümle sonu\" bilgisini de bir çift olarak öğrenmeyi sağlar.",
+    "en": "These markers let the model learn \"start of sentence\" and \"end of sentence\" as pairs too."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`sum(...)` ardışık her çift için `p_bigram` çağırır: ilk çift `<s>` ve `where`.",
+    "en": "`sum(...)` calls `p_bigram` for every pair in a row: the first pair is `<s>` and `where`."
+   },
+   "why": {
+    "tr": "`zip(s, s[1:])` cümleyi birer kaydırıp çiftler çıkarır: (`<s>`, `where`), (`where`, `is`), ...",
+    "en": "`zip(s, s[1:])` shifts the sentence by one and produces the pairs: (`<s>`, `where`), (`where`, `is`), ..."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`p_bigram('<s>', 'where')` için çift 2 kez, `<s>` 3 kez görülmüş: (`2` + 0,01) / (`3` + 0,01 × 10).",
+    "en": "For `p_bigram('<s>', 'where')` the pair was seen 2 times and `<s>` 3 times: (`2` + 0.01) / (`3` + 0.01 × 10)."
+   },
+   "why": {
+    "tr": "Paydadaki `k * len(vocab)` (0,01 × 10 = 0,1), bütün olasılıkların toplamının 1'i aşmaması için eklenir. Bu örnekte dağarcık 10 sembol.",
+    "en": "The `k * len(vocab)` in the denominator (0.01 × 10 = 0.1) keeps all the probabilities from adding up to more than 1. The vocabulary has 10 symbols in this example."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "Olasılık `0.648`.",
+    "en": "The probability is `0.648`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`p_bigram('where', 'is')` için çift 2 kez, `where` 2 kez görülmüş: (`2` + 0,01) / (`2` + 0,01 × 10).",
+    "en": "For `p_bigram('where', 'is')` the pair was seen 2 times and `where` 2 times: (`2` + 0.01) / (`2` + 0.01 × 10)."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "Olasılık `0.957`.",
+    "en": "The probability is `0.957`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`p_bigram('is', 'my')` için çift 2 kez, `is` 3 kez görülmüş: (`2` + 0,01) / (`3` + 0,01 × 10).",
+    "en": "For `p_bigram('is', 'my')` the pair was seen 2 times and `is` 3 times: (`2` + 0.01) / (`3` + 0.01 × 10)."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "Olasılık `0.648`.",
+    "en": "The probability is `0.648`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`p_bigram('my', 'order')` için çift 2 kez, `my` 3 kez görülmüş: (`2` + 0,01) / (`3` + 0,01 × 10).",
+    "en": "For `p_bigram('my', 'order')` the pair was seen 2 times and `my` 3 times: (`2` + 0.01) / (`3` + 0.01 × 10)."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "Olasılık `0.648`.",
+    "en": "The probability is `0.648`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`p_bigram('order', '?')` için çift 1 kez, `order` 2 kez görülmüş: (`1` + 0,01) / (`2` + 0,01 × 10).",
+    "en": "For `p_bigram('order', '?')` the pair was seen 1 times and `order` 2 times: (`1` + 0.01) / (`2` + 0.01 × 10)."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "Olasılık `0.481`.",
+    "en": "The probability is `0.481`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`p_bigram('?', '</s>')` için çift 2 kez, `?` 2 kez görülmüş: (`2` + 0,01) / (`2` + 0,01 × 10).",
+    "en": "For `p_bigram('?', '</s>')` the pair was seen 2 times and `?` 2 times: (`2` + 0.01) / (`2` + 0.01 × 10)."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "Olasılık `0.957`.",
+    "en": "The probability is `0.957`."
+   }
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "what": {
+    "tr": "Altı olasılığın logaritmaları toplanır: `-2.12`.",
+    "en": "The logarithms of the six probabilities are added up: `-2.12`."
+   },
+   "why": {
+    "tr": "Her olasılık 1'den küçük, logaritması negatif. Sayı sıfıra ne kadar yakınsa cümle o kadar olası.",
+    "en": "Every probability is below 1, so its logarithm is negative. The closer the number is to zero, the more likely the sentence."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "where is my order ? -2.12",
+     "where is my order ? -inf",
+     "where is my order ? 2.12"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar?",
+     "en": "What does it show?"
+    },
+    "explain": {
+     "tr": "Olasılıklar 1'den küçük olduğu için logaritmaları negatiftir; pozitif çıkamaz. Düzgünleştirme olduğu için de eksi sonsuz değil, sonlu bir sayı.",
+     "en": "Probabilities are below 1, so their logarithms are negative; the result cannot be positive. Because of smoothing it is a finite number, not minus infinity."
+    }
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "Döngü ikinci metne geçer: `order my is where ?`.",
+    "en": "The loop moves to the second text: `order my is where ?`."
+   },
+   "why": {
+    "tr": "Aynı kelimeler, karışık sırada.",
+    "en": null
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`logprob(text.split())` yeniden çağrılır: `words` yeni kelime sırasıdır.",
+    "en": "`logprob(text.split())` is called again: `words` is the new word order."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`s` karışık sıradaki cümle olur, başında `<s>`, sonunda `</s>` ile.",
+    "en": "`s` becomes the scrambled sentence, with `<s>` at the start and `</s>` at the end."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`sum(...)` yine her çift için `p_bigram` çağırır: ilk çift `<s>` ve `order`.",
+    "en": "`sum(...)` again calls `p_bigram` for every pair: the first pair is `<s>` and `order`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`p_bigram('<s>', 'order')`: bu çift eğitimde hiç görülmemiş, ama `<s>` 3 kez görülmüş: (0 + 0,01) / (`3` + 0,01 × 10).",
+    "en": "`p_bigram('<s>', 'order')`: this pair was never seen in training, but `<s>` was seen 3 times: (0 + 0.01) / (`3` + 0.01 × 10)."
+   },
+   "why": {
+    "tr": "Sayıyı artırıp 0'ı \"küçük ama pozitif\" yapan şey `k`: düzgünleştirme. Düzgünleştirme olmasa bu çift cümleyi imkânsız yapardı.",
+    "en": "What turns 0 into \"small but positive\" is `k`: smoothing. Without smoothing this pair would make the sentence impossible."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "Olasılık `0.003`: çok küçük ama sıfır değil.",
+    "en": "The probability is `0.003`: very small but not zero."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`p_bigram('order', 'my')`: bu çift eğitimde hiç görülmemiş, ama `order` 2 kez görülmüş: (0 + 0,01) / (`2` + 0,01 × 10).",
+    "en": "`p_bigram('order', 'my')`: this pair was never seen in training, but `order` was seen 2 times: (0 + 0.01) / (`2` + 0.01 × 10)."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "Olasılık `0.005`: çok küçük ama sıfır değil.",
+    "en": "The probability is `0.005`: very small but not zero."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`p_bigram('my', 'is')`: bu çift eğitimde hiç görülmemiş, ama `my` 3 kez görülmüş: (0 + 0,01) / (`3` + 0,01 × 10).",
+    "en": "`p_bigram('my', 'is')`: this pair was never seen in training, but `my` was seen 3 times: (0 + 0.01) / (`3` + 0.01 × 10)."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "Olasılık `0.003`: çok küçük ama sıfır değil.",
+    "en": "The probability is `0.003`: very small but not zero."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`p_bigram('is', 'where')`: bu çift eğitimde hiç görülmemiş, ama `is` 3 kez görülmüş: (0 + 0,01) / (`3` + 0,01 × 10).",
+    "en": "`p_bigram('is', 'where')`: this pair was never seen in training, but `is` was seen 3 times: (0 + 0.01) / (`3` + 0.01 × 10)."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "Olasılık `0.003`: çok küçük ama sıfır değil.",
+    "en": "The probability is `0.003`: very small but not zero."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`p_bigram('where', '?')`: bu çift eğitimde hiç görülmemiş, ama `where` 2 kez görülmüş: (0 + 0,01) / (`2` + 0,01 × 10).",
+    "en": "`p_bigram('where', '?')`: this pair was never seen in training, but `where` was seen 2 times: (0 + 0.01) / (`2` + 0.01 × 10)."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "Olasılık `0.005`: çok küçük ama sıfır değil.",
+    "en": "The probability is `0.005`: very small but not zero."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`p_bigram('?', '</s>')` için çift 2 kez, `?` 2 kez görülmüş: (`2` + 0,01) / (`2` + 0,01 × 10).",
+    "en": "For `p_bigram('?', '</s>')` the pair was seen 2 times and `?` 2 times: (`2` + 0.01) / (`2` + 0.01 × 10)."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "Olasılık `0.957`.",
+    "en": "The probability is `0.957`."
+   }
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "what": {
+    "tr": "Altı olasılığın logaritmaları toplanır: `-27.95`.",
+    "en": "The logarithms of the six probabilities are added up: `-27.95`."
+   },
+   "why": {
+    "tr": "Beş çiftin hiçbiri eğitimde yok; her biri çok küçük bir pay aldı. Toplam çok daha negatif: doğal sıradaki cümle çok daha olası.",
+    "en": "Five of the pairs are not in training; each got a very small share. The total is much more negative: the natural order is far more likely."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "order my is where ? -27.95",
+     "order my is where ? -inf",
+     "order my is where ? -2.12"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar?",
+     "en": "What does it show?"
+    },
+    "explain": {
+     "tr": "Düzgünleştirme olmasa görülmemiş çiftler 0 olasılık verir ve sonuç eksi sonsuz olurdu. `k` sayesinde sonlu ama çok küçük bir sayı çıkar; doğal sıradaki cümlenin -2,12'sinden belirgin biçimde daha düşük.",
+     "en": "Without smoothing the unseen pairs would get probability 0 and the result would be minus infinity. Thanks to `k` it is a finite but much lower number than -2.12 of the natural order."
+    }
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "Döngü biter: iki metin de değerlendirildi.",
+    "en": "The loop ends: both texts have been scored."
+   },
+   "why": {
+    "tr": "Model, sırası bozuk cümleyi doğal sıradakinden çok daha az olası buldu: kelimelerin dizilişini öğrenmiş.",
+    "en": "The model found the scrambled sentence far less likely than the natural one: it has learned how words are ordered."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "1 5\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "1 5\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "1 5\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'where is my order ?'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "1 5\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'where is my order ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 6
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'where is my order ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 6
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 7
+      }
+     }
+    }
+   ],
+   "out": "1 5\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'where is my order ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 6
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'<s>'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'where'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'where is my order ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 6
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'<s>'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'where'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\n"
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "0.6483870967741935",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'where is my order ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 6
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'where'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'is'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'where is my order ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 6
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'where'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'is'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\n"
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "0.957142857142857",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'where is my order ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 6
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'is'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'my'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'where is my order ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 6
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'is'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'my'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\n"
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "0.6483870967741935",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'where is my order ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 6
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'my'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'order'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'where is my order ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 6
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'my'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'order'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\n"
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "0.6483870967741935",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'where is my order ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 6
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'order'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'?'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'where is my order ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 6
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'order'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'?'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\n"
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "0.4809523809523809",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'where is my order ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 6
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'?'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'</s>'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'where is my order ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 6
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'?'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'</s>'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\n"
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "0.957142857142857",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'where is my order ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 6
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 7
+      }
+     }
+    }
+   ],
+   "out": "1 5\n"
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "value": "-2.1193944274533445",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'where is my order ?'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "1 5\nwhere is my order ? -2.12\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'order my is where ?'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "1 5\nwhere is my order ? -2.12\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'order my is where ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['order', 'my', 'is', 'where', '?']",
+       "t": "list",
+       "items": [
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'"
+       ],
+       "ref": 8
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\nwhere is my order ? -2.12\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'order my is where ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['order', 'my', 'is', 'where', '?']",
+       "t": "list",
+       "items": [
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'"
+       ],
+       "ref": 8
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'order', 'my', 'is', 'where', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 9
+      }
+     }
+    }
+   ],
+   "out": "1 5\nwhere is my order ? -2.12\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'order my is where ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['order', 'my', 'is', 'where', '?']",
+       "t": "list",
+       "items": [
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'"
+       ],
+       "ref": 8
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'order', 'my', 'is', 'where', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'<s>'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'order'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\nwhere is my order ? -2.12\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'order my is where ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['order', 'my', 'is', 'where', '?']",
+       "t": "list",
+       "items": [
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'"
+       ],
+       "ref": 8
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'order', 'my', 'is', 'where', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'<s>'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'order'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\nwhere is my order ? -2.12\n"
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "0.0032258064516129032",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'order my is where ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['order', 'my', 'is', 'where', '?']",
+       "t": "list",
+       "items": [
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'"
+       ],
+       "ref": 8
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'order', 'my', 'is', 'where', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'order'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'my'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\nwhere is my order ? -2.12\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'order my is where ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['order', 'my', 'is', 'where', '?']",
+       "t": "list",
+       "items": [
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'"
+       ],
+       "ref": 8
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'order', 'my', 'is', 'where', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'order'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'my'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\nwhere is my order ? -2.12\n"
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "0.0047619047619047615",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'order my is where ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['order', 'my', 'is', 'where', '?']",
+       "t": "list",
+       "items": [
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'"
+       ],
+       "ref": 8
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'order', 'my', 'is', 'where', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'my'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'is'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\nwhere is my order ? -2.12\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'order my is where ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['order', 'my', 'is', 'where', '?']",
+       "t": "list",
+       "items": [
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'"
+       ],
+       "ref": 8
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'order', 'my', 'is', 'where', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'my'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'is'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\nwhere is my order ? -2.12\n"
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "0.0032258064516129032",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'order my is where ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['order', 'my', 'is', 'where', '?']",
+       "t": "list",
+       "items": [
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'"
+       ],
+       "ref": 8
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'order', 'my', 'is', 'where', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'is'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'where'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\nwhere is my order ? -2.12\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'order my is where ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['order', 'my', 'is', 'where', '?']",
+       "t": "list",
+       "items": [
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'"
+       ],
+       "ref": 8
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'order', 'my', 'is', 'where', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'is'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'where'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\nwhere is my order ? -2.12\n"
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "0.0032258064516129032",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'order my is where ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['order', 'my', 'is', 'where', '?']",
+       "t": "list",
+       "items": [
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'"
+       ],
+       "ref": 8
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'order', 'my', 'is', 'where', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'where'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'?'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\nwhere is my order ? -2.12\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'order my is where ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['order', 'my', 'is', 'where', '?']",
+       "t": "list",
+       "items": [
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'"
+       ],
+       "ref": 8
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'order', 'my', 'is', 'where', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'where'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'?'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\nwhere is my order ? -2.12\n"
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "0.0047619047619047615",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'order my is where ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['order', 'my', 'is', 'where', '?']",
+       "t": "list",
+       "items": [
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'"
+       ],
+       "ref": 8
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'order', 'my', 'is', 'where', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'?'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'</s>'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\nwhere is my order ? -2.12\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'order my is where ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['order', 'my', 'is', 'where', '?']",
+       "t": "list",
+       "items": [
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'"
+       ],
+       "ref": 8
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'order', 'my', 'is', 'where', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "p_bigram",
+     "vars": {
+      "a": {
+       "r": "'?'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'</s>'",
+       "t": "str"
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "1 5\nwhere is my order ? -2.12\n"
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "0.957142857142857",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'order my is where ?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "logprob",
+     "vars": {
+      "words": {
+       "r": "['order', 'my', 'is', 'where', '?']",
+       "t": "list",
+       "items": [
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'"
+       ],
+       "ref": 8
+      },
+      "k": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "s": {
+       "r": "['<s>', 'order', 'my', 'is', 'where', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'order'",
+        "'my'",
+        "'is'",
+        "'where'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 9
+      }
+     }
+    }
+   ],
+   "out": "1 5\nwhere is my order ? -2.12\n"
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "value": "-27.947734576530905",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'order my is where ?'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "1 5\nwhere is my order ? -2.12\norder my is where ? -27.95\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "train": {
+       "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+       "t": "list",
+       "items": [
+        "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+        "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+        "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+       ],
+       "ref": 1
+      },
+      "vocab": {
+       "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+       "t": "set",
+       "items": [
+        "'</s>'",
+        "'<s>'",
+        "'<unk>'",
+        "'?'",
+        "'card'",
+        "'is'",
+        "'late'",
+        "'my'",
+        "'order'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "test": {
+       "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+       "t": "list",
+       "items": [
+        "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+       ],
+       "ref": 3
+      },
+      "bigrams": {
+       "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+       "t": "Counter",
+       "items": [
+        "('<s>', 'where'): 2",
+        "('where', 'is'): 2",
+        "('is', 'my'): 2",
+        "('my', 'order'): 2",
+        "('order', '?'): 1",
+        "('?', '</s>'): 2",
+        "('my', 'card'): 1",
+        "('card', '?'): 1",
+        "('<s>', 'my'): 1",
+        "('order', 'is'): 1",
+        "('is', 'late'): 1",
+        "('late', '</s>'): 1"
+       ],
+       "ref": 4
+      },
+      "context": {
+       "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+       "t": "Counter",
+       "items": [
+        "'<s>': 3",
+        "'where': 2",
+        "'is': 3",
+        "'my': 3",
+        "'order': 2",
+        "'?': 2",
+        "'card': 1",
+        "'late': 1"
+       ],
+       "ref": 5
+      },
+      "unseen": {
+       "r": "1",
+       "t": "int"
+      },
+      "p_bigram": {
+       "r": "p_bigram",
+       "t": "function"
+      },
+      "logprob": {
+       "r": "logprob",
+       "t": "function"
+      },
+      "text": {
+       "r": "'order my is where ?'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "1 5\nwhere is my order ? -2.12\norder my is where ? -27.95\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "Counter": {
+     "r": "Counter",
+     "t": "class"
+    },
+    "train": {
+     "r": "[['<s>', 'where', 'is', 'my', 'order', '?', '</s>'], ['<s>'…",
+     "t": "list",
+     "items": [
+      "['<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+      "['<s>', 'where', 'is', 'my', 'card', '?', '</s>']",
+      "['<s>', 'my', 'order', 'is', 'late', '</s>']"
+     ],
+     "ref": 1
+    },
+    "vocab": {
+     "r": "{'</s>', '<s>', '<unk>', '?', 'card', 'is', 'late', 'my', '…",
+     "t": "set",
+     "items": [
+      "'</s>'",
+      "'<s>'",
+      "'<unk>'",
+      "'?'",
+      "'card'",
+      "'is'",
+      "'late'",
+      "'my'",
+      "'order'",
+      "'where'"
+     ],
+     "ref": 2
+    },
+    "test": {
+     "r": "[['<s>', 'my', 'card', 'is', 'late', '</s>']]",
+     "t": "list",
+     "items": [
+      "['<s>', 'my', 'card', 'is', 'late', '</s>']"
+     ],
+     "ref": 3
+    },
+    "bigrams": {
+     "r": "Counter({('<s>', 'where'): 2, ('where', 'is'): 2, ('is', 'm…",
+     "t": "Counter",
+     "items": [
+      "('<s>', 'where'): 2",
+      "('where', 'is'): 2",
+      "('is', 'my'): 2",
+      "('my', 'order'): 2",
+      "('order', '?'): 1",
+      "('?', '</s>'): 2",
+      "('my', 'card'): 1",
+      "('card', '?'): 1",
+      "('<s>', 'my'): 1",
+      "('order', 'is'): 1",
+      "('is', 'late'): 1",
+      "('late', '</s>'): 1"
+     ],
+     "ref": 4
+    },
+    "context": {
+     "r": "Counter({'<s>': 3, 'is': 3, 'my': 3, 'where': 2, 'order': 2…",
+     "t": "Counter",
+     "items": [
+      "'<s>': 3",
+      "'where': 2",
+      "'is': 3",
+      "'my': 3",
+      "'order': 2",
+      "'?': 2",
+      "'card': 1",
+      "'late': 1"
+     ],
+     "ref": 5
+    }
+   }
+  }
+ ]
+}

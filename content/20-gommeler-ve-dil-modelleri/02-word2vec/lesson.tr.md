@@ -72,6 +72,10 @@ print(W_in.shape, W_out.shape)
 print(sigmoid(v @ u))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: iki-tablo -->
+
 ```text
 (166, 20) (166, 20)
 0.5

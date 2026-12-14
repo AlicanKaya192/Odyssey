@@ -35,6 +35,10 @@ print(scores.round(3), weights.round(3))
 print((weights @ values).round(2))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: dikkat-agirligi -->
+
 ```text
 [0.707 0.141 0.594] [0.406 0.231 0.363]
 [19.57]

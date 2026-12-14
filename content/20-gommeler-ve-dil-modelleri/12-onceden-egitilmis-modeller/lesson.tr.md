@@ -564,6 +564,10 @@ for labels in [names, described]:
     print(round(float(np.mean(guess == y[test])), 3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sifir-atis -->
+
 ```text
 0.42
 0.708

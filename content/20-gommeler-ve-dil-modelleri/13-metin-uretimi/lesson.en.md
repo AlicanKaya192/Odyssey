@@ -82,6 +82,10 @@ def greedy():
 print(*greedy())
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: acgozlu -->
+
 ```text
 -7.46 hey there , the app .
 ```

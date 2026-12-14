@@ -71,6 +71,10 @@ print(W_in.shape, W_out.shape)
 print(sigmoid(v @ u))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: iki-tablo -->
+
 ```text
 (166, 20) (166, 20)
 0.5

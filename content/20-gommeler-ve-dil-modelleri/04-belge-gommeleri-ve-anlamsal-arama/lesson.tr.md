@@ -154,6 +154,10 @@ for alpha in [0.0, 0.3, 0.5, 0.7, 1.0]:
     print(alpha, round(float(accuracy), 3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: karma-arama -->
+
 ```text
 0.0 0.819
 0.3 0.839

@@ -1,0 +1,8230 @@
+{
+ "code": [
+  "class SearchEngine:",
+  "    def __init__(self, texts, alpha=0.3):",
+  "        self.alpha = alpha",
+  "        self.tfidf = TfidfVectorizer(stop_words=\"english\").fit(texts)",
+  "        self.lexical = self.tfidf.transform(texts)",
+  "        self.semantic = np.array([self.embed(t) for t in texts])",
+  "",
+  "    @staticmethod",
+  "    def embed(text):",
+  "        words = [w for w in TOKEN.findall(text.lower())",
+  "                 if w in index and w not in ENGLISH_STOP_WORDS]",
+  "        if not words:",
+  "            return np.zeros(E.shape[1])",
+  "        v = np.mean([E[index[w]] for w in words], axis=0)",
+  "        return v / np.linalg.norm(v)",
+  "",
+  "    def scores(self, queries):",
+  "        lexical = (self.tfidf.transform(queries) @ self.lexical.T).toarray()",
+  "        semantic = np.array([self.embed(q) for q in queries]) @ self.semantic.T",
+  "        return self.alpha * lexical + (1 - self.alpha) * semantic",
+  "",
+  "",
+  "engine = SearchEngine(article_texts)",
+  "scores = engine.scores([\"my pakage never arrived\"])[0]",
+  "for i in np.argsort(-scores)[:3]:",
+  "    print(round(float(scores[i]), 3), articles[i][\"title\"])"
+ ],
+ "setup": [
+  "import re",
+  "",
+  "import numpy as np",
+  "from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer",
+  "",
+  "TOKEN = re.compile(r\"[a-z]+\")",
+  "articles = [{\"title\": \"Lost, late or damaged parcels\", \"text\": \"Track your parcels. If one arrives damaged we send a new one.\"},",
+  "            {\"title\": \"Refund or replacement for a damaged item\", \"text\": \"A damaged item can be refunded or replaced.\"},",
+  "            {\"title\": \"Reset your password\", \"text\": \"Use the login page to reset a forgotten password.\"}]",
+  "article_texts = [a[\"title\"] + \" \" + a[\"text\"] for a in articles]",
+  "words = [\"parcels\", \"arrives\", \"arrived\", \"damaged\", \"refund\", \"replacement\", \"password\", \"login\"]",
+  "index = {w: i for i, w in enumerate(words)}",
+  "E = np.eye(3)[[0, 0, 0, 0, 1, 1, 2, 2]]"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`SearchEngine` sınıfı tanımlanır; içindeki işlevler henüz çalışmaz.",
+    "en": "The class `SearchEngine` is defined; the functions inside do not run yet."
+   },
+   "why": {
+    "tr": "Sınıf, makaleleri bir kez işleyip (dizin) sonra her sorguyu hızlıca yanıtlayan bir paket. Burada hazırlıkta 3 makalelik küçük bir arşiv var.",
+    "en": "The class is a package that processes the articles once (the index) and then answers each query quickly. Here the setup holds a small archive of 3 articles."
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "`SearchEngine(article_texts)` çağrılır: kurucu (`__init__`) çalışır, `alpha` 0.3 olur.",
+    "en": "`SearchEngine(article_texts)` is called: the constructor (`__init__`) runs and `alpha` is 0.3."
+   },
+   "why": {
+    "tr": "Makalelerin dizini burada, bir kez kurulur.",
+    "en": "The index of the articles is built here, once."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`alpha` motorun içine kaydedilir.",
+    "en": "`alpha` is stored inside the engine."
+   },
+   "why": {
+    "tr": "`alpha`, kelime eşleşmesinin puandaki payı; geri kalanı anlamın payı.",
+    "en": "`alpha` is the share of the word match in the score; the rest is the share of meaning."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "TF-IDF makale metinleriyle öğrenir: hangi kelime kaç makalede geçiyor.",
+    "en": "TF-IDF learns from the article texts: which word appears in how many articles."
+   },
+   "why": {
+    "tr": "Az makalede geçen kelime daha ayırt edici sayılır. `stop_words=\"english\"` anlamsız sık kelimeleri baştan atar.",
+    "en": "A word found in few articles is considered more telling. `stop_words=\"english\"` drops the meaningless common words from the start."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`self.lexical` üç makalenin TF-IDF vektörleri olur.",
+    "en": "`self.lexical` becomes the TF-IDF vectors of the three articles."
+   },
+   "why": {
+    "tr": "Kelime eşleşmesi aramasında sorgu bu vektörlerle karşılaştırılacak.",
+    "en": "In the word-match search the query will be compared with these vectors."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Anlamsal vektörler için ilk makale `embed`'e verilir.",
+    "en": "For the semantic vectors the first article is passed to `embed`."
+   },
+   "why": {
+    "tr": "Liste kavraması her makaleyi sırayla `embed`'den geçirir.",
+    "en": "The list comprehension passes every article through `embed` in turn."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`embed` ilk makale için çağrılır: metindeki kelimeler ayıklanır; sözlükte olmayan ve sık kullanılan (`the` gibi) kelimeler atılır.",
+    "en": "`embed` is called for the first article: the words of the text are picked out; words not in the dictionary and common ones (like `the`) are dropped."
+   },
+   "why": {
+    "tr": "`ENGLISH_STOP_WORDS` her metinde geçen, anlam taşımayan kelimelerin listesidir (`my`, `the`, `never` ...).",
+    "en": "`ENGLISH_STOP_WORDS` is the list of words that appear everywhere and carry little meaning (`my`, `the`, `never` ...)."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Elde kelime kaldı mı diye bakılır; kaldı, o yüzden sıfır vektörü verilmez.",
+    "en": "It checks whether any word is left; some are, so no zero vector is returned."
+   },
+   "why": {
+    "tr": "Hiç bilinen kelimesi olmayan metin sıfır vektörü alır.",
+    "en": "A text with no known word gets a zero vector."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "Makalenin kelimelerinin ortalaması `[1, 0, 0]` çıkar.",
+    "en": "The average of the words of the article is `[1, 0, 0]`."
+   },
+   "why": {
+    "tr": "Metnin vektörü, kelime vektörlerinin ortalamasıdır.",
+    "en": "The vector of the text is the average of its word vectors."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Vektör uzunluğuna bölünüp 1 uzunluğuna getirilir.",
+    "en": "The vector is divided by its length so that it has length 1."
+   },
+   "why": {
+    "tr": "Uzunluğu 1 olan vektörlerde nokta çarpımı doğrudan kosinüs benzerliği olur.",
+    "en": "For vectors of length 1 the dot product is directly the cosine similarity."
+   }
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon `[1, 0, 0]` verir.",
+    "en": "The function returns `[1, 0, 0]`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "İkinci makale `embed`'e verilir.",
+    "en": "The second article is passed to `embed`."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`embed` ikinci makale için çağrılır: metindeki kelimeler ayıklanır; sözlükte olmayan ve sık kullanılan (`the` gibi) kelimeler atılır.",
+    "en": "`embed` is called for the second article: the words of the text are picked out; words not in the dictionary and common ones (like `the`) are dropped."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Elde kelime kaldı mı diye bakılır; kaldı, o yüzden sıfır vektörü verilmez.",
+    "en": "It checks whether any word is left; some are, so no zero vector is returned."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "Ortalama `[0.5, 0.5, 0]`: kelimelerin yarısı bir yöne, yarısı öbürüne gidiyor.",
+    "en": "The average is `[0.5, 0.5, 0]`: half of the words point one way, half the other."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Vektör uzunluğuna bölünüp 1 uzunluğuna getirilir.",
+    "en": "The vector is divided by its length so that it has length 1."
+   }
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon `[0.707, 0.707, 0]` verir: uzunluğu 1'e getirilmiş hâli.",
+    "en": "The function returns `[0.707, 0.707, 0]`: the same vector scaled to length 1."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Üçüncü makale `embed`'e verilir.",
+    "en": "The third article is passed to `embed`."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`embed` üçüncü makale için çağrılır: metindeki kelimeler ayıklanır; sözlükte olmayan ve sık kullanılan (`the` gibi) kelimeler atılır.",
+    "en": "`embed` is called for the third article: the words of the text are picked out; words not in the dictionary and common ones (like `the`) are dropped."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Elde kelime kaldı mı diye bakılır; kaldı, o yüzden sıfır vektörü verilmez.",
+    "en": "It checks whether any word is left; some are, so no zero vector is returned."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "Ortalama `[0, 0, 1]`.",
+    "en": "The average is `[0, 0, 1]`."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Vektör uzunluğuna bölünüp 1 uzunluğuna getirilir.",
+    "en": "The vector is divided by its length so that it has length 1."
+   }
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon `[0, 0, 1]` verir.",
+    "en": "The function returns `[0, 0, 1]`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Üç makalenin vektörü `np.array` ile üst üste dizilir: `self.semantic` 3×3.",
+    "en": "The three vectors are stacked with `np.array`: `self.semantic` is 3×3."
+   },
+   "why": {
+    "tr": "Her satır bir makalenin anlam vektörü.",
+    "en": "Each row is the meaning vector of one article."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "Kurucu biter ve hiçbir şey vermez (`None`); `engine` hazır motor olur.",
+    "en": "The constructor ends and returns nothing (`None`); `engine` is the ready engine."
+   },
+   "why": {
+    "tr": "Dizin bir kez kuruldu; sorgularda makaleler yeniden işlenmeyecek.",
+    "en": "The index is built once; the articles will not be processed again for queries."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "`engine.scores([...])` çağrılır: `queries` tek sorgu içeren liste: `my pakage never arrived`.",
+    "en": "`engine.scores([...])` is called: `queries` is a list with one query: `my pakage never arrived`."
+   },
+   "why": {
+    "tr": "Sorguda yazım hatası (`pakage`) var.",
+    "en": "The query has a typo (`pakage`)."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     24,
+     18,
+     3
+    ],
+    "q": {
+     "tr": "Bu adımda hangi satır çalışır?",
+     "en": "Which line runs in this step?"
+    },
+    "explain": {
+     "tr": "Kurucu bitti; ana programdaki sonraki satır (24) çalışır. 18, `scores` içindeki ilk satırdır; oraya bir sonraki adımda girilir.",
+     "en": "The constructor is over; the next line of the main program (24) runs. 18 is the first line inside `scores`; it is entered in the next step."
+    }
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`lexical` 1×3'lük bir tablo olur: sorgunun üç makaleyle kelime eşleşmesi. Hepsi 0.",
+    "en": "`lexical` becomes a 1×3 table: the word match of the query with the three articles. All are 0."
+   },
+   "why": {
+    "tr": "Sorgudaki `arrived`, makalelerde `arrives` olarak geçiyor; yazım hatalı `pakage` da yok. Hiç ortak kelime olmadığı için kelime eşleşmesi kör.",
+    "en": "`arrived` in the query appears as `arrives` in the articles, and the typo `pakage` is not there. With no word in common the word match is blind."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "Sorgu için `embed` çağrılır.",
+    "en": "`embed` is called for the query."
+   },
+   "why": {
+    "tr": "Liste kavraması sorguyu `embed`'den geçirir.",
+    "en": "The list comprehension passes the query through `embed`."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`embed` sorgu için çağrılır: metindeki kelimeler ayıklanır; sözlükte olmayan ve sık kullanılan (`the` gibi) kelimeler atılır.",
+    "en": "`embed` is called for the query: the words of the text are picked out; words not in the dictionary and common ones (like `the`) are dropped."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Elde kelime kaldı mı diye bakılır; kaldı, o yüzden sıfır vektörü verilmez.",
+    "en": "It checks whether any word is left; some are, so no zero vector is returned."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "Sorgudan yalnızca `arrived` sözlükte kalır (`my` ve `never` sık kelime, `pakage` bilinmiyor): ortalama `[1, 0, 0]`.",
+    "en": "Of the query only `arrived` is left in the dictionary (`my` and `never` are common words, `pakage` is unknown): the average is `[1, 0, 0]`."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Vektör uzunluğuna bölünüp 1 uzunluğuna getirilir.",
+    "en": "The vector is divided by its length so that it has length 1."
+   }
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon `[1, 0, 0]` verir: sorgu kargo yönünde.",
+    "en": "The function returns `[1, 0, 0]`: the query points toward shipping."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`semantic` sorgunun üç makaleyle anlam benzerliği olur: 1×3.",
+    "en": "`semantic` becomes the meaning similarity of the query with the three articles: 1×3."
+   },
+   "why": {
+    "tr": "`arrived` ve `arrives` aynı yöne bakan vektörler taşıyor; kelimeler farklı yazılsa da anlam benzerliği yüksek. Kelime eşleşmesinin göremediğini anlam görüyor.",
+    "en": "`arrived` and `arrives` carry vectors that point the same way; the meaning similarity is high even though the words are spelled differently. Meaning sees what the word match cannot."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "Puan hesaplanır: `0.3 * lexical + 0.7 * semantic`.",
+    "en": "The score is computed: `0.3 * lexical + 0.7 * semantic`."
+   },
+   "why": {
+    "tr": "Kelime payı 0 olduğu için puan yalnızca anlamdan geliyor.",
+    "en": "The word share is 0, so the score comes from meaning alone."
+   }
+  },
+  {
+   "line": 20,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon puanları verir; `scores` ilk makale için `0.7`, ikinci için yaklaşık `0.495`, üçüncü için `0` olur.",
+    "en": "The function returns the scores; `scores` is `0.7` for the first article, about `0.495` for the second and `0` for the third."
+   },
+   "why": {
+    "tr": "En yüksek puan kargo makalesinde.",
+    "en": "The highest score is on the shipping article."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "Döngü 1. sıradaki makalenin numarasını alır: `i` = 0.",
+    "en": "The loop takes the number of the article in place 1: `i` is 0."
+   },
+   "why": {
+    "tr": "`argsort(-scores)` makale numaralarını puanı büyükten küçüğe sıralar.",
+    "en": "`argsort(-scores)` sorts the article numbers by score from largest to smallest."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "Ekrana `0.7 Lost, late or damaged parcels` yazılır.",
+    "en": "`0.7 Lost, late or damaged parcels` is printed."
+   },
+   "why": {
+    "tr": "Yazım hatalı ve hiç ortak kelimesi olmayan sorgu bile doğru makaleyi buldu.",
+    "en": "Even a query with a typo and no word in common found the right article."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "0.7 Lost, late or damaged parcels",
+     "0.0 Lost, late or damaged parcels",
+     "0.7 Reset your password"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar?",
+     "en": "What does it show?"
+    },
+    "explain": {
+     "tr": "Kelime eşleşmesi 0 olsa da anlam benzerliği kargo makalesini 0.7 ile en üste çıkarır. Parola makalesinin anlam benzerliği 0'dır, o sonda gelir.",
+     "en": "Although the word match is 0, the meaning similarity puts the shipping article on top with 0.7. The password article has meaning similarity 0, so it comes last."
+    }
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "Döngü 2. sıradaki makalenin numarasını alır: `i` = 1.",
+    "en": "The loop takes the number of the article in place 2: `i` is 1."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "Ekrana `0.495 Refund or replacement for a damaged item` yazılır.",
+    "en": "`0.495 Refund or replacement for a damaged item` is printed."
+   },
+   "why": {
+    "tr": "İkinci makale kısmen kargoyla (hasarlı ürün) ilgili olduğu için ortada.",
+    "en": "The second article is partly about shipping (a damaged item), so it is in the middle."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "Döngü 3. sıradaki makalenin numarasını alır: `i` = 2.",
+    "en": "The loop takes the number of the article in place 3: `i` is 2."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "Ekrana `0.0 Reset your password` yazılır.",
+    "en": "`0.0 Reset your password` is printed."
+   },
+   "why": {
+    "tr": "Parola makalesinin sorguyla anlam bağı yok: puan 0.",
+    "en": "The password article has no meaning link with the query: the score is 0."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "Döngü biter: üç sonuç yazıldı.",
+    "en": "The loop ends: three results were printed."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      },
+      "t": {
+       "r": "'Lost, late or damaged parcels Track your parcels. If one a…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "embed",
+     "vars": {
+      "text": {
+       "r": "'Lost, late or damaged parcels Track your parcels. If one a…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      },
+      "t": {
+       "r": "'Lost, late or damaged parcels Track your parcels. If one a…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "embed",
+     "vars": {
+      "text": {
+       "r": "'Lost, late or damaged parcels Track your parcels. If one a…",
+       "t": "str"
+      },
+      "words": {
+       "r": "['damaged', 'parcels', 'parcels', 'arrives', 'damaged']",
+       "t": "list",
+       "items": [
+        "'damaged'",
+        "'parcels'",
+        "'parcels'",
+        "'arrives'",
+        "'damaged'"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      },
+      "t": {
+       "r": "'Lost, late or damaged parcels Track your parcels. If one a…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "embed",
+     "vars": {
+      "text": {
+       "r": "'Lost, late or damaged parcels Track your parcels. If one a…",
+       "t": "str"
+      },
+      "words": {
+       "r": "['damaged', 'parcels', 'parcels', 'arrives', 'damaged']",
+       "t": "list",
+       "items": [
+        "'damaged'",
+        "'parcels'",
+        "'parcels'",
+        "'arrives'",
+        "'damaged'"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      },
+      "t": {
+       "r": "'Lost, late or damaged parcels Track your parcels. If one a…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "embed",
+     "vars": {
+      "text": {
+       "r": "'Lost, late or damaged parcels Track your parcels. If one a…",
+       "t": "str"
+      },
+      "words": {
+       "r": "['damaged', 'parcels', 'parcels', 'arrives', 'damaged']",
+       "t": "list",
+       "items": [
+        "'damaged'",
+        "'parcels'",
+        "'parcels'",
+        "'arrives'",
+        "'damaged'"
+       ],
+       "ref": 6
+      },
+      "v": {
+       "r": "array([1., 0., 0.])",
+       "t": "ndarray",
+       "items": [
+        "1.0",
+        "0.0",
+        "0.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      },
+      "t": {
+       "r": "'Lost, late or damaged parcels Track your parcels. If one a…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "embed",
+     "vars": {
+      "text": {
+       "r": "'Lost, late or damaged parcels Track your parcels. If one a…",
+       "t": "str"
+      },
+      "words": {
+       "r": "['damaged', 'parcels', 'parcels', 'arrives', 'damaged']",
+       "t": "list",
+       "items": [
+        "'damaged'",
+        "'parcels'",
+        "'parcels'",
+        "'arrives'",
+        "'damaged'"
+       ],
+       "ref": 6
+      },
+      "v": {
+       "r": "array([1., 0., 0.])",
+       "t": "ndarray",
+       "items": [
+        "1.0",
+        "0.0",
+        "0.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "value": "array([1., 0., 0.])",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      },
+      "t": {
+       "r": "'Lost, late or damaged parcels Track your parcels. If one a…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      },
+      "t": {
+       "r": "'Refund or replacement for a damaged item A damaged item ca…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "embed",
+     "vars": {
+      "text": {
+       "r": "'Refund or replacement for a damaged item A damaged item ca…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      },
+      "t": {
+       "r": "'Refund or replacement for a damaged item A damaged item ca…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "embed",
+     "vars": {
+      "text": {
+       "r": "'Refund or replacement for a damaged item A damaged item ca…",
+       "t": "str"
+      },
+      "words": {
+       "r": "['refund', 'replacement', 'damaged', 'damaged']",
+       "t": "list",
+       "items": [
+        "'refund'",
+        "'replacement'",
+        "'damaged'",
+        "'damaged'"
+       ],
+       "ref": 7
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      },
+      "t": {
+       "r": "'Refund or replacement for a damaged item A damaged item ca…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "embed",
+     "vars": {
+      "text": {
+       "r": "'Refund or replacement for a damaged item A damaged item ca…",
+       "t": "str"
+      },
+      "words": {
+       "r": "['refund', 'replacement', 'damaged', 'damaged']",
+       "t": "list",
+       "items": [
+        "'refund'",
+        "'replacement'",
+        "'damaged'",
+        "'damaged'"
+       ],
+       "ref": 7
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      },
+      "t": {
+       "r": "'Refund or replacement for a damaged item A damaged item ca…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "embed",
+     "vars": {
+      "text": {
+       "r": "'Refund or replacement for a damaged item A damaged item ca…",
+       "t": "str"
+      },
+      "words": {
+       "r": "['refund', 'replacement', 'damaged', 'damaged']",
+       "t": "list",
+       "items": [
+        "'refund'",
+        "'replacement'",
+        "'damaged'",
+        "'damaged'"
+       ],
+       "ref": 7
+      },
+      "v": {
+       "r": "array([0.5, 0.5, 0. ])",
+       "t": "ndarray",
+       "items": [
+        "0.5",
+        "0.5",
+        "0.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      },
+      "t": {
+       "r": "'Refund or replacement for a damaged item A damaged item ca…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "embed",
+     "vars": {
+      "text": {
+       "r": "'Refund or replacement for a damaged item A damaged item ca…",
+       "t": "str"
+      },
+      "words": {
+       "r": "['refund', 'replacement', 'damaged', 'damaged']",
+       "t": "list",
+       "items": [
+        "'refund'",
+        "'replacement'",
+        "'damaged'",
+        "'damaged'"
+       ],
+       "ref": 7
+      },
+      "v": {
+       "r": "array([0.5, 0.5, 0. ])",
+       "t": "ndarray",
+       "items": [
+        "0.5",
+        "0.5",
+        "0.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "value": "array([0.70710678, 0.70710678, 0. ])",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      },
+      "t": {
+       "r": "'Refund or replacement for a damaged item A damaged item ca…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      },
+      "t": {
+       "r": "'Reset your password Use the login page to reset a forgotte…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "embed",
+     "vars": {
+      "text": {
+       "r": "'Reset your password Use the login page to reset a forgotte…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      },
+      "t": {
+       "r": "'Reset your password Use the login page to reset a forgotte…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "embed",
+     "vars": {
+      "text": {
+       "r": "'Reset your password Use the login page to reset a forgotte…",
+       "t": "str"
+      },
+      "words": {
+       "r": "['password', 'login', 'password']",
+       "t": "list",
+       "items": [
+        "'password'",
+        "'login'",
+        "'password'"
+       ],
+       "ref": 8
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      },
+      "t": {
+       "r": "'Reset your password Use the login page to reset a forgotte…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "embed",
+     "vars": {
+      "text": {
+       "r": "'Reset your password Use the login page to reset a forgotte…",
+       "t": "str"
+      },
+      "words": {
+       "r": "['password', 'login', 'password']",
+       "t": "list",
+       "items": [
+        "'password'",
+        "'login'",
+        "'password'"
+       ],
+       "ref": 8
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      },
+      "t": {
+       "r": "'Reset your password Use the login page to reset a forgotte…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "embed",
+     "vars": {
+      "text": {
+       "r": "'Reset your password Use the login page to reset a forgotte…",
+       "t": "str"
+      },
+      "words": {
+       "r": "['password', 'login', 'password']",
+       "t": "list",
+       "items": [
+        "'password'",
+        "'login'",
+        "'password'"
+       ],
+       "ref": 8
+      },
+      "v": {
+       "r": "array([0., 0., 1.])",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "1.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      },
+      "t": {
+       "r": "'Reset your password Use the login page to reset a forgotte…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "embed",
+     "vars": {
+      "text": {
+       "r": "'Reset your password Use the login page to reset a forgotte…",
+       "t": "str"
+      },
+      "words": {
+       "r": "['password', 'login', 'password']",
+       "t": "list",
+       "items": [
+        "'password'",
+        "'login'",
+        "'password'"
+       ],
+       "ref": 8
+      },
+      "v": {
+       "r": "array([0., 0., 1.])",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "1.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "value": "array([0., 0., 1.])",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      },
+      "t": {
+       "r": "'Reset your password Use the login page to reset a forgotte…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      },
+      "texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "alpha": {
+       "r": "0.3",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "None",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      },
+      "engine": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      },
+      "engine": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      }
+     }
+    },
+    {
+     "func": "scores",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      },
+      "queries": {
+       "r": "['my pakage never arrived']",
+       "t": "list",
+       "items": [
+        "'my pakage never arrived'"
+       ],
+       "ref": 9
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      },
+      "engine": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      }
+     }
+    },
+    {
+     "func": "scores",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      },
+      "queries": {
+       "r": "['my pakage never arrived']",
+       "t": "list",
+       "items": [
+        "'my pakage never arrived'"
+       ],
+       "ref": 9
+      },
+      "lexical": {
+       "r": "array 1×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      },
+      "engine": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      }
+     }
+    },
+    {
+     "func": "scores",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      },
+      "queries": {
+       "r": "['my pakage never arrived']",
+       "t": "list",
+       "items": [
+        "'my pakage never arrived'"
+       ],
+       "ref": 9
+      },
+      "lexical": {
+       "r": "array 1×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "q": {
+       "r": "'my pakage never arrived'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "embed",
+     "vars": {
+      "text": {
+       "r": "'my pakage never arrived'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      },
+      "engine": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      }
+     }
+    },
+    {
+     "func": "scores",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      },
+      "queries": {
+       "r": "['my pakage never arrived']",
+       "t": "list",
+       "items": [
+        "'my pakage never arrived'"
+       ],
+       "ref": 9
+      },
+      "lexical": {
+       "r": "array 1×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "q": {
+       "r": "'my pakage never arrived'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "embed",
+     "vars": {
+      "text": {
+       "r": "'my pakage never arrived'",
+       "t": "str"
+      },
+      "words": {
+       "r": "['arrived']",
+       "t": "list",
+       "items": [
+        "'arrived'"
+       ],
+       "ref": 10
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      },
+      "engine": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      }
+     }
+    },
+    {
+     "func": "scores",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      },
+      "queries": {
+       "r": "['my pakage never arrived']",
+       "t": "list",
+       "items": [
+        "'my pakage never arrived'"
+       ],
+       "ref": 9
+      },
+      "lexical": {
+       "r": "array 1×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "q": {
+       "r": "'my pakage never arrived'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "embed",
+     "vars": {
+      "text": {
+       "r": "'my pakage never arrived'",
+       "t": "str"
+      },
+      "words": {
+       "r": "['arrived']",
+       "t": "list",
+       "items": [
+        "'arrived'"
+       ],
+       "ref": 10
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      },
+      "engine": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      }
+     }
+    },
+    {
+     "func": "scores",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      },
+      "queries": {
+       "r": "['my pakage never arrived']",
+       "t": "list",
+       "items": [
+        "'my pakage never arrived'"
+       ],
+       "ref": 9
+      },
+      "lexical": {
+       "r": "array 1×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "q": {
+       "r": "'my pakage never arrived'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "embed",
+     "vars": {
+      "text": {
+       "r": "'my pakage never arrived'",
+       "t": "str"
+      },
+      "words": {
+       "r": "['arrived']",
+       "t": "list",
+       "items": [
+        "'arrived'"
+       ],
+       "ref": 10
+      },
+      "v": {
+       "r": "array([1., 0., 0.])",
+       "t": "ndarray",
+       "items": [
+        "1.0",
+        "0.0",
+        "0.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      },
+      "engine": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      }
+     }
+    },
+    {
+     "func": "scores",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      },
+      "queries": {
+       "r": "['my pakage never arrived']",
+       "t": "list",
+       "items": [
+        "'my pakage never arrived'"
+       ],
+       "ref": 9
+      },
+      "lexical": {
+       "r": "array 1×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "q": {
+       "r": "'my pakage never arrived'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "embed",
+     "vars": {
+      "text": {
+       "r": "'my pakage never arrived'",
+       "t": "str"
+      },
+      "words": {
+       "r": "['arrived']",
+       "t": "list",
+       "items": [
+        "'arrived'"
+       ],
+       "ref": 10
+      },
+      "v": {
+       "r": "array([1., 0., 0.])",
+       "t": "ndarray",
+       "items": [
+        "1.0",
+        "0.0",
+        "0.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "value": "array([1., 0., 0.])",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      },
+      "engine": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      }
+     }
+    },
+    {
+     "func": "scores",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      },
+      "queries": {
+       "r": "['my pakage never arrived']",
+       "t": "list",
+       "items": [
+        "'my pakage never arrived'"
+       ],
+       "ref": 9
+      },
+      "lexical": {
+       "r": "array 1×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "q": {
+       "r": "'my pakage never arrived'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      },
+      "engine": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      }
+     }
+    },
+    {
+     "func": "scores",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      },
+      "queries": {
+       "r": "['my pakage never arrived']",
+       "t": "list",
+       "items": [
+        "'my pakage never arrived'"
+       ],
+       "ref": 9
+      },
+      "lexical": {
+       "r": "array 1×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "semantic": {
+       "r": "array 1×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.7071067811865475",
+          "0.0"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      },
+      "engine": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      }
+     }
+    },
+    {
+     "func": "scores",
+     "vars": {
+      "self": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      },
+      "queries": {
+       "r": "['my pakage never arrived']",
+       "t": "list",
+       "items": [
+        "'my pakage never arrived'"
+       ],
+       "ref": 9
+      },
+      "lexical": {
+       "r": "array 1×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "semantic": {
+       "r": "array 1×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.7071067811865475",
+          "0.0"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "kind": "return",
+   "value": "array 1×3",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      },
+      "engine": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      },
+      "scores": {
+       "r": "array([0.7 , 0.49497475, 0. ])",
+       "t": "ndarray",
+       "items": [
+        "0.7",
+        "0.4949747468305832",
+        "0.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      },
+      "engine": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      },
+      "scores": {
+       "r": "array([0.7 , 0.49497475, 0. ])",
+       "t": "ndarray",
+       "items": [
+        "0.7",
+        "0.4949747468305832",
+        "0.0"
+       ]
+      },
+      "i": {
+       "r": "0",
+       "t": "int64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      },
+      "engine": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      },
+      "scores": {
+       "r": "array([0.7 , 0.49497475, 0. ])",
+       "t": "ndarray",
+       "items": [
+        "0.7",
+        "0.4949747468305832",
+        "0.0"
+       ]
+      },
+      "i": {
+       "r": "0",
+       "t": "int64"
+      }
+     }
+    }
+   ],
+   "out": "0.7 Lost, late or damaged parcels\n"
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      },
+      "engine": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      },
+      "scores": {
+       "r": "array([0.7 , 0.49497475, 0. ])",
+       "t": "ndarray",
+       "items": [
+        "0.7",
+        "0.4949747468305832",
+        "0.0"
+       ]
+      },
+      "i": {
+       "r": "1",
+       "t": "int64"
+      }
+     }
+    }
+   ],
+   "out": "0.7 Lost, late or damaged parcels\n"
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      },
+      "engine": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      },
+      "scores": {
+       "r": "array([0.7 , 0.49497475, 0. ])",
+       "t": "ndarray",
+       "items": [
+        "0.7",
+        "0.4949747468305832",
+        "0.0"
+       ]
+      },
+      "i": {
+       "r": "1",
+       "t": "int64"
+      }
+     }
+    }
+   ],
+   "out": "0.7 Lost, late or damaged parcels\n0.495 Refund or replacement for a damaged item\n"
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      },
+      "engine": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      },
+      "scores": {
+       "r": "array([0.7 , 0.49497475, 0. ])",
+       "t": "ndarray",
+       "items": [
+        "0.7",
+        "0.4949747468305832",
+        "0.0"
+       ]
+      },
+      "i": {
+       "r": "2",
+       "t": "int64"
+      }
+     }
+    }
+   ],
+   "out": "0.7 Lost, late or damaged parcels\n0.495 Refund or replacement for a damaged item\n"
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      },
+      "engine": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      },
+      "scores": {
+       "r": "array([0.7 , 0.49497475, 0. ])",
+       "t": "ndarray",
+       "items": [
+        "0.7",
+        "0.4949747468305832",
+        "0.0"
+       ]
+      },
+      "i": {
+       "r": "2",
+       "t": "int64"
+      }
+     }
+    }
+   ],
+   "out": "0.7 Lost, late or damaged parcels\n0.495 Refund or replacement for a damaged item\n0.0 Reset your password\n"
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "articles": {
+       "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+       "t": "list",
+       "items": [
+        "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+        "{'title': 'Refund or replacement for a damaged item', 'text…",
+        "{'title': 'Reset your password', 'text': 'Use the login pag…"
+       ],
+       "ref": 1
+      },
+      "article_texts": {
+       "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+       "t": "list",
+       "items": [
+        "'Lost, late or damaged parcels Track your parcels. If one a…",
+        "'Refund or replacement for a damaged item A damaged item ca…",
+        "'Reset your password Use the login page to reset a forgotte…"
+       ],
+       "ref": 2
+      },
+      "words": {
+       "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+       "t": "list",
+       "items": [
+        "'parcels'",
+        "'arrives'",
+        "'arrived'",
+        "'damaged'",
+        "'refund'",
+        "'replacement'",
+        "'password'",
+        "'login'"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+       "t": "dict",
+       "items": [
+        "'parcels': 0",
+        "'arrives': 1",
+        "'arrived': 2",
+        "'damaged': 3",
+        "'refund': 4",
+        "'replacement': 5",
+        "'password': 6",
+        "'login': 7"
+       ],
+       "ref": 4
+      },
+      "E": {
+       "r": "array 8×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "SearchEngine": {
+       "r": "SearchEngine",
+       "t": "class"
+      },
+      "engine": {
+       "r": "SearchEngine",
+       "t": "SearchEngine",
+       "items": [
+        "alpha: 0.3",
+        "tfidf: TfidfVectorizer(stop_words='english')",
+        "lexical: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+        "semantic: array([[1. , 0. , 0. ], [0.70710678, 0.70710678, 0. ], [0. …"
+       ],
+       "ref": 5
+      },
+      "scores": {
+       "r": "array([0.7 , 0.49497475, 0. ])",
+       "t": "ndarray",
+       "items": [
+        "0.7",
+        "0.4949747468305832",
+        "0.0"
+       ]
+      },
+      "i": {
+       "r": "2",
+       "t": "int64"
+      }
+     }
+    }
+   ],
+   "out": "0.7 Lost, late or damaged parcels\n0.495 Refund or replacement for a damaged item\n0.0 Reset your password\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "ENGLISH_STOP_WORDS": {
+     "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+     "t": "frozenset",
+     "items": [
+      "'a'",
+      "'about'",
+      "'above'",
+      "'across'",
+      "'after'",
+      "'afterwards'",
+      "'again'",
+      "'against'",
+      "'all'",
+      "'almost'",
+      "'alone'",
+      "'along'",
+      "…"
+     ]
+    },
+    "TfidfVectorizer": {
+     "r": "TfidfVectorizer",
+     "t": "class"
+    },
+    "TOKEN": {
+     "r": "re.compile('[a-z]+')",
+     "t": "Pattern"
+    },
+    "articles": {
+     "r": "[{'title': 'Lost, late or damaged parcels', 'text': 'Track …",
+     "t": "list",
+     "items": [
+      "{'title': 'Lost, late or damaged parcels', 'text': 'Track y…",
+      "{'title': 'Refund or replacement for a damaged item', 'text…",
+      "{'title': 'Reset your password', 'text': 'Use the login pag…"
+     ],
+     "ref": 1
+    },
+    "article_texts": {
+     "r": "['Lost, late or damaged parcels Track your parcels. If one …",
+     "t": "list",
+     "items": [
+      "'Lost, late or damaged parcels Track your parcels. If one a…",
+      "'Refund or replacement for a damaged item A damaged item ca…",
+      "'Reset your password Use the login page to reset a forgotte…"
+     ],
+     "ref": 2
+    },
+    "words": {
+     "r": "['parcels', 'arrives', 'arrived', 'damaged', 'refund', 'rep…",
+     "t": "list",
+     "items": [
+      "'parcels'",
+      "'arrives'",
+      "'arrived'",
+      "'damaged'",
+      "'refund'",
+      "'replacement'",
+      "'password'",
+      "'login'"
+     ],
+     "ref": 3
+    },
+    "index": {
+     "r": "{'parcels': 0, 'arrives': 1, 'arrived': 2, 'damaged': 3, 'r…",
+     "t": "dict",
+     "items": [
+      "'parcels': 0",
+      "'arrives': 1",
+      "'arrived': 2",
+      "'damaged': 3",
+      "'refund': 4",
+      "'replacement': 5",
+      "'password': 6",
+      "'login': 7"
+     ],
+     "ref": 4
+    },
+    "E": {
+     "r": "array 8×3",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "1.0",
+        "0.0",
+        "0.0"
+       ],
+       [
+        "1.0",
+        "0.0",
+        "0.0"
+       ],
+       [
+        "1.0",
+        "0.0",
+        "0.0"
+       ],
+       [
+        "1.0",
+        "0.0",
+        "0.0"
+       ],
+       [
+        "0.0",
+        "1.0",
+        "0.0"
+       ],
+       [
+        "0.0",
+        "1.0",
+        "0.0"
+       ]
+      ],
+      "more": true
+     }
+    }
+   }
+  }
+ ]
+}

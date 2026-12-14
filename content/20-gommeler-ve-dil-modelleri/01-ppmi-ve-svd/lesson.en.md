@@ -96,6 +96,10 @@ for word in ["cat", "king", "paris"]:
     print(word, neighbours(P, word))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ppmi-matrisi -->
+
 ```text
 0.995 0.033
 cat ['cow', 'dog', 'rabbit', 'horse']

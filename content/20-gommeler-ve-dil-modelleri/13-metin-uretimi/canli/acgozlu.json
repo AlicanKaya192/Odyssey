@@ -1,0 +1,4384 @@
+{
+ "code": [
+  "def finished(seq, max_len=30):",
+  "    return seq[-1] == \"</s>\" or len(seq) > max_len",
+  "",
+  "",
+  "def greedy():",
+  "    seq, score = [\"<s>\", \"<s>\"], 0.0",
+  "    while not finished(seq):",
+  "        probs = next_probs(seq[-2], seq[-1])",
+  "        word = max(probs, key=probs.get)",
+  "        score += math.log(probs[word])",
+  "        seq.append(word)",
+  "    return round(score, 2), \" \".join(seq[2:-1])",
+  "",
+  "",
+  "print(*greedy())"
+ ],
+ "setup": [
+  "import math",
+  "from collections import Counter",
+  "",
+  "followers = {(\"<s>\", \"<s>\"): Counter({\"where\": 3, \"my\": 2}),",
+  "             (\"<s>\", \"where\"): Counter({\"is\": 4}),",
+  "             (\"where\", \"is\"): Counter({\"my\": 3, \"the\": 1}),",
+  "             (\"is\", \"my\"): Counter({\"order\": 3, \"card\": 2}),",
+  "             (\"my\", \"order\"): Counter({\"?\": 2, \"number\": 1}),",
+  "             (\"order\", \"?\"): Counter({\"</s>\": 3})}",
+  "",
+  "def next_probs(a, b):",
+  "    counts = followers[a, b]",
+  "    total = sum(counts.values())",
+  "    return {w: n / total for w, n in counts.items()}"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`finished` fonksiyonu tanımlanır: üretim bitti mi?",
+    "en": "The function `finished` is defined: is the generation over?"
+   },
+   "why": {
+    "tr": "Dizi `</s>` (cümle sonu) ile bittiyse ya da çok uzadıysa (`max_len`) bitmiş sayılır. Uzunluk sınırı, sonsuza giden bir döngüyü önler.",
+    "en": "The sequence counts as finished if it ended with `</s>` (end of sentence) or became too long (`max_len`). The length limit prevents an endless loop."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`greedy` fonksiyonu tanımlanır: her adımda en olası kelimeyi seçen üretici.",
+    "en": "The function `greedy` is defined: a generator that picks the most likely word at each step."
+   },
+   "why": {
+    "tr": "Açgözlü (greedy) seçim, o an en iyi görüneni alır; sonraki adımlara bakmaz.",
+    "en": "Greedy choice takes whatever looks best right now; it does not look at later steps."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`greedy()` çağrılır; `print(*...)` dönen iki değeri ayrı ayrı yazacak.",
+    "en": "`greedy()` is called; `print(*...)` will print the two returned values separately."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`seq` iki `<s>` ile başlar, `score` 0.0 olur.",
+    "en": "`seq` starts with two `<s>` and `score` becomes 0.0."
+   },
+   "why": {
+    "tr": "Model iki kelimelik geçmişe bakıyor (üçlü model). Cümlenin başında geçmiş olarak iki cümle başı işareti var. `score` seçilen kelimelerin log olasılıklarını toplayacak.",
+    "en": "The model looks at a history of two words (a trigram model). At the start of the sentence the history is two start markers. `score` will add up the log probabilities of the chosen words."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`finished(seq)` çağrılır.",
+    "en": "`finished(seq)` is called."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Son sembol `</s>` mi, dizi çok uzun mu diye bakılır.",
+    "en": "It checks whether the last symbol is `</s>` or the sequence is too long."
+   }
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon `False` verir: üretim sürüyor.",
+    "en": "The function returns `False`: the generation goes on."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`next_probs` son iki kelimeye göre olasılıkları verir: `{'where': 0.6, 'my': 0.4}`.",
+    "en": "`next_probs` gives the probabilities for the last two words: `{'where': 0.6, 'my': 0.4}`."
+   },
+   "why": {
+    "tr": "Olasılıklar, eğitim cümlelerinde o iki kelimeden sonra gelen kelimelerin sayımından çıkıyor.",
+    "en": "The probabilities come from counting the words that followed those two words in the training sentences."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`max` en büyük olasılıklı kelimeyi seçer: `where`.",
+    "en": "`max` picks the word with the largest probability: `where`."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`score` seçilen kelimenin log olasılığı kadar azalır: -0.511.",
+    "en": "`score` drops by the log probability of the chosen word: -0.511."
+   },
+   "why": {
+    "tr": "1'den küçük olasılığın logaritması negatif; her seçim skoru biraz düşürür. Daha olası seçimler skoru daha az düşürür.",
+    "en": "The logarithm of a probability below 1 is negative; every choice lowers the score a little. More likely choices lower it less."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`where` `seq`'in sonuna eklenir.",
+    "en": "`where` is added to the end of `seq`."
+   },
+   "why": {
+    "tr": "Yeni kelime bir sonraki adımda geçmişin son parçası olacak.",
+    "en": "The new word will be the last part of the history in the next step."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Döngü yeniden `finished(seq)` çağırır.",
+    "en": "The loop calls `finished(seq)` again."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Aynı iki denetim yapılır.",
+    "en": "The same two checks are made."
+   }
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon yine `False` verir.",
+    "en": "The function returns `False` again."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`next_probs` son iki kelimeye göre olasılıkları verir: `{'is': 1.0}`.",
+    "en": "`next_probs` gives the probabilities for the last two words: `{'is': 1.0}`."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`max` en büyük olasılıklı kelimeyi seçer: `is`.",
+    "en": "`max` picks the word with the largest probability: `is`."
+   },
+   "why": {
+    "tr": "Seçeneğin tek olduğu adımlarda seçim zorunlu.",
+    "en": "When there is only one option the choice is forced."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`score` değişmez: olasılık 1.0, `log(1.0)` sıfır.",
+    "en": "`score` does not change: the probability is 1.0 and `log(1.0)` is zero."
+   },
+   "why": {
+    "tr": "Tek seçenek olan adım skora bir şey kaybettirmez.",
+    "en": "A step with a single option costs the score nothing."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`is` `seq`'in sonuna eklenir.",
+    "en": "`is` is added to the end of `seq`."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Döngü yeniden `finished(seq)` çağırır.",
+    "en": "The loop calls `finished(seq)` again."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Aynı iki denetim yapılır.",
+    "en": "The same two checks are made."
+   }
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon yine `False` verir.",
+    "en": "The function returns `False` again."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`next_probs` son iki kelimeye göre olasılıkları verir: `{'my': 0.75, 'the': 0.25}`.",
+    "en": "`next_probs` gives the probabilities for the last two words: `{'my': 0.75, 'the': 0.25}`."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`max` en büyük olasılıklı kelimeyi seçer: `my`.",
+    "en": "`max` picks the word with the largest probability: `my`."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`score` seçilen kelimenin log olasılığı kadar azalır: -0.799.",
+    "en": "`score` drops by the log probability of the chosen word: -0.799."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`my` `seq`'in sonuna eklenir.",
+    "en": "`my` is added to the end of `seq`."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Döngü yeniden `finished(seq)` çağırır.",
+    "en": "The loop calls `finished(seq)` again."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Aynı iki denetim yapılır.",
+    "en": "The same two checks are made."
+   }
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon yine `False` verir.",
+    "en": "The function returns `False` again."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`next_probs` son iki kelimeye göre olasılıkları verir: `{'order': 0.6, 'card': 0.4}`.",
+    "en": "`next_probs` gives the probabilities for the last two words: `{'order': 0.6, 'card': 0.4}`."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`max` en büyük olasılıklı kelimeyi seçer: `order`.",
+    "en": "`max` picks the word with the largest probability: `order`."
+   },
+   "ask": {
+    "type": "value",
+    "var": "word",
+    "choices": [
+     "'order'",
+     "'card'",
+     "'my'"
+    ],
+    "q": {
+     "tr": "Bu adımdan sonra `word` ne olur?",
+     "en": "What is `word` after this step?"
+    },
+    "explain": {
+     "tr": "En büyük olasılık `order`'da (0.6); `card` 0.4 ile ikinci. `my` bir önceki kelimeydi, seçenek değil.",
+     "en": "The largest probability is on `order` (0.6); `card` is second with 0.4. `my` was the previous word, not an option."
+    }
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`score` seçilen kelimenin log olasılığı kadar azalır: -1.309.",
+    "en": "`score` drops by the log probability of the chosen word: -1.309."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`order` `seq`'in sonuna eklenir.",
+    "en": "`order` is added to the end of `seq`."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Döngü yeniden `finished(seq)` çağırır.",
+    "en": "The loop calls `finished(seq)` again."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Aynı iki denetim yapılır.",
+    "en": "The same two checks are made."
+   }
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon yine `False` verir.",
+    "en": "The function returns `False` again."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`next_probs` son iki kelimeye göre olasılıkları verir: `{'?': 0.667, 'number': 0.333}`.",
+    "en": "`next_probs` gives the probabilities for the last two words: `{'?': 0.667, 'number': 0.333}`."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`max` en büyük olasılıklı kelimeyi seçer: `?`.",
+    "en": "`max` picks the word with the largest probability: `?`."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`score` seçilen kelimenin log olasılığı kadar azalır: -1.715.",
+    "en": "`score` drops by the log probability of the chosen word: -1.715."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`?` `seq`'in sonuna eklenir.",
+    "en": "`?` is added to the end of `seq`."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Döngü yeniden `finished(seq)` çağırır.",
+    "en": "The loop calls `finished(seq)` again."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Aynı iki denetim yapılır.",
+    "en": "The same two checks are made."
+   }
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon yine `False` verir.",
+    "en": "The function returns `False` again."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`next_probs` son iki kelimeye göre olasılıkları verir: `{'</s>': 1.0}`.",
+    "en": "`next_probs` gives the probabilities for the last two words: `{'</s>': 1.0}`."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`max` en büyük olasılıklı kelimeyi seçer: `</s>`.",
+    "en": "`max` picks the word with the largest probability: `</s>`."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`score` değişmez: olasılık 1.0, `log(1.0)` sıfır.",
+    "en": "`score` does not change: the probability is 1.0 and `log(1.0)` is zero."
+   },
+   "why": {
+    "tr": "Tek seçenek olan adım skora bir şey kaybettirmez.",
+    "en": "A step with a single option costs the score nothing."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`</s>` `seq`'in sonuna eklenir.",
+    "en": "`</s>` is added to the end of `seq`."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Döngü `finished(seq)` çağırır.",
+    "en": "The loop calls `finished(seq)`."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Son sembol `</s>`.",
+    "en": "The last symbol is `</s>`."
+   }
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon `True` verir: cümle bitti.",
+    "en": "The function returns `True`: the sentence is over."
+   },
+   "why": {
+    "tr": "`not True` yanlış olduğu için `while` döngüsünden çıkılır.",
+    "en": "`not True` is false, so the `while` loop ends."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Skor yuvarlanır ve `<s>` ile `</s>` atılarak kelimeler birleştirilir.",
+    "en": "The score is rounded and the words are joined, dropping `<s>` and `</s>`."
+   },
+   "why": {
+    "tr": "`seq[2:-1]` baştaki iki işareti ve sondaki `</s>`'i keser.",
+    "en": "`seq[2:-1]` cuts the two markers at the start and the `</s>` at the end."
+   }
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon `(-1.71, 'where is my order ?')` verir; `print(*...)` ikisini ayrı yazar.",
+    "en": "The function returns `(-1.71, 'where is my order ?')`; `print(*...)` prints the two separately."
+   },
+   "why": {
+    "tr": "Açgözlü seçim her seferinde aynı cümleyi üretir: rastgelelik yok. Ama her adımın en olası kelimesi, en olası cümleyi vermek zorunda değil..",
+    "en": "Greedy choice produces the same sentence every time: there is no randomness. But the most likely word at each step does not have to give the most likely sentence."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "-1.71 where is my order ?",
+     "1.71 where is my order ?",
+     "-1.71 where is my order ? </s>"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar?",
+     "en": "What does it show?"
+    },
+    "explain": {
+     "tr": "Skor log olasılıkların toplamı, yani negatif. `seq[2:-1]` cümle sonu işaretini (`</s>`) keser, ekrana yazılmaz.",
+     "en": "The score is the sum of log probabilities, so it is negative. `seq[2:-1]` cuts the end marker (`</s>`); it is not printed."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "0.0",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "0.0",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "finished",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'"
+       ],
+       "ref": 2
+      },
+      "max_len": {
+       "r": "30",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "0.0",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "finished",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'"
+       ],
+       "ref": 2
+      },
+      "max_len": {
+       "r": "30",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "value": "False",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "0.0",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "0.0",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'where': 0.6, 'my': 0.4}",
+       "t": "dict",
+       "items": [
+        "'where': 0.6",
+        "'my': 0.4"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "0.0",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'where': 0.6, 'my': 0.4}",
+       "t": "dict",
+       "items": [
+        "'where': 0.6",
+        "'my': 0.4"
+       ],
+       "ref": 3
+      },
+      "word": {
+       "r": "'where'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.5108256237659907",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'where': 0.6, 'my': 0.4}",
+       "t": "dict",
+       "items": [
+        "'where': 0.6",
+        "'my': 0.4"
+       ],
+       "ref": 3
+      },
+      "word": {
+       "r": "'where'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.5108256237659907",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'where': 0.6, 'my': 0.4}",
+       "t": "dict",
+       "items": [
+        "'where': 0.6",
+        "'my': 0.4"
+       ],
+       "ref": 3
+      },
+      "word": {
+       "r": "'where'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.5108256237659907",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'where': 0.6, 'my': 0.4}",
+       "t": "dict",
+       "items": [
+        "'where': 0.6",
+        "'my': 0.4"
+       ],
+       "ref": 3
+      },
+      "word": {
+       "r": "'where'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finished",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "max_len": {
+       "r": "30",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.5108256237659907",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'where': 0.6, 'my': 0.4}",
+       "t": "dict",
+       "items": [
+        "'where': 0.6",
+        "'my': 0.4"
+       ],
+       "ref": 3
+      },
+      "word": {
+       "r": "'where'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finished",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "max_len": {
+       "r": "30",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "value": "False",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.5108256237659907",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'where': 0.6, 'my': 0.4}",
+       "t": "dict",
+       "items": [
+        "'where': 0.6",
+        "'my': 0.4"
+       ],
+       "ref": 3
+      },
+      "word": {
+       "r": "'where'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.5108256237659907",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'is': 1.0}",
+       "t": "dict",
+       "items": [
+        "'is': 1.0"
+       ],
+       "ref": 4
+      },
+      "word": {
+       "r": "'where'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.5108256237659907",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'is': 1.0}",
+       "t": "dict",
+       "items": [
+        "'is': 1.0"
+       ],
+       "ref": 4
+      },
+      "word": {
+       "r": "'is'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.5108256237659907",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'is': 1.0}",
+       "t": "dict",
+       "items": [
+        "'is': 1.0"
+       ],
+       "ref": 4
+      },
+      "word": {
+       "r": "'is'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.5108256237659907",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'is': 1.0}",
+       "t": "dict",
+       "items": [
+        "'is': 1.0"
+       ],
+       "ref": 4
+      },
+      "word": {
+       "r": "'is'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.5108256237659907",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'is': 1.0}",
+       "t": "dict",
+       "items": [
+        "'is': 1.0"
+       ],
+       "ref": 4
+      },
+      "word": {
+       "r": "'is'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finished",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'"
+       ],
+       "ref": 2
+      },
+      "max_len": {
+       "r": "30",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.5108256237659907",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'is': 1.0}",
+       "t": "dict",
+       "items": [
+        "'is': 1.0"
+       ],
+       "ref": 4
+      },
+      "word": {
+       "r": "'is'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finished",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'"
+       ],
+       "ref": 2
+      },
+      "max_len": {
+       "r": "30",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "value": "False",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.5108256237659907",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'is': 1.0}",
+       "t": "dict",
+       "items": [
+        "'is': 1.0"
+       ],
+       "ref": 4
+      },
+      "word": {
+       "r": "'is'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.5108256237659907",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'my': 0.75, 'the': 0.25}",
+       "t": "dict",
+       "items": [
+        "'my': 0.75",
+        "'the': 0.25"
+       ],
+       "ref": 5
+      },
+      "word": {
+       "r": "'is'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.5108256237659907",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'my': 0.75, 'the': 0.25}",
+       "t": "dict",
+       "items": [
+        "'my': 0.75",
+        "'the': 0.25"
+       ],
+       "ref": 5
+      },
+      "word": {
+       "r": "'my'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.7985076962177716",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'my': 0.75, 'the': 0.25}",
+       "t": "dict",
+       "items": [
+        "'my': 0.75",
+        "'the': 0.25"
+       ],
+       "ref": 5
+      },
+      "word": {
+       "r": "'my'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.7985076962177716",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'my': 0.75, 'the': 0.25}",
+       "t": "dict",
+       "items": [
+        "'my': 0.75",
+        "'the': 0.25"
+       ],
+       "ref": 5
+      },
+      "word": {
+       "r": "'my'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.7985076962177716",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'my': 0.75, 'the': 0.25}",
+       "t": "dict",
+       "items": [
+        "'my': 0.75",
+        "'the': 0.25"
+       ],
+       "ref": 5
+      },
+      "word": {
+       "r": "'my'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finished",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'"
+       ],
+       "ref": 2
+      },
+      "max_len": {
+       "r": "30",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.7985076962177716",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'my': 0.75, 'the': 0.25}",
+       "t": "dict",
+       "items": [
+        "'my': 0.75",
+        "'the': 0.25"
+       ],
+       "ref": 5
+      },
+      "word": {
+       "r": "'my'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finished",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'"
+       ],
+       "ref": 2
+      },
+      "max_len": {
+       "r": "30",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "value": "False",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.7985076962177716",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'my': 0.75, 'the': 0.25}",
+       "t": "dict",
+       "items": [
+        "'my': 0.75",
+        "'the': 0.25"
+       ],
+       "ref": 5
+      },
+      "word": {
+       "r": "'my'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.7985076962177716",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'order': 0.6, 'card': 0.4}",
+       "t": "dict",
+       "items": [
+        "'order': 0.6",
+        "'card': 0.4"
+       ],
+       "ref": 6
+      },
+      "word": {
+       "r": "'my'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-0.7985076962177716",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'order': 0.6, 'card': 0.4}",
+       "t": "dict",
+       "items": [
+        "'order': 0.6",
+        "'card': 0.4"
+       ],
+       "ref": 6
+      },
+      "word": {
+       "r": "'order'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-1.3093333199837622",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'order': 0.6, 'card': 0.4}",
+       "t": "dict",
+       "items": [
+        "'order': 0.6",
+        "'card': 0.4"
+       ],
+       "ref": 6
+      },
+      "word": {
+       "r": "'order'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-1.3093333199837622",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'order': 0.6, 'card': 0.4}",
+       "t": "dict",
+       "items": [
+        "'order': 0.6",
+        "'card': 0.4"
+       ],
+       "ref": 6
+      },
+      "word": {
+       "r": "'order'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-1.3093333199837622",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'order': 0.6, 'card': 0.4}",
+       "t": "dict",
+       "items": [
+        "'order': 0.6",
+        "'card': 0.4"
+       ],
+       "ref": 6
+      },
+      "word": {
+       "r": "'order'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finished",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'"
+       ],
+       "ref": 2
+      },
+      "max_len": {
+       "r": "30",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-1.3093333199837622",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'order': 0.6, 'card': 0.4}",
+       "t": "dict",
+       "items": [
+        "'order': 0.6",
+        "'card': 0.4"
+       ],
+       "ref": 6
+      },
+      "word": {
+       "r": "'order'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finished",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'"
+       ],
+       "ref": 2
+      },
+      "max_len": {
+       "r": "30",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "value": "False",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-1.3093333199837622",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'order': 0.6, 'card': 0.4}",
+       "t": "dict",
+       "items": [
+        "'order': 0.6",
+        "'card': 0.4"
+       ],
+       "ref": 6
+      },
+      "word": {
+       "r": "'order'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-1.3093333199837622",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'?': 0.6666666666666666, 'number': 0.3333333333333333}",
+       "t": "dict",
+       "items": [
+        "'?': 0.6666666666666666",
+        "'number': 0.3333333333333333"
+       ],
+       "ref": 7
+      },
+      "word": {
+       "r": "'order'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-1.3093333199837622",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'?': 0.6666666666666666, 'number': 0.3333333333333333}",
+       "t": "dict",
+       "items": [
+        "'?': 0.6666666666666666",
+        "'number': 0.3333333333333333"
+       ],
+       "ref": 7
+      },
+      "word": {
+       "r": "'?'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-1.7147984280919266",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'?': 0.6666666666666666, 'number': 0.3333333333333333}",
+       "t": "dict",
+       "items": [
+        "'?': 0.6666666666666666",
+        "'number': 0.3333333333333333"
+       ],
+       "ref": 7
+      },
+      "word": {
+       "r": "'?'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-1.7147984280919266",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'?': 0.6666666666666666, 'number': 0.3333333333333333}",
+       "t": "dict",
+       "items": [
+        "'?': 0.6666666666666666",
+        "'number': 0.3333333333333333"
+       ],
+       "ref": 7
+      },
+      "word": {
+       "r": "'?'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-1.7147984280919266",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'?': 0.6666666666666666, 'number': 0.3333333333333333}",
+       "t": "dict",
+       "items": [
+        "'?': 0.6666666666666666",
+        "'number': 0.3333333333333333"
+       ],
+       "ref": 7
+      },
+      "word": {
+       "r": "'?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finished",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 2
+      },
+      "max_len": {
+       "r": "30",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-1.7147984280919266",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'?': 0.6666666666666666, 'number': 0.3333333333333333}",
+       "t": "dict",
+       "items": [
+        "'?': 0.6666666666666666",
+        "'number': 0.3333333333333333"
+       ],
+       "ref": 7
+      },
+      "word": {
+       "r": "'?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finished",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 2
+      },
+      "max_len": {
+       "r": "30",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "value": "False",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-1.7147984280919266",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'?': 0.6666666666666666, 'number': 0.3333333333333333}",
+       "t": "dict",
+       "items": [
+        "'?': 0.6666666666666666",
+        "'number': 0.3333333333333333"
+       ],
+       "ref": 7
+      },
+      "word": {
+       "r": "'?'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-1.7147984280919266",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'</s>': 1.0}",
+       "t": "dict",
+       "items": [
+        "'</s>': 1.0"
+       ],
+       "ref": 8
+      },
+      "word": {
+       "r": "'?'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-1.7147984280919266",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'</s>': 1.0}",
+       "t": "dict",
+       "items": [
+        "'</s>': 1.0"
+       ],
+       "ref": 8
+      },
+      "word": {
+       "r": "'</s>'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order', '?']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-1.7147984280919266",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'</s>': 1.0}",
+       "t": "dict",
+       "items": [
+        "'</s>': 1.0"
+       ],
+       "ref": 8
+      },
+      "word": {
+       "r": "'</s>'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-1.7147984280919266",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'</s>': 1.0}",
+       "t": "dict",
+       "items": [
+        "'</s>': 1.0"
+       ],
+       "ref": 8
+      },
+      "word": {
+       "r": "'</s>'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-1.7147984280919266",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'</s>': 1.0}",
+       "t": "dict",
+       "items": [
+        "'</s>': 1.0"
+       ],
+       "ref": 8
+      },
+      "word": {
+       "r": "'</s>'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finished",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 2
+      },
+      "max_len": {
+       "r": "30",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-1.7147984280919266",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'</s>': 1.0}",
+       "t": "dict",
+       "items": [
+        "'</s>': 1.0"
+       ],
+       "ref": 8
+      },
+      "word": {
+       "r": "'</s>'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finished",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 2
+      },
+      "max_len": {
+       "r": "30",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "value": "True",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-1.7147984280919266",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'</s>': 1.0}",
+       "t": "dict",
+       "items": [
+        "'</s>': 1.0"
+       ],
+       "ref": 8
+      },
+      "word": {
+       "r": "'</s>'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "greedy",
+     "vars": {
+      "seq": {
+       "r": "['<s>', '<s>', 'where', 'is', 'my', 'order', '?', '</s>']",
+       "t": "list",
+       "items": [
+        "'<s>'",
+        "'<s>'",
+        "'where'",
+        "'is'",
+        "'my'",
+        "'order'",
+        "'?'",
+        "'</s>'"
+       ],
+       "ref": 2
+      },
+      "score": {
+       "r": "-1.7147984280919266",
+       "t": "float"
+      },
+      "probs": {
+       "r": "{'</s>': 1.0}",
+       "t": "dict",
+       "items": [
+        "'</s>': 1.0"
+       ],
+       "ref": 8
+      },
+      "word": {
+       "r": "'</s>'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "(-1.71, 'where is my order ?')",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "followers": {
+       "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+       "t": "dict",
+       "items": [
+        "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+        "('<s>', 'where'): Counter({'is': 4})",
+        "('where', 'is'): Counter({'my': 3, 'the': 1})",
+        "('is', 'my'): Counter({'order': 3, 'card': 2})",
+        "('my', 'order'): Counter({'?': 2, 'number': 1})",
+        "('order', '?'): Counter({'</s>': 3})"
+       ],
+       "ref": 1
+      },
+      "next_probs": {
+       "r": "next_probs",
+       "t": "function"
+      },
+      "finished": {
+       "r": "finished",
+       "t": "function"
+      },
+      "greedy": {
+       "r": "greedy",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "-1.71 where is my order ?\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "Counter": {
+     "r": "Counter",
+     "t": "class"
+    },
+    "followers": {
+     "r": "{('<s>', '<s>'): Counter({'where': 3, 'my': 2}), ('<s>', 'w…",
+     "t": "dict",
+     "items": [
+      "('<s>', '<s>'): Counter({'where': 3, 'my': 2})",
+      "('<s>', 'where'): Counter({'is': 4})",
+      "('where', 'is'): Counter({'my': 3, 'the': 1})",
+      "('is', 'my'): Counter({'order': 3, 'card': 2})",
+      "('my', 'order'): Counter({'?': 2, 'number': 1})",
+      "('order', '?'): Counter({'</s>': 3})"
+     ],
+     "ref": 1
+    },
+    "next_probs": {
+     "r": "next_probs",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

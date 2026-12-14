@@ -47,6 +47,10 @@ print(X.shape, out.shape, A.shape)
 print(A.round(2))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: oz-dikkat -->
+
 ```text
 (5, 16) (5, 16) (5, 5)
 [[0.11 0.14 0.14 0.11 0.49]

@@ -32,6 +32,10 @@ print(one_hot)
 print(cosine(cat, dog), cosine(cat, bread))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tek-sicak -->
+
 ```text
 [[1. 0. 0.]
  [0. 1. 0.]

@@ -125,6 +125,10 @@ for word in ["refund", "refunded", "parcel", "pracel", "zebra"]:
     print(word, encode(word, merges))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bpe-parcala -->
+
 ```text
 refund ['refund</w>']
 refunded ['refun', 'd', 'ed</w>']

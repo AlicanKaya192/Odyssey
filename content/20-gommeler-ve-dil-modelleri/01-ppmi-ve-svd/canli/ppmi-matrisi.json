@@ -1,0 +1,9316 @@
+{
+ "code": [
+  "with np.errstate(divide=\"ignore\"):",
+  "    P = np.log((M / total) / np.outer(p_word, p_context))",
+  "P = np.maximum(P, 0)",
+  "",
+  "",
+  "def cosine(X, a, b):",
+  "    x, y = X[index[a]], X[index[b]]",
+  "    return round(float(x @ y / np.linalg.norm(x) / np.linalg.norm(y)), 3)",
+  "",
+  "",
+  "def neighbours(X, word, k=4):",
+  "    unit = X / np.linalg.norm(X, axis=1, keepdims=True)",
+  "    sims = unit @ unit[index[word]]",
+  "    return [vocab[i] for i in np.argsort(-sims)[1:k + 1]]",
+  "",
+  "",
+  "print(cosine(P, \"cat\", \"dog\"), cosine(P, \"cat\", \"bread\"))",
+  "for word in [\"cat\", \"king\", \"paris\"]:",
+  "    print(word, neighbours(P, word))"
+ ],
+ "setup": [
+  "import numpy as np",
+  "",
+  "vocab = [\"bread\", \"cat\", \"chased\", \"dog\", \"king\", \"paris\", \"queen\", \"rome\", \"rules\", \"the\", \"visit\"]",
+  "index = {w: i for i, w in enumerate(vocab)}",
+  "M = np.array([[0, 1, 0, 1, 0, 0, 0, 0, 0, 8, 0],",
+  "              [1, 0, 6, 2, 0, 0, 0, 0, 0, 10, 0],",
+  "              [0, 6, 0, 5, 0, 0, 0, 0, 0, 4, 0],",
+  "              [1, 2, 5, 0, 0, 0, 0, 0, 0, 9, 0],",
+  "              [0, 0, 0, 0, 0, 0, 0, 0, 5, 7, 0],",
+  "              [0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 4],",
+  "              [0, 0, 0, 0, 0, 0, 0, 0, 4, 6, 0],",
+  "              [0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 3],",
+  "              [0, 0, 0, 0, 5, 0, 4, 0, 0, 3, 0],",
+  "              [8, 10, 4, 9, 7, 5, 6, 4, 3, 0, 3],",
+  "              [0, 0, 0, 0, 0, 4, 0, 3, 0, 3, 0]], dtype=float)",
+  "total = M.sum()",
+  "p_word = M.sum(axis=1) / total",
+  "p_context = M.sum(axis=0) / total"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`np.errstate(divide=\"ignore\")` bloğu başlar.",
+    "en": "The `np.errstate(divide=\"ignore\")` block starts."
+   },
+   "why": {
+    "tr": "Sıfırın logaritması alınacak; NumPy bunun için uyarı basardı. Bu blok uyarıyı susturur.",
+    "en": "The logarithm of zero is about to be taken; NumPy would print a warning for it. This block silences the warning."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`P` 11×11'lik bir tablo olur: `log(birlikte görülme / beklenen)`.",
+    "en": "`P` becomes an 11×11 table: `log(seen together / expected)`."
+   },
+   "why": {
+    "tr": "`M / total` gerçek birlikte görülme oranı, `np.outer(p_word, p_context)` bağımsız olsalardı beklenecek oran. Birlikte hiç geçmeyen çiftte oran 0, logaritması eksi sonsuz. Matris burada yalnızca 11 kelime; ders metnindeki dağarcık 166 kelime.",
+    "en": "`M / total` is the real rate of appearing together, `np.outer(p_word, p_context)` is the rate expected if they were independent. For pairs that never appear together the ratio is 0 and the logarithm is minus infinity. The matrix has only 11 words here; the vocabulary in the lesson text has 166."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "`with` bloğu biter.",
+    "en": "The `with` block ends."
+   },
+   "why": {
+    "tr": "`P`'de hiç birlikte geçmeyen çiftler hâlâ eksi sonsuz.",
+    "en": "`P` still holds minus infinity for the pairs that never appear together."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`np.maximum(P, 0)` negatif değerleri ve eksi sonsuzu 0 yapar: bu PPMI'dır.",
+    "en": "`np.maximum(P, 0)` turns negative values and minus infinity into 0: this is PPMI."
+   },
+   "why": {
+    "tr": "Pozitif PMI yalnızca \"beklenenden sık\" ilişkileri tutar; \"beklenenden seyrek\" demek için çok veri gerekir, o yüzden güvenilmez.",
+    "en": "Positive PMI keeps only the \"more often than expected\" relations; saying \"less often than expected\" takes a lot of data, so it is unreliable."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`cosine` fonksiyonu tanımlanır: iki kelimenin satırları arasındaki kosinüs benzerliği.",
+    "en": "The function `cosine` is defined: the cosine similarity between the rows of two words."
+   },
+   "why": {
+    "tr": "Kosinüs, iki vektörün ne kadar aynı yönü gösterdiğini ölçer: 1 çok benzer, 0 ilgisiz.",
+    "en": "Cosine measures how much two vectors point in the same direction: 1 is very similar, 0 is unrelated."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`neighbours` fonksiyonu tanımlanır: bir kelimeye en çok benzeyen `k` kelimeyi bulur.",
+    "en": "The function `neighbours` is defined: it finds the `k` words most similar to a word."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`cosine(P, \"cat\", \"dog\")` çağrılır: `X` PPMI tablosu, `a` `cat`, `b` `dog`.",
+    "en": "`cosine(P, \"cat\", \"dog\")` is called: `X` is the PPMI table, `a` is `cat` and `b` is `dog`."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`x` ve `y` tablodan `cat` ve `dog` satırlarını alır.",
+    "en": "`x` and `y` take the rows of `cat` and `dog` from the table."
+   },
+   "why": {
+    "tr": "İkisinin de `chased` sütunu büyük: ikisi de aynı kelimeyle birlikte geçiyor.",
+    "en": "Both have a large `chased` column: both appear together with the same word."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Kosinüs hesaplanır: nokta çarpımı, iki uzunluğa bölünür.",
+    "en": "The cosine is computed: the dot product divided by the two lengths."
+   }
+  },
+  {
+   "line": 8,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon `0.993` verir: `cat` ile `dog` neredeyse aynı yönde.",
+    "en": "The function returns `0.993`: `cat` and `dog` point almost the same way."
+   },
+   "why": {
+    "tr": "İkisi de `chased` ile güçlü, ortak bir bağlama sahip.",
+    "en": "Both have a strong shared context with `chased`."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Aynı fonksiyon bu kez `cat` ve `bread` satırlarıyla çalışır.",
+    "en": "The same function now runs with the rows of `cat` and `bread`."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Kosinüs yeniden hesaplanır.",
+    "en": "The cosine is computed again."
+   }
+  },
+  {
+   "line": 8,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon `0.338` verir ve ekrana `0.993 0.338` yazılır.",
+    "en": "The function returns `0.338` and `0.993 0.338` is printed."
+   },
+   "why": {
+    "tr": "`cat` ile `bread` yalnızca zayıf bir ortak bağlam paylaşıyor, o yüzden çok daha az benzer.",
+    "en": "`cat` and `bread` share only a weak common context, so they are much less alike."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "0.993 0.338",
+     "0.338 0.993",
+     "1.0 1.0"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar?",
+     "en": "What does it show?"
+    },
+    "explain": {
+     "tr": "`cat` `dog`'a `bread`'ten çok daha yakın: ortak bağlamları (`chased`) var. İlk sayı `cat`-`dog`, ikinci `cat`-`bread` ikilisidir.",
+     "en": "`cat` is much closer to `dog` than to `bread`: they share a context (`chased`). The first number is for `cat`-`dog`, the second for `cat`-`bread`."
+    }
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "Döngü `cat` kelimesini alır.",
+    "en": "The loop takes the word `cat`."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`neighbours(P, \"cat\")` çağrılır: `k` 4 olur.",
+    "en": "`neighbours(P, \"cat\")` is called: `k` is 4."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`unit` her satırı uzunluğuna bölerek 1 uzunluğuna getirir: 11×11.",
+    "en": "`unit` divides every row by its length so that each has length 1: 11×11."
+   },
+   "why": {
+    "tr": "Uzunluğu 1 olan vektörlerde nokta çarpımı doğrudan kosinüs olur.",
+    "en": "For vectors of length 1 the dot product is directly the cosine."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`sims`, `cat` ile bütün kelimelerin benzerliğidir.",
+    "en": "`sims` holds the similarity of `cat` with every word."
+   },
+   "why": {
+    "tr": "`cat`'ün kendisiyle benzerliği 1.0'dır; bu yüzden ilk sıradadır.",
+    "en": "The similarity of `cat` with itself is 1.0, so it is in first place."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "Benzerlikler büyükten küçüğe sıralanır ve ilk kelime atlanıp 4 tanesi alınır.",
+    "en": "The similarities are sorted from large to small, the first word is skipped and 4 are taken."
+   },
+   "why": {
+    "tr": "`[1:k + 1]` ilk sırayı (kelimenin kendisini) atlar; komşular ikinciden başlar.",
+    "en": "`[1:k + 1]` skips the first place (the word itself); the neighbours start from the second."
+   }
+  },
+  {
+   "line": 14,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon komşuları verir ve ekrana `cat ['dog', 'bread', 'queen', 'king']` yazılır.",
+    "en": "The function returns the neighbours and `cat ['dog', 'bread', 'queen', 'king']` is printed."
+   },
+   "why": {
+    "tr": "`dog` ortak bağlamı (`chased`) paylaştığı için en yakın.",
+    "en": "`dog` is the closest because it shares the context `chased`."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "Döngü `king` kelimesini alır.",
+    "en": "The loop takes the word `king`."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`neighbours(P, \"king\")` çağrılır: `k` 4 olur.",
+    "en": "`neighbours(P, \"king\")` is called: `k` is 4."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`unit` yine tablonun uzunluğu 1 olan hâlidir.",
+    "en": "`unit` is again the table with every row at length 1."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`sims`, `king` ile bütün kelimelerin benzerliğidir.",
+    "en": "`sims` holds the similarity of `king` with every word."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "Benzerlikler büyükten küçüğe sıralanır ve ilk kelime atlanıp 4 tanesi alınır.",
+    "en": "The similarities are sorted from large to small, the first word is skipped and 4 are taken."
+   }
+  },
+  {
+   "line": 14,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon komşuları verir ve ekrana `king ['queen', 'bread', 'dog', 'cat']` yazılır.",
+    "en": "The function returns the neighbours and `king ['queen', 'bread', 'dog', 'cat']` is printed."
+   },
+   "why": {
+    "tr": "`queen` ortak `rules` bağlamıyla en yakın; sonrakiler yalnızca `the` yüzünden zayıf benzer.",
+    "en": "`queen` is the closest because of the shared `rules` context; the rest are weakly alike only because of `the`."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "king ['queen', 'bread', 'dog', 'cat']",
+     "king ['king', 'queen', 'bread', 'dog']",
+     "king ['cat', 'dog', 'bread', 'queen']"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar?",
+     "en": "What does it show?"
+    },
+    "explain": {
+     "tr": "`king` kendisine en çok benzeyen kelimedir (1.0) ama `[1:k + 1]` onu atlar. En yakın komşu ortak `rules` bağlamını paylaşan `queen`.",
+     "en": "`king` is the word most like itself (1.0) but `[1:k + 1]` skips it. The closest neighbour is `queen`, which shares the `rules` context."
+    }
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "Döngü `paris` kelimesini alır.",
+    "en": "The loop takes the word `paris`."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`neighbours(P, \"paris\")` çağrılır: `k` 4 olur.",
+    "en": "`neighbours(P, \"paris\")` is called: `k` is 4."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`unit` yine tablonun uzunluğu 1 olan hâlidir.",
+    "en": "`unit` is again the table with every row at length 1."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`sims`, `paris` ile bütün kelimelerin benzerliğidir.",
+    "en": "`sims` holds the similarity of `paris` with every word."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "Benzerlikler büyükten küçüğe sıralanır ve ilk kelime atlanıp 4 tanesi alınır.",
+    "en": "The similarities are sorted from large to small, the first word is skipped and 4 are taken."
+   }
+  },
+  {
+   "line": 14,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon komşuları verir ve ekrana `paris ['rome', 'bread', 'dog', 'cat']` yazılır.",
+    "en": "The function returns the neighbours and `paris ['rome', 'bread', 'dog', 'cat']` is printed."
+   },
+   "why": {
+    "tr": "`rome` ortak `visit` bağlamıyla en yakın; sonrakiler zayıf benzerler.",
+    "en": "`rome` is the closest because of the shared `visit` context; the rest are weakly alike."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "Döngü biter.",
+    "en": "The loop ends."
+   },
+   "why": {
+    "tr": "Küçük örnekte de benzer kelimeler birbirine yakın çıktı: hayvanlar, kraliyet, şehirler.",
+    "en": "In this small example too, similar words came out close together: animals, royalty, cities."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-inf",
+          "-0.05406722127027559",
+          "-inf",
+          "0.05715841383994883",
+          "-inf",
+          "-inf"
+         ],
+         [
+          "-0.05406722127027559",
+          "-inf",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "-inf",
+          "-inf"
+         ],
+         [
+          "-inf",
+          "1.332227139849615",
+          "-inf",
+          "1.2611312181658847",
+          "-inf",
+          "-inf"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "-inf",
+          "-inf",
+          "-inf"
+         ],
+         [
+          "-inf",
+          "-inf",
+          "-inf",
+          "-inf",
+          "-inf",
+          "-inf"
+         ],
+         [
+          "-inf",
+          "-inf",
+          "-inf",
+          "-inf",
+          "-inf",
+          "-inf"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-inf",
+          "-0.05406722127027559",
+          "-inf",
+          "0.05715841383994883",
+          "-inf",
+          "-inf"
+         ],
+         [
+          "-0.05406722127027559",
+          "-inf",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "-inf",
+          "-inf"
+         ],
+         [
+          "-inf",
+          "1.332227139849615",
+          "-inf",
+          "1.2611312181658847",
+          "-inf",
+          "-inf"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "-inf",
+          "-inf",
+          "-inf"
+         ],
+         [
+          "-inf",
+          "-inf",
+          "-inf",
+          "-inf",
+          "-inf",
+          "-inf"
+         ],
+         [
+          "-inf",
+          "-inf",
+          "-inf",
+          "-inf",
+          "-inf",
+          "-inf"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "cosine",
+     "vars": {
+      "X": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "a": {
+       "r": "'cat'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'dog'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "cosine",
+     "vars": {
+      "X": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "a": {
+       "r": "'cat'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'dog'",
+       "t": "str"
+      },
+      "x": {
+       "r": "array([0. , 0. , 1.33222714, 0.10845171, 0. , 0. , 0. , 0. …",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "1.332227139849615",
+        "0.10845170822749933",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.4735655208120962",
+        "0.0"
+       ]
+      },
+      "y": {
+       "r": "array([0.05715841, 0.10845171, 1.26113122, 0. , 0. , 0. , 0…",
+       "t": "ndarray",
+       "items": [
+        "0.05715841383994883",
+        "0.10845170822749933",
+        "1.2611312181658847",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.47943064026449433",
+        "0.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "cosine",
+     "vars": {
+      "X": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "a": {
+       "r": "'cat'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'dog'",
+       "t": "str"
+      },
+      "x": {
+       "r": "array([0. , 0. , 1.33222714, 0.10845171, 0. , 0. , 0. , 0. …",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "1.332227139849615",
+        "0.10845170822749933",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.4735655208120962",
+        "0.0"
+       ]
+      },
+      "y": {
+       "r": "array([0.05715841, 0.10845171, 1.26113122, 0. , 0. , 0. , 0…",
+       "t": "ndarray",
+       "items": [
+        "0.05715841383994883",
+        "0.10845170822749933",
+        "1.2611312181658847",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.47943064026449433",
+        "0.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "kind": "return",
+   "value": "0.993",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "cosine",
+     "vars": {
+      "X": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "a": {
+       "r": "'cat'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'bread'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "cosine",
+     "vars": {
+      "X": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "a": {
+       "r": "'cat'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'bread'",
+       "t": "str"
+      },
+      "x": {
+       "r": "array([0. , 0. , 1.33222714, 0.10845171, 0. , 0. , 0. , 0. …",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "1.332227139849615",
+        "0.10845170822749933",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.4735655208120962",
+        "0.0"
+       ]
+      },
+      "y": {
+       "r": "array([0. , 0. , 0. , 0.05715841, 0. , 0. , 0. , 0. , 0. , …",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.05715841383994883",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.8922758556702812",
+        "0.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "cosine",
+     "vars": {
+      "X": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "a": {
+       "r": "'cat'",
+       "t": "str"
+      },
+      "b": {
+       "r": "'bread'",
+       "t": "str"
+      },
+      "x": {
+       "r": "array([0. , 0. , 1.33222714, 0.10845171, 0. , 0. , 0. , 0. …",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "1.332227139849615",
+        "0.10845170822749933",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.4735655208120962",
+        "0.0"
+       ]
+      },
+      "y": {
+       "r": "array([0. , 0. , 0. , 0.05715841, 0. , 0. , 0. , 0. , 0. , …",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.05715841383994883",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.8922758556702812",
+        "0.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "kind": "return",
+   "value": "0.338",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "0.993 0.338\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      },
+      "word": {
+       "r": "'cat'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "0.993 0.338\n"
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      },
+      "word": {
+       "r": "'cat'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "neighbours",
+     "vars": {
+      "X": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "word": {
+       "r": "'cat'",
+       "t": "str"
+      },
+      "k": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.993 0.338\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      },
+      "word": {
+       "r": "'cat'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "neighbours",
+     "vars": {
+      "X": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "word": {
+       "r": "'cat'",
+       "t": "str"
+      },
+      "k": {
+       "r": "4",
+       "t": "int"
+      },
+      "unit": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.06392809617758038",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.9394807255389234",
+          "0.07647966813152304",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.7262189938304275",
+          "0.0",
+          "0.687463433936614",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.04219126520403267",
+          "0.08005321485073759",
+          "0.9308991994024385",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "0.993 0.338\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      },
+      "word": {
+       "r": "'cat'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "neighbours",
+     "vars": {
+      "X": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "word": {
+       "r": "'cat'",
+       "t": "str"
+      },
+      "k": {
+       "r": "4",
+       "t": "int"
+      },
+      "unit": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.06392809617758038",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.9394807255389234",
+          "0.07647966813152304",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.7262189938304275",
+          "0.0",
+          "0.687463433936614",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.04219126520403267",
+          "0.08005321485073759",
+          "0.9308991994024385",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "sims": {
+       "r": "array([0.33816242, 1. , 0.05257698, 0.99274563, 0.10020314,…",
+       "t": "ndarray",
+       "items": [
+        "0.3381624188802927",
+        "1.0",
+        "0.052576975280029456",
+        "0.9927456251604738",
+        "0.10020314313837396",
+        "0.08213452787773248",
+        "0.10677227665831193",
+        "0.08766441722441062",
+        "0.0",
+        "0.023027659717521454",
+        "0.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.993 0.338\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      },
+      "word": {
+       "r": "'cat'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "neighbours",
+     "vars": {
+      "X": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "word": {
+       "r": "'cat'",
+       "t": "str"
+      },
+      "k": {
+       "r": "4",
+       "t": "int"
+      },
+      "unit": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.06392809617758038",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.9394807255389234",
+          "0.07647966813152304",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.7262189938304275",
+          "0.0",
+          "0.687463433936614",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.04219126520403267",
+          "0.08005321485073759",
+          "0.9308991994024385",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "sims": {
+       "r": "array([0.33816242, 1. , 0.05257698, 0.99274563, 0.10020314,…",
+       "t": "ndarray",
+       "items": [
+        "0.3381624188802927",
+        "1.0",
+        "0.052576975280029456",
+        "0.9927456251604738",
+        "0.10020314313837396",
+        "0.08213452787773248",
+        "0.10677227665831193",
+        "0.08766441722441062",
+        "0.0",
+        "0.023027659717521454",
+        "0.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.993 0.338\n"
+  },
+  {
+   "line": 14,
+   "kind": "return",
+   "value": "['dog', 'bread', 'queen', 'king']",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      },
+      "word": {
+       "r": "'cat'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "0.993 0.338\ncat ['dog', 'bread', 'queen', 'king']\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      },
+      "word": {
+       "r": "'king'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "0.993 0.338\ncat ['dog', 'bread', 'queen', 'king']\n"
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      },
+      "word": {
+       "r": "'king'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "neighbours",
+     "vars": {
+      "X": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "word": {
+       "r": "'king'",
+       "t": "str"
+      },
+      "k": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.993 0.338\ncat ['dog', 'bread', 'queen', 'king']\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      },
+      "word": {
+       "r": "'king'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "neighbours",
+     "vars": {
+      "X": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "word": {
+       "r": "'king'",
+       "t": "str"
+      },
+      "k": {
+       "r": "4",
+       "t": "int"
+      },
+      "unit": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.06392809617758038",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.9394807255389234",
+          "0.07647966813152304",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.7262189938304275",
+          "0.0",
+          "0.687463433936614",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.04219126520403267",
+          "0.08005321485073759",
+          "0.9308991994024385",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "0.993 0.338\ncat ['dog', 'bread', 'queen', 'king']\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      },
+      "word": {
+       "r": "'king'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "neighbours",
+     "vars": {
+      "X": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "word": {
+       "r": "'king'",
+       "t": "str"
+      },
+      "k": {
+       "r": "4",
+       "t": "int"
+      },
+      "unit": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.06392809617758038",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.9394807255389234",
+          "0.07647966813152304",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.7262189938304275",
+          "0.0",
+          "0.687463433936614",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.04219126520403267",
+          "0.08005321485073759",
+          "0.9308991994024385",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "sims": {
+       "r": "array([0.2994349 , 0.10020314, 0. , 0.10618419, 1. , 0.0737…",
+       "t": "ndarray",
+       "items": [
+        "0.29943489907201515",
+        "0.10020314313837396",
+        "0.0",
+        "0.10618418511672645",
+        "1.0",
+        "0.07379514056673114",
+        "0.9997859787823934",
+        "0.07876356215751522",
+        "0.0",
+        "0.0",
+        "0.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.993 0.338\ncat ['dog', 'bread', 'queen', 'king']\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      },
+      "word": {
+       "r": "'king'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "neighbours",
+     "vars": {
+      "X": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "word": {
+       "r": "'king'",
+       "t": "str"
+      },
+      "k": {
+       "r": "4",
+       "t": "int"
+      },
+      "unit": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.06392809617758038",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.9394807255389234",
+          "0.07647966813152304",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.7262189938304275",
+          "0.0",
+          "0.687463433936614",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.04219126520403267",
+          "0.08005321485073759",
+          "0.9308991994024385",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "sims": {
+       "r": "array([0.2994349 , 0.10020314, 0. , 0.10618419, 1. , 0.0737…",
+       "t": "ndarray",
+       "items": [
+        "0.29943489907201515",
+        "0.10020314313837396",
+        "0.0",
+        "0.10618418511672645",
+        "1.0",
+        "0.07379514056673114",
+        "0.9997859787823934",
+        "0.07876356215751522",
+        "0.0",
+        "0.0",
+        "0.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.993 0.338\ncat ['dog', 'bread', 'queen', 'king']\n"
+  },
+  {
+   "line": 14,
+   "kind": "return",
+   "value": "['queen', 'bread', 'dog', 'cat']",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      },
+      "word": {
+       "r": "'king'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "0.993 0.338\ncat ['dog', 'bread', 'queen', 'king']\nking ['queen', 'bread', 'dog', 'cat']\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      },
+      "word": {
+       "r": "'paris'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "0.993 0.338\ncat ['dog', 'bread', 'queen', 'king']\nking ['queen', 'bread', 'dog', 'cat']\n"
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      },
+      "word": {
+       "r": "'paris'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "neighbours",
+     "vars": {
+      "X": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "word": {
+       "r": "'paris'",
+       "t": "str"
+      },
+      "k": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.993 0.338\ncat ['dog', 'bread', 'queen', 'king']\nking ['queen', 'bread', 'dog', 'cat']\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      },
+      "word": {
+       "r": "'paris'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "neighbours",
+     "vars": {
+      "X": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "word": {
+       "r": "'paris'",
+       "t": "str"
+      },
+      "k": {
+       "r": "4",
+       "t": "int"
+      },
+      "unit": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.06392809617758038",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.9394807255389234",
+          "0.07647966813152304",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.7262189938304275",
+          "0.0",
+          "0.687463433936614",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.04219126520403267",
+          "0.08005321485073759",
+          "0.9308991994024385",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "0.993 0.338\ncat ['dog', 'bread', 'queen', 'king']\nking ['queen', 'bread', 'dog', 'cat']\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      },
+      "word": {
+       "r": "'paris'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "neighbours",
+     "vars": {
+      "X": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "word": {
+       "r": "'paris'",
+       "t": "str"
+      },
+      "k": {
+       "r": "4",
+       "t": "int"
+      },
+      "unit": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.06392809617758038",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.9394807255389234",
+          "0.07647966813152304",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.7262189938304275",
+          "0.0",
+          "0.687463433936614",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.04219126520403267",
+          "0.08005321485073759",
+          "0.9308991994024385",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "sims": {
+       "r": "array([0.24544084, 0.08213453, 0. , 0.08703707, 0.07379514,…",
+       "t": "ndarray",
+       "items": [
+        "0.24544084441975852",
+        "0.08213452787773248",
+        "0.0",
+        "0.08703706929233158",
+        "0.07379514056673114",
+        "1.0",
+        "0.07863301407371298",
+        "0.9998534310215812",
+        "0.0",
+        "0.0",
+        "0.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.993 0.338\ncat ['dog', 'bread', 'queen', 'king']\nking ['queen', 'bread', 'dog', 'cat']\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      },
+      "word": {
+       "r": "'paris'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "neighbours",
+     "vars": {
+      "X": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "word": {
+       "r": "'paris'",
+       "t": "str"
+      },
+      "k": {
+       "r": "4",
+       "t": "int"
+      },
+      "unit": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.06392809617758038",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.9394807255389234",
+          "0.07647966813152304",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.7262189938304275",
+          "0.0",
+          "0.687463433936614",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.04219126520403267",
+          "0.08005321485073759",
+          "0.9308991994024385",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "sims": {
+       "r": "array([0.24544084, 0.08213453, 0. , 0.08703707, 0.07379514,…",
+       "t": "ndarray",
+       "items": [
+        "0.24544084441975852",
+        "0.08213452787773248",
+        "0.0",
+        "0.08703706929233158",
+        "0.07379514056673114",
+        "1.0",
+        "0.07863301407371298",
+        "0.9998534310215812",
+        "0.0",
+        "0.0",
+        "0.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.993 0.338\ncat ['dog', 'bread', 'queen', 'king']\nking ['queen', 'bread', 'dog', 'cat']\n"
+  },
+  {
+   "line": 14,
+   "kind": "return",
+   "value": "['rome', 'bread', 'dog', 'cat']",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      },
+      "word": {
+       "r": "'paris'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "0.993 0.338\ncat ['dog', 'bread', 'queen', 'king']\nking ['queen', 'bread', 'dog', 'cat']\nparis ['rome', 'bread', 'dog', 'cat']\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "vocab": {
+       "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+       "t": "list",
+       "items": [
+        "'bread'",
+        "'cat'",
+        "'chased'",
+        "'dog'",
+        "'king'",
+        "'paris'",
+        "'queen'",
+        "'rome'",
+        "'rules'",
+        "'the'",
+        "'visit'"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+       "t": "dict",
+       "items": [
+        "'bread': 0",
+        "'cat': 1",
+        "'chased': 2",
+        "'dog': 3",
+        "'king': 4",
+        "'paris': 5",
+        "'queen': 6",
+        "'rome': 7",
+        "'rules': 8",
+        "'the': 9",
+        "'visit': 10"
+       ],
+       "ref": 2
+      },
+      "M": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "6.0",
+          "2.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "6.0",
+          "0.0",
+          "5.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "2.0",
+          "5.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "total": {
+       "r": "180.0",
+       "t": "float64"
+      },
+      "p_word": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "p_context": {
+       "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+       "t": "ndarray",
+       "items": [
+        "0.05555555555555555",
+        "0.10555555555555556",
+        "0.08333333333333333",
+        "0.09444444444444444",
+        "0.06666666666666667",
+        "0.05",
+        "0.05555555555555555",
+        "0.03888888888888889",
+        "0.06666666666666667",
+        "0.3277777777777778",
+        "0.05555555555555555"
+       ]
+      },
+      "P": {
+       "r": "array 11×11",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.05715841383994883",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.332227139849615",
+          "0.10845170822749933",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.332227139849615",
+          "0.0",
+          "1.2611312181658847",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.05715841383994883",
+          "0.10845170822749933",
+          "1.2611312181658847",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "cosine": {
+       "r": "cosine",
+       "t": "function"
+      },
+      "neighbours": {
+       "r": "neighbours",
+       "t": "function"
+      },
+      "word": {
+       "r": "'paris'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "0.993 0.338\ncat ['dog', 'bread', 'queen', 'king']\nking ['queen', 'bread', 'dog', 'cat']\nparis ['rome', 'bread', 'dog', 'cat']\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "vocab": {
+     "r": "['bread', 'cat', 'chased', 'dog', 'king', 'paris', 'queen',…",
+     "t": "list",
+     "items": [
+      "'bread'",
+      "'cat'",
+      "'chased'",
+      "'dog'",
+      "'king'",
+      "'paris'",
+      "'queen'",
+      "'rome'",
+      "'rules'",
+      "'the'",
+      "'visit'"
+     ],
+     "ref": 1
+    },
+    "index": {
+     "r": "{'bread': 0, 'cat': 1, 'chased': 2, 'dog': 3, 'king': 4, 'p…",
+     "t": "dict",
+     "items": [
+      "'bread': 0",
+      "'cat': 1",
+      "'chased': 2",
+      "'dog': 3",
+      "'king': 4",
+      "'paris': 5",
+      "'queen': 6",
+      "'rome': 7",
+      "'rules': 8",
+      "'the': 9",
+      "'visit': 10"
+     ],
+     "ref": 2
+    },
+    "M": {
+     "r": "array 11×11",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "0.0",
+        "1.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0"
+       ],
+       [
+        "1.0",
+        "0.0",
+        "6.0",
+        "2.0",
+        "0.0",
+        "0.0"
+       ],
+       [
+        "0.0",
+        "6.0",
+        "0.0",
+        "5.0",
+        "0.0",
+        "0.0"
+       ],
+       [
+        "1.0",
+        "2.0",
+        "5.0",
+        "0.0",
+        "0.0",
+        "0.0"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "total": {
+     "r": "180.0",
+     "t": "float64"
+    },
+    "p_word": {
+     "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+     "t": "ndarray",
+     "items": [
+      "0.05555555555555555",
+      "0.10555555555555556",
+      "0.08333333333333333",
+      "0.09444444444444444",
+      "0.06666666666666667",
+      "0.05",
+      "0.05555555555555555",
+      "0.03888888888888889",
+      "0.06666666666666667",
+      "0.3277777777777778",
+      "0.05555555555555555"
+     ]
+    },
+    "p_context": {
+     "r": "array([0.05555556, 0.10555556, 0.08333333, 0.09444444, 0.06…",
+     "t": "ndarray",
+     "items": [
+      "0.05555555555555555",
+      "0.10555555555555556",
+      "0.08333333333333333",
+      "0.09444444444444444",
+      "0.06666666666666667",
+      "0.05",
+      "0.05555555555555555",
+      "0.03888888888888889",
+      "0.06666666666666667",
+      "0.3277777777777778",
+      "0.05555555555555555"
+     ]
+    }
+   }
+  }
+ ]
+}

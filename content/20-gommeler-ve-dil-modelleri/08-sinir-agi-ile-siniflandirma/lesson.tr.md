@@ -91,6 +91,10 @@ print(forward(params, A_train[:2])[2].round(3))
 print(round(loss(params, A_train, y_train), 3), round(np.log(3), 3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ileri-hesap -->
+
 ```text
 [[0.335 0.326 0.339]
  [0.334 0.336 0.329]]

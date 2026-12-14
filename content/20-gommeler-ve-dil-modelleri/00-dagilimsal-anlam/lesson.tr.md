@@ -32,6 +32,10 @@ print(one_hot)
 print(cosine(cat, dog), cosine(cat, bread))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tek-sicak -->
+
 ```text
 [[1. 0. 0.]
  [0. 1. 0.]

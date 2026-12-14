@@ -48,6 +48,10 @@ print(X.shape, out.shape, A.shape)
 print(A.round(2))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: oz-dikkat -->
+
 ```text
 (5, 16) (5, 16) (5, 5)
 [[0.11 0.14 0.14 0.11 0.49]

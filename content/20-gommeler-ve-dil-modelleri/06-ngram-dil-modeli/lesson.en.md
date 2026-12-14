@@ -78,6 +78,10 @@ for text in ["where is my order ?", "order my is where ?"]:
     print(text, round(logprob(text.split()), 2))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gorulmemis-cift -->
+
 ```text
 77 22142
 where is my order ? -21.92

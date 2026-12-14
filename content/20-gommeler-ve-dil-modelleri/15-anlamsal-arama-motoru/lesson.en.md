@@ -87,6 +87,10 @@ for i in np.argsort(-scores)[:3]:
     print(round(float(scores[i]), 3), articles[i]["title"])
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: arama-motoru -->
+
 ```text
 0.56 Lost, late or damaged parcels
 0.364 Refund or replacement for a damaged item

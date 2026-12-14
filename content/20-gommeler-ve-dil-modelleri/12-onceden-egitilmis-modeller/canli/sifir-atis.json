@@ -1,0 +1,3391 @@
+{
+ "code": [
+  "names = [\"shipping\", \"technical\", \"account\", \"billing\", \"refund\"]",
+  "described = [\"parcel delivery\", \"app error crash\", \"login password\",",
+  "             \"invoice charge payment\", \"refund money back\"]",
+  "for labels in [names, described]:",
+  "    C = np.array([embed(text) for text in labels])",
+  "    guess = np.array(names)[(D[test] @ C.T).argmax(axis=1)]",
+  "    print(round(float(np.mean(guess == y[test])), 3))"
+ ],
+ "setup": [
+  "import re",
+  "import numpy as np",
+  "from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS",
+  "",
+  "TOKEN = re.compile(r\"[a-z]+\")",
+  "words = [\"parcel\", \"delivery\", \"arrived\", \"app\", \"error\", \"crash\", \"login\", \"password\",",
+  "         \"invoice\", \"charge\", \"payment\", \"refund\", \"money\", \"back\"]",
+  "index = {w: i for i, w in enumerate(words)}",
+  "E = np.eye(5)[[0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4]]",
+  "",
+  "def embed(text):",
+  "    words = [w for w in TOKEN.findall(text.lower())",
+  "             if w in index and w not in ENGLISH_STOP_WORDS]",
+  "    if not words:",
+  "        return np.zeros(E.shape[1])",
+  "    v = np.mean([E[index[w]] for w in words], axis=0)",
+  "    return v / np.linalg.norm(v)",
+  "",
+  "texts = [\"the app shows an error\", \"i forgot my login password\",",
+  "         \"wrong charge on the invoice\", \"i want my money back\"]",
+  "y = np.array([\"technical\", \"account\", \"billing\", \"refund\"])",
+  "test = np.arange(4)",
+  "D = np.array([embed(t) for t in texts])"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`names` beş kategorinin adlarını tutar.",
+    "en": "`names` holds the names of the five categories."
+   },
+   "why": {
+    "tr": "Sıfır atışlı (zero-shot) sınıflandırmada hiç etiketli örnek yok; yalnızca kategorilerin adları ya da anlatımları var.",
+    "en": "In zero-shot classification there are no labelled examples at all; there are only the names or descriptions of the categories."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`described` her kategoriyi birkaç kelimeyle, taleplerin diliyle anlatır.",
+    "en": "`described` describes each category in a few words, in the language of the tickets."
+   },
+   "why": {
+    "tr": "Sıra `names` ile aynı: ilk anlatım `shipping`, ikincisi `technical` ... için.",
+    "en": "The order is the same as in `names`: the first description is for `shipping`, the second for `technical` ..."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Döngü önce kategori adlarını alır: `labels` `names` olur.",
+    "en": "The loop first takes the category names: `labels` becomes `names`."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`C` 5×5'lik bir tablo olur: her kategori için bir vektör. Adlardan yalnızca `refund` hazırlıktaki sözlükte var.",
+    "en": "`C` becomes a 5×5 table: one vector per category. Of the names only `refund` is in the dictionary prepared in the setup."
+   },
+   "why": {
+    "tr": "`embed` bilmediği kelime için sıfır vektörü verir. `shipping`, `technical`, `account` ve `billing` soyut adlar; taleplerde geçmedikleri için vektörleri sıfır.",
+    "en": "`embed` gives a zero vector for a word it does not know. `shipping`, `technical`, `account` and `billing` are abstract names; they do not appear in the tickets, so their vectors are zero."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`guess` her talep için en benzer kategoriyi seçer: `shipping`, `shipping`, `shipping`, `refund`.",
+    "en": "`guess` picks the most similar category for each ticket: `shipping`, `shipping`, `shipping`, `refund`."
+   },
+   "why": {
+    "tr": "Sıfır vektörlerin benzerliği hep 0; hepsi eşit olunca `argmax` ilk sırayı (`shipping`) seçer. Yalnızca `refund` gerçekten bir şey ayırt edebildi.",
+    "en": "The similarity of zero vectors is always 0; when all are equal `argmax` picks the first place (`shipping`). Only `refund` could really tell anything apart."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Ekrana `0.25` yazılır: dört talepten biri doğru.",
+    "en": "`0.25` is printed: one of the four tickets is right."
+   },
+   "why": {
+    "tr": "Doğru olan, adı sözlükte bulunan `refund` talebi. Bu örnekte yalnızca 4 talep var; ders metninde 1000 talepte sonuç %42 çıkmıştı.",
+    "en": "The right one is the `refund` ticket, whose name is in the dictionary. There are only 4 tickets in this example; in the lesson text the result was 42% on 1000 tickets."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "0.25",
+     "1.0",
+     "0.0"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar?",
+     "en": "What does it show?"
+    },
+    "explain": {
+     "tr": "Dört adın vektörü sıfır olduğu için üç talep rastgele ilk kategoriye (`shipping`) gidiyor; yalnızca `refund` talebi doğru. 0.0 da olmaz, çünkü `refund` adı tanınıyor.",
+     "en": "Four of the names have zero vectors, so three tickets just go to the first category (`shipping`); only the `refund` ticket is right. It is not 0.0 either, because the name `refund` is recognised."
+    }
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Döngü anlatımlara geçer: `labels` `described` olur.",
+    "en": "The loop moves to the descriptions: `labels` becomes `described`."
+   },
+   "why": {
+    "tr": "Şimdi her kategori, taleplerde geçen kelimelerle tarif ediliyor.",
+    "en": "Now every category is described with words that appear in the tickets."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`C` yine 5×5'lik, ama bu kez her satırda gerçek bir vektör var.",
+    "en": "`C` is 5×5 again, but now every row holds a real vector."
+   },
+   "why": {
+    "tr": "`app error crash` gibi anlatımın kelimeleri sözlükte olduğu için vektörleri sıfır değil.",
+    "en": "The words of descriptions like `app error crash` are in the dictionary, so their vectors are not zero."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`guess` dört talebin doğru kategorisini bulur: `technical`, `account`, `billing`, `refund`.",
+    "en": "`guess` finds the right category for all four tickets: `technical`, `account`, `billing`, `refund`."
+   },
+   "why": {
+    "tr": "Talepteki kelimeler (`app`, `error` ...) anlatımdaki kelimelerle aynı yönde vektörler taşıyor; en yüksek benzerlik doğru kategoriye düşüyor.",
+    "en": "The words in the ticket (`app`, `error` ...) carry vectors in the same direction as the words in the description; the highest similarity falls on the right category."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Ekrana `1.0` yazılır: dört talebin dördü doğru.",
+    "en": "`1.0` is printed: all four tickets are right."
+   },
+   "why": {
+    "tr": "Hiç etiketli örnek kullanmadan, yalnızca kategoriyi iyi anlatarak. Bu küçük örnekte kelimeler taleplerle birebir örtüştüğü için tam isabet; ders metninde sonuç %70,8'di. Anlatımın sözcükleri sonucu çok değiştiriyor.",
+    "en": "Without any labelled example, just by describing the category well. In this small example the words match the tickets exactly, so it is a perfect score; in the lesson text the result was 70.8%. The choice of words changes the result a lot."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "1.0",
+     "0.75",
+     "0.25"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar?",
+     "en": "What does it show?"
+    },
+    "explain": {
+     "tr": "Anlatımların kelimeleri sözlükte ve taleplerdeki kelimelerle aynı; her talep kendi kategorisinin anlatımına en yakın çıkıyor.",
+     "en": "The words of the descriptions are in the dictionary and match the words in the tickets; every ticket comes out closest to the description of its own category."
+    }
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Döngü biter.",
+    "en": "The loop ends."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "words": {
+       "r": "['parcel', 'delivery', 'arrived', 'app', 'error', 'crash', …",
+       "t": "list",
+       "items": [
+        "'parcel'",
+        "'delivery'",
+        "'arrived'",
+        "'app'",
+        "'error'",
+        "'crash'",
+        "'login'",
+        "'password'",
+        "'invoice'",
+        "'charge'",
+        "'payment'",
+        "'refund'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'parcel': 0, 'delivery': 1, 'arrived': 2, 'app': 3, 'error…",
+       "t": "dict",
+       "items": [
+        "'parcel': 0",
+        "'delivery': 1",
+        "'arrived': 2",
+        "'app': 3",
+        "'error': 4",
+        "'crash': 5",
+        "'login': 6",
+        "'password': 7",
+        "'invoice': 8",
+        "'charge': 9",
+        "'payment': 10",
+        "'refund': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "E": {
+       "r": "array 14×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "embed": {
+       "r": "embed",
+       "t": "function"
+      },
+      "texts": {
+       "r": "['the app shows an error', 'i forgot my login password', 'w…",
+       "t": "list",
+       "items": [
+        "'the app shows an error'",
+        "'i forgot my login password'",
+        "'wrong charge on the invoice'",
+        "'i want my money back'"
+       ],
+       "ref": 3
+      },
+      "y": {
+       "r": "array(['technical', 'account', 'billing', 'refund'], dtype=…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "billing",
+        "refund"
+       ]
+      },
+      "test": {
+       "r": "array([0, 1, 2, 3])",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "3"
+       ]
+      },
+      "D": {
+       "r": "array 4×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "names": {
+       "r": "['shipping', 'technical', 'account', 'billing', 'refund']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'technical'",
+        "'account'",
+        "'billing'",
+        "'refund'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "words": {
+       "r": "['parcel', 'delivery', 'arrived', 'app', 'error', 'crash', …",
+       "t": "list",
+       "items": [
+        "'parcel'",
+        "'delivery'",
+        "'arrived'",
+        "'app'",
+        "'error'",
+        "'crash'",
+        "'login'",
+        "'password'",
+        "'invoice'",
+        "'charge'",
+        "'payment'",
+        "'refund'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'parcel': 0, 'delivery': 1, 'arrived': 2, 'app': 3, 'error…",
+       "t": "dict",
+       "items": [
+        "'parcel': 0",
+        "'delivery': 1",
+        "'arrived': 2",
+        "'app': 3",
+        "'error': 4",
+        "'crash': 5",
+        "'login': 6",
+        "'password': 7",
+        "'invoice': 8",
+        "'charge': 9",
+        "'payment': 10",
+        "'refund': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "E": {
+       "r": "array 14×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "embed": {
+       "r": "embed",
+       "t": "function"
+      },
+      "texts": {
+       "r": "['the app shows an error', 'i forgot my login password', 'w…",
+       "t": "list",
+       "items": [
+        "'the app shows an error'",
+        "'i forgot my login password'",
+        "'wrong charge on the invoice'",
+        "'i want my money back'"
+       ],
+       "ref": 3
+      },
+      "y": {
+       "r": "array(['technical', 'account', 'billing', 'refund'], dtype=…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "billing",
+        "refund"
+       ]
+      },
+      "test": {
+       "r": "array([0, 1, 2, 3])",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "3"
+       ]
+      },
+      "D": {
+       "r": "array 4×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "names": {
+       "r": "['shipping', 'technical', 'account', 'billing', 'refund']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'technical'",
+        "'account'",
+        "'billing'",
+        "'refund'"
+       ],
+       "ref": 4
+      },
+      "described": {
+       "r": "['parcel delivery', 'app error crash', 'login password', 'i…",
+       "t": "list",
+       "items": [
+        "'parcel delivery'",
+        "'app error crash'",
+        "'login password'",
+        "'invoice charge payment'",
+        "'refund money back'"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "words": {
+       "r": "['parcel', 'delivery', 'arrived', 'app', 'error', 'crash', …",
+       "t": "list",
+       "items": [
+        "'parcel'",
+        "'delivery'",
+        "'arrived'",
+        "'app'",
+        "'error'",
+        "'crash'",
+        "'login'",
+        "'password'",
+        "'invoice'",
+        "'charge'",
+        "'payment'",
+        "'refund'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'parcel': 0, 'delivery': 1, 'arrived': 2, 'app': 3, 'error…",
+       "t": "dict",
+       "items": [
+        "'parcel': 0",
+        "'delivery': 1",
+        "'arrived': 2",
+        "'app': 3",
+        "'error': 4",
+        "'crash': 5",
+        "'login': 6",
+        "'password': 7",
+        "'invoice': 8",
+        "'charge': 9",
+        "'payment': 10",
+        "'refund': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "E": {
+       "r": "array 14×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "embed": {
+       "r": "embed",
+       "t": "function"
+      },
+      "texts": {
+       "r": "['the app shows an error', 'i forgot my login password', 'w…",
+       "t": "list",
+       "items": [
+        "'the app shows an error'",
+        "'i forgot my login password'",
+        "'wrong charge on the invoice'",
+        "'i want my money back'"
+       ],
+       "ref": 3
+      },
+      "y": {
+       "r": "array(['technical', 'account', 'billing', 'refund'], dtype=…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "billing",
+        "refund"
+       ]
+      },
+      "test": {
+       "r": "array([0, 1, 2, 3])",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "3"
+       ]
+      },
+      "D": {
+       "r": "array 4×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "names": {
+       "r": "['shipping', 'technical', 'account', 'billing', 'refund']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'technical'",
+        "'account'",
+        "'billing'",
+        "'refund'"
+       ],
+       "ref": 4
+      },
+      "described": {
+       "r": "['parcel delivery', 'app error crash', 'login password', 'i…",
+       "t": "list",
+       "items": [
+        "'parcel delivery'",
+        "'app error crash'",
+        "'login password'",
+        "'invoice charge payment'",
+        "'refund money back'"
+       ],
+       "ref": 5
+      },
+      "labels": {
+       "r": "['shipping', 'technical', 'account', 'billing', 'refund']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'technical'",
+        "'account'",
+        "'billing'",
+        "'refund'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "words": {
+       "r": "['parcel', 'delivery', 'arrived', 'app', 'error', 'crash', …",
+       "t": "list",
+       "items": [
+        "'parcel'",
+        "'delivery'",
+        "'arrived'",
+        "'app'",
+        "'error'",
+        "'crash'",
+        "'login'",
+        "'password'",
+        "'invoice'",
+        "'charge'",
+        "'payment'",
+        "'refund'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'parcel': 0, 'delivery': 1, 'arrived': 2, 'app': 3, 'error…",
+       "t": "dict",
+       "items": [
+        "'parcel': 0",
+        "'delivery': 1",
+        "'arrived': 2",
+        "'app': 3",
+        "'error': 4",
+        "'crash': 5",
+        "'login': 6",
+        "'password': 7",
+        "'invoice': 8",
+        "'charge': 9",
+        "'payment': 10",
+        "'refund': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "E": {
+       "r": "array 14×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "embed": {
+       "r": "embed",
+       "t": "function"
+      },
+      "texts": {
+       "r": "['the app shows an error', 'i forgot my login password', 'w…",
+       "t": "list",
+       "items": [
+        "'the app shows an error'",
+        "'i forgot my login password'",
+        "'wrong charge on the invoice'",
+        "'i want my money back'"
+       ],
+       "ref": 3
+      },
+      "y": {
+       "r": "array(['technical', 'account', 'billing', 'refund'], dtype=…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "billing",
+        "refund"
+       ]
+      },
+      "test": {
+       "r": "array([0, 1, 2, 3])",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "3"
+       ]
+      },
+      "D": {
+       "r": "array 4×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "names": {
+       "r": "['shipping', 'technical', 'account', 'billing', 'refund']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'technical'",
+        "'account'",
+        "'billing'",
+        "'refund'"
+       ],
+       "ref": 4
+      },
+      "described": {
+       "r": "['parcel delivery', 'app error crash', 'login password', 'i…",
+       "t": "list",
+       "items": [
+        "'parcel delivery'",
+        "'app error crash'",
+        "'login password'",
+        "'invoice charge payment'",
+        "'refund money back'"
+       ],
+       "ref": 5
+      },
+      "labels": {
+       "r": "['shipping', 'technical', 'account', 'billing', 'refund']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'technical'",
+        "'account'",
+        "'billing'",
+        "'refund'"
+       ],
+       "ref": 4
+      },
+      "C": {
+       "r": "array 5×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "words": {
+       "r": "['parcel', 'delivery', 'arrived', 'app', 'error', 'crash', …",
+       "t": "list",
+       "items": [
+        "'parcel'",
+        "'delivery'",
+        "'arrived'",
+        "'app'",
+        "'error'",
+        "'crash'",
+        "'login'",
+        "'password'",
+        "'invoice'",
+        "'charge'",
+        "'payment'",
+        "'refund'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'parcel': 0, 'delivery': 1, 'arrived': 2, 'app': 3, 'error…",
+       "t": "dict",
+       "items": [
+        "'parcel': 0",
+        "'delivery': 1",
+        "'arrived': 2",
+        "'app': 3",
+        "'error': 4",
+        "'crash': 5",
+        "'login': 6",
+        "'password': 7",
+        "'invoice': 8",
+        "'charge': 9",
+        "'payment': 10",
+        "'refund': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "E": {
+       "r": "array 14×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "embed": {
+       "r": "embed",
+       "t": "function"
+      },
+      "texts": {
+       "r": "['the app shows an error', 'i forgot my login password', 'w…",
+       "t": "list",
+       "items": [
+        "'the app shows an error'",
+        "'i forgot my login password'",
+        "'wrong charge on the invoice'",
+        "'i want my money back'"
+       ],
+       "ref": 3
+      },
+      "y": {
+       "r": "array(['technical', 'account', 'billing', 'refund'], dtype=…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "billing",
+        "refund"
+       ]
+      },
+      "test": {
+       "r": "array([0, 1, 2, 3])",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "3"
+       ]
+      },
+      "D": {
+       "r": "array 4×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "names": {
+       "r": "['shipping', 'technical', 'account', 'billing', 'refund']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'technical'",
+        "'account'",
+        "'billing'",
+        "'refund'"
+       ],
+       "ref": 4
+      },
+      "described": {
+       "r": "['parcel delivery', 'app error crash', 'login password', 'i…",
+       "t": "list",
+       "items": [
+        "'parcel delivery'",
+        "'app error crash'",
+        "'login password'",
+        "'invoice charge payment'",
+        "'refund money back'"
+       ],
+       "ref": 5
+      },
+      "labels": {
+       "r": "['shipping', 'technical', 'account', 'billing', 'refund']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'technical'",
+        "'account'",
+        "'billing'",
+        "'refund'"
+       ],
+       "ref": 4
+      },
+      "C": {
+       "r": "array 5×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "guess": {
+       "r": "array(['shipping', 'shipping', 'shipping', 'refund'], dtype…",
+       "t": "ndarray",
+       "items": [
+        "shipping",
+        "shipping",
+        "shipping",
+        "refund"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "words": {
+       "r": "['parcel', 'delivery', 'arrived', 'app', 'error', 'crash', …",
+       "t": "list",
+       "items": [
+        "'parcel'",
+        "'delivery'",
+        "'arrived'",
+        "'app'",
+        "'error'",
+        "'crash'",
+        "'login'",
+        "'password'",
+        "'invoice'",
+        "'charge'",
+        "'payment'",
+        "'refund'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'parcel': 0, 'delivery': 1, 'arrived': 2, 'app': 3, 'error…",
+       "t": "dict",
+       "items": [
+        "'parcel': 0",
+        "'delivery': 1",
+        "'arrived': 2",
+        "'app': 3",
+        "'error': 4",
+        "'crash': 5",
+        "'login': 6",
+        "'password': 7",
+        "'invoice': 8",
+        "'charge': 9",
+        "'payment': 10",
+        "'refund': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "E": {
+       "r": "array 14×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "embed": {
+       "r": "embed",
+       "t": "function"
+      },
+      "texts": {
+       "r": "['the app shows an error', 'i forgot my login password', 'w…",
+       "t": "list",
+       "items": [
+        "'the app shows an error'",
+        "'i forgot my login password'",
+        "'wrong charge on the invoice'",
+        "'i want my money back'"
+       ],
+       "ref": 3
+      },
+      "y": {
+       "r": "array(['technical', 'account', 'billing', 'refund'], dtype=…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "billing",
+        "refund"
+       ]
+      },
+      "test": {
+       "r": "array([0, 1, 2, 3])",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "3"
+       ]
+      },
+      "D": {
+       "r": "array 4×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "names": {
+       "r": "['shipping', 'technical', 'account', 'billing', 'refund']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'technical'",
+        "'account'",
+        "'billing'",
+        "'refund'"
+       ],
+       "ref": 4
+      },
+      "described": {
+       "r": "['parcel delivery', 'app error crash', 'login password', 'i…",
+       "t": "list",
+       "items": [
+        "'parcel delivery'",
+        "'app error crash'",
+        "'login password'",
+        "'invoice charge payment'",
+        "'refund money back'"
+       ],
+       "ref": 5
+      },
+      "labels": {
+       "r": "['shipping', 'technical', 'account', 'billing', 'refund']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'technical'",
+        "'account'",
+        "'billing'",
+        "'refund'"
+       ],
+       "ref": 4
+      },
+      "C": {
+       "r": "array 5×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "guess": {
+       "r": "array(['shipping', 'shipping', 'shipping', 'refund'], dtype…",
+       "t": "ndarray",
+       "items": [
+        "shipping",
+        "shipping",
+        "shipping",
+        "refund"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.25\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "words": {
+       "r": "['parcel', 'delivery', 'arrived', 'app', 'error', 'crash', …",
+       "t": "list",
+       "items": [
+        "'parcel'",
+        "'delivery'",
+        "'arrived'",
+        "'app'",
+        "'error'",
+        "'crash'",
+        "'login'",
+        "'password'",
+        "'invoice'",
+        "'charge'",
+        "'payment'",
+        "'refund'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'parcel': 0, 'delivery': 1, 'arrived': 2, 'app': 3, 'error…",
+       "t": "dict",
+       "items": [
+        "'parcel': 0",
+        "'delivery': 1",
+        "'arrived': 2",
+        "'app': 3",
+        "'error': 4",
+        "'crash': 5",
+        "'login': 6",
+        "'password': 7",
+        "'invoice': 8",
+        "'charge': 9",
+        "'payment': 10",
+        "'refund': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "E": {
+       "r": "array 14×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "embed": {
+       "r": "embed",
+       "t": "function"
+      },
+      "texts": {
+       "r": "['the app shows an error', 'i forgot my login password', 'w…",
+       "t": "list",
+       "items": [
+        "'the app shows an error'",
+        "'i forgot my login password'",
+        "'wrong charge on the invoice'",
+        "'i want my money back'"
+       ],
+       "ref": 3
+      },
+      "y": {
+       "r": "array(['technical', 'account', 'billing', 'refund'], dtype=…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "billing",
+        "refund"
+       ]
+      },
+      "test": {
+       "r": "array([0, 1, 2, 3])",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "3"
+       ]
+      },
+      "D": {
+       "r": "array 4×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "names": {
+       "r": "['shipping', 'technical', 'account', 'billing', 'refund']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'technical'",
+        "'account'",
+        "'billing'",
+        "'refund'"
+       ],
+       "ref": 4
+      },
+      "described": {
+       "r": "['parcel delivery', 'app error crash', 'login password', 'i…",
+       "t": "list",
+       "items": [
+        "'parcel delivery'",
+        "'app error crash'",
+        "'login password'",
+        "'invoice charge payment'",
+        "'refund money back'"
+       ],
+       "ref": 5
+      },
+      "labels": {
+       "r": "['parcel delivery', 'app error crash', 'login password', 'i…",
+       "t": "list",
+       "items": [
+        "'parcel delivery'",
+        "'app error crash'",
+        "'login password'",
+        "'invoice charge payment'",
+        "'refund money back'"
+       ],
+       "ref": 5
+      },
+      "C": {
+       "r": "array 5×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "guess": {
+       "r": "array(['shipping', 'shipping', 'shipping', 'refund'], dtype…",
+       "t": "ndarray",
+       "items": [
+        "shipping",
+        "shipping",
+        "shipping",
+        "refund"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.25\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "words": {
+       "r": "['parcel', 'delivery', 'arrived', 'app', 'error', 'crash', …",
+       "t": "list",
+       "items": [
+        "'parcel'",
+        "'delivery'",
+        "'arrived'",
+        "'app'",
+        "'error'",
+        "'crash'",
+        "'login'",
+        "'password'",
+        "'invoice'",
+        "'charge'",
+        "'payment'",
+        "'refund'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'parcel': 0, 'delivery': 1, 'arrived': 2, 'app': 3, 'error…",
+       "t": "dict",
+       "items": [
+        "'parcel': 0",
+        "'delivery': 1",
+        "'arrived': 2",
+        "'app': 3",
+        "'error': 4",
+        "'crash': 5",
+        "'login': 6",
+        "'password': 7",
+        "'invoice': 8",
+        "'charge': 9",
+        "'payment': 10",
+        "'refund': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "E": {
+       "r": "array 14×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "embed": {
+       "r": "embed",
+       "t": "function"
+      },
+      "texts": {
+       "r": "['the app shows an error', 'i forgot my login password', 'w…",
+       "t": "list",
+       "items": [
+        "'the app shows an error'",
+        "'i forgot my login password'",
+        "'wrong charge on the invoice'",
+        "'i want my money back'"
+       ],
+       "ref": 3
+      },
+      "y": {
+       "r": "array(['technical', 'account', 'billing', 'refund'], dtype=…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "billing",
+        "refund"
+       ]
+      },
+      "test": {
+       "r": "array([0, 1, 2, 3])",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "3"
+       ]
+      },
+      "D": {
+       "r": "array 4×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "names": {
+       "r": "['shipping', 'technical', 'account', 'billing', 'refund']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'technical'",
+        "'account'",
+        "'billing'",
+        "'refund'"
+       ],
+       "ref": 4
+      },
+      "described": {
+       "r": "['parcel delivery', 'app error crash', 'login password', 'i…",
+       "t": "list",
+       "items": [
+        "'parcel delivery'",
+        "'app error crash'",
+        "'login password'",
+        "'invoice charge payment'",
+        "'refund money back'"
+       ],
+       "ref": 5
+      },
+      "labels": {
+       "r": "['parcel delivery', 'app error crash', 'login password', 'i…",
+       "t": "list",
+       "items": [
+        "'parcel delivery'",
+        "'app error crash'",
+        "'login password'",
+        "'invoice charge payment'",
+        "'refund money back'"
+       ],
+       "ref": 5
+      },
+      "C": {
+       "r": "array 5×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "guess": {
+       "r": "array(['shipping', 'shipping', 'shipping', 'refund'], dtype…",
+       "t": "ndarray",
+       "items": [
+        "shipping",
+        "shipping",
+        "shipping",
+        "refund"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.25\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "words": {
+       "r": "['parcel', 'delivery', 'arrived', 'app', 'error', 'crash', …",
+       "t": "list",
+       "items": [
+        "'parcel'",
+        "'delivery'",
+        "'arrived'",
+        "'app'",
+        "'error'",
+        "'crash'",
+        "'login'",
+        "'password'",
+        "'invoice'",
+        "'charge'",
+        "'payment'",
+        "'refund'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'parcel': 0, 'delivery': 1, 'arrived': 2, 'app': 3, 'error…",
+       "t": "dict",
+       "items": [
+        "'parcel': 0",
+        "'delivery': 1",
+        "'arrived': 2",
+        "'app': 3",
+        "'error': 4",
+        "'crash': 5",
+        "'login': 6",
+        "'password': 7",
+        "'invoice': 8",
+        "'charge': 9",
+        "'payment': 10",
+        "'refund': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "E": {
+       "r": "array 14×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "embed": {
+       "r": "embed",
+       "t": "function"
+      },
+      "texts": {
+       "r": "['the app shows an error', 'i forgot my login password', 'w…",
+       "t": "list",
+       "items": [
+        "'the app shows an error'",
+        "'i forgot my login password'",
+        "'wrong charge on the invoice'",
+        "'i want my money back'"
+       ],
+       "ref": 3
+      },
+      "y": {
+       "r": "array(['technical', 'account', 'billing', 'refund'], dtype=…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "billing",
+        "refund"
+       ]
+      },
+      "test": {
+       "r": "array([0, 1, 2, 3])",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "3"
+       ]
+      },
+      "D": {
+       "r": "array 4×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "names": {
+       "r": "['shipping', 'technical', 'account', 'billing', 'refund']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'technical'",
+        "'account'",
+        "'billing'",
+        "'refund'"
+       ],
+       "ref": 4
+      },
+      "described": {
+       "r": "['parcel delivery', 'app error crash', 'login password', 'i…",
+       "t": "list",
+       "items": [
+        "'parcel delivery'",
+        "'app error crash'",
+        "'login password'",
+        "'invoice charge payment'",
+        "'refund money back'"
+       ],
+       "ref": 5
+      },
+      "labels": {
+       "r": "['parcel delivery', 'app error crash', 'login password', 'i…",
+       "t": "list",
+       "items": [
+        "'parcel delivery'",
+        "'app error crash'",
+        "'login password'",
+        "'invoice charge payment'",
+        "'refund money back'"
+       ],
+       "ref": 5
+      },
+      "C": {
+       "r": "array 5×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "guess": {
+       "r": "array(['technical', 'account', 'billing', 'refund'], dtype=…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "billing",
+        "refund"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.25\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "words": {
+       "r": "['parcel', 'delivery', 'arrived', 'app', 'error', 'crash', …",
+       "t": "list",
+       "items": [
+        "'parcel'",
+        "'delivery'",
+        "'arrived'",
+        "'app'",
+        "'error'",
+        "'crash'",
+        "'login'",
+        "'password'",
+        "'invoice'",
+        "'charge'",
+        "'payment'",
+        "'refund'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'parcel': 0, 'delivery': 1, 'arrived': 2, 'app': 3, 'error…",
+       "t": "dict",
+       "items": [
+        "'parcel': 0",
+        "'delivery': 1",
+        "'arrived': 2",
+        "'app': 3",
+        "'error': 4",
+        "'crash': 5",
+        "'login': 6",
+        "'password': 7",
+        "'invoice': 8",
+        "'charge': 9",
+        "'payment': 10",
+        "'refund': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "E": {
+       "r": "array 14×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "embed": {
+       "r": "embed",
+       "t": "function"
+      },
+      "texts": {
+       "r": "['the app shows an error', 'i forgot my login password', 'w…",
+       "t": "list",
+       "items": [
+        "'the app shows an error'",
+        "'i forgot my login password'",
+        "'wrong charge on the invoice'",
+        "'i want my money back'"
+       ],
+       "ref": 3
+      },
+      "y": {
+       "r": "array(['technical', 'account', 'billing', 'refund'], dtype=…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "billing",
+        "refund"
+       ]
+      },
+      "test": {
+       "r": "array([0, 1, 2, 3])",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "3"
+       ]
+      },
+      "D": {
+       "r": "array 4×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "names": {
+       "r": "['shipping', 'technical', 'account', 'billing', 'refund']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'technical'",
+        "'account'",
+        "'billing'",
+        "'refund'"
+       ],
+       "ref": 4
+      },
+      "described": {
+       "r": "['parcel delivery', 'app error crash', 'login password', 'i…",
+       "t": "list",
+       "items": [
+        "'parcel delivery'",
+        "'app error crash'",
+        "'login password'",
+        "'invoice charge payment'",
+        "'refund money back'"
+       ],
+       "ref": 5
+      },
+      "labels": {
+       "r": "['parcel delivery', 'app error crash', 'login password', 'i…",
+       "t": "list",
+       "items": [
+        "'parcel delivery'",
+        "'app error crash'",
+        "'login password'",
+        "'invoice charge payment'",
+        "'refund money back'"
+       ],
+       "ref": 5
+      },
+      "C": {
+       "r": "array 5×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "guess": {
+       "r": "array(['technical', 'account', 'billing', 'refund'], dtype=…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "billing",
+        "refund"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.25\n1.0\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ENGLISH_STOP_WORDS": {
+       "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+       "t": "frozenset",
+       "items": [
+        "'a'",
+        "'about'",
+        "'above'",
+        "'across'",
+        "'after'",
+        "'afterwards'",
+        "'again'",
+        "'against'",
+        "'all'",
+        "'almost'",
+        "'alone'",
+        "'along'",
+        "…"
+       ]
+      },
+      "TOKEN": {
+       "r": "re.compile('[a-z]+')",
+       "t": "Pattern"
+      },
+      "words": {
+       "r": "['parcel', 'delivery', 'arrived', 'app', 'error', 'crash', …",
+       "t": "list",
+       "items": [
+        "'parcel'",
+        "'delivery'",
+        "'arrived'",
+        "'app'",
+        "'error'",
+        "'crash'",
+        "'login'",
+        "'password'",
+        "'invoice'",
+        "'charge'",
+        "'payment'",
+        "'refund'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{'parcel': 0, 'delivery': 1, 'arrived': 2, 'app': 3, 'error…",
+       "t": "dict",
+       "items": [
+        "'parcel': 0",
+        "'delivery': 1",
+        "'arrived': 2",
+        "'app': 3",
+        "'error': 4",
+        "'crash': 5",
+        "'login': 6",
+        "'password': 7",
+        "'invoice': 8",
+        "'charge': 9",
+        "'payment': 10",
+        "'refund': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "E": {
+       "r": "array 14×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "embed": {
+       "r": "embed",
+       "t": "function"
+      },
+      "texts": {
+       "r": "['the app shows an error', 'i forgot my login password', 'w…",
+       "t": "list",
+       "items": [
+        "'the app shows an error'",
+        "'i forgot my login password'",
+        "'wrong charge on the invoice'",
+        "'i want my money back'"
+       ],
+       "ref": 3
+      },
+      "y": {
+       "r": "array(['technical', 'account', 'billing', 'refund'], dtype=…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "billing",
+        "refund"
+       ]
+      },
+      "test": {
+       "r": "array([0, 1, 2, 3])",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "2",
+        "3"
+       ]
+      },
+      "D": {
+       "r": "array 4×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "names": {
+       "r": "['shipping', 'technical', 'account', 'billing', 'refund']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'technical'",
+        "'account'",
+        "'billing'",
+        "'refund'"
+       ],
+       "ref": 4
+      },
+      "described": {
+       "r": "['parcel delivery', 'app error crash', 'login password', 'i…",
+       "t": "list",
+       "items": [
+        "'parcel delivery'",
+        "'app error crash'",
+        "'login password'",
+        "'invoice charge payment'",
+        "'refund money back'"
+       ],
+       "ref": 5
+      },
+      "labels": {
+       "r": "['parcel delivery', 'app error crash', 'login password', 'i…",
+       "t": "list",
+       "items": [
+        "'parcel delivery'",
+        "'app error crash'",
+        "'login password'",
+        "'invoice charge payment'",
+        "'refund money back'"
+       ],
+       "ref": 5
+      },
+      "C": {
+       "r": "array 5×5",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "guess": {
+       "r": "array(['technical', 'account', 'billing', 'refund'], dtype=…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "billing",
+        "refund"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.25\n1.0\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "ENGLISH_STOP_WORDS": {
+     "r": "frozenset({'a', 'about', 'above', 'across', 'after', 'after…",
+     "t": "frozenset",
+     "items": [
+      "'a'",
+      "'about'",
+      "'above'",
+      "'across'",
+      "'after'",
+      "'afterwards'",
+      "'again'",
+      "'against'",
+      "'all'",
+      "'almost'",
+      "'alone'",
+      "'along'",
+      "…"
+     ]
+    },
+    "TOKEN": {
+     "r": "re.compile('[a-z]+')",
+     "t": "Pattern"
+    },
+    "words": {
+     "r": "['parcel', 'delivery', 'arrived', 'app', 'error', 'crash', …",
+     "t": "list",
+     "items": [
+      "'parcel'",
+      "'delivery'",
+      "'arrived'",
+      "'app'",
+      "'error'",
+      "'crash'",
+      "'login'",
+      "'password'",
+      "'invoice'",
+      "'charge'",
+      "'payment'",
+      "'refund'",
+      "…"
+     ],
+     "ref": 1
+    },
+    "index": {
+     "r": "{'parcel': 0, 'delivery': 1, 'arrived': 2, 'app': 3, 'error…",
+     "t": "dict",
+     "items": [
+      "'parcel': 0",
+      "'delivery': 1",
+      "'arrived': 2",
+      "'app': 3",
+      "'error': 4",
+      "'crash': 5",
+      "'login': 6",
+      "'password': 7",
+      "'invoice': 8",
+      "'charge': 9",
+      "'payment': 10",
+      "'refund': 11",
+      "…"
+     ],
+     "ref": 2
+    },
+    "E": {
+     "r": "array 14×5",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0"
+       ],
+       [
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0"
+       ],
+       [
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0"
+       ],
+       [
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0"
+       ],
+       [
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0"
+       ],
+       [
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "embed": {
+     "r": "embed",
+     "t": "function"
+    },
+    "texts": {
+     "r": "['the app shows an error', 'i forgot my login password', 'w…",
+     "t": "list",
+     "items": [
+      "'the app shows an error'",
+      "'i forgot my login password'",
+      "'wrong charge on the invoice'",
+      "'i want my money back'"
+     ],
+     "ref": 3
+    },
+    "y": {
+     "r": "array(['technical', 'account', 'billing', 'refund'], dtype=…",
+     "t": "ndarray",
+     "items": [
+      "technical",
+      "account",
+      "billing",
+      "refund"
+     ]
+    },
+    "test": {
+     "r": "array([0, 1, 2, 3])",
+     "t": "ndarray",
+     "items": [
+      "0",
+      "1",
+      "2",
+      "3"
+     ]
+    },
+    "D": {
+     "r": "array 4×5",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0"
+       ]
+      ],
+      "more": false
+     }
+    }
+   }
+  }
+ ]
+}

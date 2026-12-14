@@ -94,6 +94,10 @@ for word in ["cat", "king", "paris"]:
     print(word, neighbours(P, word))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ppmi-matrisi -->
+
 ```text
 0.995 0.033
 cat ['cow', 'dog', 'rabbit', 'horse']

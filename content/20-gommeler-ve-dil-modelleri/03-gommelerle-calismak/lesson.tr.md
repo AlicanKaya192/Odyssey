@@ -79,6 +79,10 @@ average = np.mean([vector(w) for w in known], axis=0)
 print(average.shape)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bilinmeyen-kelime -->
+
 ```text
 ['the', 'cat', 'ate'] ['pizza']
 (50,)

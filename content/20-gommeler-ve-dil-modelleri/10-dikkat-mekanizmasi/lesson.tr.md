@@ -34,6 +34,10 @@ print(scores.round(3), weights.round(3))
 print((weights @ values).round(2))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: dikkat-agirligi -->
+
 ```text
 [0.707 0.141 0.594] [0.406 0.231 0.363]
 [19.57]
