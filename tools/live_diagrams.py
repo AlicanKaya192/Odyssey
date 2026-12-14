@@ -24,6 +24,7 @@ import json
 import os
 import pathlib
 import re
+import socket
 import sys
 import tempfile
 import threading
@@ -57,6 +58,15 @@ def _short(metin: str) -> str:
     # `functools.partial(<function f at 0x...>)`); şema aynı kalsın diye atılır.
     metin = _ADDRESS.sub("", " ".join(metin.split()))
     return metin if len(metin) <= REPR_CHARS else metin[: REPR_CHARS - 1] + "…"
+
+
+def _safe_repr(value) -> str:
+    """`repr`; hata verirse sınıf adı. Yarım kurulmuş bir nesnenin `repr`'i
+    (`__init__` bitmeden henüz olmayan bir alana bakan) aracı düşürüyordu."""
+    try:
+        return repr(value)
+    except Exception:  # noqa: BLE001 - yazarın sınıfının repr'i her şeyi yapabilir
+        return f"{type(value).__name__}(…)"
 
 
 def _plain_object(value) -> bool:
@@ -95,7 +105,7 @@ def _text(value) -> str:
     if type(value) in (list, tuple):
         ic = ", ".join(_text(v) for v in value)
         return _short(f"[{ic}]" if isinstance(value, list) else f"({ic}{',' if len(value) == 1 else ''})")
-    return _short(repr(value))
+    return _short(_safe_repr(value))
 
 
 def _items(values) -> list[str]:
@@ -239,7 +249,9 @@ def trace(code: str, setup: str = "") -> tuple[list[dict], list[dict]]:
     izlenmeden ve çıktısı gösterilmeden önce çalışır, oynatılan yalnızca
     dersin bloğudur. Başlangıç çerçevesi hazırlığın bıraktığı adlardır.
     """
-    derlenmis = compile(code, SOURCE_NAME, "exec")
+    # `dont_inherit`: bu dosyadaki `from __future__ import annotations` oynatılan
+    # koda bulaşmasın; yoksa anotasyonlar metin kalıyordu (`'float'`).
+    derlenmis = compile(code, SOURCE_NAME, "exec", dont_inherit=True)
     # Kod gerçek bir `__main__` modülünde çalışır: `pickle` ve
     # `patch("__main__.x")` sınıfları ve adları orada arıyor.
     modul = types.ModuleType("__main__")
@@ -248,7 +260,11 @@ def trace(code: str, setup: str = "") -> tuple[list[dict], list[dict]]:
     # (`open`, csv, parquet, sqlite) hazırlıkta küçük bir dosya kurabilir,
     # gerçek dosyalara dokunulmaz ve sonuç her seferinde aynı çıkar.
     asil_main, asil_klasor = sys.modules.get("__main__"), os.getcwd()
+    asil_ag = socket.getaddrinfo, socket.socket.connect, socket.create_connection
     sys.modules["__main__"] = modul
+    # Ağ kapalı: şemalar CI'da da çalıştırılıyor; hiçbiri dışarıya istek atamaz.
+    socket.getaddrinfo = socket.create_connection = _no_network
+    socket.socket.connect = _no_network
     with tempfile.TemporaryDirectory() as klasor:
         os.chdir(klasor)
         try:
@@ -256,6 +272,11 @@ def trace(code: str, setup: str = "") -> tuple[list[dict], list[dict]]:
         finally:
             os.chdir(asil_klasor)
             sys.modules["__main__"] = asil_main
+            socket.getaddrinfo, socket.socket.connect, socket.create_connection = asil_ag
+
+
+def _no_network(*_args, **_kwargs):
+    raise OSError("canlı şema ağa çıkamaz")
 
 
 def _trace_in(derlenmis, code: str, setup: str, namespace: dict) -> tuple[list[dict], list[dict]]:
@@ -265,7 +286,7 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict) -> tuple[list[d
     durumlar: list[dict] = []
     if setup:
         with contextlib.redirect_stdout(io.StringIO()):
-            exec(compile(setup, "<hazirlik>", "exec"), namespace)
+            exec(compile(setup, "<hazirlik>", "exec", dont_inherit=True), namespace)
     baslangic = [{"func": "", "vars": _frame_vars(namespace, refs)}] if setup else []
     komut = statement_lines(code)
 
@@ -274,9 +295,13 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict) -> tuple[list[d
         while frame is not None:
             if not _skipped(frame.f_code):
                 ad = frame.f_code.co_name
+                # Program düzeyinde `f_globals`: liste kavraması Python 3.12'den
+                # beri satır içinde çalışıyor ve o sırada `f_locals` yalnızca
+                # kavramanın değişkenini gösteriyordu, öteki adlar kayboluyordu.
+                adlar = frame.f_globals if ad == "<module>" else frame.f_locals
                 cerceveler.append({
                     "func": "" if ad == "<module>" else ad,
-                    "vars": _frame_vars(frame.f_locals, refs),
+                    "vars": _frame_vars(adlar, refs),
                 })
             frame = frame.f_back
         cerceveler.reverse()
@@ -326,7 +351,7 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict) -> tuple[list[d
 def _localized(value) -> set[str]:
     if not isinstance(value, dict):
         return set()
-    return {lang for lang in LANGUAGES if str(value.get(lang, "")).strip()}
+    return {lang for lang in LANGUAGES if str(value.get(lang) or "").strip()}
 
 
 def _vars_after(step: dict) -> dict:
