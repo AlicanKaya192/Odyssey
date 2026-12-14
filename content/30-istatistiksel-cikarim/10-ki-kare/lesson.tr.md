@@ -31,15 +31,15 @@ result = stats.chisquare(observed)
 print(round(result.statistic, 2), round(result.pvalue, 4))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: ki-kare -->
-
 ```text
 [182, 174, 195, 172, 217, 216, 244]
 21.45
 21.45 0.0015
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ki-kare -->
 
 - Hafta sonu sayıları (216 ve 244) 200'ün belirgin üstünde.
 - Elle bulduğumuz $\chi^2$ = 21,45, `stats.chisquare` ile aynı.

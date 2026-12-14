@@ -61,16 +61,16 @@ for methods in [["password"], ["password", "pin"], ["password", "app_code"],
     print(methods, "MFA" if len(kinds) >= 2 else "not MFA")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: mfa -->
-
 ```text
 ['password'] not MFA
 ['password', 'pin'] not MFA
 ['password', 'app_code'] MFA
 ['security_key', 'fingerprint'] MFA
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: mfa -->
 
 `kinds` bir küme (set): aynı tür ikinci kez eklenince küme büyümez. Parola
 ve PIN iki ayrı yöntem ama ikisi de "bilgi"; küme tek elemanlı kaldı.

@@ -154,10 +154,6 @@ for text in ["My name is Ada.",
 print(memory)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: gizli-bilgi -->
-
 ```text
 stored | My name is Ada.
 not stored | My password is hunter2, can you reset it?
@@ -165,6 +161,10 @@ not stored | My card is 1234 5678 9012 3456.
 stored | Please check ORD-10077.
 {'name': 'Ada', 'order': 'ORD-10077'}
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gizli-bilgi -->
 
 Nothing from the messages with a password or a card number went into
 memory. This filter is simple: it can miss another spelling ("pass

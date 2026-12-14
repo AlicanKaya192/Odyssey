@@ -20,10 +20,6 @@ print(long)
 print(wide.shape, long.shape)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: melt -->
-
 ```text
      city month  sales
 0   Izmir   jan     80
@@ -32,6 +28,10 @@ You can play this code step by step below; now and then it will ask you to guess
 3  Ankara   feb    110
 (2, 3) (4, 3)
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: melt -->
 
 - `id_vars` is the column(s) that stay as they are: each row's identity.
 - The remaining columns (`jan`, `feb`) melt into two columns: the column's

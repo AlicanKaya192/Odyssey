@@ -92,10 +92,6 @@ print(re.findall(r"\d+\.\d+", text), re.findall(r"\d.\d", "9.5 9x5"))
 print(re.findall(r"[^a-z\s]+", "abc DEF 12 gh!"))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: kaliplar -->
-
 ```text
 ['7', '1', '2', '9', '5']
 ['7', '12', '9', '5']
@@ -104,6 +100,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 ['9.5'] ['9.5', '9x5']
 ['DEF', '12', '!']
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kaliplar -->
 
 - `\d` her rakamı ayrı buldu; `\d+` öbekleri.
 - `[A-Z]\d+`: bir büyük harf ve ardından rakamlar.

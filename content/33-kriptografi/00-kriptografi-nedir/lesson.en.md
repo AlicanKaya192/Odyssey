@@ -136,16 +136,16 @@ for bits in [40, 56, 80, 128]:
     print(f"{bits:>3} bits: {years:.2e} years")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: anahtar-suresi -->
-
 ```text
  40 bits: 3.49e-08 years
  56 bits: 2.28e-03 years
  80 bits: 3.83e+04 years
 128 bits: 1.08e+19 years
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: anahtar-suresi -->
 
 40 bits takes about a second, 56 bits less than a day; 128 bits is hundreds
 of millions of times the age of the universe (about 1.4 × 10¹⁰ years). Every

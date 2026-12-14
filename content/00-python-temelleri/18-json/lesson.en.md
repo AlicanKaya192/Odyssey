@@ -115,15 +115,15 @@ print(type(data))
 print(data["age"] + 1)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: loads -->
-
 ```text
 {'name': 'Ada', 'age': 36, 'admin': True, 'manager': None}
 <class 'dict'>
 37
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: loads -->
 
 This time a real dictionary came back: `data["age"]` is a number and you can
 add 1 to it. `true` became `True` and `null` became `None` by themselves.

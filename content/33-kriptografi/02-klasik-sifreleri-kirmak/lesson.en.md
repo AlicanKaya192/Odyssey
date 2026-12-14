@@ -148,15 +148,15 @@ print("right at first try:", right)
 print("most common:", order[0], "->", guess[order[0]])
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: frekans-tahmini -->
-
 ```text
 letters in text: 22
 right at first try: 5
 most common: t -> e
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: frekans-tahmini -->
 
 Only a few letters were right at the first try: in a text of 704 letters
 the frequencies do not match the English average exactly. But the most

@@ -99,15 +99,15 @@ result = stats.f_oneway(*groups)
 print(round(result.statistic, 3), f"{result.pvalue:.1e}")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: f-elle -->
-
 ```text
 208.2 5378.4 7.692
 4.8e-05
 7.692 4.8e-05
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: f-elle -->
 
 - The between-group sum of squares is 208.2, the within-group one
   5378.4. Turned into mean squares, F = 7.692: the between-group

@@ -74,14 +74,14 @@ print(blocks)
 print(blocks[0] == blocks[1])
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: ecb-kip -->
-
 ```text
 ['48fd288d', '48fd288d', '88cf223f']
 True
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ecb-kip -->
 
 İlk iki şifreli blok birebir aynı: anahtarı bilmeyen biri bile "mesajın ilk
 iki bloğu aynı" bilgisini okur. Klasik Şifreleri Kırmak bölümündeki

@@ -268,15 +268,15 @@ print("p50:", percentile(latencies_ms, 50))
 print("p95:", percentile(latencies_ms, 95))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: yuzdelik -->
-
 ```text
 average: 28.95
 p50: 13
 p95: 90
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yuzdelik -->
 
 The average is 28.95 ms: a number no request actually experienced.
 **Percentiles** are used instead:

@@ -40,10 +40,6 @@ churn = sum(r["churned"] for r in rows) / len(rows)
 print("churn rate:", round(churn, 3))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: musteri-verisi -->
-
 ```text
 2000 customers
 id = C00-00001
@@ -55,6 +51,10 @@ plan = basic
 churned = 0
 churn rate: 0.288
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: musteri-verisi -->
 
 About three in every ten customers cancel. `make_customers` also has a
 `month` parameter that moves the data forward in time. We will see why

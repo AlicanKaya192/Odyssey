@@ -410,16 +410,16 @@ p = proportions_ztest([k["B"], k["A"]], [counts["B"], counts["A"]])[1]
 print(round(p, 4))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: srm-testi -->
-
 ```text
 {'A': 24976, 'B': 23973}
 5.8e-06
 {'A': 0.1104, 'B': 0.1181}
 0.0074
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: srm-testi -->
 
 - B, A'dan 1 003 kişi eksik. Ki-kare testinin p'si
   5,8e-06: 50/50 bir atamada bu kadar fark şansla pek çıkmaz.

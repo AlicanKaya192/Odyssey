@@ -120,14 +120,14 @@ print(size / 1024**2, "MB")
 print(round(size / 1024**3, 2), "GB")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: boyut -->
-
 ```text
 457.763671875 MB
 0.45 GB
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: boyut -->
 
 Half a gigabyte. No problem for a computer with 16 GB of memory. But if the
 same table had a billion rows it would pass 45 GB.

@@ -175,16 +175,16 @@ print(tree)
 print("total", sum(w for _, _, w in tree), "of", sum(w for w, _, _ in edges))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: kruskal -->
-
 ```text
 True False
 False
 [('D', 'E', 1), ('B', 'C', 2), ('A', 'C', 3), ('D', 'F', 3), ('B', 'D', 5)]
 total 14 of 35
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kruskal -->
 
 Dokuz kenarın toplamı 35, ağacınki 14. `A`–`B` (4) ve `E`–`F` (4) atlandı:
 sıraları geldiğinde uçları zaten bağlıydı. Maliyet sıralamadan gelir:

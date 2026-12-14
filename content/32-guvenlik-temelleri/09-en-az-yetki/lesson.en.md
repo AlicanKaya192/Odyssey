@@ -42,14 +42,14 @@ print("held:", len(held), "needed:", len(needed))
 print("extra:", sorted(held - needed))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: yetki-birikimi -->
-
 ```text
 held: 6 needed: 2
 extra: ['crm:read', 'crm:write', 'tickets:read', 'tickets:reply']
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yetki-birikimi -->
 
 Four of the six privileges this person holds are unnecessary for their
 current job. If the account is taken over, the attacker reaches customer

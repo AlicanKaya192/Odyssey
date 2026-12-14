@@ -74,14 +74,14 @@ for test in [test_feature_order, test_basic_plan_is_zero]:
     print(test.__name__, "passed")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: ozellik-testleri -->
-
 ```text
 test_feature_order passed
 test_basic_plan_is_zero passed
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ozellik-testleri -->
 
 In a real project these functions live in a `test_features.py` file and
 `pytest` finds and runs them itself (the Automated Tests section of the

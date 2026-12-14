@@ -28,14 +28,14 @@ def counting_sort(items, max_value):
 print(counting_sort([4, 1, 3, 4, 0, 1, 4], 4))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: counting-sort -->
-
 ```text
 [1, 2, 0, 1, 3]
 [0, 1, 1, 3, 4, 4, 4]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: counting-sort -->
 
 The first line is the counters: one 0, two 1s, no 2, one 3, three 4s. Not a
 single comparison was made.

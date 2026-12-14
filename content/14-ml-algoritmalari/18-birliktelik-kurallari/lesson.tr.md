@@ -181,10 +181,6 @@ for ms in (0.2, 0.1, 0.05, 0.02, 0.01):
     print(ms, len(f), c, max(len(x) for x in f))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: destek-esigi -->
-
 ```text
 0.2 13 46 2
 0.1 30 67 3
@@ -192,6 +188,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 0.02 177 264 5
 0.01 318 434 5
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: destek-esigi -->
 
 Eşik 0,2'den 0,01'e inerken sık küme sayısı 13'ten 318'e çıkıyor, en büyük
 küme 2 üründen 5 ürüne büyüyor. Düşük eşik nadir ama ilginç birliktelikleri

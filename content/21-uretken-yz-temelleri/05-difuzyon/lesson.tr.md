@@ -57,16 +57,16 @@ for t in [0, 9, 29, 99]:
     print(t, alpha_bar[t].round(4))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: ileri-gurultu -->
-
 ```text
 0 0.9999
 9 0.9545
 29 0.6399
 99 0.0056
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ileri-gurultu -->
 
 Python'da adımlar 0'dan sayılıyor; `alpha_bar[99]` son adım. O noktada
 verinin payı yaklaşık %0,6'ya inmiş: geriye neredeyse yalnızca gürültü

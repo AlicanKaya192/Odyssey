@@ -84,14 +84,14 @@ for lr in (1.0, 0.1):
     print(lr, round(train, 3), round(test, 3))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: ogrenme-orani -->
-
 ```text
 1.0 0.0 0.534
 0.1 0.021 0.425
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ogrenme-orani -->
 
 `lr = 1` adds each tree's prediction in full: training error 0, test 0.534
 (memorisation). `lr = 0.1` adds only a tenth each time: test 0.425. A small rate

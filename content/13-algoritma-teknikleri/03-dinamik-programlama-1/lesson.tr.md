@@ -235,13 +235,13 @@ def kadane(values):
 print(kadane([2, -5, 6, -2, 3, -8, 4]))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: kadane -->
-
 ```text
 7
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kadane -->
 
 Böl ve Fethet bölümündeki 2000 günlük veride de cevap aynı: 1115. Bu kez yalnızca
 2000 adımda, `O(n)`.

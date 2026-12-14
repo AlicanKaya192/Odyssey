@@ -26,15 +26,15 @@ except TypeError as error:
     print("json:", error)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: pickle-json -->
-
 ```text
 bytes True
 tuple date
 json: Object of type set is not JSON serializable
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: pickle-json -->
 
 - **`pickle.dumps(obj)`** turns the object into `bytes`, **`pickle.loads(data)`**
   rebuilds it. The names match `json`: here the `s` means "bytes in memory"

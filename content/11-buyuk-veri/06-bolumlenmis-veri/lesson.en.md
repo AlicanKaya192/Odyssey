@@ -193,13 +193,13 @@ recent = pd.concat(parts, ignore_index=True)
 print(recent.groupby("month").size().to_dict())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: bolum-okuma -->
-
 ```text
 {'2024-12': 85002, '2025-01': 6750}
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bolum-okuma -->
 
 - `f.parent.name` is the name of the folder the file is in: `month=2024-12`.
 - `split("=")[1]` takes what comes after the equals sign: `2024-12`.

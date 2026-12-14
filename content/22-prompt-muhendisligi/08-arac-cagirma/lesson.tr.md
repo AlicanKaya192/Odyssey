@@ -119,10 +119,6 @@ for call in CALLS:
     print(call["name"], json.dumps(run_tool(call)))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: arac-calistir -->
-
 ```text
 get_order {"order_id": "ORD-48213", "status": "shipped", "date": "2026-10-09"}
 get_order {"error": "order_id has the wrong form"}
@@ -130,6 +126,10 @@ get_order {"error": "no order ORD-99999"}
 cancel_order {"pending": "needs the customer's confirmation"}
 delete_account {"error": "unknown tool delete_account"}
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: arac-calistir -->
 
 Beş örnek çağrıdan yalnızca biri bir sipariş bilgisi döndürdü. Biçimi yanlış sipariş
 numarası, var olmayan sipariş ve bilinmeyen araç birer **hata sonucu**

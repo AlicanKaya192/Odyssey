@@ -125,10 +125,6 @@ for problem in audit(release):
     print(problem)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: yayin-denetimi -->
-
 ```text
 no fixed seed: training can't be repeated
 no data digest: the data can't be traced
@@ -139,6 +135,10 @@ no fallback
 drift is not monitored
 calibration is not monitored
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yayin-denetimi -->
 
 Every line rests on a section: the seed (1), the data digest (1 and 3),
 an old gate set (11), the margin at the gate (5), the default threshold

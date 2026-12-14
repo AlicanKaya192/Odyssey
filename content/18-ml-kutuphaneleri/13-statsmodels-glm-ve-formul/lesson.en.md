@@ -31,10 +31,6 @@ for name, value in res.params.items():
     print(f"{name:20} {value:8.2f}")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: formul-ols -->
-
 ```text
 Intercept               40.57
 C(city)[T.Istanbul]    118.14
@@ -42,6 +38,10 @@ C(city)[T.Izmir]        43.82
 area                     3.04
 age                     -1.88
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: formul-ols -->
 
 - `smf.ols(formula, data=df)`: left of `~` is the target, right are the
   explanatory columns. Columns are taken from the DataFrame by name, and **the

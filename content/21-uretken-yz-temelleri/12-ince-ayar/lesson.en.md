@@ -220,13 +220,13 @@ print("correct: first answer", candidates[:, 0, 0].mean().round(3),
       "best of 8", best[:, 0].mean().round(3))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: en-iyi-8 -->
-
 ```text
 correct: first answer 0.497 best of 8 0.993
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: en-iyi-8 -->
 
 The first answer is correct 50% of the time (at random); choosing from 8
 answers with the reward model gives 99%. The model itself did not change; the

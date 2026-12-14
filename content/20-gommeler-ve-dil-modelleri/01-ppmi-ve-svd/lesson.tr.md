@@ -94,16 +94,16 @@ for word in ["cat", "king", "paris"]:
     print(word, neighbours(P, word))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: ppmi-matrisi -->
-
 ```text
 0.995 0.033
 cat ['cow', 'dog', 'rabbit', 'horse']
 king ['queen', 'uncle', 'brother', 'man']
 paris ['athens', 'vienna', 'berlin', 'rome']
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ppmi-matrisi -->
 
 - "cat" ile "dog" 0,995 benzer kaldı, ama "cat" ile "bread" 0,612'den
   0,033'e düştü. Ortak sık kelimeler artık benzerlik yaratmıyor; ayrım

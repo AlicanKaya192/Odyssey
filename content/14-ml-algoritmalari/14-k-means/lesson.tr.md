@@ -123,10 +123,6 @@ for k in range(2, 8):
     print(k, round(m.inertia_, 1), round(silhouette_score(X, m.labels_), 3))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: kume-sayisi -->
-
 ```text
 2 1635.9 0.48
 3 548.5 0.626
@@ -135,6 +131,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 6 340.2 0.338
 7 306.5 0.334
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kume-sayisi -->
 
 Inertia 2'den 3'e 1635,9'dan 548,5'e iniyor, sonra her adımda yalnızca
 birkaç on düşüyor: dirsek `k = 3`'te. Siluet de en yüksek değerini

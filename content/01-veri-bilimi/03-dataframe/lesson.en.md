@@ -190,10 +190,6 @@ data["passed"] = data["score"] >= 75
 print(data[["name", "score", "bonus", "passed"]])
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: sutun-ekleme -->
-
 ```text
     name  score  bonus  passed
 0    Ada     82     87    True
@@ -201,6 +197,10 @@ You can play this code step by step below; now and then it will ask you to guess
 2   Mina     91     96    True
 3  Deniz     68     73   False
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sutun-ekleme -->
 
 No loop. Because a column is a Series, vectorised operations apply as they
 are; a comparison produces a column of `True`/`False`.

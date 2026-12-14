@@ -21,15 +21,15 @@ logging.warning("disk %d%% full", 91)
 logging.error("could not save %s", "report.csv")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: duzeyler -->
-
 ```text
 INFO root: server started on port 8000
 WARNING root: disk 91% full
 ERROR root: could not save report.csv
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: duzeyler -->
 
 - Beş düzey var: `DEBUG` < `INFO` < `WARNING` < `ERROR` < `CRITICAL`.
   `level=logging.INFO` verilince `INFO` ve üstü yazıldı, `DEBUG` atlandı.

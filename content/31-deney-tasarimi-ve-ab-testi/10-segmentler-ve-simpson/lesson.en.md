@@ -27,10 +27,6 @@ p = proportions_ztest([k["B"], k["A"]], [n["B"], n["A"]])[1]
 print(f"{p:.1e}")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: basit-ortalama-tuzagi -->
-
 ```text
          mean   size
 group               
@@ -38,6 +34,10 @@ A      0.0952  28059
 B      0.0642  11941
 5.0e-24
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: basit-ortalama-tuzagi -->
 
 In total, B's buying rate is 6.4% and A's 9.5%; the
 p-value is tiny. The report looks set to say "B clearly lowers buying".

@@ -74,15 +74,15 @@ keys = math.factorial(26)
 print(f"{keys:.2e} keys, {math.log2(keys):.1f} bits")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: yerine-koyma -->
-
 ```text
 qzzqea qz rqvf
 attack at dawn
 4.03e+26 keys, 88.4 bits
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yerine-koyma -->
 
 A key space of about 88 bits: by the calculation in the What Is
 Cryptography? section, brute force would take millions of years. Yet this

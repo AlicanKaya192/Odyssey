@@ -31,14 +31,14 @@ can_shared = pow(ada_public, can_secret, p)
 print(ada_shared, can_shared)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: ortak-anahtar -->
-
 ```text
 8 19
 2 2
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ortak-anahtar -->
 
 Only `p`, `g`, 8 and 19 travel in the clear. Both sides reached 2, because
 `(g ** a) ** b` and `(g ** b) ** a` are the same number. The secret numbers

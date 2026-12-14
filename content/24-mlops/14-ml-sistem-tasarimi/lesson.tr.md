@@ -84,10 +84,6 @@ for threshold in [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]:
     print(f"{threshold}: {offers:>3} offers, profit {total:>5}, accuracy {score}")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: esik-ve-kar -->
-
 ```text
 0.1: 651 offers, profit  1803, accuracy 0.614
 0.2: 474 offers, profit  2166, accuracy 0.733
@@ -97,6 +93,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 0.6: 152 offers, profit  1580, accuracy 0.811
 0.7: 100 offers, profit  1192, accuracy 0.791
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: esik-ve-kar -->
 
 Doğruluğun en iyi olduğu eşik ile kârın en iyi olduğu eşik **aynı
 değil**. Doğruluk, yanlış teklif ile kaçırılan müşteriyi eşit sayar;

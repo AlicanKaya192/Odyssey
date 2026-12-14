@@ -19,10 +19,6 @@ print(jan.add(feb, fill_value=0).to_dict())
 print((jan.values + feb.values).tolist())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: indeks-hizalama -->
-
 ```text
 Ankara    220.0
 Bursa       NaN
@@ -32,6 +28,10 @@ dtype: float64
 {'Ankara': 220.0, 'Bursa': 50.0, 'Izmir': 170.0, 'Konya': 40.0}
 [210, 180, 90]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: indeks-hizalama -->
 
 - `jan + feb` matches items not **by order** but **by label**: Ankara with
   Ankara, Izmir with Izmir. This is called **alignment**.

@@ -166,10 +166,6 @@ for text in EXAMPLE_REPLIES:
     print(f"{text!r:27} {strict(text):13} {lenient(text)}")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: etiket-ayiklama -->
-
 ```text
 'shipping'                  shipping      shipping
 'Shipping.'                 shipping      shipping
@@ -178,6 +174,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 'warranty, maybe payment'   needs_review  warranty
 'I would say shipping.'     needs_review  shipping
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: etiket-ayiklama -->
 
 Katı ayrıştırıcı ilk üç yanıtı kurtarıyor; boşluk, büyük harf ve sondaki
 nokta zararsız farklar. Kalan üçünü `needs_review` (incelenmeli) diye

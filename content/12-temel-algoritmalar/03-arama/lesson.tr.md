@@ -177,16 +177,16 @@ bisect.insort(scores, 60)
 print(scores)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: bisect -->
-
 ```text
 1 4
 3
 4
 [40, 55, 55, 55, 60, 70, 85, 90]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bisect -->
 
 İki sınırın farkı, değerin listede **kaç kez** geçtiğini `O(log n)`'de
 verir: 55 üç kez var. 60 listede yok ama yerinin 4. indeks olduğunu

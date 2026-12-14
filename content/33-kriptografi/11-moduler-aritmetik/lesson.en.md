@@ -132,15 +132,15 @@ print(3 * x + 11 * y)
 print(x % 11)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: oklid -->
-
 ```text
 1 4 -1
 1
 4
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: oklid -->
 
 `3 × 4 + 11 × (-1) = 1`: `x = 4` is the inverse itself. `x` is sometimes
 negative; `x % 11` brings it between `0` and `10`. In the RSA section the

@@ -203,10 +203,6 @@ print(averages.sort_values(ascending=False))
 print(averages.idxmax())
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: grup-siralama -->
-
 ```text
 city
 Ankara    87.0
@@ -215,6 +211,10 @@ Bursa     68.0
 Name: score, dtype: float64
 Ankara
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: grup-siralama -->
 
 `idxmax()` en yüksek ortalamalı **grubun adını** veriyor. "Hangi şehirde
 satış en yüksek" sorusunun cevabı tam olarak bu iki satır.

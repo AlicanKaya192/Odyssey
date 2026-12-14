@@ -101,15 +101,15 @@ result = stats.f_oneway(*groups)
 print(round(result.statistic, 3), f"{result.pvalue:.1e}")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: f-elle -->
-
 ```text
 208.2 5378.4 7.692
 4.8e-05
 7.692 4.8e-05
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: f-elle -->
 
 - Gruplar arası kareler toplamı 208,2, grup içi 5378,4.
   Ortalama karelere çevrilince F = 7,692: gruplar arası oynama, şansın

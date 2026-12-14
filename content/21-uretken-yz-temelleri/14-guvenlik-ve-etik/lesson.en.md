@@ -41,14 +41,14 @@ for k, name in [(0, "A"), (1, "B")]:
           "hired in the past", hired[group == k].mean().round(2))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: gecmis-onyargi -->
-
 ```text
 A suitable 0.37 hired in the past 0.37
 B suitable 0.4 hired in the past 0.17
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gecmis-onyargi -->
 
 The share of suitable candidates is close in the two groups (37% and 40%);
 the past hiring rate in B is less than half of A's. If we train the model on

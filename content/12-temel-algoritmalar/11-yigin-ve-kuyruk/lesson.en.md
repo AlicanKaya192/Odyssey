@@ -95,10 +95,6 @@ def eval_postfix(tokens):
 print(eval_postfix(["3", "4", "+", "2", "*"]))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: postfix -->
-
 ```text
 3 [3.0]
 4 [3.0, 4.0]
@@ -107,6 +103,10 @@ You can play this code step by step below; now and then it will ask you to guess
 * [14.0]
 14.0
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: postfix -->
 
 Calculators and compilers evaluate expressions internally in a similar way.
 

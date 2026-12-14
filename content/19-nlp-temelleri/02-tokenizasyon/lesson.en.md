@@ -182,16 +182,16 @@ for s in sentences("Dr. Lee paid $4.50 today. Great service! Would buy again."):
     print(repr(s))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: cumle-bolme -->
-
 ```text
 'Dr.'
 'Lee paid $4.50 today.'
 'Great service!'
 'Would buy again.'
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: cumle-bolme -->
 
 - `(?<=[.!?])` is a "lookbehind": the previous character is a full stop,
   exclamation mark or question mark. So the punctuation stays in the

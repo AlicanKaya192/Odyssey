@@ -160,14 +160,14 @@ print(hmac.compare_digest(client_finished, same))
 print(hmac.compare_digest(client_finished, server_expects))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: finished -->
-
 ```text
 True
 False
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: finished -->
 
 For the unchanged handshake, Finished matched; for the changed one it did
 not, and the connection is not made. (In the simulation both sides use the

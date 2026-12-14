@@ -143,16 +143,16 @@ print("site down 3 hours:", pillars(False, False, True))
 print("files locked, copy sold:", pillars(True, True, True))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: stunlar -->
-
 ```text
 grades leaked: ['C']
 amount changed: ['I']
 site down 3 hours: ['A']
 files locked, copy sold: ['C', 'I', 'A']
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: stunlar -->
 
 The last line is an example of **ransomware**: malware that encrypts files
 and demands money to unlock them. The files cannot be used (availability),

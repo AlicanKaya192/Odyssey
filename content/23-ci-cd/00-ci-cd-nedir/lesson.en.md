@@ -142,16 +142,16 @@ if passed:
     print("pipeline passed")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: pipeline -->
-
 ```text
 install: ok
 lint: ok
 test: 1 of 12 tests failed
 pipeline stopped at: test
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: pipeline -->
 
 `package` never ran: the pipeline stopped the moment the test failed.
 This is exactly what happens in a real CI service. The failed stage is

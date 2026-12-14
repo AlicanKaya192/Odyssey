@@ -51,10 +51,6 @@ print(*prep.get_feature_names_out(), sep="\n")
 print(out[2].round(2).tolist())
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: sutun-donusturucu -->
-
 ```text
 (5, 7)
 num__size
@@ -66,6 +62,10 @@ cat__heating_electric
 cat__heating_gas
 [-0.13, 0.27, 0.0, 0.0, 1.0, 1.0, 0.0]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sutun-donusturucu -->
 
 - Her parça bir üçlü: **ad**, **dönüştürücü**, **sütunlar**. Sayılar için
   "doldur, sonra ölçekle" iki adımı `make_pipeline` ile tek dönüştürücü oldu

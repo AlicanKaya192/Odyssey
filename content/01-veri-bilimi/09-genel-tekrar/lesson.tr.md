@@ -113,15 +113,15 @@ data = data.dropna(subset=["score"])
 print(len(data))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: tekrar-eksik -->
-
 ```text
 4
 [0, 0, 1, 0]
 3
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tekrar-eksik -->
 
 Kerem iki kez girilmişti, biri gitti. `score`'u boş olan Deniz de analiz
 dışında kaldı.

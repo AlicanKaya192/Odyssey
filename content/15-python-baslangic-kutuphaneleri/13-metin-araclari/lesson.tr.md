@@ -93,10 +93,6 @@ for line in difflib.unified_diff(old, new, lineterm=""):
     print(line)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: benzerlik -->
-
 ```text
 0.615
 ['start', 'status', 'restart']
@@ -110,6 +106,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
  print(a + b)
 +print('done')
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: benzerlik -->
 
 - **`SequenceMatcher(...).ratio()`** iki metnin benzerliği, 0 ile 1 arası.
 - **`get_close_matches(kelime, seçenekler)`** en benzer seçenekleri verir

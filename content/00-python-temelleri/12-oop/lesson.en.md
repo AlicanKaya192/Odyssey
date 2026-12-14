@@ -312,14 +312,14 @@ except ConfigError as error:
     print(error)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: hata-sinifi -->
-
 ```text
 8080
 port is missing or not a number
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: hata-sinifi -->
 
 `from error` links the real cause to the new error. If the error is not
 caught, the traceback shows both: first the `KeyError` or `ValueError`, then

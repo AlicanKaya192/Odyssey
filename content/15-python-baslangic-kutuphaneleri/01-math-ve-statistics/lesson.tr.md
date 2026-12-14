@@ -23,15 +23,15 @@ for value in [0.1] * 10:
 print(total, sum([0.1] * 10), math.fsum([0.1] * 10))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: kayan-nokta -->
-
 ```text
 0.30000000000000004 False
 True
 0.9999999999999999 1.0 1.0
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kayan-nokta -->
 
 `0.1 + 0.2` tam `0.3` değil; bu yüzden ondalıklı sayılar `==` ile değil
 **`math.isclose`** ile karşılaştırılır. Döngüyle on kez `0.1` eklemek

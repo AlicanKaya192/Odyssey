@@ -27,15 +27,15 @@ print(model.predict(Xs).tolist(), model.score(Xs, y))
 print(model.predict_proba(Xs[:1]).round(3).tolist())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: fit-predict -->
-
 ```text
 [2.5, 307.5] [0.0, 0.0]
 [0, 0, 1, 1] 1.0
 [[0.852, 0.148]]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: fit-predict -->
 
 | Method | Who has it | What it does |
 |---|---|---|

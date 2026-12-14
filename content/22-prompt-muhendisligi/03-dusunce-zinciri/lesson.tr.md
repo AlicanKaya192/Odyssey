@@ -64,16 +64,16 @@ for reply in REPLIES:
     print(final_answer(reply))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: son-cevap -->
-
 ```text
 193.41
 182.16
 192.96
 None
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: son-cevap -->
 
 Dördüncü cevap muhtemelen doğru sonuca yakın, ama program onu
 kullanamaz: "about 193" bir sayı değil bir tahmin. Son satır yoksa cevap

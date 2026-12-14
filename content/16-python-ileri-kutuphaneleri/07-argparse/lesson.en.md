@@ -26,15 +26,15 @@ print(args.path, args.top, args.verbose, type(args.top).__name__)
 print(parser.parse_args(["data.csv", "--verbose"]))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: arguman -->
-
 ```text
 Namespace(path='sales.csv', top=3, verbose=False)
 sales.csv 3 False int
 Namespace(path='data.csv', top=5, verbose=True)
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: arguman -->
 
 - A **positional** argument (`path`) is required and given in order.
 - An **optional** argument starting with `--` (`--top`) may be left out; if

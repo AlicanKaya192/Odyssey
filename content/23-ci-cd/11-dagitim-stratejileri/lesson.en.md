@@ -82,10 +82,6 @@ for start in range(0, len(servers), batch):
     print(f"  after: new {len(updated)}, old {old}")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: kademeli -->
-
 ```text
 updating web1, web2  serving 3/5
   after: new 2, old 3
@@ -94,6 +90,10 @@ updating web3, web4  serving 3/5
 updating web5        serving 4/5
   after: new 5, old 0
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kademeli -->
 
 Two things show: during the update capacity drops from 5 to 3, and for a
 while **two versions run at the same time**. So the new version must be

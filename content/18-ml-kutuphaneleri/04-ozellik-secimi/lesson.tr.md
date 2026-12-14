@@ -136,16 +136,16 @@ for k in [2, 4, 10, 20]:
     print(k, round(cross_val_score(pipe, X, y, cv=5).mean(), 3))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: k-secimi -->
-
 ```text
 2 0.868
 4 0.87
 10 0.868
 20 0.852
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: k-secimi -->
 
 - Seçim pipeline'ın içinde, `k` çapraz doğrulamayla karşılaştırılıyor.
 - 4 sütun 20 sütundan biraz iyi (0,870'e karşı 0,852): 16 gürültü sütunu

@@ -41,14 +41,14 @@ print("held:", len(held), "needed:", len(needed))
 print("extra:", sorted(held - needed))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: yetki-birikimi -->
-
 ```text
 held: 6 needed: 2
 extra: ['crm:read', 'crm:write', 'tickets:read', 'tickets:reply']
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yetki-birikimi -->
 
 Bu kişinin elindeki altı yetkiden dördü bugünkü işi için gereksiz. Hesabı
 ele geçirilirse saldırgan hem müşteri kayıtlarına hem destek taleplerine

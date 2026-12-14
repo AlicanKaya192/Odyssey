@@ -32,14 +32,14 @@ p = Point(1, 2)
 print(p, p == Point(1, 2), p.x + p.y)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: nokta -->
-
 ```text
 True False
 Point(x=1, y=2) True 3
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: nokta -->
 
 - Düz sınıfın yazdırılışı `<... object at 0x...>` (hiçbir şey söylemiyor) ve
   aynı değerli iki nesne **eşit değil** (`==` kimliğe bakıyor).

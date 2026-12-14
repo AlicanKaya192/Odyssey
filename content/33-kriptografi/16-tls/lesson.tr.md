@@ -158,14 +158,14 @@ print(hmac.compare_digest(client_finished, same))
 print(hmac.compare_digest(client_finished, server_expects))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: finished -->
-
 ```text
 True
 False
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: finished -->
 
 Değişmemiş el sıkışmada Finished tuttu; değiştirilmiş olanda tutmadı ve
 bağlantı kurulmaz. (Benzetimde iki taraf aynı `finished_key`'i kullanıyor;

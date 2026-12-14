@@ -68,10 +68,6 @@ for k in (1, 5, 15, 51, 151):
     print(k, round(tr, 3), round(te, 3))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: k-secimi -->
-
 ```text
 1 1.0 0.91
 5 0.95 0.934
@@ -79,6 +75,10 @@ You can play this code step by step below; now and then it will ask you to guess
 51 0.93 0.936
 151 0.847 0.85
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: k-secimi -->
 
 `k = 1` is perfect in training (each point is its own nearest neighbour) but
 0.91 on the test: it memorises the noise, **overfitting**. `k = 15` is the best

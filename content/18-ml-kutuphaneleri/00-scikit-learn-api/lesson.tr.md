@@ -26,15 +26,15 @@ print(model.predict(Xs).tolist(), model.score(Xs, y))
 print(model.predict_proba(Xs[:1]).round(3).tolist())
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: fit-predict -->
-
 ```text
 [2.5, 307.5] [0.0, 0.0]
 [0, 0, 1, 1] 1.0
 [[0.852, 0.148]]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: fit-predict -->
 
 | Metot | Kimde | Ne yapar |
 |---|---|---|

@@ -74,10 +74,6 @@ for value in [[1, 2], (1, 2), "ab", {"a": 1}, {1, 2}, 5, range(3)]:
           isinstance(value, Sequence), isinstance(value, Mapping))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: soyut-tur -->
-
 ```text
 list True True False
 tuple True True False
@@ -87,6 +83,10 @@ set True False False
 int False False False
 range True True False
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: soyut-tur -->
 
 **`collections.abc`** yerleşik türlerin sözleşmelerini tanımlar:
 **`Iterable`** dolaşılabilir, **`Sequence`** sıralı ve indekslenebilir

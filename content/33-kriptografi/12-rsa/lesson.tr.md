@@ -29,16 +29,16 @@ print(d)
 print(e * d % phi)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: anahtar-uretimi -->
-
 ```text
 3233 3120
 1
 2753
 1
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: anahtar-uretimi -->
 
 Açık anahtar `(e, n) = (17, 3233)`, özel anahtar `(d, n) = (2753, 3233)`.
 `d`, Modüler Aritmetik bölümündeki ters: `e * d % phi == 1`. `phi`'yi

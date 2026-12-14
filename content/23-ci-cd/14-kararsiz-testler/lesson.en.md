@@ -20,15 +20,15 @@ for flaky in [1, 5, 20]:
     print(f"{flaky:>2} flaky tests: suite passes {chance:.0%}")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: kararsiz -->
-
 ```text
  1 flaky tests: suite passes 98%
  5 flaky tests: suite passes 90%
 20 flaky tests: suite passes 67%
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kararsiz -->
 
 With twenty flaky tests the pipeline is red for no reason in one run out
 of three. At that point nobody believes red any more; all of CI's value

@@ -150,10 +150,6 @@ print(s.rolling(3).mean().round(1).tolist())
 print(s.rolling("3D").mean().round(1).tolist())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: kaydirma-yuvarlanan -->
-
 ```text
 [nan, 100.0, 110.0, 99.0, 120.0]
 [nan, 10.0, -11.0, 21.0, 0.0]
@@ -161,6 +157,10 @@ You can play this code step by step below; now and then it will ask you to guess
 [nan, nan, 103.0, 109.7, 113.0]
 [100.0, 105.0, 103.0, 109.7, 113.0]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kaydirma-yuvarlanan -->
 
 - `shift(1)` moves each value one step forward: "yesterday's value". The
   first row has no yesterday, `NaN`.

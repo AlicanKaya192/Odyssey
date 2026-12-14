@@ -141,10 +141,6 @@ for depth in (1, 2, 3, 5, 10, 20):
     print(depth, round(acc_train, 3), round(acc_test, 3))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: derinlik -->
-
 ```text
 1 0.823 0.819
 2 0.823 0.811
@@ -153,6 +149,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 10 1.0 0.81
 20 1.0 0.81
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: derinlik -->
 
 Derinlik arttıkça eğitim doğruluğu 1'e çıkıyor: ağaç her gürültülü örneğe
 kendi yaprağını açıyor. Test doğruluğu ise 3. katta en iyi (0,895), 10 katta

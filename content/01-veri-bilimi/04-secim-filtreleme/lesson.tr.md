@@ -62,10 +62,6 @@ print(by_name.loc["Mina", "score"])
 print(by_name.loc["Ada":"Mina"])
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: loc-dilim -->
-
 ```text
 91
          city  score  age
@@ -74,6 +70,10 @@ Ada    Ankara     82   21
 Kerem   Izmir     74   23
 Mina   Ankara     91   22
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: loc-dilim -->
 
 **Dikkat: `loc` dilimlerinde bitiş dâhil.** `"Ada":"Mina"` üç satır
 veriyor, Mina da içeride.

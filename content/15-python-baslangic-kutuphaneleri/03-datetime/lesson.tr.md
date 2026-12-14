@@ -55,10 +55,6 @@ print(timedelta(weeks=2, hours=36))
 print(date(2026, 3, 15) < date(2026, 4, 1))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: tarih-farki -->
-
 ```text
 2026-04-14
 291 days, 0:00:00
@@ -66,6 +62,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 15 days, 12:00:00
 True
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tarih-farki -->
 
 15 Mart'tan 30 gün sonrası 14 Nisan; yıl sonuna 291 gün var. Dün 14:30 ile
 bugün 09:00 arası 18,5 saat: `gap.days` 0, `gap.seconds` 66 600. Dikkat:

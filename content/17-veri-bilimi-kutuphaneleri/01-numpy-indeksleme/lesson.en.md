@@ -74,16 +74,16 @@ m[m > 10] = 0
 print(m[2].tolist())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: gorunum-kopya -->
-
 ```text
 100 True
 1 False
 12
 [9, 10, 0, 0]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gorunum-kopya -->
 
 - **A slice (`:`) is a view:** writing to `part` changed `m`.
 - **Selecting with a list or a mask (fancy indexing) is a copy:** writing to

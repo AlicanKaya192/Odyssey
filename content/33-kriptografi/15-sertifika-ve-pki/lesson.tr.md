@@ -59,14 +59,14 @@ print(leaf["issuer"], "->", leaf["subject"])
 print(check_signature(leaf, 65537, ca_n))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: sertifika -->
-
 ```text
 Toy Root CA -> shop.example.test
 True
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sertifika -->
 
 CA'nın açık anahtarını bilen herkes sertifikanın gerçek olduğunu
 doğrulayabildi. `tbs` (to be signed) imzalanacak baytları **her seferinde

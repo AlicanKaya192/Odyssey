@@ -20,10 +20,6 @@ print(col + row)
 print(np.broadcast_shapes((5, 3), (3,)), np.broadcast_shapes((3, 1), (1, 4)))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: yayinlama -->
-
 ```text
 (3, 1) (4,) (3, 4)
 [[11 21 31 41]
@@ -31,6 +27,10 @@ You can play this code step by step below; now and then it will ask you to guess
  [13 23 33 43]]
 (5, 3) (3, 4)
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yayinlama -->
 
 The two shapes are compared axis by axis **from the right**. On every axis the
 two sizes must either be **equal** or one of them must be **1**; the one with

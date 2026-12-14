@@ -203,10 +203,6 @@ print(averages.sort_values(ascending=False))
 print(averages.idxmax())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: grup-siralama -->
-
 ```text
 city
 Ankara    87.0
@@ -215,6 +211,10 @@ Bursa     68.0
 Name: score, dtype: float64
 Ankara
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: grup-siralama -->
 
 `idxmax()` gives the **name of the group** with the highest average. These
 two lines are exactly the answer to "which city has the highest sales".

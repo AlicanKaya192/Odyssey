@@ -91,13 +91,13 @@ def delta_test(table):
 print(delta_test(views))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: delta-yontemi -->
-
 ```text
 (0.00278, 0.8116)
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: delta-yontemi -->
 
 Delta yönteminin standart hatası saf testinkinin 1,25 katı.
 Bu örnekte iki test de "fark yok" diyor; peki fark ne zaman önemli olur?

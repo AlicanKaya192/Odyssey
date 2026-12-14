@@ -65,16 +65,16 @@ for reply in REPLIES:
     print(final_answer(reply))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: son-cevap -->
-
 ```text
 193.41
 182.16
 192.96
 None
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: son-cevap -->
 
 The fourth answer is probably close to the right result, but the
 program cannot use it: "about 193" is a guess, not a number. If the last

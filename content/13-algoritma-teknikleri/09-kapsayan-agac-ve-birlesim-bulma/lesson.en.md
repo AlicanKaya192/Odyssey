@@ -178,16 +178,16 @@ print(tree)
 print("total", sum(w for _, _, w in tree), "of", sum(w for w, _, _ in edges))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: kruskal -->
-
 ```text
 True False
 False
 [('D', 'E', 1), ('B', 'C', 2), ('A', 'C', 3), ('D', 'F', 3), ('B', 'D', 5)]
 total 14 of 35
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kruskal -->
 
 The nine edges total 35, the tree 14. `A`–`B` (4) and `E`–`F` (4) were
 skipped: when their turn came, their ends were already connected. The cost

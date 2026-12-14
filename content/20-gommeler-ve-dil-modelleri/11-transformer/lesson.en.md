@@ -48,10 +48,6 @@ print(X.shape, out.shape, A.shape)
 print(A.round(2))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: oz-dikkat -->
-
 ```text
 (5, 16) (5, 16) (5, 5)
 [[0.11 0.14 0.14 0.11 0.49]
@@ -60,6 +56,10 @@ You can play this code step by step below; now and then it will ask you to guess
  [0.11 0.14 0.14 0.11 0.49]
  [0.44 0.04 0.02 0.44 0.06]]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: oz-dikkat -->
 
 - Each row is one word's attention weights, summing to 1. The output has
   the same size as the input: 16 numbers per word, but now carrying a mix of

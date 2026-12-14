@@ -232,16 +232,16 @@ print(describe("hi"))
 print(describe(True))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: tur-gore -->
-
 ```text
 integer 5
 list of 2
 something: 'hi'
 integer True
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tur-gore -->
 
 **`@singledispatch`** runs a different version of the same-named function
 depending on the **type** of the first argument; versions are registered with

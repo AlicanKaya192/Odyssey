@@ -165,15 +165,15 @@ for i, label in enumerate(lr.classes_):
     print(label, [str(words[j]) for j in top])
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: ogrenilen-kelimeler -->
-
 ```text
 negative ['not', 'hate', 'worse', 'can', 'say']
 neutral ['okay', 'fine', 'delivery', 'took', 'job']
 positive ['but', 'totally', 'love', 'well', 'much']
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ogrenilen-kelimeler -->
 
 - Negative: "not", "hate", "worse"; but **"can" and "say"** are there too.
   The data holds the phrase "I can't say it is good", and TF-IDF's default

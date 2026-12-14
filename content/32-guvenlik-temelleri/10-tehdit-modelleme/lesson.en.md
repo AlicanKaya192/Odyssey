@@ -54,15 +54,15 @@ for src, dst in flows:
     print(f"{src} -> {dst}:", "crosses boundary" if crosses else "same zone")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: guven-siniri -->
-
 ```text
 student -> web app: crosses boundary
 web app -> grades db: same zone
 grades db -> web app: same zone
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: guven-siniri -->
 
 ## What can go wrong? STRIDE
 

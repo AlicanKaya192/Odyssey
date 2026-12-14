@@ -18,15 +18,15 @@ print(nums.sort(), nums)
 print(sorted("banana"), sorted({"b": 1, "a": 2}))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: sorted-sort -->
-
 ```text
 [1, 2, 5, 9] [5, 2, 9, 1]
 None [1, 2, 5, 9]
 ['a', 'a', 'a', 'b', 'n', 'n'] ['a', 'b']
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sorted-sort -->
 
 - **`sorted(x)`** yeni bir liste döndürür, aslına dokunmaz; her
   dolaşılabilir şeyi alır (metin harf harf, sözlük anahtarlarıyla).

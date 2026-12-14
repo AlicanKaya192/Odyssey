@@ -56,10 +56,6 @@ print(timedelta(weeks=2, hours=36))
 print(date(2026, 3, 15) < date(2026, 4, 1))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: tarih-farki -->
-
 ```text
 2026-04-14
 291 days, 0:00:00
@@ -67,6 +63,10 @@ You can play this code step by step below; now and then it will ask you to guess
 15 days, 12:00:00
 True
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tarih-farki -->
 
 30 days after 15 March is 14 April; there are 291 days to the end of the
 year. Between 14:30 yesterday and 09:00 today there are 18.5 hours:

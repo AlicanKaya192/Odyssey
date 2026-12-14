@@ -35,13 +35,13 @@ print(round(naive_var(x.tolist()), 4), round(two_pass_var(x.tolist()), 4),
       round(float(np.var(x)), 4))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: varyans-hatasi -->
-
 ```text
 256.0 0.9931 0.9931
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: varyans-hatasi -->
 
 The true variance is about 1; the one-pass formula found 256. The values of
 `x²` are around 10¹⁸, and the roughly 16 significant digits of a `float` cannot

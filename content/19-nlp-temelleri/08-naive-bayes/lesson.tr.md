@@ -71,14 +71,14 @@ print(classes.tolist(), log_prior.round(3).tolist())
 print(log_lik.shape)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: naive-bayes-adim -->
-
 ```text
 ['negative', 'neutral', 'positive'] [-1.626, -1.933, -0.418]
 (3, 326)
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: naive-bayes-adim -->
 
 - `log_prior` her sınıfın payının logaritması: olumlu −0,418 (%66), nötr
   −1,933 (%14,5).

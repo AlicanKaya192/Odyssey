@@ -79,14 +79,14 @@ average = np.mean([vector(w) for w in known], axis=0)
 print(average.shape)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: bilinmeyen-kelime -->
-
 ```text
 ['the', 'cat', 'ate'] ['pizza']
 (50,)
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bilinmeyen-kelime -->
 
 - "pizza" eğitimde hiç geçmedi: vektörü yok. Burada onu atlayıp bilinen
   kelimelerin ortalamasını aldık (bir sonraki bölümün konusu: belge

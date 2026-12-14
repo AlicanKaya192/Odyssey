@@ -62,16 +62,16 @@ print(round(precision_score(y, pred), 3), round(recall_score(y, pred), 3),
       round(f1_score(y, pred), 3))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: karisiklik-matrisi -->
-
 ```text
 24 86 16 874
 0.898 0.218 0.6 0.32
 [874, 86, 16, 24]
 0.218 0.6 0.32
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: karisiklik-matrisi -->
 
 Bu model 40 pozitifin 24'ünü buldu (**duyarlılık**, recall 0,6), ama "pozitif"
 dediği 110 örneğin yalnızca 24'ü gerçekten pozitif (**kesinlik**, precision

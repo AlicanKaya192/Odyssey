@@ -73,15 +73,15 @@ print(round(r2(y, p), 4), round(r2_score(y, p), 4))
 print(round(r2(y, np.full(len(y), y.mean())), 4))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: hata-olcusu -->
-
 ```text
 0.8896 0.8896
 0.9818 0.9818
 0.0
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: hata-olcusu -->
 
 MSE is 0.89: since the noise variance is 1, getting much lower is not possible.
 R² is 0.98; the model always saying the mean scores exactly 0. On test data R²

@@ -87,13 +87,13 @@ def reverse(head):
 print(to_list(reverse(head)))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: reverse -->
-
 ```text
 [3, 2, 1, 0]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: reverse -->
 
 `O(n)` süre, `O(1)` ek bellek: yeni düğüm kurulmadı, yalnızca oklar döndü.
 Sıra önemli: 1. adımı atlarsan 2. adımdan sonra listenin geri kalanına

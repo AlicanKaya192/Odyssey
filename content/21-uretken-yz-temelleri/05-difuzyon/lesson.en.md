@@ -57,16 +57,16 @@ for t in [0, 9, 29, 99]:
     print(t, alpha_bar[t].round(4))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: ileri-gurultu -->
-
 ```text
 0 0.9999
 9 0.9545
 29 0.6399
 99 0.0056
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ileri-gurultu -->
 
 In Python the steps are counted from 0; `alpha_bar[99]` is the last step. By
 then the data's share has fallen to about 0.6%: almost nothing but noise is

@@ -354,10 +354,6 @@ for result in data["results"]:
     print(result["trackName"])
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: json-oku -->
-
 ```text
 $ python itunes.py
 {
@@ -367,6 +363,10 @@ $ python itunes.py
 Track One
 Track Two
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: json-oku -->
 
 Odyssey does exercises that go out to the internet with its own **exercise
 server**: this week's Bitcoin price problem sends its request to an address

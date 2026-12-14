@@ -33,10 +33,6 @@ print(r)
 print(r.fetchall())
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: tembel-sorgu -->
-
 ```text
 ┌─────────┐
 │ orders  │
@@ -47,6 +43,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 
 [(1000000,)]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tembel-sorgu -->
 
 - `duckdb.sql(...)` sorguyu çalıştırıp bir **sonuç nesnesi** döndürüyor;
   yazdırınca kutulu bir tablo çiziliyor. Her sütunun altında türü yazıyor

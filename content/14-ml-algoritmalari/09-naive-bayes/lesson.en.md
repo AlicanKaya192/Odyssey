@@ -148,13 +148,13 @@ s0 = prior0 + counts(["win meeting"]) @ logw0.T
 print(np.round(s0, 1).tolist())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: duzeltme -->
-
 ```text
 [[-32.9, -32.9]]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: duzeltme -->
 
 "win" appeared only in spam, "meeting" only in normal texts. Without smoothing
 both classes collapse to −32.9 because of a word they never saw; the scores are

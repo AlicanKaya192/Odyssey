@@ -291,14 +291,14 @@ n = pd.Series([1, 2, None, 4], dtype="Int8")
 print(n.dtype, n.tolist())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: bos-deger -->
-
 ```text
 float64 [1.0, 2.0, nan, 4.0]
 Int8 [1, 2, <NA>, 4]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bos-deger -->
 
 The types written with a capital letter, `Int8`, `Int16`, `Int32` and
 `Int64`, can hold a missing value as `<NA>`: 1 byte per value and 1 more byte

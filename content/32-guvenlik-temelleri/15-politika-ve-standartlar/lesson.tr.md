@@ -154,15 +154,15 @@ print("missing:", missing)
 print("partial:", partial)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: kapsam -->
-
 ```text
 coverage: 40%
 missing: ['logging', 'patching']
 partial: ['mfa']
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kapsam -->
 
 `patching` durum listesinde hiç yok: kimse sormamış. `status.get(c, "no")`
 bilinmeyeni "yok" sayıyor; "bilmiyoruz" bir kontrolün var olduğu anlamına

@@ -72,13 +72,13 @@ far = np.abs(means - old.mean()) >= gap
 print(round(far.mean(), 4))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: sapma -->
-
 ```text
 0.0797
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sapma -->
 
 Hiçbir şey değişmemiş bir dünyada bile 40'lık örneklemlerin yaklaşık
 0,080 kadarı bu kadar uzak bir ortalama veriyor. Bu sayı

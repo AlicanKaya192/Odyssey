@@ -64,15 +64,15 @@ scores = [round(accuracy(model, today), 3) for model in (old, new)]
 print("later, with labels:", scores)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: golge-modu -->
-
 ```text
 different answers: 298
 churn share: 0.586 vs 0.456
 later, with labels: [0.685, 0.821]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: golge-modu -->
 
 İlk iki satır etiket **beklemeden** görülür: iki model 298
 müşteride farklı karar veriyor ve yeni model çok daha az iptal bekliyor.

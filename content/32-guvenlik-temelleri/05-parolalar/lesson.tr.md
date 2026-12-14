@@ -75,15 +75,15 @@ for bits in [40, 60, 80]:
     print(bits, f"online {years(bits, 10):.1e}", f"offline {years(bits, 1e10):.1e}")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: kirma-suresi -->
-
 ```text
 40 online 1.7e+03 offline 1.7e-06
 60 online 1.8e+09 offline 1.8e+00
 80 online 1.9e+15 offline 1.9e+06
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kirma-suresi -->
 
 `1.7e+03` "1,7 × 10³" demek, yani yaklaşık 1700 yıl. 40 bitlik bir parola
 çevrimiçi saldırıya bin yıldan fazla dayanıyor ama çevrimdışı saldırıda

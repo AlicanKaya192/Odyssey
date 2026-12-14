@@ -38,15 +38,15 @@ print(round(cohens_d(a, b), 3))
 print(f"{stats.ttest_ind(b, a, equal_var=False).pvalue:.1e}")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: cohen-d -->
-
 ```text
 8.47 9.79
 0.23
 2.8e-04
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: cohen-d -->
 
 Oturumlar ortalama 1,32 dakika uzamış; bu, yaklaşık
 0,23 standart sapmalık bir fark. p çok küçük, yani fark büyük

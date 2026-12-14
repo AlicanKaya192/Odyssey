@@ -34,16 +34,16 @@ for prior in [0.1, 0.5]:
         print(prior, power, round(real_given_significant(prior, power), 3))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: bayes -->
-
 ```text
 0.1 0.2 0.308
 0.1 0.8 0.64
 0.5 0.2 0.8
 0.5 0.8 0.941
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bayes -->
 
 - Fikirlerin yalnızca %10'u işe yarıyorsa ve testlerin gücü 0,2 ise, anlamlı
   sonuçların ancak %31 kadarı gerçek.

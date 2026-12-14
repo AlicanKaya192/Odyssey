@@ -72,15 +72,15 @@ print(round(p, 4))
 print(round(low, 4), round(high, 4))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: ilk-ab-analizi -->
-
 ```text
 {'A': 0.1174, 'B': 0.1297}
 0.0012
 0.0048 0.0197
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ilk-ab-analizi -->
 
 - The buying rate is 11.74% in A and 12.97% in B: a
   difference of 1.23 points (10.5% relative).

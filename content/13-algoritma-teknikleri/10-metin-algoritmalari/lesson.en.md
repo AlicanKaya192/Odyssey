@@ -184,13 +184,13 @@ def rabin_karp(text, pattern, base=256, mod=1_000_000_007):
 print(rabin_karp("abracadabra", "abra"))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: rabin-karp -->
-
 ```text
 [0, 7]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: rabin-karp -->
 
 Rabin-Karp's real strength is **many patterns** and **finding copies**: the
 hashes of all patterns go into a set, and each window's hash is looked up in

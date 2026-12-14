@@ -70,10 +70,6 @@ for node in sorted(graph):
     print(node, sorted(graph[node]))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: komsuluk -->
-
 ```text
 ada ['bora', 'cem']
 bora ['ada', 'cem', 'deniz']
@@ -82,6 +78,10 @@ deniz ['bora', 'cem', 'ece']
 ece ['deniz', 'fuat']
 fuat ['ece']
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: komsuluk -->
 
 | İş | Kenar listesi | Komşuluk sözlüğü (küme) | Komşuluk matrisi |
 |---|---|---|---|

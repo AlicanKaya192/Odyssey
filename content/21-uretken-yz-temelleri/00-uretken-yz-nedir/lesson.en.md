@@ -108,14 +108,14 @@ for name in ["perch", "bream"]:
     print(name, mean.round(1), cov.round(1).tolist())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: gauss-uydurma -->
-
 ```text
 perch [ 24.1 304.4] [[15.5, 197.0], [197.0, 4453.5]]
 bream [ 30.8 559.1] [[13.1, 280.2], [280.2, 10012.2]]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gauss-uydurma -->
 
 Five numbers per species (two means, the three distinct covariance values)
 and the share of each species are the whole "model". No neural network, but the idea

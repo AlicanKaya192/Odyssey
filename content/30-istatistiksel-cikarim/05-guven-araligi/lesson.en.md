@@ -40,15 +40,15 @@ ci = stats.t.interval(0.95, df=len(x) - 1, loc=mean, scale=se)
 print([round(float(v), 2) for v in ci])
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: aralik -->
-
 ```text
 1.984 1.96
 7.42 9.35
 [7.42, 9.35]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: aralik -->
 
 - With 99 degrees of freedom the t multiplier is 1.984, the normal
   one 1.96: with 100 people the difference is small.

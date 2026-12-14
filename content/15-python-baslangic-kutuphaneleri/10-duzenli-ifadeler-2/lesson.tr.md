@@ -21,15 +21,15 @@ year, month, day = m.groups()
 print(int(day) + 1)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: gruplar -->
-
 ```text
 2026-03-15 2026 03 15
 ('2026', '03', '15')
 16
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: gruplar -->
 
 - `group(0)` (ya da `group()`) eşleşmenin tamamı; `group(1)`, `group(2)`...
   parantezler, soldan sağa.

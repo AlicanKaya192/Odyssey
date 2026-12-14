@@ -51,10 +51,6 @@ for combo in combos:
 print(len(combos), "jobs")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: matris -->
-
 ```text
 test (ubuntu-latest, 3.12)
 test (ubuntu-latest, 3.13)
@@ -62,6 +58,10 @@ test (windows-latest, 3.12)
 test (windows-latest, 3.13)
 4 jobs
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: matris -->
 
 In GitHub's Actions tab the jobs appear with exactly these names:
 `test (ubuntu-latest, 3.12)`. Which combination failed can be read from

@@ -105,14 +105,14 @@ print(round(auc_pred, 3), round(auc_proba, 3))
 print(round(average_precision_score(y_test, proba), 3), round(y_test.mean(), 3))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: auc-olasilik -->
-
 ```text
 0.599 0.776
 0.433 0.06
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: auc-olasilik -->
 
 - AUC, modelin pozitifleri negatiflerin **önüne dizme** başarısıdır; bunun
   için sıralanabilir bir puan gerekir. `predict` yalnızca 0/1 veriyor:

@@ -189,13 +189,13 @@ def group_anagrams(words):
 print(group_anagrams(["listen", "silent", "enlist", "google", "gogole", "cat"]))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: anagram -->
-
 ```text
 [['listen', 'silent', 'enlist'], ['google', 'gogole'], ['cat']]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: anagram -->
 
 Choosing a good key is the real craft of a hashing solution: "which piece of
 information, used as the key, makes members of the same group land on the same

@@ -60,15 +60,15 @@ for _, text in by_window(12, 4)[:3]:
     print(text)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: uc-parcalama -->
-
 ```text
 Orders over 50 euros ship for free. Smaller orders pay a shipping
 orders pay a shipping fee of 4.90 euros. Standard delivery takes 3
 Standard delivery takes 3 to 5 working days. Express delivery costs 9.90
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: uc-parcalama -->
 
 - **Makale başına bir parça:** anlam bütün kalır ama parçalar büyük.
 - **Cümle başına bir parça:** küçük ve net, ama bir cümle bazen tek

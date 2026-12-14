@@ -95,10 +95,6 @@ for line in difflib.unified_diff(old, new, lineterm=""):
     print(line)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: benzerlik -->
-
 ```text
 0.615
 ['start', 'status', 'restart']
@@ -112,6 +108,10 @@ You can play this code step by step below; now and then it will ask you to guess
  print(a + b)
 +print('done')
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: benzerlik -->
 
 - **`SequenceMatcher(...).ratio()`** is the similarity of two texts, between
   0 and 1.

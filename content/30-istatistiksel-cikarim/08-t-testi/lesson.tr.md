@@ -33,15 +33,15 @@ print(round(result.statistic, 3), f"{result.pvalue:.4f}")
 print(round(b.mean() - a.mean(), 2), round(low, 2), round(high, 2))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: welch -->
-
 ```text
 500 8.47 9.79
 3.644 0.0003
 1.32 0.61 2.03
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: welch -->
 
 - Her grupta 500 kullanıcı. B'nin ortalaması 9,79, A'nınki
   8,47 dakika.

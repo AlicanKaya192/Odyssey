@@ -101,14 +101,14 @@ print(heap)
 print(heapq.heappop(heap), heapq.heappop(heap), heap)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: heap -->
-
 ```text
 [1, 3, 2, 5, 9, 8]
 1 2 [3, 5, 8, 9]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: heap -->
 
 The list is **not sorted** (`[1, 3, 2, ...]`), but `heap[0]` is always the
 smallest and `heappop` gives the next smallest every time.

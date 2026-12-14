@@ -120,10 +120,6 @@ for call in CALLS:
     print(call["name"], json.dumps(run_tool(call)))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: arac-calistir -->
-
 ```text
 get_order {"order_id": "ORD-48213", "status": "shipped", "date": "2026-10-09"}
 get_order {"error": "order_id has the wrong form"}
@@ -131,6 +127,10 @@ get_order {"error": "no order ORD-99999"}
 cancel_order {"pending": "needs the customer's confirmation"}
 delete_account {"error": "unknown tool delete_account"}
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: arac-calistir -->
 
 Only one of the five example calls returned an order's information. The
 order number in the wrong form, the order that does not exist and the

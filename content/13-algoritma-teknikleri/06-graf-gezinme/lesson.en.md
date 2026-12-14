@@ -130,13 +130,13 @@ def dfs(graph, node, visited, order):
 print(dfs(graph, "ada", set(), []))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: dfs -->
-
 ```text
 ['ada', 'bora', 'cem', 'deniz', 'ece', 'fuat']
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: dfs -->
 
 In this small graph the two orders came out the same, but the paths differ:
 BFS reached `cem` directly from `ada` (1 step), while DFS first dived into

@@ -566,14 +566,14 @@ for labels in [names, described]:
     print(round(float(np.mean(guess == y[test])), 3))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: sifir-atis -->
-
 ```text
 0.42
 0.708
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sifir-atis -->
 
 - With the category names, 42%: abstract names like "shipping" and
   "technical" rarely appear in the tickets.

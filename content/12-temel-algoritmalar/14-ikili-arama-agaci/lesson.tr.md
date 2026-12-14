@@ -109,14 +109,14 @@ print(search(root, 6))
 print(search(root, 5))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: search -->
-
 ```text
 (True, [8, 3, 6])
 (False, [8, 3, 6, 4])
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: search -->
 
 `6` üç adımda bulundu (şekilde mor halkalı yol). `5` yoksa bile çok
 aranmadı: `4`'ün sağı boş, `5` varsa orada olurdu. Adım sayısı en fazla

@@ -22,15 +22,15 @@ print(shallow["tags"], deep["tags"])
 print(alias is original, shallow is original, shallow["tags"] is original["tags"])
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: kopya -->
-
 ```text
 Grace Ada Ada
 ['math', 'code', 'ships'] ['math', 'code']
 True False True
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kopya -->
 
 - **Assignment** (`alias = original`) is not a copy: both names point to the
   **same** dictionary. A change through one shows in the other (`Grace`).

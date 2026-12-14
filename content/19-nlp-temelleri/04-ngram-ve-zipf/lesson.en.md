@@ -16,14 +16,14 @@ print(" | ".join(" ".join(b) for b in zip(tokens, tokens[1:])))
 print(" | ".join(" ".join(t) for t in zip(tokens, tokens[1:], tokens[2:])))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: kelime-ciftleri -->
-
 ```text
 the fit | fit is | is not | not good | good at | at all
 the fit is | fit is not | is not good | not good at | good at all
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kelime-ciftleri -->
 
 - `zip(tokens, tokens[1:])` pairs the list with a shifted copy of itself:
   every token forms a pair with the next one. Triples need two shifts.

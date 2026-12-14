@@ -28,14 +28,14 @@ async def main():
 asyncio.run(main())
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: bekleme -->
-
 ```text
 coroutine
 4
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bekleme -->
 
 - **`async def`** bir **eş yordam** (coroutine) fonksiyonu tanımlar.
   Çağırmak onu çalıştırmaz; bir `coroutine` nesnesi döndürür (ilk satır).

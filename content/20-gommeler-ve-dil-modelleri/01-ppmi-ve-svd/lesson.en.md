@@ -96,16 +96,16 @@ for word in ["cat", "king", "paris"]:
     print(word, neighbours(P, word))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: ppmi-matrisi -->
-
 ```text
 0.995 0.033
 cat ['cow', 'dog', 'rabbit', 'horse']
 king ['queen', 'uncle', 'brother', 'man']
 paris ['athens', 'vienna', 'berlin', 'rome']
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ppmi-matrisi -->
 
 - "cat" and "dog" stayed 0.995 similar, but "cat" and "bread" fell from
   0.612 to 0.033. Shared frequent words no longer create similarity; the

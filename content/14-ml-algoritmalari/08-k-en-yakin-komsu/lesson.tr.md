@@ -66,10 +66,6 @@ for k in (1, 5, 15, 51, 151):
     print(k, round(tr, 3), round(te, 3))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: k-secimi -->
-
 ```text
 1 1.0 0.91
 5 0.95 0.934
@@ -77,6 +73,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 51 0.93 0.936
 151 0.847 0.85
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: k-secimi -->
 
 `k = 1` eğitimde kusursuz (her nokta kendisinin en yakın komşusu) ama testte
 0,91: gürültüyü ezberliyor, **aşırı uyum**. `k = 15` testte en iyisi (0,938).

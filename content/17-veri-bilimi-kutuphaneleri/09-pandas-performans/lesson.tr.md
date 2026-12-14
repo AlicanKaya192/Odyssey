@@ -172,14 +172,14 @@ result = (
 print(result.to_dict())
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: filtre-query -->
-
 ```text
 True [0, 3]
 {'Izmir': 200.0, 'Ankara': 96.0}
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: filtre-query -->
 
 - `query` filtreyi metin olarak yazar: parantez ve `&` kalabalığı yerine
   `and`. Python değişkeni `@` ile çağrılır. Sonuç köşeli parantezli filtreyle

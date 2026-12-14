@@ -69,14 +69,14 @@ print(round(rho, 3), round(adjusted.var() / minutes.var(), 3))
 print(compare(adjusted, is_b))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: cuped -->
-
 ```text
 0.75 0.437
 (1.04, 0.235, 0.0)
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: cuped -->
 
 Önceki ve sonraki dakikaların korelasyonu 0,75. Düzeltmeden
 sonra varyansın yalnızca %44 kadarı kalıyor; bu, 1 − ρ²

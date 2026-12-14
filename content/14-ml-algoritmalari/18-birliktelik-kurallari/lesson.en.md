@@ -186,10 +186,6 @@ for ms in (0.2, 0.1, 0.05, 0.02, 0.01):
     print(ms, len(f), c, max(len(x) for x in f))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: destek-esigi -->
-
 ```text
 0.2 13 46 2
 0.1 30 67 3
@@ -197,6 +193,10 @@ You can play this code step by step below; now and then it will ask you to guess
 0.02 177 264 5
 0.01 318 434 5
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: destek-esigi -->
 
 As the threshold falls from 0.2 to 0.01, the number of frequent sets rises
 from 13 to 318 and the largest set grows from 2 items to 5. A low threshold

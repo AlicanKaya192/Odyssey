@@ -84,15 +84,15 @@ for workers in [1, 2, 4]:
     print(f"workers={workers} at 90%: mean wait {mean:>5} ms  p95 {p95:>6} ms")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: isci-sayisi -->
-
 ```text
 workers=1 at 90%: mean wait  74.1 ms  p95  226.6 ms
 workers=2 at 90%: mean wait  34.5 ms  p95  110.6 ms
 workers=4 at 90%: mean wait  15.4 ms  p95   52.8 ms
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: isci-sayisi -->
 
 Dört çalışan da %90 dolu; ama ortak bir sırayı paylaştıkları için biri
 boşalınca bekleyen hemen ona gider. Bekleme 74,1 ms'den 15,4

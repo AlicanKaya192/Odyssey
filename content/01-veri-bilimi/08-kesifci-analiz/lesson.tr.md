@@ -254,15 +254,15 @@ print(low, high)
 print(values[(values < low) | (values > high)].tolist())
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: iqr-kurali -->
-
 ```text
 13.5 15.5 2.0
 10.5 18.5
 [92]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: iqr-kurali -->
 
 `quantile(0.25)` verinin dörtte birinin altında kaldığı değer,
 `quantile(0.75)` dörtte üçünün. Aradaki mesafeye **çeyrekler açıklığı**

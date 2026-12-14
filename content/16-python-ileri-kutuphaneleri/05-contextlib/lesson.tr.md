@@ -33,10 +33,6 @@ except ValueError as error:
     print("caught", error)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: giris-cikis -->
-
 ```text
 enter a
 inside a
@@ -45,6 +41,10 @@ enter b
 exit b ValueError
 caught boom
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: giris-cikis -->
 
 - Bloğa girerken **`__enter__`** çağrılır; döndürdüğü değer `as`'tan sonraki
   ada bağlanır.

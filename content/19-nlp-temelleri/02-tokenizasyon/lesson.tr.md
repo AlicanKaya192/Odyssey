@@ -178,16 +178,16 @@ for s in sentences("Dr. Lee paid $4.50 today. Great service! Would buy again."):
     print(repr(s))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: cumle-bolme -->
-
 ```text
 'Dr.'
 'Lee paid $4.50 today.'
 'Great service!'
 'Would buy again.'
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: cumle-bolme -->
 
 - `(?<=[.!?])` "geriye bakış" (lookbehind): bir önceki karakter nokta,
   ünlem ya da soru işaretiyse. Böylece noktalama cümlede kalıyor, yalnızca

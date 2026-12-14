@@ -69,14 +69,14 @@ print(round(rho, 3), round(adjusted.var() / minutes.var(), 3))
 print(compare(adjusted, is_b))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: cuped -->
-
 ```text
 0.75 0.437
 (1.04, 0.235, 0.0)
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: cuped -->
 
 The correlation of the minutes before and during is 0.75. After
 the adjustment only 44% of the variance is left; this is the

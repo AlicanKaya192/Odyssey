@@ -149,15 +149,15 @@ print(res.expected_freq.round(1).tolist())
 print((table[:, 0] / table.sum(axis=1)).round(2).tolist())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: ki-kare -->
-
 ```text
 26.07 1 3.29e-07
 [[67.5, 82.5], [67.5, 82.5]]
 [0.6, 0.3]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ki-kare -->
 
 - The rows are two ads, the columns "clicked / did not click". The question:
   does the click rate depend on the ad?

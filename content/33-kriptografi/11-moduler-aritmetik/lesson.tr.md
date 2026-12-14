@@ -129,15 +129,15 @@ print(3 * x + 11 * y)
 print(x % 11)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: oklid -->
-
 ```text
 1 4 -1
 1
 4
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: oklid -->
 
 `3 × 4 + 11 × (-1) = 1`: `x = 4` tersin kendisi. `x` bazen eksi çıkar;
 `x % 11` onu `0` ile `10` arasına getirir. RSA bölümünde gizli anahtar tam

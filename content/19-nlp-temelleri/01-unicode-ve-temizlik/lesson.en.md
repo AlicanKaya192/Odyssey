@@ -55,15 +55,15 @@ print(unicodedata.normalize("NFC", a) == unicodedata.normalize("NFC", b))
 print([unicodedata.name(c) for c in b[-2:]])
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: ayni-gorunen -->
-
 ```text
 café café False 4 5
 True
 ['LATIN SMALL LETTER E', 'COMBINING ACUTE ACCENT']
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ayni-gorunen -->
 
 - The two "café"s look the same but are different strings to Python: one has
   4 characters, the other 5. If one reached the search box and the other the

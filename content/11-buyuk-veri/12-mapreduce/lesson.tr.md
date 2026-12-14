@@ -99,13 +99,13 @@ for key, value in pairs:
 print(dict(groups))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: gruplama -->
-
 ```text
 {'the': [1, 1, 1], 'cat': [1, 1], 'sat': [1, 1], 'dog': [1], 'ran': [1]}
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: gruplama -->
 
 `defaultdict(list)`: olmayan bir anahtara ilk kez erişince kendiliğinden boş
 bir liste açan sözlük.

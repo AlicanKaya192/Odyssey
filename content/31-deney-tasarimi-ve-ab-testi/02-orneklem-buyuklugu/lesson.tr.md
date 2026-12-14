@@ -26,15 +26,15 @@ for col in ["bought", "minutes", "revenue"]:
     print(col, round(mean, 3), round(sd, 3), needed[col])
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: ayni-etki -->
-
 ```text
 bought 0.117 0.322 47209
 minutes 21.096 23.273 7643
 revenue 11.413 49.344 117372
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ayni-etki -->
 
 Aynı %5 için süre metriğinde grup başına 7 643, satın almada
 47 209, gelirde 117 372 kişi gerekiyor. Fark, Deney

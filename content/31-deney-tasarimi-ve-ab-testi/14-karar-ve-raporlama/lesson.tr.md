@@ -45,16 +45,16 @@ for name, (n, lift, seed) in cases.items():
     print(name, round(low * 100, 2), round(high * 100, 2), verdict(low, high))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: karar-sonucu -->
-
 ```text
 win 1.01 2.53 ship
 loss -2.95 -1.54 harm
 small -1.31 2.78 inconclusive
 tiny 0.03 0.24 not worth it
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: karar-sonucu -->
 
 Sayılar puan cinsinden (%95 aralığın iki ucu):
 

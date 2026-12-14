@@ -78,14 +78,14 @@ print(len(box))
 print(open_box(enc_key, mac_key, box))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: muhurlu-kutu -->
-
 ```text
 55
 b'pay 100 to ada'
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: muhurlu-kutu -->
 
 Paket üç parçadan oluşuyor: 9 baytlık nonce, 14 baytlık şifreli metin ve
 32 baytlık etiket. `open_box` önce etiketi doğruluyor, **ancak etiket

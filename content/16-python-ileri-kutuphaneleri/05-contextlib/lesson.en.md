@@ -34,10 +34,6 @@ except ValueError as error:
     print("caught", error)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: giris-cikis -->
-
 ```text
 enter a
 inside a
@@ -46,6 +42,10 @@ enter b
 exit b ValueError
 caught boom
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: giris-cikis -->
 
 - **`__enter__`** is called when entering the block; the value it returns is
   bound to the name after `as`.

@@ -181,13 +181,13 @@ def rabin_karp(text, pattern, base=256, mod=1_000_000_007):
 print(rabin_karp("abracadabra", "abra"))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: rabin-karp -->
-
 ```text
 [0, 7]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: rabin-karp -->
 
 Rabin-Karp'ın asıl gücü **çok kalıp** ve **kopya bulma**: bütün kalıpların
 hash'leri bir kümeye konur, her pencerenin hash'i kümede aranır. İntihal

@@ -100,15 +100,15 @@ sample_std = (X - X.mean(axis=0)) / X.std(axis=0, ddof=1)
 print(np.allclose(sample_std, theirs), np.abs(sample_std - theirs).max().round(4))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: standartlastirici -->
-
 ```text
 True
 [0. 0.] [1. 1.]
 False 0.0094
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: standartlastirici -->
 
 Bizimki scikit-learn'ünkiyle aynı. `X - self.mean_` satırında **yayın
 (broadcasting)** çalışıyor: `(200, 2)` boyutlu matristen `(2,)` boyutlu

@@ -24,15 +24,15 @@ for value in [0.1] * 10:
 print(total, sum([0.1] * 10), math.fsum([0.1] * 10))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: kayan-nokta -->
-
 ```text
 0.30000000000000004 False
 True
 0.9999999999999999 1.0 1.0
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kayan-nokta -->
 
 `0.1 + 0.2` is not exactly `0.3`; that is why decimal numbers are compared not
 with `==` but with **`math.isclose`**. Adding `0.1` ten times in a loop gives

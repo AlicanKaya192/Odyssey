@@ -93,13 +93,13 @@ ale = sle * aro
 print(f"SLE: {sle:.0f}  ALE: {ale:.0f}")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: ale -->
-
 ```text
 SLE: 200000  ALE: 20000
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ale -->
 
 Bu risk her yıl ortalama 20 000'lik bir kayıp demek. Şimdi yıllık maliyeti
 5 000 olan bir önlem düşün; sızıntı olasılığını elli yılda bire (ARO 0.02)

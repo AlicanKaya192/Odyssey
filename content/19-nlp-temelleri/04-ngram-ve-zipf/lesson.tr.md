@@ -16,14 +16,14 @@ print(" | ".join(" ".join(b) for b in zip(tokens, tokens[1:])))
 print(" | ".join(" ".join(t) for t in zip(tokens, tokens[1:], tokens[2:])))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: kelime-ciftleri -->
-
 ```text
 the fit | fit is | is not | not good | good at | at all
 the fit is | fit is not | is not good | not good at | good at all
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kelime-ciftleri -->
 
 - `zip(tokens, tokens[1:])` listeyi kendisinin bir kaydırılmış hâliyle
   eşliyor: her token sonrakiyle bir çift oluyor. Üçlü için iki kaydırma.

@@ -146,10 +146,6 @@ for answer, faithful in EXAMPLES[:3] + EXAMPLES[8:10]:
     print(faithful, unsupported(answer, POLICY))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: dayanaksiz-ayrinti -->
-
 ```text
 True []
 True []
@@ -157,6 +153,10 @@ False ['1', '2']
 False ['Sunday']
 False ['Canada', '10']
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: dayanaksiz-ayrinti -->
 
 `details` collects the numbers, times and capitalised names in the answer
 (except the sentence's first word, which always starts with a capital).

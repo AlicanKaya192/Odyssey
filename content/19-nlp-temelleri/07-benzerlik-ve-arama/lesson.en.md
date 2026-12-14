@@ -30,14 +30,14 @@ print(np.linalg.norm(a - b).round(3), cosine(a, b).round(3))
 print(np.linalg.norm(a - c).round(3), cosine(a, c).round(3))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: cosinus-uzaklik -->
-
 ```text
 4.0 1.0
 2.449 0.408
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: cosinus-uzaklik -->
 
 - **Euclidean distance** (`np.linalg.norm(a - b)`) is the length of the
   straight line between two points. The distance to the same sentence

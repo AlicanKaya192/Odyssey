@@ -98,14 +98,14 @@ r3, _ = pagerank(M2)
 print(show(r3), round(r3.sum(), 3))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: cikmaz-sayfa -->
-
 ```text
 A=0.260 B=0.135 C=0.276 D=0.025 E=0.036 F=0.040 0.773
 A=0.336 B=0.175 C=0.358 D=0.032 E=0.046 F=0.052 1.0
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: cikmaz-sayfa -->
 
 Before the fix the total is 0.773: more than a fifth of the probability was
 lost at F. The common remedy is to act as if the dangling page linked to every

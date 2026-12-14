@@ -40,15 +40,15 @@ ci = stats.t.interval(0.95, df=len(x) - 1, loc=mean, scale=se)
 print([round(float(v), 2) for v in ci])
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: aralik -->
-
 ```text
 1.984 1.96
 7.42 9.35
 [7.42, 9.35]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: aralik -->
 
 - 99 serbestlik derecesinde t çarpanı 1,984, normalinki
   1,96: 100 kişide fark küçük.

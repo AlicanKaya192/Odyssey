@@ -27,15 +27,15 @@ except TypeError as error:
     print("json:", error)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: pickle-json -->
-
 ```text
 bytes True
 tuple date
 json: Object of type set is not JSON serializable
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: pickle-json -->
 
 - **`pickle.dumps(nesne)`** nesneyi `bytes`'a çevirir, **`pickle.loads(baytlar)`**
   geri kurar. Adlar `json` ile aynı: `s` metin değil, burada "bellekteki

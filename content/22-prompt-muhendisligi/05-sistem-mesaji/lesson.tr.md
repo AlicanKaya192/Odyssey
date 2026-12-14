@@ -133,10 +133,6 @@ for number, reply in enumerate(EXAMPLE_REPLIES, 1):
     print(number, review(reply) or "ok")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: cevap-denetimi -->
-
 ```text
 1 ok
 2 ['promise']
@@ -144,6 +140,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 4 ['talks about itself']
 5 ['promise']
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: cevap-denetimi -->
 
 Beş cevabın yalnızca biri bütün kurallara uyuyor. İkinci ve beşinci
 cevaplar en tehlikelileri: bir vaat, müşteriye gönderildiğinde geri

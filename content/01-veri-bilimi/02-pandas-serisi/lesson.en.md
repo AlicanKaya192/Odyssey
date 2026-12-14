@@ -192,15 +192,15 @@ print(values.count())
 print(values.size)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: eksik-sayma -->
-
 ```text
 1
 2
 3
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: eksik-sayma -->
 
 `count()` counts the **filled** cells, `size` counts all of them. If the two
 differ, there are missing values.

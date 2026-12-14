@@ -172,15 +172,15 @@ print(would_run("main", ["README.md", "app/core.py"], ["main"], ignored))
 print(would_run("feature/login", ["app/core.py"], ["main"], ignored))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: degisen-dosya -->
-
 ```text
 False
 True
 False
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: degisen-dosya -->
 
 1. Yalnızca belge değişti → çalışmaz.
 2. Bir belge ve bir kod dosyası değişti → çalışır: değişenlerin hepsi

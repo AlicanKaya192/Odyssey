@@ -82,14 +82,14 @@ print((S ** 2 / (len(X) - 1)).round(3))
 print(np.allclose(np.abs(Vt), np.abs(vecs.T)))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: svd -->
-
 ```text
 [5.107 0.531]
 True
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: svd -->
 
 SVD, kovaryans matrisini hiç kurmadığı için sayısal olarak daha kararlıdır.
 

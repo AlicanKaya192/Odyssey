@@ -93,15 +93,15 @@ print(forward(params, A_train[:2])[2].round(3))
 print(round(loss(params, A_train, y_train), 3), round(np.log(3), 3))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: ileri-hesap -->
-
 ```text
 [[0.335 0.326 0.339]
  [0.334 0.336 0.329]]
 1.102 1.099
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ileri-hesap -->
 
 Before training the probabilities are close to a third and the loss is
 around `log 3 ≈ 1.099`: the network knows nothing. Subtracting the largest

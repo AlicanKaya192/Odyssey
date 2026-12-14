@@ -21,15 +21,15 @@ year, month, day = m.groups()
 print(int(day) + 1)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: gruplar -->
-
 ```text
 2026-03-15 2026 03 15
 ('2026', '03', '15')
 16
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gruplar -->
 
 - `group(0)` (or `group()`) is the whole match; `group(1)`, `group(2)`... are
   the parentheses, from left to right.

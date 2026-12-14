@@ -26,10 +26,6 @@ lift = daily["B"] / daily["A"] - 1
 print(lift.iloc[[0, 2, 6, 13, 20, 27]].round(3).to_string())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: gunluk-etki -->
-
 ```text
 day
 1     0.190
@@ -39,6 +35,10 @@ day
 21    0.054
 28    0.058
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gunluk-etki -->
 
 On the first day B is 19.0% ahead; by the fourth week the lift
 drops to around 5.8%. Nothing broke: users got used to the new

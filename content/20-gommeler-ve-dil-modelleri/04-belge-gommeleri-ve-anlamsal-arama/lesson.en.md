@@ -152,10 +152,6 @@ for alpha in [0.0, 0.3, 0.5, 0.7, 1.0]:
     print(alpha, round(float(accuracy), 3))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: karma-arama -->
-
 ```text
 0.0 0.819
 0.3 0.839
@@ -163,6 +159,10 @@ You can play this code step by step below; now and then it will ask you to guess
 0.7 0.826
 1.0 0.804
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: karma-arama -->
 
 - `alpha = 0` is embeddings only, `1` TF-IDF only. The mix beats both: 83.9%
   at 0.3.

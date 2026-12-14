@@ -44,16 +44,16 @@ for n in [20, 1000, 100000]:
     print(n, (np.bincount(picks, minlength=5) / n).round(3))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: kumulatif-ornekleme -->
-
 ```text
 [0.45 0.7  0.85 0.95 1.  ]
 20 [0.5  0.3  0.15 0.   0.05]
 1000 [0.452 0.257 0.145 0.103 0.043]
 100000 [0.45 0.25 0.15 0.1  0.05]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kumulatif-ornekleme -->
 
 With 20 draws the shares are scattered; `this` never came up. As the number
 of samples grows, the shares approach the true probabilities (the **law of

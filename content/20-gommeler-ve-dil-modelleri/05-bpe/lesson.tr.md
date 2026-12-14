@@ -125,10 +125,6 @@ for word in ["refund", "refunded", "parcel", "pracel", "zebra"]:
     print(word, encode(word, merges))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: bpe-parcala -->
-
 ```text
 refund ['refund</w>']
 refunded ['refun', 'd', 'ed</w>']
@@ -136,6 +132,10 @@ parcel ['parcel</w>']
 pracel ['p', 'r', 'ac', 'e', 'l</w>']
 zebra ['z', 'e', 'b', 'r', 'a</w>']
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bpe-parcala -->
 
 - "refund" ve "parcel" sık kelimeler: tek parça.
 - "refunded" eğitimde az geçti: `refun + d + ed</w>`. Yine de anlamlı

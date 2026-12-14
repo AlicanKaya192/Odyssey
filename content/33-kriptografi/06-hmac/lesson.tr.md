@@ -63,15 +63,15 @@ print(verify(key, b"transfer 900 to eve", tag))
 print(verify(b"wrong-key", message, tag))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: dogrulama -->
-
 ```text
 True
 False
 False
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: dogrulama -->
 
 - Birinci satır `True`: mesaj ve etiket değişmedi.
 - İkinci satır `False`: mesaj değişti, saldırgan anahtarı bilmediği için

@@ -181,15 +181,15 @@ for action, hour in [("read", 10), ("read", 23), ("write", 10)]:
     print(action, hour, abac(nurse, record, action, hour))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: abac -->
-
 ```text
 read 10 True
 read 23 False
 write 10 False
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: abac -->
 
 ABAC çok esnektir ve rol patlamasını önler. Bedeli karmaşıklıktır: kurallar
 çoğaldıkça "kim neye erişebilir?" sorusunu cevaplamak zorlaşır ve kuralları

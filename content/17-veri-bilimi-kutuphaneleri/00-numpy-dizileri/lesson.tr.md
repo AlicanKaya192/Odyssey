@@ -49,16 +49,16 @@ print(np.array([300]).astype(np.int8))
 print(np.iinfo(np.int64).max)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: tasma -->
-
 ```text
 -128 127
 [-56 -16] int8
 [44]
 9223372036854775807
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tasma -->
 
 - **`int8`** −128 ile 127 arasını tutar. `100 + 100 = 200` sığmıyor; sonuç
   **uyarısız** `-56` oldu (taşan değer başa sarar). Python'un kendi `int`'inde

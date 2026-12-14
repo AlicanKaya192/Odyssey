@@ -145,10 +145,6 @@ for answer, faithful in EXAMPLES[:3] + EXAMPLES[8:10]:
     print(faithful, unsupported(answer, POLICY))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: dayanaksiz-ayrinti -->
-
 ```text
 True []
 True []
@@ -156,6 +152,10 @@ False ['1', '2']
 False ['Sunday']
 False ['Canada', '10']
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: dayanaksiz-ayrinti -->
 
 `details` cevaptaki sayıları, saatleri ve büyük harfle başlayan adları
 topluyor (cümlenin ilk kelimesi hariç, o her zaman büyük harfle başlar).

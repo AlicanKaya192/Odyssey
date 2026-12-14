@@ -93,15 +93,15 @@ for name, e in events.items():
     print(f"{name:<12} {ratio:.2f}", "suspicious" if alarm else "ok")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: fidye-sezgisi -->
-
 ```text
 backup.exe   0.00 ok
 unknown.exe  0.97 suspicious
 editor.exe   0.00 ok
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: fidye-sezgisi -->
 
 Behaviour detection can also catch new kinds, but it is more prone to
 **false positives**: a legitimate program that changes its files'

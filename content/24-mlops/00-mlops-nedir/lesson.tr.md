@@ -39,10 +39,6 @@ churn = sum(r["churned"] for r in rows) / len(rows)
 print("churn rate:", round(churn, 3))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: musteri-verisi -->
-
 ```text
 2000 customers
 id = C00-00001
@@ -54,6 +50,10 @@ plan = basic
 churned = 0
 churn rate: 0.288
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: musteri-verisi -->
 
 Her on müşteriden yaklaşık üçü iptal ediyor. `make_customers`'ın bir
 de `month` (ay) parametresi var: veriyi zamanda ileri götürüyor. Bunun

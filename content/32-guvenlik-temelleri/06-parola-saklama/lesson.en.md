@@ -163,14 +163,14 @@ print(record[:46] + "...")
 print(verify("sunshine1", record), verify("sunshine2", record))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: kayit-dogrulama -->
-
 ```text
 pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f...
 True False
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kayit-dogrulama -->
 
 Verification does the same calculation again with the salt and iteration
 count from the record and compares the result. The comparison is done with

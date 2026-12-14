@@ -19,10 +19,6 @@ print(long)
 print(wide.shape, long.shape)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: melt -->
-
 ```text
      city month  sales
 0   Izmir   jan     80
@@ -31,6 +27,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 3  Ankara   feb    110
 (2, 3) (4, 3)
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: melt -->
 
 - `id_vars` olduğu gibi kalacak sütun(lar): her satırın kimliği.
 - Geri kalan sütunlar (`jan`, `feb`) eriyip iki sütuna dönüşür: sütunun adı

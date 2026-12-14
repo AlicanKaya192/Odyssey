@@ -176,14 +176,14 @@ print(selection_sort_by_score(students))
 print(sorted(students, key=lambda r: r[1]))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: stability -->
-
 ```text
 [('Cem', 1), ('Ada', 2), ('Bora', 2)]
 [('Cem', 1), ('Bora', 2), ('Ada', 2)]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: stability -->
 
 Puanı 2 olan Bora girdide Ada'nın önündeydi; seçmeli sıralama onları ters
 çevirdi (Cem ile Bora'nın yer değiştirmesi Bora'yı Ada'nın arkasına attı).

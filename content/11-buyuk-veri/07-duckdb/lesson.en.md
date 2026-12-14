@@ -32,10 +32,6 @@ print(r)
 print(r.fetchall())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: tembel-sorgu -->
-
 ```text
 ┌─────────┐
 │ orders  │
@@ -46,6 +42,10 @@ You can play this code step by step below; now and then it will ask you to guess
 
 [(1000000,)]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tembel-sorgu -->
 
 - `duckdb.sql(...)` runs the query and returns a **result object**; printing
   it draws a boxed table. Under each column its type is written (`int64`).

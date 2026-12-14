@@ -46,16 +46,16 @@ for name, (n, lift, seed) in cases.items():
     print(name, round(low * 100, 2), round(high * 100, 2), verdict(low, high))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: karar-sonucu -->
-
 ```text
 win 1.01 2.53 ship
 loss -2.95 -1.54 harm
 small -1.31 2.78 inconclusive
 tiny 0.03 0.24 not worth it
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: karar-sonucu -->
 
 The numbers are in points (the two ends of the 95% interval):
 

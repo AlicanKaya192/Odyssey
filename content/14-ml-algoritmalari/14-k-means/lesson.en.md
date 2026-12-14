@@ -128,10 +128,6 @@ for k in range(2, 8):
     print(k, round(m.inertia_, 1), round(silhouette_score(X, m.labels_), 3))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: kume-sayisi -->
-
 ```text
 2 1635.9 0.48
 3 548.5 0.626
@@ -140,6 +136,10 @@ You can play this code step by step below; now and then it will ask you to guess
 6 340.2 0.338
 7 306.5 0.334
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kume-sayisi -->
 
 From 2 to 3 the inertia drops from 1635.9 to 548.5, then only by a few dozen
 per step: the elbow is at `k = 3`. The silhouette also peaks (0.626) at

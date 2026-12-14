@@ -130,13 +130,13 @@ def dfs(graph, node, visited, order):
 print(dfs(graph, "ada", set(), []))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: dfs -->
-
 ```text
 ['ada', 'bora', 'cem', 'deniz', 'ece', 'fuat']
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: dfs -->
 
 Bu küçük grafta iki sıra aynı çıktı, ama yollar farklı: BFS `cem`'e
 `ada`'dan doğrudan (1 adım) ulaştı, DFS ise önce `bora`'ya dalıp `cem`'e

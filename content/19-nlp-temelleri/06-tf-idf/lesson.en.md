@@ -67,15 +67,15 @@ for d in docs:
     print(tfidf(d))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: tfidf-adim -->
-
 ```text
 [0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]
 [0.518, 0.681, 0.0, 0.0, 0.0, 0.0, 0.518]
 [0.0, 0.0, 0.732, 0.0, 0.481, 0.481, 0.0]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tfidf-adim -->
 
 - In the first document "is" (found only there) got the biggest weight,
   0.605; "battery", "great" and "the" stayed at 0.46.

@@ -110,10 +110,6 @@ for t in ["NOUN", "VERB"]:
     print(t, round(math.exp(log_emit(t, "book")), 3))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: gecis-yayim -->
-
 ```text
 DET NOUN 0.665
 DET VERB 0.0
@@ -121,6 +117,10 @@ PRON VERB 0.667
 NOUN 0.109
 VERB 0.056
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gecis-yayim -->
 
 - After DET, NOUN is likely and VERB almost never comes. After PRON mostly
   VERB.

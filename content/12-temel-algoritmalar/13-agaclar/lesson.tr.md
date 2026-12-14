@@ -308,15 +308,15 @@ print(predict(tree, {"petal_length": 4.5, "petal_width": 1.5}))
 print(predict(tree, {"petal_length": 5.8, "petal_width": 2.2}))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: decision-tree -->
-
 ```text
 setosa
 versicolor
 virginica
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: decision-tree -->
 
 scikit-learn'ün `DecisionTreeClassifier`'ı da tahmin ederken tam olarak bunu
 yapar; maliyet ağacın **derinliği** kadar, veri setinin boyutundan bağımsız.

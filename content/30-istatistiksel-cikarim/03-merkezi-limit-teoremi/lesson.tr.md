@@ -38,10 +38,6 @@ for n in [2, 10, 50, 200]:
           round(sigma / np.sqrt(n), 3), round(float(stats.skew(means)), 2))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: ortalamalar -->
-
 ```text
 9.04 6.13 2.3
 2 8.96 4.337 4.333 1.7
@@ -49,6 +45,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 50 9.03 0.854 0.867 0.3
 200 9.04 0.438 0.433 0.15
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ortalamalar -->
 
 İlk satır evren: ortalama $\mu$, standart sapma $\sigma$ ve **çarpıklık**
 (skewness). Çarpıklık simetrik veride 0'dır; sağa çarpık veride pozitiftir.

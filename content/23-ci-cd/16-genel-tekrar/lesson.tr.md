@@ -128,16 +128,16 @@ for problem in review(TEXT):
     print(problem)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: inceleme -->
-
 ```text
 permissions: read by default
 test: no timeout-minutes
 test: actions/checkout has no version
 test: outside text in run
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: inceleme -->
 
 Her satır bir bölüme dayanıyor: izin (9), süre sınırı (7), sürümsüz eylem
 (3 ve 9), kod enjeksiyonu (9). Gerçek projelerde bu işi yapan hazır

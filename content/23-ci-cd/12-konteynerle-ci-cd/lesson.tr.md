@@ -97,10 +97,6 @@ for ref in ["refs/heads/main", "refs/heads/login", "refs/tags/v1.4.2"]:
         print("  " + tag)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: etiketler -->
-
 ```text
 refs/heads/main
   ghcr.io/ada/greeter:4f2a9c8
@@ -112,6 +108,10 @@ refs/tags/v1.4.2
   ghcr.io/ada/greeter:1.4.2
   ghcr.io/ada/greeter:1.4
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: etiketler -->
 
 Dal derlemesi (`login`) yalnızca SHA etiketini alıyor; `latest`'i bir
 özellik dalının üstüne yazmak, "son hâl"i yanlış imaja çevirirdi.

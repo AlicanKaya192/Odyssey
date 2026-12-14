@@ -87,15 +87,15 @@ for workers in [1, 2, 4]:
     print(f"workers={workers} at 90%: mean wait {mean:>5} ms  p95 {p95:>6} ms")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: isci-sayisi -->
-
 ```text
 workers=1 at 90%: mean wait  74.1 ms  p95  226.6 ms
 workers=2 at 90%: mean wait  34.5 ms  p95  110.6 ms
 workers=4 at 90%: mean wait  15.4 ms  p95   52.8 ms
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: isci-sayisi -->
 
 The four workers are 90% busy too; but since they share one queue, when
 one becomes free a waiting request goes to it at once. The wait drops from

@@ -84,14 +84,14 @@ print((S ** 2 / (len(X) - 1)).round(3))
 print(np.allclose(np.abs(Vt), np.abs(vecs.T)))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: svd -->
-
 ```text
 [5.107 0.531]
 True
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: svd -->
 
 Since SVD never builds the covariance matrix, it is numerically more stable.
 

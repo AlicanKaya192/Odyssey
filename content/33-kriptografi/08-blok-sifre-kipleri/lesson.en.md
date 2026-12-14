@@ -74,14 +74,14 @@ print(blocks)
 print(blocks[0] == blocks[1])
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: ecb-kip -->
-
 ```text
 ['48fd288d', '48fd288d', '88cf223f']
 True
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ecb-kip -->
 
 The first two ciphertext blocks are identical: even someone who does not
 know the key reads "the first two blocks of the message are the same". This

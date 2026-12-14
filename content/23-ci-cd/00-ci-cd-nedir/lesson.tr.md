@@ -141,16 +141,16 @@ if passed:
     print("pipeline passed")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: pipeline -->
-
 ```text
 install: ok
 lint: ok
 test: 1 of 12 tests failed
 pipeline stopped at: test
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: pipeline -->
 
 `package` hiç çalışmadı: test düştüğü anda hat durdu. Gerçek bir CI
 servisinde de olan bu. Ekranda düşen aşama kırmızıyla işaretlenir ve

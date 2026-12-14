@@ -106,10 +106,6 @@ except ValueError as error:
     print("ValueError:", error)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: bosluk-doldurma -->
-
 ```text
 Customer Ada wrote: Is ORD-48213 shipped?
 Order: ORD-48213
@@ -117,6 +113,10 @@ Customer Ada wrote: Is {{order_id}} shipped?
 Order: ORD-48213
 ValueError: missing ['message', 'order_id'], unused []
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bosluk-doldurma -->
 
 The version that does `replace` one after another **changed** the
 customer's message: the `{{order_id}}` inside the message was filled by

@@ -51,14 +51,14 @@ print(cipher.hex()[:32])
 print(toy_cipher(key, nonce, cipher))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: oyuncak-sifre -->
-
 ```text
 52f20fb9990a1ce25094870ed53e0a67
 b'the treasure is buried under the old oak'
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: oyuncak-sifre -->
 
 Şifreleme ve çözme aynı işlemdir (XOR), tıpkı tek kullanımlık şifredeki
 gibi. Ama anahtar yalnızca 16 bayt; uzun diziyi özet fonksiyonu üretti.

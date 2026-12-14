@@ -27,13 +27,13 @@ def h(item, seed):
 print(h("data", 0), h("data", 0) == h("data", 0), h("data", 1) == h("data", 0))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: hash -->
-
 ```text
 6802316569817657998 True False
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: hash -->
 
 The same item and the same seed always give the same 64-bit number; a
 different seed gives a completely different number.

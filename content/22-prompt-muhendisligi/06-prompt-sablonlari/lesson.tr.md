@@ -103,10 +103,6 @@ except ValueError as error:
     print("ValueError:", error)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: bosluk-doldurma -->
-
 ```text
 Customer Ada wrote: Is ORD-48213 shipped?
 Order: ORD-48213
@@ -114,6 +110,10 @@ Customer Ada wrote: Is {{order_id}} shipped?
 Order: ORD-48213
 ValueError: missing ['message', 'order_id'], unused []
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bosluk-doldurma -->
 
 Sırayla `replace` yapan sürüm müşterinin mesajını **değiştirdi**:
 mesajın içindeki `{{order_id}}`, mesaj şablona yerleştikten sonra gelen

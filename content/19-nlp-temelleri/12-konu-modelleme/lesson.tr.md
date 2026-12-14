@@ -208,14 +208,14 @@ for weights in nmf.transform(tfidf.transform(new)):
     print(weights.round(2).tolist())
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: yeni-belge -->
-
 ```text
 [0.0, 0.0, 0.0, 0.36, 0.0]
 [0.03, 0.03, 0.0, 0.0, 0.0]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yeni-belge -->
 
 İlk talep neredeyse yalnızca hasar konusunda (3). İkincinin ağırlığı
 konulara dağılmış ve küçük: "charged", "refund", "money" beş konunun

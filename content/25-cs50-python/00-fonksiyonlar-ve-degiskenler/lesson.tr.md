@@ -348,10 +348,6 @@ print("$50.00".removeprefix("$"))
 print("15%".removesuffix("%"))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: metotlar -->
-
 ```text
 $ python methods.py
 hello, world
@@ -360,6 +356,10 @@ Hello, CS50
 50.00
 15
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: metotlar -->
 
 - `lower` / `upper`: bütün harfleri küçük / büyük yapar.
 - `replace(eski, yeni)`: her `eski`'nin yerine `yeni` koyar.

@@ -21,15 +21,15 @@ logging.warning("disk %d%% full", 91)
 logging.error("could not save %s", "report.csv")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: duzeyler -->
-
 ```text
 INFO root: server started on port 8000
 WARNING root: disk 91% full
 ERROR root: could not save report.csv
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: duzeyler -->
 
 - There are five levels: `DEBUG` < `INFO` < `WARNING` < `ERROR` <
   `CRITICAL`. With `level=logging.INFO`, `INFO` and above were written and

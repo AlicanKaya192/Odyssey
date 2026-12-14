@@ -80,10 +80,6 @@ print(request("zeynep", "x", "read"))
 print(len(log), "log lines")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: istek-akisi -->
-
 ```text
 allowed
 denied: authentication
@@ -91,6 +87,10 @@ denied: authorization
 denied: authentication
 4 log lines
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: istek-akisi -->
 
 Küçük ayrıntılara dikkat: bilinmeyen kullanıcı için de parola özeti
 hesaplanıyor, böylece cevap süresi "böyle bir kullanıcı var mı?" sorusunu

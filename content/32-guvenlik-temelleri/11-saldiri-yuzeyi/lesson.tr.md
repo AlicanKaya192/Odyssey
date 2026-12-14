@@ -56,10 +56,6 @@ for name, exposure, needs_auth in entry_points:
 print("total:", total)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: yuzey-puani -->
-
 ```text
 login page     internet  auth=True  score=3
 search api     internet  auth=False score=6
@@ -68,6 +64,10 @@ report export  internal  auth=True  score=2
 debug console  local     auth=False score=2
 total: 16
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yuzey-puani -->
 
 Bu tablo iki şeyi hemen gösteriyor: giriş gerektirmeyen arama API'si en
 açık kapı, ve yönetim paneli internetten ulaşılabiliyor. Yönetim panelinin

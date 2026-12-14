@@ -31,13 +31,13 @@ market = make_market()
 print(lift(market, "requested"), lift(market))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: ag-etkisi -->
-
 ```text
 0.177 0.181
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ag-etkisi -->
 
 Yolcuları tek tek atayan test, B'nin istekleri %17,7,
 tamamlanan yolculukları %18,1 artırdığını söylüyor. Ürün ekibi

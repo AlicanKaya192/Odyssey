@@ -30,16 +30,16 @@ print(d)
 print(e * d % phi)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: anahtar-uretimi -->
-
 ```text
 3233 3120
 1
 2753
 1
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: anahtar-uretimi -->
 
 The public key is `(e, n) = (17, 3233)`, the private key `(d, n) = (2753,
 3233)`. `d` is the inverse from the Modular Arithmetic section: `e * d % phi

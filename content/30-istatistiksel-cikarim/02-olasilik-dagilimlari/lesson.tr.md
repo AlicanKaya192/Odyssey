@@ -43,10 +43,6 @@ for k in range(6):
 print(round(float(buyers.mean()), 2), round(float(buyers.std()), 2))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: iki-terimli -->
-
 ```text
 0 0.089
 1 0.229
@@ -56,6 +52,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 5 0.049
 2.28 1.42
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: iki-terimli -->
 
 - `pmf` (probability mass function, olasılık kütle fonksiyonu) tam `k`
   değerinin olasılığı. En olası sonuç 2 kişi

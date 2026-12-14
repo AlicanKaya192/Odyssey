@@ -72,14 +72,14 @@ print(W_in.shape, W_out.shape)
 print(sigmoid(v @ u))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: iki-tablo -->
-
 ```text
 (166, 20) (166, 20)
 0.5
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: iki-tablo -->
 
 - `W_in` küçük rastgele sayılarla, `W_out` sıfırla başlıyor (Word2Vec'in
   kendi kodundaki gibi). Başta her çift için olasılık tam 0,5: model hiçbir

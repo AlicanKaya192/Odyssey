@@ -25,16 +25,16 @@ tokens = "the fit is not good at all".split()
 print([t for t in tokens if t not in ENGLISH_STOP_WORDS])
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: durak-kelimeleri -->
-
 ```text
 318
 ['a', 'about', 'above', 'across', 'after', 'afterwards', 'again', 'against']
 ['not', 'no', 'never', 'nor', 'very', 'too']
 ['fit', 'good']
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: durak-kelimeleri -->
 
 - Liste 318 kelime: "a", "about", "above"... hepsi sık ve tek başına anlamsız
   görünen kelimeler.

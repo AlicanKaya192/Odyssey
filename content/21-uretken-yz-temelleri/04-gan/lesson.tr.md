@@ -91,15 +91,15 @@ p = 0.01
 print("logit gradient", -p, "vs", p - 1)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: kayip-fonksiyonlari -->
-
 ```text
 0.211 2.303
 1.386 0.693
 logit gradient -0.01 vs -0.99
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kayip-fonksiyonlari -->
 
 İlk satırda ayırt edici çok iyi: gerçeğe 0,9, sahteye 0,1 diyor; onun
 kaybı küçük, üreticininki büyük. İkinci satır oyunun **dengesi**: ayırt

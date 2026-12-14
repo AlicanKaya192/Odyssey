@@ -79,15 +79,15 @@ for user in ["ada", "alan", "mallory"]:
     print(user, can_open_bad(user, acl), can_open_good(user, acl))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: varsayilan-ret -->
-
 ```text
 ada True True
 alan False False
 mallory True False
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: varsayilan-ret -->
 
 Listede hiç olmayan `mallory`, kötü sürümde içeri girdi. Hata "açık"
 başarısız oldu (fail open). Kapılarda bunun tersi bazen istenir (yangında

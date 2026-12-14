@@ -69,14 +69,14 @@ print(len(hs), hs[1].shape, round(float(ps[0].sum()), 3))
 print(round(float(loss), 3), round(float(np.log(V)), 3))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: bir-adim -->
-
 ```text
 7 (32,) 1.0
 5.12 5.124
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bir-adim -->
 
 - 7 kelimelik cümlede 6 tahmin yapılır; `hs` başlangıçtaki sıfır durumla
   birlikte 7 durum tutar. Her gizli durum 32 sayı.

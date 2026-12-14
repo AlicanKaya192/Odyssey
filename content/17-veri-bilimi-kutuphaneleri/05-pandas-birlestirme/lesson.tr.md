@@ -22,10 +22,6 @@ for how in ["inner", "left", "right", "outer"]:
 print(orders.merge(customers, on="customer", how="left"))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: birlestirme-turleri -->
-
 ```text
 inner 3 [1, 2, 3]
 left 4 [1, 2, 3, 4]
@@ -37,6 +33,10 @@ outer 5 [1.0, 3.0, 2.0, nan, 4.0]
 2      3        10      40  Ada
 3      4        40      70  NaN
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: birlestirme-turleri -->
 
 `on="customer"` iki tabloda da aynı adla duran **anahtar** sütun. Müşteri
 40'ın kaydı yok, müşteri 30'un siparişi yok; `how` bu eşleşmeyenlere ne

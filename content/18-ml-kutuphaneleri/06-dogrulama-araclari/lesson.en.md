@@ -114,10 +114,6 @@ for train, test in TimeSeriesSplit(n_splits=3, test_size=2, gap=1).split(X):
     print(train.min(), train.max(), test.tolist())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: zaman-serisi-bolme -->
-
 ```text
 0 3 [4, 5]
 0 5 [6, 7]
@@ -128,6 +124,10 @@ gap=1
 0 6 [8, 9]
 0 8 [10, 11]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: zaman-serisi-bolme -->
 
 - In every fold the training is **always the past** and the test is the
   period right after. The training window grows each fold (0–3, 0–5, 0–7,

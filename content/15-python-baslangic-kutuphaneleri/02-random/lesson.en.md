@@ -24,14 +24,14 @@ random.seed(42)
 print(round(random.random(), 4))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: tohum -->
-
 ```text
 0.6394 1 17.42
 0.6394
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tohum -->
 
 `random()` gives a decimal between 0 and 1, `randint(1, 6)` an integer
 between 1 and 6 (both included), `uniform(10, 20)` a decimal in the range.

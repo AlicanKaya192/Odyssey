@@ -23,15 +23,15 @@ print(area.__annotations__)
 print(get_type_hints(area))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: ipucu -->
-
 ```text
 6 abab
 {'width': <class 'float'>, 'height': <class 'float'>, 'return': <class 'float'>}
 {'width': <class 'float'>, 'height': <class 'float'>, 'return': <class 'float'>}
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ipucu -->
 
 `area("ab", 2)` hata vermedi, `"abab"` döndürdü: **Python belirtimleri
 denetlemez**. Belirtimler fonksiyonun `__annotations__` sözlüğünde saklanır

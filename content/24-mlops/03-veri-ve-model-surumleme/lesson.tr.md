@@ -120,14 +120,14 @@ print("pointer files:", len(pointers))
 print("files in the store:", len(stored))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: tek-kopya -->
-
 ```text
 pointer files: 3
 files in the store: 2
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tek-kopya -->
 
 Üç işaret dosyası var ama depoda iki dosya duruyor. `backup.csv`'nin
 içeriği `customers_v1.csv` ile aynı, özeti de aynı; depodaki yer zaten

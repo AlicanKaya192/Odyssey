@@ -30,14 +30,14 @@ print(np.linalg.norm(a - b).round(3), cosine(a, b).round(3))
 print(np.linalg.norm(a - c).round(3), cosine(a, c).round(3))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: cosinus-uzaklik -->
-
 ```text
 4.0 1.0
 2.449 0.408
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: cosinus-uzaklik -->
 
 - **Öklid uzaklığı** (`np.linalg.norm(a - b)`) iki noktanın arasındaki düz
   çizginin boyu. Aynı cümlenin üç kez tekrarına (b) uzaklık 4; konusu başka

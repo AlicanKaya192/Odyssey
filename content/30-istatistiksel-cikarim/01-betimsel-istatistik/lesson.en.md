@@ -952,14 +952,14 @@ with_outlier = np.append(minutes, 240.0)   # the app was left open
 print(round(with_outlier.mean(), 2), np.median(with_outlier))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: aykiri -->
-
 ```text
 7.62 7.15
 28.75 7.4
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: aykiri -->
 
 - A single 240-minute session sent the mean from 7.62 to
   28.75. The median only moved from 7.15 to

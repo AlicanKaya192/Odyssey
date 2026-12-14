@@ -134,16 +134,16 @@ for bits in [40, 56, 80, 128]:
     print(f"{bits:>3} bits: {years:.2e} years")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: anahtar-suresi -->
-
 ```text
  40 bits: 3.49e-08 years
  56 bits: 2.28e-03 years
  80 bits: 3.83e+04 years
 128 bits: 1.08e+19 years
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: anahtar-suresi -->
 
 40 bit yaklaşık bir saniye, 56 bit bir günden kısa sürüyor; 128 bit ise
 evrenin yaşının (yaklaşık 1,4 × 10¹⁰ yıl) yüz milyonlarca katı. Her ek bit

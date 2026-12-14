@@ -27,10 +27,6 @@ p = proportions_ztest([k["B"], k["A"]], [n["B"], n["A"]])[1]
 print(f"{p:.1e}")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: basit-ortalama-tuzagi -->
-
 ```text
          mean   size
 group               
@@ -38,6 +34,10 @@ A      0.0952  28059
 B      0.0642  11941
 5.0e-24
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: basit-ortalama-tuzagi -->
 
 Toplamda B'nin satın alma oranı %6,4, A'nınki %9,5; p
 değeri çok küçük. Rapor "B satın almayı belirgin biçimde düşürüyor" diye

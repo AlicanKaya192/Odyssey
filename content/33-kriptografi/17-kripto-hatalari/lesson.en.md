@@ -71,13 +71,13 @@ for number, line in enumerate(source.splitlines(), 1):
         print(number, line.split("=")[0].strip())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: sir-tarama -->
-
 ```text
 2 SECRET_KEY
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sir-tarama -->
 
 The scanner caught only the secret whose **value is written in quotes**;
 the password read from an environment variable is fine. In real projects

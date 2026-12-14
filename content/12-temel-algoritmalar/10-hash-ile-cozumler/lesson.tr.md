@@ -185,13 +185,13 @@ def group_anagrams(words):
 print(group_anagrams(["listen", "silent", "enlist", "google", "gogole", "cat"]))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: anagram -->
-
 ```text
 [['listen', 'silent', 'enlist'], ['google', 'gogole'], ['cat']]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: anagram -->
 
 İyi bir anahtar seçmek, hash çözümünün asıl ustalığıdır: "hangi bilgiyi
 anahtar yaparsam aynı gruptakiler aynı anahtara düşer?"

@@ -71,13 +71,13 @@ nn = nearest_neighbour(cities)
 print(nn, round(tour_length(nn, cities), 1))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: yakin-komsu -->
-
 ```text
 [0, 8, 2, 3, 6, 7, 1, 4, 5] 232.9
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yakin-komsu -->
 
 232.9: about 3% longer than the best. The greedy choice goes well at first,
 but at the end it has to return to the far cities it left behind.

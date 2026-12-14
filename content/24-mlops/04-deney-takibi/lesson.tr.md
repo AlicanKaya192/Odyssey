@@ -78,13 +78,13 @@ log_run({"model": "baseline"}, {"val_accuracy": round(stays, 3)})
 print(LOG.read_text(encoding="utf-8"))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: deney-gunlugu -->
-
 ```text
 {"run": 1, "params": {"model": "baseline"}, "metrics": {"val_accuracy": 0.748}}
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: deney-gunlugu -->
 
 `open("a")` dosyayı **ekleme** (append) kipinde açıyor: yazılan satır
 dosyanın sonuna gidiyor, eskiler silinmiyor. Her deneyin bir numarası

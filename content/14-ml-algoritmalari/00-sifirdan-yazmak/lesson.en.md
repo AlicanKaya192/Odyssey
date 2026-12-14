@@ -101,15 +101,15 @@ sample_std = (X - X.mean(axis=0)) / X.std(axis=0, ddof=1)
 print(np.allclose(sample_std, theirs), np.abs(sample_std - theirs).max().round(4))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: standartlastirici -->
-
 ```text
 True
 [0. 0.] [1. 1.]
 False 0.0094
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: standartlastirici -->
 
 Ours matches scikit-learn's. In the line `X - self.mean_`, **broadcasting**
 is at work: when a `(2,)` vector is subtracted from a `(200, 2)` matrix, NumPy

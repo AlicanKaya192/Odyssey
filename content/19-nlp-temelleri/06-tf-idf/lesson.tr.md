@@ -65,15 +65,15 @@ for d in docs:
     print(tfidf(d))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: tfidf-adim -->
-
 ```text
 [0.46, 0.0, 0.46, 0.605, 0.0, 0.0, 0.46]
 [0.518, 0.681, 0.0, 0.0, 0.0, 0.0, 0.518]
 [0.0, 0.0, 0.732, 0.0, 0.481, 0.481, 0.0]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tfidf-adim -->
 
 - İlk belgede "is" (yalnızca orada geçiyor) 0,605 ile en büyük ağırlığı aldı;
   "battery", "great", "the" 0,46'da kaldı.

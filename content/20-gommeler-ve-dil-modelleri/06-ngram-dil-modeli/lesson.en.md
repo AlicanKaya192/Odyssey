@@ -78,15 +78,15 @@ for text in ["where is my order ?", "order my is where ?"]:
     print(text, round(logprob(text.split()), 2))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: gorulmemis-cift -->
-
 ```text
 77 22142
 where is my order ? -21.92
 order my is where ? -52.77
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gorulmemis-cift -->
 
 - 77 of the 22,142 bigrams are not in training. The probability computed from
   counts (**maximum likelihood**, MLE) gives them 0 and makes the whole

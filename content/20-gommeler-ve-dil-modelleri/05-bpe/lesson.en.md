@@ -124,10 +124,6 @@ for word in ["refund", "refunded", "parcel", "pracel", "zebra"]:
     print(word, encode(word, merges))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: bpe-parcala -->
-
 ```text
 refund ['refund</w>']
 refunded ['refun', 'd', 'ed</w>']
@@ -135,6 +131,10 @@ parcel ['parcel</w>']
 pracel ['p', 'r', 'ac', 'e', 'l</w>']
 zebra ['z', 'e', 'b', 'r', 'a</w>']
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bpe-parcala -->
 
 - "refund" and "parcel" are frequent words: one piece each.
 - "refunded" was rare in training: `refun + d + ed</w>`. Still, it has

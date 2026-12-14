@@ -191,15 +191,15 @@ print(values.count())
 print(values.size)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: eksik-sayma -->
-
 ```text
 1
 2
 3
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: eksik-sayma -->
 
 `count()` **dolu** hücreleri sayıyor, `size` hepsini. İkisi farklıysa
 eksik değer var demektir.

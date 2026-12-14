@@ -79,16 +79,16 @@ for url in urls:
     print(f"{real_host(url):<34}", belongs_to(url, "school.example"))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: gercek-adres -->
-
 ```text
 login.school.example               True
 school.example.account-check.test  False
 school-example.test                False
 evil.test                          False
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: gercek-adres -->
 
 Dört adresin dördünde de `school.example` yazıyor, ama yalnızca birincisi
 okulun sunucusuna gidiyor:

@@ -25,10 +25,6 @@ print(time.strftime("%Y-%m-%d %H:%M", time.gmtime(stamp)))
 print(time.time() > stamp, type(time.time()).__name__)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: zaman-damgasi -->
-
 ```text
 1773585000.0
 2026-03-15 14:30:00+00:00
@@ -36,6 +32,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 2026-03-15 14:30
 True float
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: zaman-damgasi -->
 
 - `timestamp()` tarihi saniyeye, `datetime.fromtimestamp(sayı, timezone.utc)`
   saniyeyi tarihe çevirir. 0 saniye 1970'in ilk anı.

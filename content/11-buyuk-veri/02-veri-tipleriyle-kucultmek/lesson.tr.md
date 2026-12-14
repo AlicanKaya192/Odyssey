@@ -286,14 +286,14 @@ n = pd.Series([1, 2, None, 4], dtype="Int8")
 print(n.dtype, n.tolist())
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: bos-deger -->
-
 ```text
 float64 [1.0, 2.0, nan, 4.0]
 Int8 [1, 2, <NA>, 4]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bos-deger -->
 
 Büyük harfle yazılan `Int8`, `Int16`, `Int32`, `Int64` türleri eksik değeri
 `<NA>` olarak tutabiliyor: değer başına 1 bayt ve "bu değer eksik mi?"

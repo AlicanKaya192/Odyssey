@@ -151,10 +151,6 @@ for text in ["My name is Ada.",
 print(memory)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: gizli-bilgi -->
-
 ```text
 stored | My name is Ada.
 not stored | My password is hunter2, can you reset it?
@@ -162,6 +158,10 @@ not stored | My card is 1234 5678 9012 3456.
 stored | Please check ORD-10077.
 {'name': 'Ada', 'order': 'ORD-10077'}
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: gizli-bilgi -->
 
 Parola ve kart numarası içeren mesajlardan hiçbir şey belleğe girmedi.
 Bu süzgeç basit: başka bir yazımı ("pass word", tireli kart numarası)

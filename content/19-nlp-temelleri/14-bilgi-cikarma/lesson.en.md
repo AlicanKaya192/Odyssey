@@ -165,15 +165,15 @@ print(amount_roles("You refunded $10.00 but I paid more than that."))
 print(Counter(r for t in tickets for r in amount_roles(t["text"])))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: baglamla-anlam -->
-
 ```text
 ['refund']
 ['refund']
 Counter({'other': 193, 'refund': 80})
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: baglamla-anlam -->
 
 - If the 30-character left window contains "refund" or "refunded", the
   amount is a refund amount. 80 of the 273 amounts were marked as refunds.

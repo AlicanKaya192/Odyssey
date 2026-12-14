@@ -145,10 +145,6 @@ print(s.rolling(3).mean().round(1).tolist())
 print(s.rolling("3D").mean().round(1).tolist())
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: kaydirma-yuvarlanan -->
-
 ```text
 [nan, 100.0, 110.0, 99.0, 120.0]
 [nan, 10.0, -11.0, 21.0, 0.0]
@@ -156,6 +152,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 [nan, nan, 103.0, 109.7, 113.0]
 [100.0, 105.0, 103.0, 109.7, 113.0]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kaydirma-yuvarlanan -->
 
 - `shift(1)` her değeri bir adım ileri kaydırır: "dünün değeri". İlk satırın
   dünü yok, `NaN`.

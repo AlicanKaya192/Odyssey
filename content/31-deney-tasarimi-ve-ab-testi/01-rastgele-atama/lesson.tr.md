@@ -26,15 +26,15 @@ print(round(users["sessions"][opted].mean(), 2),
       round(users["sessions"][~opted].mean(), 2))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: secim-yanliligi -->
-
 ```text
 0.185
 0.163 0.107
 6.15 3.21
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: secim-yanliligi -->
 
 Özelliği açanlar 5,6 puan daha çok satın almış. "Özellik
 satışı artırıyor" demek çok kolay, ama yanlış: açanlar zaten daha sık gelen

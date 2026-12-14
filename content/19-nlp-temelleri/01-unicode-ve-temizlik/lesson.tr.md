@@ -55,15 +55,15 @@ print(unicodedata.normalize("NFC", a) == unicodedata.normalize("NFC", b))
 print([unicodedata.name(c) for c in b[-2:]])
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: ayni-gorunen -->
-
 ```text
 café café False 4 5
 True
 ['LATIN SMALL LETTER E', 'COMBINING ACUTE ACCENT']
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ayni-gorunen -->
 
 - İki "café" ekranda aynı ama Python için farklı dizeler: biri 4, öbürü 5
   karakter. Biri arama kutusuna, öbürü veritabanına bu şekilde girmişse arama

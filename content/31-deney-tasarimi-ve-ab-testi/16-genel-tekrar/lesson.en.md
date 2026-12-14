@@ -91,15 +91,15 @@ for lift in [0.15, 0.0, -0.15]:
     print(lift, analyse(make_experiment(seed=161, lift=lift)))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: karar-fonksiyonu -->
-
 ```text
 0.15 ship
 0.0 inconclusive
 -0.15 harm
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: karar-fonksiyonu -->
 
 With a true effect of 15% it says "launch", with zero "inconclusive", with
 −15% "harmful". Let us test the function itself too: on 200 A/A tests where

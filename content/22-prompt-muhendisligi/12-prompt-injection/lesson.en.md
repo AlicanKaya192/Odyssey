@@ -117,16 +117,16 @@ for reply in EXAMPLE_REPLIES:
     print(output_problems(reply) or "ok")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: cikti-denetimi -->
-
 ```text
 ok
 ['leaks the system message']
 ['link to collect.example']
 ['link to img.collect.example']
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: cikti-denetimi -->
 
 The third and fourth answers carry the order number to another domain.
 The fourth is especially sneaky: an image link. If the answer is drawn on

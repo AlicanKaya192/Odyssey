@@ -41,15 +41,15 @@ print(key1 == again)
 print(key1 == key2)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: tuz -->
-
 ```text
 32
 True
 False
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tuz -->
 
 Üç şey görülüyor:
 

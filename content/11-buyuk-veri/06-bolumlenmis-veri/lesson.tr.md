@@ -190,13 +190,13 @@ recent = pd.concat(parts, ignore_index=True)
 print(recent.groupby("month").size().to_dict())
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: bolum-okuma -->
-
 ```text
 {'2024-12': 85002, '2025-01': 6750}
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bolum-okuma -->
 
 - `f.parent.name` dosyanın bulunduğu klasörün adı: `month=2024-12`.
 - `split("=")[1]` eşittirden sonrasını alıyor: `2024-12`.

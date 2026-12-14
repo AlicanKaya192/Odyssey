@@ -150,15 +150,15 @@ print(hmac.compare_digest(tag, sign(forged)))
 print(len(tag))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: imza -->
-
 ```text
 True
 False
 64
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: imza -->
 
 - Bir mesajın **değiştirilmediğini** ve **bizden çıktığını** kanıtlamak için
   düz özet yetmez: mesajı değiştiren kişi yeni özeti de kendisi

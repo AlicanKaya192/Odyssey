@@ -238,13 +238,13 @@ def kadane(values):
 print(kadane([2, -5, 6, -2, 3, -8, 4]))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: kadane -->
-
 ```text
 7
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kadane -->
 
 On the 2000-day data from the Divide and Conquer section the answer is the same: 1115.
 This time in only 2000 steps, `O(n)`.

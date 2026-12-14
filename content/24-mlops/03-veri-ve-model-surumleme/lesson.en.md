@@ -122,14 +122,14 @@ print("pointer files:", len(pointers))
 print("files in the store:", len(stored))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: tek-kopya -->
-
 ```text
 pointer files: 3
 files in the store: 2
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tek-kopya -->
 
 There are three pointer files but two files in the store. The contents
 of `backup.csv` are the same as `customers_v1.csv`, so is the hash; the

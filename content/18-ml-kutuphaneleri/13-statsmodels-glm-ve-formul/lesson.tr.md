@@ -30,10 +30,6 @@ for name, value in res.params.items():
     print(f"{name:20} {value:8.2f}")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: formul-ols -->
-
 ```text
 Intercept               40.57
 C(city)[T.Istanbul]    118.14
@@ -41,6 +37,10 @@ C(city)[T.Izmir]        43.82
 area                     3.04
 age                     -1.88
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: formul-ols -->
 
 - `smf.ols(formül, data=df)`: `~` işaretinin solu hedef, sağı açıklayıcılar.
   Sütunlar DataFrame'den adlarıyla alınır, **sabit terim kendiliğinden

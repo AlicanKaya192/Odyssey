@@ -101,10 +101,6 @@ for ref in ["refs/heads/main", "refs/heads/login", "refs/tags/v1.4.2"]:
         print("  " + tag)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: etiketler -->
-
 ```text
 refs/heads/main
   ghcr.io/ada/greeter:4f2a9c8
@@ -116,6 +112,10 @@ refs/tags/v1.4.2
   ghcr.io/ada/greeter:1.4.2
   ghcr.io/ada/greeter:1.4
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: etiketler -->
 
 The branch build (`login`) gets only the SHA tag; writing `latest` on
 top of a feature branch would turn "the newest state" into the wrong

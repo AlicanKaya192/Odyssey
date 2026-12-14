@@ -94,16 +94,16 @@ for v in (-1.0, 2.0, 2.5, 6.0):
     print(v, (d / d.sum()).round(3))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: sorumluluk -->
-
 ```text
 -1.0 [1. 0.]
 2.0 [0.622 0.378]
 2.5 [0.263 0.737]
 6.0 [0. 1.]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sorumluluk -->
 
 −1 ve 6 tartışmasız. 2'deki nokta yaklaşık %62 ile birinci, 2,5'teki yaklaşık
 %74 ile ikinci bileşene ait. Sorumlulukların eşitlendiği sınır yaklaşık

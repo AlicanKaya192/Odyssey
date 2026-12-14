@@ -149,10 +149,6 @@ loaded = joblib.load("churn.joblib")
 print(bool((loaded["model"].predict(X_test) == best.predict(X_test)).all()))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: churn-hatti -->
-
 ```text
 0.553 123
 {'logisticregression__C': 0.1} 0.777
@@ -161,6 +157,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 ['tenure', 'support', 'monthly', 'plan']
 True
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: churn-hatti -->
 
 - **Veri:** 1500 abone; terk oranı %55,3; aylık ücretin 123 hücresi eksik.
   Terki üreten kural doğrusal (lojistik): kısa süreli, çok destek isteyen,

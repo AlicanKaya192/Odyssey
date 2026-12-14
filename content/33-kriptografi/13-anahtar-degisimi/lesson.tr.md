@@ -30,14 +30,14 @@ can_shared = pow(ada_public, can_secret, p)
 print(ada_shared, can_shared)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: ortak-anahtar -->
-
 ```text
 8 19
 2 2
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ortak-anahtar -->
 
 Açıkta giden yalnızca `p`, `g`, 8 ve 19. İki taraf da 2'ye ulaştı, çünkü
 `(g ** a) ** b` ile `(g ** b) ** a` aynı sayıdır. Gizli sayılar (6 ve 15)

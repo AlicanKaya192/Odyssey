@@ -91,16 +91,16 @@ print(open_box(broken))
 print(enc_key != mac_key)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: kutu -->
-
 ```text
 52
 b'meet at noon'
 None
 True
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kutu -->
 
 Paket 8 baytlık nonce, 12 baytlık şifreli metin ve 32 baytlık etiketten
 oluştu. Tek bir bit değişince paket hiç çözülmeden reddedildi. Şifreleme

@@ -411,16 +411,16 @@ p = proportions_ztest([k["B"], k["A"]], [counts["B"], counts["A"]])[1]
 print(round(p, 4))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: srm-testi -->
-
 ```text
 {'A': 24976, 'B': 23973}
 5.8e-06
 {'A': 0.1104, 'B': 0.1181}
 0.0074
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: srm-testi -->
 
 - B has 1,003 fewer people than A. The chi-square test's p is
   5.8e-06: a difference this large hardly ever comes from chance in

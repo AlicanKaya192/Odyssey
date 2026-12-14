@@ -220,14 +220,14 @@ print(f"full history {full:.6f}  trimmed {short:.6f}")
 print(f"per 100000 chats: {full * 100_000:.2f} vs {short * 100_000:.2f}")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: sohbet-maliyeti -->
-
 ```text
 full history 0.000690  trimmed 0.000425
 per 100000 chats: 68.95 vs 42.55
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sohbet-maliyeti -->
 
 The price of a single conversation looks small; but an application has
 thousands of conversations a day. As the scale grows, the question "what do I

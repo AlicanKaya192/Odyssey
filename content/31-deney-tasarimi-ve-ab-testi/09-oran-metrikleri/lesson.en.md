@@ -92,13 +92,13 @@ def delta_test(table):
 print(delta_test(views))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: delta-yontemi -->
-
 ```text
 (0.00278, 0.8116)
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: delta-yontemi -->
 
 The delta method's standard error is 1.25 times the naive
 test's. In this example both tests say "no difference"; so when does the

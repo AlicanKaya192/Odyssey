@@ -228,14 +228,14 @@ print(len(counts), set(counts.values()))
 print(256 - 256 % 100, "kept,", 256 % 100, "thrown away")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: adil-deger -->
-
 ```text
 100 {2}
 200 kept, 56 thrown away
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: adil-deger -->
 
 In the remaining 200 bytes every result comes out exactly twice. Do not
 write this rule yourself every time: `secrets.randbelow(n)` does the same

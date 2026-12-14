@@ -225,16 +225,16 @@ for alias, version in entry["history"]:
     print(f"{alias} -> version {version}")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: geri-alma -->
-
 ```text
 production is version 1
 production -> version 1
 production -> version 3
 production -> version 1
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: geri-alma -->
 
 **Geri dönüş** (rollback) bir etiketi eski sürüme çevirmek kadar kısa
 sürdü. Bu, CI/CD ve DevOps modülündeki dağıtım stratejileriyle aynı fikir:

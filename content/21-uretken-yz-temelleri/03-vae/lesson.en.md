@@ -80,13 +80,13 @@ z = mu + std * rng.normal(size=(10000, 2))
 print(z.mean(axis=0).round(2), z.std(axis=0).round(2))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: yeniden-parametrelendirme -->
-
 ```text
 [ 1.5 -0.5] [0.37 1.  ]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yeniden-parametrelendirme -->
 
 The samples' mean settles on $\mu$ and their spread on $\sigma$
 ($e^{-1} \approx 0.37$ and $e^{0} = 1$).

@@ -77,15 +77,15 @@ for text in ["where is my order ?", "order my is where ?"]:
     print(text, round(logprob(text.split()), 2))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: gorulmemis-cift -->
-
 ```text
 77 22142
 where is my order ? -21.92
 order my is where ? -52.77
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: gorulmemis-cift -->
 
 - 22 142 bigramın 77'si eğitimde yok. Sayımdan hesaplanan olasılık
   (**en büyük olabilirlik**, MLE) bunlara 0 verir ve bütün cümleyi

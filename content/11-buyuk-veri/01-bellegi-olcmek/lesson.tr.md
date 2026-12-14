@@ -156,14 +156,14 @@ print(df["city"].memory_usage())
 print(df["city"].memory_usage(deep=True))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: derin-olcum -->
-
 ```text
 800132
 5546681
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: derin-olcum -->
 
 `object` sütunu her hücrede bir Python nesnesinin **adresini** tutuyor.
 `deep` olmadan pandas yalnızca adresleri sayıyor: 8 bayt × 100 000. Metin

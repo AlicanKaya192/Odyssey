@@ -159,14 +159,14 @@ print(df["city"].memory_usage())
 print(df["city"].memory_usage(deep=True))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: derin-olcum -->
-
 ```text
 800132
 5546681
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: derin-olcum -->
 
 An `object` column holds the **address** of a Python object in every cell.
 Without `deep`, pandas counts only the addresses: 8 bytes × 100 000. With the

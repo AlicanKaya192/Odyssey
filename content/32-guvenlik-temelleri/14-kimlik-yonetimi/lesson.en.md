@@ -217,15 +217,15 @@ print(check(claims, 1000))
 print(check({**claims, "aud": "library-app"}, 900))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: iddia-denetimi -->
-
 ```text
 ok
 expired
 wrong audience
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: iddia-denetimi -->
 
 Time is a small number here; in reality `exp` is the number of seconds
 since 1970. Tokens are kept short-lived (minutes) so that a stolen token is

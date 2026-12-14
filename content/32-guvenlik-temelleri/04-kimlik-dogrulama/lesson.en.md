@@ -59,16 +59,16 @@ for methods in [["password"], ["password", "pin"], ["password", "app_code"],
     print(methods, "MFA" if len(kinds) >= 2 else "not MFA")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: mfa -->
-
 ```text
 ['password'] not MFA
 ['password', 'pin'] not MFA
 ['password', 'app_code'] MFA
 ['security_key', 'fingerprint'] MFA
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: mfa -->
 
 `kinds` is a set: adding the same kind a second time does not make the set
 bigger. A password and a PIN are two different methods, but both are

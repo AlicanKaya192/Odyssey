@@ -20,15 +20,15 @@ for scaler in [StandardScaler(), MinMaxScaler(), RobustScaler()]:
     print(type(scaler).__name__, out.tolist())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: olcekleyiciler -->
-
 ```text
 StandardScaler [-0.54, -0.51, -0.49, -0.46, 2.0]
 MinMaxScaler [0.0, 0.01, 0.02, 0.03, 1.0]
 RobustScaler [-1.0, -0.5, 0.0, 0.5, 46.0]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: olcekleyiciler -->
 
 | Scaler | What it does | With an outlier |
 |---|---|---|

@@ -54,15 +54,15 @@ named = "SELECT name FROM users WHERE name = :n"
 print(conn.execute(named, {"n": "ada"}).fetchall())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: enjeksiyon -->
-
 ```text
 [('ada',), ('alan',)]
 []
 [('ada',)]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: enjeksiyon -->
 
 The user's `x' OR '1'='1`, glued into the query with an f-string, closed the
 quote and **changed the meaning of the query**: the condition became true for

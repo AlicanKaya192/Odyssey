@@ -81,16 +81,16 @@ print(x.round(3), np.allclose(A @ x, b))
 print(np.linalg.inv(A).round(3).tolist(), round(float(np.linalg.det(A)), 6))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: dogrusal-sistem -->
-
 ```text
 [4. 7.] [[2. 2.]
  [1. 6.]]
 [0.8 1.4] True
 [[0.6, -0.2], [-0.2, 0.4]] 5.0
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: dogrusal-sistem -->
 
 - **`@`** is the matrix product (`np.matmul`): `[2·1 + 1·2, 1·1 + 3·2] = [4, 7]`.
   **`*`** multiplies item by item: it spread the vector over each row and

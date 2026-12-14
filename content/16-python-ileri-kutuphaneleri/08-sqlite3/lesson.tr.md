@@ -54,15 +54,15 @@ named = "SELECT name FROM users WHERE name = :n"
 print(conn.execute(named, {"n": "ada"}).fetchall())
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: enjeksiyon -->
-
 ```text
 [('ada',), ('alan',)]
 []
 [('ada',)]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: enjeksiyon -->
 
 Kullanıcının yazdığı `x' OR '1'='1` f-string ile sorguya yapıştırılınca
 tırnağı kapatıp **sorgunun anlamını değiştirdi**: koşul her satır için doğru

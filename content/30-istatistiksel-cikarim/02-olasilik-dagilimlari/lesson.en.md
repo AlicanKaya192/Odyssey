@@ -43,10 +43,6 @@ for k in range(6):
 print(round(float(buyers.mean()), 2), round(float(buyers.std()), 2))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: iki-terimli -->
-
 ```text
 0 0.089
 1 0.229
@@ -56,6 +52,10 @@ You can play this code step by step below; now and then it will ask you to guess
 5 0.049
 2.28 1.42
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: iki-terimli -->
 
 - `pmf` (probability mass function) is the probability of exactly `k`. The
   most likely result is 2 people (0.279).

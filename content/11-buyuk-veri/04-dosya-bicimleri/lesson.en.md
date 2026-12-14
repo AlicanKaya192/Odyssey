@@ -55,14 +55,14 @@ print(df["order_time"].dtype, df["city"].dtype)
 print(back["order_time"].dtype, back["city"].dtype)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: tur-kaybi -->
-
 ```text
 datetime64[us] category
 str str
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tur-kaybi -->
 
    The date and the category became text when written and stayed text when
    read. You have to give the types from the last section again on every

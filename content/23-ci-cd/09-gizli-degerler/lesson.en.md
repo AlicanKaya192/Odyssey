@@ -40,14 +40,14 @@ for number, version in enumerate(history, start=1):
         print("commit", number, "still has the key")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: gizli-anahtar -->
-
 ```text
 today:   False
 commit 1 still has the key
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gizli-anahtar -->
 
 Today's file has no key, but whoever looks at the first commit finds it.
 Real tools (like GitHub's secret scanning) do exactly this: they search

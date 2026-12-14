@@ -38,10 +38,6 @@ for n in [2, 10, 50, 200]:
           round(sigma / np.sqrt(n), 3), round(float(stats.skew(means)), 2))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: ortalamalar -->
-
 ```text
 9.04 6.13 2.3
 2 8.96 4.337 4.333 1.7
@@ -49,6 +45,10 @@ You can play this code step by step below; now and then it will ask you to guess
 50 9.03 0.854 0.867 0.3
 200 9.04 0.438 0.433 0.15
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ortalamalar -->
 
 The first line is the population: the mean $\mu$, the standard deviation
 $\sigma$ and the **skewness**. Skewness is 0 for symmetric data and positive

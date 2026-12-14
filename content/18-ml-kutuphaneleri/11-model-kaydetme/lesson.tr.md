@@ -30,14 +30,14 @@ print(sorted(loaded), loaded["sklearn"])
 print(loaded["model"].feature_names_in_.tolist())
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: model-paketi -->
-
 ```text
 ['columns', 'cv_auc', 'model', 'sklearn', 'threshold'] 1.9.1
 ['age', 'income', 'visits', 'score']
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: model-paketi -->
 
 - `joblib.dump` yalnızca modeli değil, herhangi bir Python nesnesini
   kaydeder. Bir sözlükle modelin **yanına** şunlar konur: eğitildiği

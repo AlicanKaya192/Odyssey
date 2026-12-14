@@ -62,16 +62,16 @@ print(round(precision_score(y, pred), 3), round(recall_score(y, pred), 3),
       round(f1_score(y, pred), 3))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: karisiklik-matrisi -->
-
 ```text
 24 86 16 874
 0.898 0.218 0.6 0.32
 [874, 86, 16, 24]
 0.218 0.6 0.32
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: karisiklik-matrisi -->
 
 This model found 24 of the 40 positives (**recall** 0.6), but of the 110
 samples it called "positive", only 24 are really positive (**precision**

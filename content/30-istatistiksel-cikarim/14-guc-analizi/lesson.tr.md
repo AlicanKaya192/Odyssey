@@ -27,16 +27,16 @@ for d in [0.8, 0.5, 0.2, 0.1]:
     print(d, int(np.ceil(n)))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: ornek-sayisi -->
-
 ```text
 0.8 26
 0.5 64
 0.2 394
 0.1 1571
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ornek-sayisi -->
 
 Kişi sayısı yukarı yuvarlanır (`ceil`): 25,5 kişi olmaz. Dikkat et:
 **etki yarıya inince gereken kişi yaklaşık dört katına çıkıyor**

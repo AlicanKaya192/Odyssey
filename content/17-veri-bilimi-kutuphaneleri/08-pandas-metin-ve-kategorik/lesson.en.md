@@ -20,15 +20,15 @@ print(clean.tolist(), clean.nunique())
 print(clean.str.len().tolist())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: metin-temizleme -->
-
 ```text
 str 4
 ['Izmir', 'Izmir', 'Izmir', 'Ankara', nan] 2
 [5.0, 5.0, 5.0, 6.0, nan]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: metin-temizleme -->
 
 - Python's text methods (`strip`, `lower`, `title`, `replace`, `split`) work
   on a column through `.str`; no loop needed.

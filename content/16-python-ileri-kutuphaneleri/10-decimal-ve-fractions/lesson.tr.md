@@ -142,14 +142,14 @@ parts = [base + Decimal("0.01") if i < cents else base for i in range(3)]
 print(parts, sum(parts))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: pay -->
-
 ```text
 33.33 99.99
 [Decimal('33.34'), Decimal('33.33'), Decimal('33.33')] 100.00
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: pay -->
 
 - 100 lira üçe bölünüp kuruşa yuvarlanınca `33.33 × 3 = 99.99`: bir kuruş
   kayboldu. `Decimal` tam hesap yapıyor ama yuvarlama yine de bilgi atıyor.

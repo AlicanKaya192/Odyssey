@@ -26,10 +26,6 @@ lift = daily["B"] / daily["A"] - 1
 print(lift.iloc[[0, 2, 6, 13, 20, 27]].round(3).to_string())
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: gunluk-etki -->
-
 ```text
 day
 1     0.190
@@ -39,6 +35,10 @@ day
 21    0.054
 28    0.058
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: gunluk-etki -->
 
 İlk gün B %19,0 önde; dördüncü haftada artış %5,8
 civarına iniyor. Hiçbir şey bozulmadı: kullanıcılar yeniliğe alıştı.

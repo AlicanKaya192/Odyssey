@@ -87,15 +87,15 @@ for i in np.argsort(-scores)[:3]:
     print(round(float(scores[i]), 3), articles[i]["title"])
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: arama-motoru -->
-
 ```text
 0.56 Lost, late or damaged parcels
 0.364 Refund or replacement for a damaged item
 0.275 Partial refunds
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: arama-motoru -->
 
 Yazım hatalı "pakage" ve makalelerde geçmeyen "never" ile yazılmış sorgu,
 kargo makalesini en üste getiriyor.

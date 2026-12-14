@@ -92,15 +92,15 @@ p = 0.01
 print("logit gradient", -p, "vs", p - 1)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: kayip-fonksiyonlari -->
-
 ```text
 0.211 2.303
 1.386 0.693
 logit gradient -0.01 vs -0.99
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kayip-fonksiyonlari -->
 
 In the first line the discriminator is very good: it says 0.9 to the real
 sample and 0.1 to the fake; its loss is small, the generator's large. The

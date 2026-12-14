@@ -81,10 +81,6 @@ for start in range(0, len(servers), batch):
     print(f"  after: new {len(updated)}, old {old}")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: kademeli -->
-
 ```text
 updating web1, web2  serving 3/5
   after: new 2, old 3
@@ -93,6 +89,10 @@ updating web3, web4  serving 3/5
 updating web5        serving 4/5
   after: new 5, old 0
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kademeli -->
 
 İki şey görünüyor: güncelleme boyunca kapasite 5 yerine 3'e düşüyor ve
 bir süre **iki sürüm aynı anda** çalışıyor. Yani yeni sürüm, eskisiyle

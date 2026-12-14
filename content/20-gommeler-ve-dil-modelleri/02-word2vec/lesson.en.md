@@ -71,14 +71,14 @@ print(W_in.shape, W_out.shape)
 print(sigmoid(v @ u))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: iki-tablo -->
-
 ```text
 (166, 20) (166, 20)
 0.5
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: iki-tablo -->
 
 - `W_in` starts with small random numbers, `W_out` with zeros (as in
   Word2Vec's own code). At the start every pair has probability exactly 0.5:

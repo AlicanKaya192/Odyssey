@@ -177,16 +177,16 @@ bisect.insort(scores, 60)
 print(scores)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: bisect -->
-
 ```text
 1 4
 3
 4
 [40, 55, 55, 55, 60, 70, 85, 90]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bisect -->
 
 The difference between the two boundaries gives **how many times** the value
 occurs, in `O(log n)`: 55 is there three times. 60 is not in the list, but we

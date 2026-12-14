@@ -194,15 +194,15 @@ if __name__ == "__main__":
     main()
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: global-bakiye -->
-
 ```text
 $ python bank.py
 Balance: 0
 Balance: 50
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: global-bakiye -->
 
 `global` works, but use it with care: the more functions change a global
 variable, the harder it is to follow who changed what and when. Last week's

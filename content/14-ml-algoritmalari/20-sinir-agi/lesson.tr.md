@@ -23,13 +23,13 @@ y = np.array([0, 1, 1, 0], dtype=float)
 print(LogisticRegression().fit(X, y).score(X, y))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: xor -->
-
 ```text
 0.5
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: xor -->
 
 Lojistik regresyon %50'de kalıyor: yazı tura kadar.
 

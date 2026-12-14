@@ -203,10 +203,6 @@ for eps in (0.05, 0.1, 0.2, 0.3, 0.5, 1.0):
     print(eps, lab.max() + 1, int((lab == -1).sum()))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: eps-secimi -->
-
 ```text
 0.05 10 263
 0.1 11 34
@@ -215,6 +211,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 0.5 1 8
 1.0 1 0
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: eps-secimi -->
 
 `eps = 0,05`'te 320 noktanın 263'ü gürültü ve geri kalanı 10 küçük kümeye
 dağılmış. 0,1'de hâlâ 11 küme var. 0,2 doğru yer: 2 küme. 0,3'ten sonra iki

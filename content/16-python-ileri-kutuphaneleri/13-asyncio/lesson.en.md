@@ -28,14 +28,14 @@ async def main():
 asyncio.run(main())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: bekleme -->
-
 ```text
 coroutine
 4
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bekleme -->
 
 - **`async def`** defines a **coroutine** function. Calling it does not run
   it; it returns a `coroutine` object (the first line).

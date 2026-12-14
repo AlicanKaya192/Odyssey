@@ -35,14 +35,14 @@ print(scores.round(3), weights.round(3))
 print((weights @ values).round(2))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: dikkat-agirligi -->
-
 ```text
 [0.707 0.141 0.594] [0.406 0.231 0.363]
 [19.57]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: dikkat-agirligi -->
 
 - The query is most similar to the first key, which gets the largest weight,
   but the other two get a share too. The result is a mix of the values.

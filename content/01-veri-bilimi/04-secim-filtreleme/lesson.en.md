@@ -64,10 +64,6 @@ print(by_name.loc["Mina", "score"])
 print(by_name.loc["Ada":"Mina"])
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: loc-dilim -->
-
 ```text
 91
          city  score  age
@@ -76,6 +72,10 @@ Ada    Ankara     82   21
 Kerem   Izmir     74   23
 Mina   Ankara     91   22
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: loc-dilim -->
 
 **Careful: in `loc` slices the end is included.** `"Ada":"Mina"` gives three
 rows, Mina among them.

@@ -47,10 +47,6 @@ print(X.shape, out.shape, A.shape)
 print(A.round(2))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: oz-dikkat -->
-
 ```text
 (5, 16) (5, 16) (5, 5)
 [[0.11 0.14 0.14 0.11 0.49]
@@ -59,6 +55,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
  [0.11 0.14 0.14 0.11 0.49]
  [0.44 0.04 0.02 0.44 0.06]]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: oz-dikkat -->
 
 - Her satır bir kelimenin dikkat ağırlıkları, toplamı 1. Çıktı girdiyle
   aynı boyutta: her kelime için 16 sayı, ama artık diğer kelimelerden

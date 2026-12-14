@@ -98,14 +98,14 @@ def buy(item: str):
     return {"item": item, "left": stock[item]}
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: ozel-hata -->
-
 ```text
 POST /buy/pen    200 {"item": "pen", "left": 2}
 POST /buy/book   409 {"error": "out_of_stock", "item": "book"}
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ozel-hata -->
 
 `OutOfStock` hangi uç noktadan, ne kadar derinden fırlatılırsa fırlatılsın
 aynı cevaba dönüşüyor.

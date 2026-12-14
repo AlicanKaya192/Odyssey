@@ -95,16 +95,16 @@ for v in (-1.0, 2.0, 2.5, 6.0):
     print(v, (d / d.sum()).round(3))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: sorumluluk -->
-
 ```text
 -1.0 [1. 0.]
 2.0 [0.622 0.378]
 2.5 [0.263 0.737]
 6.0 [0. 1.]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sorumluluk -->
 
 −1 and 6 are beyond doubt. The point at 2 belongs to the first component with
 about 62%, the one at 2.5 to the second with about 74%. The boundary where the

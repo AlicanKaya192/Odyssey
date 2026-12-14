@@ -33,14 +33,14 @@ print(round((p < 0.05).mean(), 3), round((p < 0.5).mean(), 3))
 print(np.histogram(p, bins=5, range=(0, 1))[0])
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: bos-p -->
-
 ```text
 0.055 0.507
 [2090 2007 2006 1980 1917]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bos-p -->
 
 - With no difference the p-value is **uniformly** distributed between 0 and
   1: about 2000 tests fall into each fifth.

@@ -354,10 +354,6 @@ for result in data["results"]:
     print(result["trackName"])
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: json-oku -->
-
 ```text
 $ python itunes.py
 {
@@ -367,6 +363,10 @@ $ python itunes.py
 Track One
 Track Two
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: json-oku -->
 
 İnternete çıkan bir alıştırmayı Odyssey kendi **alıştırma sunucusuyla**
 yapıyor: bu haftanın problem setindeki Bitcoin fiyatı sorusu gerçek bir API

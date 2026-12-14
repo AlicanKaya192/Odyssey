@@ -31,13 +31,13 @@ market = make_market()
 print(lift(market, "requested"), lift(market))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: ag-etkisi -->
-
 ```text
 0.177 0.181
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ag-etkisi -->
 
 The test that assigns riders one by one says B raises requests by
 17.7% and completed rides by 18.1%. The product team

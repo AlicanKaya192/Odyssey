@@ -71,15 +71,15 @@ print(round(p, 4))
 print(round(low, 4), round(high, 4))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: ilk-ab-analizi -->
-
 ```text
 {'A': 0.1174, 'B': 0.1297}
 0.0012
 0.0048 0.0197
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ilk-ab-analizi -->
 
 - Satın alma oranı A'da %11,74, B'de %12,97: 1,23
   puan fark (göreli %10,5).

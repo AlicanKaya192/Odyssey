@@ -52,10 +52,6 @@ print(*prep.get_feature_names_out(), sep="\n")
 print(out[2].round(2).tolist())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: sutun-donusturucu -->
-
 ```text
 (5, 7)
 num__size
@@ -67,6 +63,10 @@ cat__heating_electric
 cat__heating_gas
 [-0.13, 0.27, 0.0, 0.0, 1.0, 1.0, 0.0]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sutun-donusturucu -->
 
 - Each part is a triple: **name**, **transformer**, **columns**. For numbers,
   the two steps "fill, then scale" became one transformer with

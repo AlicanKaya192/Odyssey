@@ -53,10 +53,6 @@ print([b - a for a, b in pairwise([10, 13, 9, 20])])
 print(list(batched(range(7), 3)))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: birlestirme -->
-
 ```text
 [1, 2, 3, 4, 'a', 'b']
 [('a', 1), ('b', 2)] [('a', 1), ('b', 2), ('c', 0)]
@@ -64,6 +60,10 @@ You can play this code step by step below; now and then it will ask you to guess
 [3, -4, 11]
 [(0, 1, 2), (3, 4, 5), (6,)]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: birlestirme -->
 
 - **`chain`** walks sequences end to end without copying them.
 - `zip` stops at the short sequence and loses `c`; **`zip_longest`** fills

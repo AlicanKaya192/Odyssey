@@ -90,15 +90,15 @@ for method in ["bonferroni", "holm", "fdr_bh"]:
     print(method, *[m for m, r in zip(metrics, reject) if r])
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: duzeltme-yontemleri -->
-
 ```text
 bonferroni metric_01
 holm metric_01
 fdr_bh metric_01
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: duzeltme-yontemleri -->
 
 Üç yöntem de iki yanlış alarmı eliyor, ama gerçek etkili `metric_02` ve
 `metric_03` de gidiyor: bu panoda yalnızca en büyük etki kalıyor.

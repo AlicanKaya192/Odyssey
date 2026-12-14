@@ -32,16 +32,16 @@ del a
 print("after del")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: sayac -->
-
 ```text
 2
 3
 freed a
 after del
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sayac -->
 
 - Python her nesne için **kaç yerden gösterildiğini** sayar (başvuru sayısı,
   reference count). `sys.getrefcount(a)` bunu verir; çağrının kendisi de

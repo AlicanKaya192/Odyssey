@@ -188,10 +188,6 @@ data["passed"] = data["score"] >= 75
 print(data[["name", "score", "bonus", "passed"]])
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: sutun-ekleme -->
-
 ```text
     name  score  bonus  passed
 0    Ada     82     87    True
@@ -199,6 +195,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 2   Mina     91     96    True
 3  Deniz     68     73   False
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sutun-ekleme -->
 
 Döngü yok. Sütun bir seri olduğu için vektörel işlemler aynen geçerli;
 karşılaştırma da `True`/`False` sütunu üretiyor.

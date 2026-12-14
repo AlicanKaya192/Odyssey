@@ -161,10 +161,6 @@ for task, t in finish.items():
 print("pipeline done after", max(finish.values()), "hours")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: sure -->
-
 ```text
 extract 2
 clean 5
@@ -175,6 +171,10 @@ evaluate 16
 report 18
 pipeline done after 18 hours
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sure -->
 
 Toplam iş 19 saat, ama `validate` `clean` ile aynı anda yapılabildiği için hat
 18 saatte biter. `extract → clean → features → train → evaluate → report`

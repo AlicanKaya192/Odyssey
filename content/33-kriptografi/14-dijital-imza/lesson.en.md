@@ -40,13 +40,13 @@ signature = sign(b"release 2.4.1")
 print(verify(b"release 2.4.1", signature))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: imza -->
-
 ```text
 True
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: imza -->
 
 The signature was made only with `d`, the verification only with `e` and
 `n`. `e` and `n` are the public key: anyone can hold them and verify.

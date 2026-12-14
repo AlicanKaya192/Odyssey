@@ -154,10 +154,6 @@ for alpha in [0.0, 0.3, 0.5, 0.7, 1.0]:
     print(alpha, round(float(accuracy), 3))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: karma-arama -->
-
 ```text
 0.0 0.819
 0.3 0.839
@@ -165,6 +161,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 0.7 0.826
 1.0 0.804
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: karma-arama -->
 
 - `alpha = 0` yalnızca gömme, `1` yalnızca TF-IDF. Karışım ikisinden de
   iyi: 0,3'te %83,9.

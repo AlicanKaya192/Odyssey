@@ -82,15 +82,15 @@ for user in ["ada", "alan", "mallory"]:
     print(user, can_open_bad(user, acl), can_open_good(user, acl))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: varsayilan-ret -->
-
 ```text
 ada True True
 alan False False
 mallory True False
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: varsayilan-ret -->
 
 `mallory`, who is not in the list at all, got in with the bad version. The
 error made it fail "open". For doors the opposite is sometimes wanted

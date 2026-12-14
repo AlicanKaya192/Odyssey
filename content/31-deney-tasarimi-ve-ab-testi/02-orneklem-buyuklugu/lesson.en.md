@@ -27,15 +27,15 @@ for col in ["bought", "minutes", "revenue"]:
     print(col, round(mean, 3), round(sd, 3), needed[col])
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: ayni-etki -->
-
 ```text
 bought 0.117 0.322 47209
 minutes 21.096 23.273 7643
 revenue 11.413 49.344 117372
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ayni-etki -->
 
 For the same 5%, the time metric needs 7,643 people per group,
 buying 47,209, revenue 117,372. The difference comes from

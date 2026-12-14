@@ -66,16 +66,16 @@ for leaf in [1, 5, 20, 50]:
     print(leaf, model.fit(X_train, y_train).get_n_leaves(), round(score, 3))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: yaprak-boyutu -->
-
 ```text
 1 48 0.82
 5 30 0.862
 20 14 0.842
 50 7 0.798
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yaprak-boyutu -->
 
 - The opposite of pruning: the tree is stopped while growing.
   `min_samples_leaf=5` asks for at least 5 rows in each leaf; 48 leaves drop

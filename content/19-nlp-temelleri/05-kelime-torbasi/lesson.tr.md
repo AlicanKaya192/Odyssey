@@ -20,16 +20,16 @@ for d in docs:
     print([words.count(w) for w in vocab])
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: torba -->
-
 ```text
 ['battery', 'died', 'great', 'is', 'price', 'sound', 'the']
 [1, 0, 1, 1, 0, 0, 1]
 [1, 1, 0, 0, 0, 0, 1]
 [0, 0, 2, 0, 1, 1, 0]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: torba -->
 
 - **Dağarcık** (vocabulary) bütün belgelerdeki farklı kelimelerin sıralı
   listesi: 7 kelime. Her kelime bir sütun.

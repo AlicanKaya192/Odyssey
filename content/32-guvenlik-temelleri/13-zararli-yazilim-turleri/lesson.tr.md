@@ -94,15 +94,15 @@ for name, e in events.items():
     print(f"{name:<12} {ratio:.2f}", "suspicious" if alarm else "ok")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: fidye-sezgisi -->
-
 ```text
 backup.exe   0.00 ok
 unknown.exe  0.97 suspicious
 editor.exe   0.00 ok
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: fidye-sezgisi -->
 
 Davranış tespiti yeni türleri de yakalayabilir, ama **yanlış alarm**
 (false positive) üretmeye daha yatkındır: dosyalarının uzantısını toplu

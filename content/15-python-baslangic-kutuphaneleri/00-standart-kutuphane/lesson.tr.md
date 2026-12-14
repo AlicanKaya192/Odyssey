@@ -117,16 +117,16 @@ for name in ("sys", "json", "numpy", "nosuchmodule"):
     print(name, kind(name))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: modul-turu -->
-
 ```text
 sys built-in
 json standard
 numpy third-party
 nosuchmodule missing
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: modul-turu -->
 
 `sys` C ile yazılıp Python'un içine gömülmüş, bu yüzden bir dosyası yok.
 Hangi modülün gömülü olduğu işletim sistemine göre değişiyor: `math`

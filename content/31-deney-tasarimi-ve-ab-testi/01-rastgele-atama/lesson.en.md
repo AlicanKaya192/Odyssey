@@ -26,15 +26,15 @@ print(round(users["sessions"][opted].mean(), 2),
       round(users["sessions"][~opted].mean(), 2))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: secim-yanliligi -->
-
 ```text
 0.185
 0.163 0.107
 6.15 3.21
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: secim-yanliligi -->
 
 Those who turned the feature on bought 5.6 points more. It
 is very easy to say "the feature raises sales", but it is wrong: the ones

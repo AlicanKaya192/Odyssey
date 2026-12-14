@@ -29,10 +29,6 @@ sk = LinearRegression().fit(X, price)
 print(np.round(sk.coef_, 2).tolist(), round(sk.intercept_, 2))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: ols-ozet -->
-
 ```text
 ==============================================================================
                  coef    std err          t      P>|t|      [0.025      0.975]
@@ -45,6 +41,10 @@ noise         -4.1466      3.606     -1.150      0.253     -11.290       2.996
 0.925 0.923
 [2.93, -2.59, -4.15] 63.42
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ols-ozet -->
 
 - `sm.OLS(y, X).fit()` trains the model; the result object (`res`) carries
   everything. `summary()` is a long report; here we printed only the

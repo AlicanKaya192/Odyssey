@@ -131,16 +131,16 @@ for problem in review(TEXT):
     print(problem)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: inceleme -->
-
 ```text
 permissions: read by default
 test: no timeout-minutes
 test: actions/checkout has no version
 test: outside text in run
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: inceleme -->
 
 Every line rests on a section: permissions (9), the time limit (7), an
 action without a version (3 and 9), code injection (9). Real projects

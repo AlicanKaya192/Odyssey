@@ -88,10 +88,6 @@ for threshold in [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]:
     print(f"{threshold}: {offers:>3} offers, profit {total:>5}, accuracy {score}")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: esik-ve-kar -->
-
 ```text
 0.1: 651 offers, profit  1803, accuracy 0.614
 0.2: 474 offers, profit  2166, accuracy 0.733
@@ -101,6 +97,10 @@ You can play this code step by step below; now and then it will ask you to guess
 0.6: 152 offers, profit  1580, accuracy 0.811
 0.7: 100 offers, profit  1192, accuracy 0.791
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: esik-ve-kar -->
 
 The threshold where accuracy is best and the threshold where profit is
 best are **not the same**. Accuracy counts a wasted offer and a missed

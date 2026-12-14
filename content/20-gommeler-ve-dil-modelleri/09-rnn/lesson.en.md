@@ -70,14 +70,14 @@ print(len(hs), hs[1].shape, round(float(ps[0].sum()), 3))
 print(round(float(loss), 3), round(float(np.log(V)), 3))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: bir-adim -->
-
 ```text
 7 (32,) 1.0
 5.12 5.124
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bir-adim -->
 
 - A 7-word sentence gives 6 predictions; `hs` holds 7 states together with
   the zero state at the start. Each hidden state is 32 numbers.

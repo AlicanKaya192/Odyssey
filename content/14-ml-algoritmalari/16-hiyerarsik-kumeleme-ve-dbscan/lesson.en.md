@@ -205,10 +205,6 @@ for eps in (0.05, 0.1, 0.2, 0.3, 0.5, 1.0):
     print(eps, lab.max() + 1, int((lab == -1).sum()))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: eps-secimi -->
-
 ```text
 0.05 10 263
 0.1 11 34
@@ -217,6 +213,10 @@ You can play this code step by step below; now and then it will ask you to guess
 0.5 1 8
 1.0 1 0
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: eps-secimi -->
 
 At `eps = 0.05`, 263 of the 320 points are noise and the rest are scattered
 into 10 small clusters. At 0.1 there are still 11 clusters. 0.2 is the right

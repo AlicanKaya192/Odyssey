@@ -177,14 +177,14 @@ result = (
 print(result.to_dict())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: filtre-query -->
-
 ```text
 True [0, 3]
 {'Izmir': 200.0, 'Ankara': 96.0}
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: filtre-query -->
 
 - `query` writes the filter as text: `and` instead of a crowd of brackets and
   `&`. A Python variable is referenced with `@`. The result is exactly the

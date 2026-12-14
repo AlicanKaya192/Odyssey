@@ -162,10 +162,6 @@ for task, t in finish.items():
 print("pipeline done after", max(finish.values()), "hours")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: sure -->
-
 ```text
 extract 2
 clean 5
@@ -176,6 +172,10 @@ evaluate 16
 report 18
 pipeline done after 18 hours
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sure -->
 
 The total work is 19 hours, but since `validate` can run at the same time as
 `clean`, the pipeline finishes in 18 hours. `extract → clean → features →

@@ -186,15 +186,15 @@ print(yaml.safe_load('version: "3.10"'))
 print(yaml.safe_load("on: push"))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: yaml-tuzaklari -->
-
 ```text
 {'version': 3.1}
 {'version': '3.10'}
 {True: 'push'}
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yaml-tuzaklari -->
 
 - **`3.10` bir sayı olarak okunur ve `3.1` olur.** Python sürümünü
   tırnaksız yazmak bu yüzden Python 3.1'i ister. Sürüm her zaman tırnakla

@@ -33,15 +33,15 @@ print(round(result.statistic, 3), f"{result.pvalue:.4f}")
 print(round(b.mean() - a.mean(), 2), round(low, 2), round(high, 2))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: welch -->
-
 ```text
 500 8.47 9.79
 3.644 0.0003
 1.32 0.61 2.03
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: welch -->
 
 - Each group has 500 users. B's mean is 9.79, A's 8.47
   minutes.

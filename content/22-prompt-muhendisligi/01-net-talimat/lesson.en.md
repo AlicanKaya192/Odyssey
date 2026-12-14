@@ -86,16 +86,16 @@ def check(text, rules):
 print(render_rules(RULES))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: kural-denetimi -->
-
 ```text
 Words: at most 20.
 Sentences: at most 1.
 Mention: Trail 40.
 Do not use: "
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kural-denetimi -->
 
 Now let us check four **example replies** that could come back for a
 summary asked for with these rules:

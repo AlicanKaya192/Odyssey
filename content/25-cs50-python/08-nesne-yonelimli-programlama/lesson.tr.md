@@ -912,16 +912,16 @@ total = Vault(galleons, sickles, knuts)
 print(total)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: kasa -->
-
 ```text
 $ python vault.py
 100 Galleons, 50 Sickles, 25 Knuts
 25 Galleons, 50 Sickles, 100 Knuts
 125 Galleons, 100 Sickles, 125 Knuts
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kasa -->
 
 Doğrudan `potter + weasley` yazsak Python iki kasanın nasıl toplanacağını
 bilmiyor:

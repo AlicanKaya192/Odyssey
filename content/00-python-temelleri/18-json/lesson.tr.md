@@ -112,15 +112,15 @@ print(type(data))
 print(data["age"] + 1)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: loads -->
-
 ```text
 {'name': 'Ada', 'age': 36, 'admin': True, 'manager': None}
 <class 'dict'>
 37
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: loads -->
 
 Bu sefer gerçek bir sözlük geldi: `data["age"]` bir sayı ve üstüne 1
 eklenebiliyor. `true` kendiliğinden `True`, `null` da `None` oldu.

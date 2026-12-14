@@ -65,13 +65,13 @@ def find_largest(numbers):
 print(find_largest([3, 8, 2, 9, 4]))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: find-largest -->
-
 ```text
 9
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: find-largest -->
 
 "Python'da zaten `max()` var" diyebilirsin, haklısın. Ama `max()`'ın
 içinde de tam olarak bu döngü dönüyor. Hazır fonksiyonun içini bilmeyen,

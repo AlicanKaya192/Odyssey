@@ -43,14 +43,14 @@ print(round(stats.ttest_ind(b_big, a, equal_var=False).pvalue, 3),
       f"{stats.mannwhitneyu(b_big, a).pvalue:.1e}")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: siralama -->
-
 ```text
 1.4e-04 3.1e-04
 0.251 1.6e-04
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: siralama -->
 
 - İlk satırda iki test de farkı çok net görüyor.
 - Dev sipariş B'nin ortalamasını **yükseltti**, yani fark büyüdü. Buna

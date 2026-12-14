@@ -103,10 +103,6 @@ for name, a, b in zip(NAMES, old_w, new_w):
     print(f"{name:14} {a:6.2f} {b:6.2f}")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: agirlik-degisimi -->
-
 ```text
 tenure          -1.25  -1.31
 monthly_fee      0.87   1.89
@@ -114,6 +110,10 @@ support_calls    1.02   0.24
 usage_hours     -0.70  -0.62
 is_pro          -0.38  -0.07
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: agirlik-degisimi -->
 
 Ücretin ağırlığı iki katından fazlasına çıkmış, destek aramasınınki
 dörtte birinin altına inmiş. Eski model "çok arayan gidiyor" diye biliyor;

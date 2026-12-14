@@ -103,15 +103,15 @@ for cve in ids:
     print(cve, "year:", year, "age:", 2026 - year)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: cve-yasi -->
-
 ```text
 CVE-2017-10001 year: 2017 age: 9
 CVE-2023-20002 year: 2023 age: 3
 CVE-2025-30003 year: 2025 age: 1
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: cve-yasi -->
 
 Kimliği verildikten yıllar sonra bile eski açıklar kullanılmaya devam
 eder. Sebep basit: açığın **yaması** (patch, düzeltilmiş sürüm) çıkmıştır,

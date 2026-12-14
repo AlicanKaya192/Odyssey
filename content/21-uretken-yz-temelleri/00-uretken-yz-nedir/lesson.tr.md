@@ -106,14 +106,14 @@ for name in ["perch", "bream"]:
     print(name, mean.round(1), cov.round(1).tolist())
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: gauss-uydurma -->
-
 ```text
 perch [ 24.1 304.4] [[15.5, 197.0], [197.0, 4453.5]]
 bream [ 30.8 559.1] [[13.1, 280.2], [280.2, 10012.2]]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: gauss-uydurma -->
 
 Tür başına beş sayı (iki ortalama, kovaryansın üç farklı değeri) ve
 türlerin oranı bütün "modeli" oluşturuyor. Sinir ağı yok, ama fikir aynı: **veriden bir

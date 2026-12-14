@@ -115,16 +115,16 @@ for reply in EXAMPLE_REPLIES:
     print(output_problems(reply) or "ok")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: cikti-denetimi -->
-
 ```text
 ok
 ['leaks the system message']
 ['link to collect.example']
 ['link to img.collect.example']
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: cikti-denetimi -->
 
 Üçüncü ve dördüncü cevaplar sipariş numarasını başka bir alan adına
 taşıyor. Dördüncüsü özellikle sinsi: bir görsel bağlantısı. Cevap bir

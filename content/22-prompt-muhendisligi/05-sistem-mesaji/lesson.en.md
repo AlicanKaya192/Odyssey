@@ -136,10 +136,6 @@ for number, reply in enumerate(EXAMPLE_REPLIES, 1):
     print(number, review(reply) or "ok")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: cevap-denetimi -->
-
 ```text
 1 ok
 2 ['promise']
@@ -147,6 +143,10 @@ You can play this code step by step below; now and then it will ask you to guess
 4 ['talks about itself']
 5 ['promise']
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: cevap-denetimi -->
 
 Only one of the five answers follows every rule. The second and the
 fifth are the most dangerous: a promise cannot be taken back once it is

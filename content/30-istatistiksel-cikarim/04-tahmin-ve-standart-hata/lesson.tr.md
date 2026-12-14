@@ -42,13 +42,13 @@ se = x.std() / np.sqrt(len(x))
 print(round(x.mean(), 2), round(x.std(), 2), round(se, 3))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: standart-hata -->
-
 ```text
 8.38 4.86 0.486
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: standart-hata -->
 
 Bu örneklem "ortalama 8,38 dakika, standart hata 0,486"
 diyor. Gerçek ortalama 9,04 ve gerçek standart hata $6{,}13 / \sqrt{100}

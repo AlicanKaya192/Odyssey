@@ -80,14 +80,14 @@ average = np.mean([vector(w) for w in known], axis=0)
 print(average.shape)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: bilinmeyen-kelime -->
-
 ```text
 ['the', 'cat', 'ate'] ['pizza']
 (50,)
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bilinmeyen-kelime -->
 
 - "pizza" never appeared in training: it has no vector. Here we skipped it
   and took the average of the known words (the topic of the next section: a

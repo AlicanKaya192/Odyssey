@@ -79,16 +79,16 @@ for k in [2, 8, 16, 32]:
     print(k, ((X_test - rebuilt) ** 2).mean().round(4))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: pca-yeniden-kurma -->
-
 ```text
 2 0.0539
 8 0.0245
 16 0.0115
 32 0.0026
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: pca-yeniden-kurma -->
 
 Kod büyüdükçe hata düşüyor: 32 sayı, 64 pikseli neredeyse kusursuz geri
 kuruyor. Ama PCA'nın sınırı doğrusal olması: rakamların şekli düz

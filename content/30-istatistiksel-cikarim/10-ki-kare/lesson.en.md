@@ -31,15 +31,15 @@ result = stats.chisquare(observed)
 print(round(result.statistic, 2), round(result.pvalue, 4))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: ki-kare -->
-
 ```text
 [182, 174, 195, 172, 217, 216, 244]
 21.45
 21.45 0.0015
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ki-kare -->
 
 - The weekend counts (216 and 244) are clearly above 200.
 - The $\chi^2$ we found by hand is 21.45, the same as

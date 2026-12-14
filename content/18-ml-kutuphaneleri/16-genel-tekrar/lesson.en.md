@@ -150,10 +150,6 @@ loaded = joblib.load("churn.joblib")
 print(bool((loaded["model"].predict(X_test) == best.predict(X_test)).all()))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: churn-hatti -->
-
 ```text
 0.553 123
 {'logisticregression__C': 0.1} 0.777
@@ -162,6 +158,10 @@ You can play this code step by step below; now and then it will ask you to guess
 ['tenure', 'support', 'monthly', 'plan']
 True
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: churn-hatti -->
 
 - **Data:** 1500 subscribers; a churn rate of 55.3%; 123 cells of the monthly
   fee are missing. The rule that made churn is linear (logistic): short

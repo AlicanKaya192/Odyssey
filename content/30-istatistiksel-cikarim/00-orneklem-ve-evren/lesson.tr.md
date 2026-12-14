@@ -81,10 +81,6 @@ for seed in range(1, 6):
     print(seed, round(sample["minutes"].mean(), 2))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: ornekler -->
-
 ```text
 1 9.58
 2 9.65
@@ -92,6 +88,10 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 4 10.02
 5 9.66
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ornekler -->
 
 - Beş örneklem, beş farklı ortalama; hiçbiri tam 9,04 değil.
   Kodda hata yok: farklı 100 kişi farklı bir ortalama verir.

@@ -48,10 +48,6 @@ def factorial(n, depth=0):
 factorial(4)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: factorial -->
-
 ```text
 factorial(4) cagrildi
   factorial(3) cagrildi
@@ -62,6 +58,10 @@ factorial(4) cagrildi
   factorial(3) = 6
 factorial(4) = 24
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: factorial -->
 
 (`cagrildi` means "called".) First four calls piled up (each waiting for the
 previous one's answer). `factorial(1)` was the base case and returned at once;

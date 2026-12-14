@@ -210,14 +210,14 @@ for weights in nmf.transform(tfidf.transform(new)):
     print(weights.round(2).tolist())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: yeni-belge -->
-
 ```text
 [0.0, 0.0, 0.0, 0.36, 0.0]
 [0.03, 0.03, 0.0, 0.0, 0.0]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yeni-belge -->
 
 The first ticket is almost only in the damage topic (3). The second one's
 weight is spread out and small: "charged", "refund", "money" fit none of the

@@ -117,13 +117,13 @@ for city in totals:
 print(averages)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: sehir-ortalama -->
-
 ```text
 {'Ankara': 86.5, 'Izmir': 74.0}
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sehir-ortalama -->
 
 Ten lines. And that is for three rows of data.
 

@@ -20,16 +20,16 @@ for d in docs:
     print([words.count(w) for w in vocab])
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: torba -->
-
 ```text
 ['battery', 'died', 'great', 'is', 'price', 'sound', 'the']
 [1, 0, 1, 1, 0, 0, 1]
 [1, 1, 0, 0, 0, 0, 1]
 [0, 0, 2, 0, 1, 1, 0]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: torba -->
 
 - The **vocabulary** is the sorted list of distinct words across all
   documents: 7 words. Each word is a column.

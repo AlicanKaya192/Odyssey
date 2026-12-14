@@ -100,14 +100,14 @@ for t in (0.5, 0.3):
     print(t, int((p >= t).sum()), round(((p >= t) == y).mean(), 3))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: esik -->
-
 ```text
 0.5 176 0.763
 0.3 226 0.75
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: esik -->
 
 Eşik 0,3'e inince pozitif dediğimiz örnek 176'dan 226'ya çıktı; doğruluk
 biraz düştü (0,763 → 0,75). Hangisinin daha iyi olduğu doğrulukla değil,

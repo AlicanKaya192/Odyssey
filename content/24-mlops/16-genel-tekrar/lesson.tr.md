@@ -118,10 +118,6 @@ for problem in audit(release):
     print(problem)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: yayin-denetimi -->
-
 ```text
 no fixed seed: training can't be repeated
 no data digest: the data can't be traced
@@ -132,6 +128,10 @@ no fallback
 drift is not monitored
 calibration is not monitored
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yayin-denetimi -->
 
 Her satır bir bölüme dayanıyor: tohum (1), veri özeti (1 ve 3), eski kapı
 kümesi (11), kapıdaki pay (5), varsayılan eşik (14), yedek plan (14),

@@ -32,16 +32,16 @@ print(one_hot)
 print(cosine(cat, dog), cosine(cat, bread))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: tek-sicak -->
-
 ```text
 [[1. 0. 0.]
  [0. 1. 0.]
  [0. 0. 1.]]
 0.0 0.0
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tek-sicak -->
 
 İki farklı kelimenin tek sıcak vektörleri her zaman dik: kosinüs 0. Bu
 temsilde "cat" "dog"a "bread"den daha yakın değil. Bir model "cat" hakkında

@@ -25,16 +25,16 @@ tokens = "the fit is not good at all".split()
 print([t for t in tokens if t not in ENGLISH_STOP_WORDS])
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: durak-kelimeleri -->
-
 ```text
 318
 ['a', 'about', 'above', 'across', 'after', 'afterwards', 'again', 'against']
 ['not', 'no', 'never', 'nor', 'very', 'too']
 ['fit', 'good']
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: durak-kelimeleri -->
 
 - The list has 318 words: "a", "about", "above"... all frequent words that
   look meaningless on their own.

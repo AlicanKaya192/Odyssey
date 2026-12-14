@@ -72,16 +72,16 @@ m[m > 10] = 0
 print(m[2].tolist())
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: gorunum-kopya -->
-
 ```text
 100 True
 1 False
 12
 [9, 10, 0, 0]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: gorunum-kopya -->
 
 - **Dilim (`:`) görünümdür:** `part`'a yazmak `m`'yi değiştirdi.
 - **Liste ya da maske ile seçim (fancy index) kopyadır:** `picked`'e yazmak

@@ -65,14 +65,14 @@ print(acl["grades"])
 print(acl["payroll"])
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: acl -->
-
 ```text
 {'ada': ['read', 'write'], 'alan': ['read']}
 {'alan': ['read'], 'grace': ['read', 'write']}
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: acl -->
 
 **Yetenek listesi** (capability list) ise matrisi **satır satır** saklar:
 her öznenin yanında, neye ne yapabileceği yazar. Bir giriş jetonunun "bu

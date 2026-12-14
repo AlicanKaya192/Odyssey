@@ -26,10 +26,6 @@ print(time.strftime("%Y-%m-%d %H:%M", time.gmtime(stamp)))
 print(time.time() > stamp, type(time.time()).__name__)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: zaman-damgasi -->
-
 ```text
 1773585000.0
 2026-03-15 14:30:00+00:00
@@ -37,6 +33,10 @@ You can play this code step by step below; now and then it will ask you to guess
 2026-03-15 14:30
 True float
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: zaman-damgasi -->
 
 - `timestamp()` turns a date into seconds, `datetime.fromtimestamp(number,
   timezone.utc)` turns seconds into a date. 0 seconds is the first moment of

@@ -72,16 +72,16 @@ print(cache_key("Linux", after))
 print(cache_key("Windows", before))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: onbellek-anahtari -->
-
 ```text
 pip-Linux-74c0ae9e3910
 pip-Linux-74c0ae9e3910
 pip-Linux-84b35b85d419
 pip-Windows-74c0ae9e3910
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: onbellek-anahtari -->
 
 - The same content → the same key: the second run finds the cache.
 - One version number changed → a new key: the old packages are not used.

@@ -174,14 +174,14 @@ words = "the cat sat on mat".split()
 print([zlib.crc32(w.encode()) % 8 for w in words])
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: karma -->
-
 ```text
 [3, 0, 1, 0, 0, 0, 2, 0]
 [6, 0, 0, 0, 2]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: karma -->
 
 `the` iki kez geçtiği için 6. sütunda 2 var. Ama `cat`, `sat` ve `on` aynı
 sütuna (0) düştü: **çakışma**. Sütun sayısı artınca çakışma azalır;

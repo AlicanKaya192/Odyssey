@@ -102,15 +102,15 @@ for c in (0.01, 1.0, 100.0):
     print(c, round(width, 3), int(m.n_support_.sum()), round(m.score(X, y), 3))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: c-ayari -->
-
 ```text
 0.01 3.109 78 0.95
 1.0 1.217 24 0.955
 100.0 0.869 21 0.965
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: c-ayari -->
 
 Küçük `C` (güçlü düzenlileştirme) geniş bir marjı (3,1) ve 78 destek vektörünü
 kabul ediyor: birçok noktanın marjın içine girmesine göz yumuyor. Büyük `C`

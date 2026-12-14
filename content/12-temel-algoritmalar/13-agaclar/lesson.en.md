@@ -313,15 +313,15 @@ print(predict(tree, {"petal_length": 4.5, "petal_width": 1.5}))
 print(predict(tree, {"petal_length": 5.8, "petal_width": 2.2}))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: decision-tree -->
-
 ```text
 setosa
 versicolor
 virginica
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: decision-tree -->
 
 scikit-learn's `DecisionTreeClassifier` does exactly this when predicting;
 the cost is the tree's **depth**, independent of the size of the data set.

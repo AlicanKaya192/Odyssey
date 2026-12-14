@@ -89,15 +89,15 @@ for lift in [0.15, 0.0, -0.15]:
     print(lift, analyse(make_experiment(seed=161, lift=lift)))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: karar-fonksiyonu -->
-
 ```text
 0.15 ship
 0.0 inconclusive
 -0.15 harm
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: karar-fonksiyonu -->
 
 Gerçek etki %15 iken "uygula", sıfırken "belirsiz", −%15 iken "zararlı".
 Fonksiyonun kendisini de sınayalım: hiçbir şeyin değişmediği 200 A/A

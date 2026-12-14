@@ -92,15 +92,15 @@ for values in (y, adjusted):
 print(round(np.corrcoef(x, y)[0, 1], 2), round(adjusted.var() / y.var(), 3))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: cuped-bitirme -->
-
 ```text
 1.01 0.0014
 1.03 0.0009
 0.21 0.957
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: cuped-bitirme -->
 
 Kullanıcı başına gelir B'de yaklaşık 1,01 TL fazla. Testten
 önceki harcama ile gelirin korelasyonu yalnızca 0,21, bu yüzden

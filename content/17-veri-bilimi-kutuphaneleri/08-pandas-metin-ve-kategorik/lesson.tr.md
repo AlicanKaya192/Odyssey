@@ -19,15 +19,15 @@ print(clean.tolist(), clean.nunique())
 print(clean.str.len().tolist())
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: metin-temizleme -->
-
 ```text
 str 4
 ['Izmir', 'Izmir', 'Izmir', 'Ankara', nan] 2
 [5.0, 5.0, 5.0, 6.0, nan]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: metin-temizleme -->
 
 - Python'un metin metotları (`strip`, `lower`, `title`, `replace`, `split`)
   sütunda `.str` üzerinden çalışır; döngü gerekmez.

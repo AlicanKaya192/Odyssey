@@ -105,15 +105,15 @@ print(f"{p:.1e}")
 print(round(low, 4), round(high, 4))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: analiz -->
-
 ```text
 0.1106 0.1315
 2.3e-04
 0.0098 0.032
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: analiz -->
 
 **3. Rapor.** "Yeni düğmede satın alma oranı %11,06 yerine
 %13,15 oldu: 2,1 puan fark (%95 güven aralığı

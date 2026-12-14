@@ -59,13 +59,13 @@ right = cross_val_score(pipe, X, y, cv=5).mean()
 print(round(wrong, 2), round(right, 2))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: secim-sizintisi -->
-
 ```text
 0.88 0.58
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: secim-sizintisi -->
 
 - Veri **tamamen rastgele**: 5000 gürültü sütunu, rastgele hedef. Gerçek
   başarı %50 civarı olmalı.

@@ -163,15 +163,15 @@ print(amount_roles("You refunded $10.00 but I paid more than that."))
 print(Counter(r for t in tickets for r in amount_roles(t["text"])))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: baglamla-anlam -->
-
 ```text
 ['refund']
 ['refund']
 Counter({'other': 193, 'refund': 80})
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: baglamla-anlam -->
 
 - 30 karakterlik sol pencere "refund" ya da "refunded" içeriyorsa tutar
   iade tutarı. 273 tutarın 80'i iade olarak işaretlendi.

@@ -230,16 +230,16 @@ print(describe("hi"))
 print(describe(True))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: tur-gore -->
-
 ```text
 integer 5
 list of 2
 something: 'hi'
 integer True
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tur-gore -->
 
 **`@singledispatch`** aynı adlı fonksiyonun ilk argümanın **türüne** göre
 farklı sürümünü çalıştırır; tür belirtimiyle (`value: int`) kayıt yapılır.

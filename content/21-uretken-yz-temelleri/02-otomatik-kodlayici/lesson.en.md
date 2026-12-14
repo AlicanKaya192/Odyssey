@@ -81,16 +81,16 @@ for k in [2, 8, 16, 32]:
     print(k, ((X_test - rebuilt) ** 2).mean().round(4))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: pca-yeniden-kurma -->
-
 ```text
 2 0.0539
 8 0.0245
 16 0.0115
 32 0.0026
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: pca-yeniden-kurma -->
 
 The error drops as the code grows: 32 numbers rebuild the 64 pixels almost
 perfectly. But PCA's limit is being linear: the shape of the digits may be

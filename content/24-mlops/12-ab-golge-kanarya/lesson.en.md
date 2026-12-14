@@ -64,15 +64,15 @@ scores = [round(accuracy(model, today), 3) for model in (old, new)]
 print("later, with labels:", scores)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: golge-modu -->
-
 ```text
 different answers: 298
 churn share: 0.586 vs 0.456
 later, with labels: [0.685, 0.821]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: golge-modu -->
 
 The first two lines are visible **without waiting** for labels: the two
 models decide differently for 298 customers, and the new model

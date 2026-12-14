@@ -142,16 +142,16 @@ print("site down 3 hours:", pillars(False, False, True))
 print("files locked, copy sold:", pillars(True, True, True))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: stunlar -->
-
 ```text
 grades leaked: ['C']
 amount changed: ['I']
 site down 3 hours: ['A']
 files locked, copy sold: ['C', 'I', 'A']
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: stunlar -->
 
 Son satır **fidye yazılımına** (ransomware) bir örnek: dosyaları şifreleyip
 açmak için para isteyen zararlı yazılım. Dosyalar kullanılamaz

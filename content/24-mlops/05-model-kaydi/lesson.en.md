@@ -231,16 +231,16 @@ for alias, version in entry["history"]:
     print(f"{alias} -> version {version}")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: geri-alma -->
-
 ```text
 production is version 1
 production -> version 1
 production -> version 3
 production -> version 1
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: geri-alma -->
 
 A **rollback** took as long as pointing an alias at an old version. It
 is the same idea as the deployment strategies in the CI/CD and DevOps

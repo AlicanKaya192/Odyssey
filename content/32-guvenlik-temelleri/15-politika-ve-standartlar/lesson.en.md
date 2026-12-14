@@ -154,15 +154,15 @@ print("missing:", missing)
 print("partial:", partial)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: kapsam -->
-
 ```text
 coverage: 40%
 missing: ['logging', 'patching']
 partial: ['mfa']
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kapsam -->
 
 `patching` is not in the status list at all: nobody asked. `status.get(c,
 "no")` counts the unknown as "no"; "we don't know" does not mean a control

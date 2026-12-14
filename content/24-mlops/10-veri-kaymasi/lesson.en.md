@@ -36,14 +36,14 @@ print("reference usage:", round(sum(column(reference, "usage_hours")) / 2000, 1)
 print("month 3 usage:", round(sum(column(month_rows(3), "usage_hours")) / 1000, 1))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: kullanim-ortalamasi -->
-
 ```text
 reference usage: 32.2
 month 3 usage: 27.5
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kullanim-ortalamasi -->
 
 ## PSI: binning and comparing
 

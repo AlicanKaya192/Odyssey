@@ -83,16 +83,16 @@ def check(text, rules):
 print(render_rules(RULES))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: kural-denetimi -->
-
 ```text
 Words: at most 20.
 Sentences: at most 1.
 Mention: Trail 40.
 Do not use: "
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kural-denetimi -->
 
 Şimdi bu kurallarla istenmiş bir özete gelebilecek dört **örnek yanıtı**
 denetleyelim:

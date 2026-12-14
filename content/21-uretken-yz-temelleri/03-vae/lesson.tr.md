@@ -79,13 +79,13 @@ z = mu + std * rng.normal(size=(10000, 2))
 print(z.mean(axis=0).round(2), z.std(axis=0).round(2))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: yeniden-parametrelendirme -->
-
 ```text
 [ 1.5 -0.5] [0.37 1.  ]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yeniden-parametrelendirme -->
 
 Örneklerin ortalaması $\mu$'ye, yayılımı $\sigma$'ya ($e^{-1} \approx 0{,}37$
 ve $e^{0} = 1$) oturuyor.

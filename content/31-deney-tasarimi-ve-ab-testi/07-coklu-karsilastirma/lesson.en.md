@@ -91,15 +91,15 @@ for method in ["bonferroni", "holm", "fdr_bh"]:
     print(method, *[m for m, r in zip(metrics, reject) if r])
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: duzeltme-yontemleri -->
-
 ```text
 bonferroni metric_01
 holm metric_01
 fdr_bh metric_01
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: duzeltme-yontemleri -->
 
 All three methods remove the two false alarms, but the truly affected
 `metric_02` and `metric_03` go too: on this dashboard only the largest

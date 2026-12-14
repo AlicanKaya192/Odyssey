@@ -111,10 +111,6 @@ for t in ["NOUN", "VERB"]:
     print(t, round(math.exp(log_emit(t, "book")), 3))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: gecis-yayim -->
-
 ```text
 DET NOUN 0.665
 DET VERB 0.0
@@ -122,6 +118,10 @@ PRON VERB 0.667
 NOUN 0.109
 VERB 0.056
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: gecis-yayim -->
 
 - DET'ten sonra NOUN gelme olasılığı yüksek, VERB neredeyse hiç. PRON'dan
   sonra çoğunlukla VERB.

@@ -56,14 +56,14 @@ print(round(pool, 4), round(se, 5), round(z, 3))
 print(round(2 * stats.norm.sf(abs(z)), 4))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: iki-oran -->
-
 ```text
 0.129 0.0075 2.935
 0.0033
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: iki-oran -->
 
 - Ortak oran 0,1290, farkın standart hatası 0,0075. Fark
   standart hatanın yaklaşık 2,9 katı.

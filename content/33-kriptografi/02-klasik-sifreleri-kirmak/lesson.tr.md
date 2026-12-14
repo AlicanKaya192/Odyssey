@@ -147,15 +147,15 @@ print("right at first try:", right)
 print("most common:", order[0], "->", guess[order[0]])
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: frekans-tahmini -->
-
 ```text
 letters in text: 22
 right at first try: 5
 most common: t -> e
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: frekans-tahmini -->
 
 İlk denemede yalnızca birkaç harf doğru çıktı: 704 harflik bir metinde
 sıklıklar İngilizcenin ortalamasına tam uymaz. Ama en sık harf `e`'ye

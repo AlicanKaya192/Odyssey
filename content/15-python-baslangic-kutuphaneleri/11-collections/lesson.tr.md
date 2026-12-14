@@ -21,10 +21,6 @@ print(counts["cat"], counts.total())
 print(Counter("mississippi").most_common(3))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: sayac -->
-
 ```text
 Counter({'the': 3, 'and': 2, 'cat': 1, 'dog': 1, 'bird': 1})
 3 0
@@ -32,6 +28,10 @@ Counter({'the': 3, 'and': 2, 'cat': 1, 'dog': 1, 'bird': 1})
 3 10
 [('i', 4), ('s', 4), ('p', 2)]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sayac -->
 
 - **`Counter(liste)`** her öğenin kaç kez geçtiğini sayar; bir sözlük gibi
   davranır.

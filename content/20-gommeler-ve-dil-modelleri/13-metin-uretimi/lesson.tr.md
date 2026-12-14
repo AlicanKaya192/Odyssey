@@ -79,13 +79,13 @@ def greedy():
 print(*greedy())
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: acgozlu -->
-
 ```text
 -7.46 hey there , the app .
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: acgozlu -->
 
 - Açgözlü seçim her seferinde **aynı** cümleyi üretir: rastgelelik yok.
 - Cümle kısa ve genel. Her adımın en olası kelimesi, en olası **cümleyi**

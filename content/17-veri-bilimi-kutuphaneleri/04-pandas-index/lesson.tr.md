@@ -20,10 +20,6 @@ print(jan.add(feb, fill_value=0).to_dict())
 print((jan.values + feb.values).tolist())
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: indeks-hizalama -->
-
 ```text
 Ankara    220.0
 Bursa       NaN
@@ -33,6 +29,10 @@ dtype: float64
 {'Ankara': 220.0, 'Bursa': 50.0, 'Izmir': 170.0, 'Konya': 40.0}
 [210, 180, 90]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: indeks-hizalama -->
 
 - `jan + feb` elemanları **sırayla** değil **etiketle** eşleştirir: Ankara
   Ankara'yla, İzmir İzmir'le. Buna **hizalama** (alignment) denir.

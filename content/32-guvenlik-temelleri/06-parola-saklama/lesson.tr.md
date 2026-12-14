@@ -160,14 +160,14 @@ print(record[:46] + "...")
 print(verify("sunshine1", record), verify("sunshine2", record))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: kayit-dogrulama -->
-
 ```text
 pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f...
 True False
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kayit-dogrulama -->
 
 Doğrulama, kaydın içindeki tuz ve yineleme sayısıyla aynı hesabı yeniden
 yapar ve sonucu karşılaştırır. Karşılaştırma `==` ile değil

@@ -96,13 +96,13 @@ ale = sle * aro
 print(f"SLE: {sle:.0f}  ALE: {ale:.0f}")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: ale -->
-
 ```text
 SLE: 200000  ALE: 20000
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ale -->
 
 This risk means an average loss of 20,000 every year. Now think of a
 control that costs 5,000 a year and lowers the chance of a leak to once in

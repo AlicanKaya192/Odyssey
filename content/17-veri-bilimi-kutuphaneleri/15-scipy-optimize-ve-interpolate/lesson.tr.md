@@ -801,16 +801,16 @@ print(round(float(spline(fine).min()), 2), round(float(pchip(fine).min()), 2))
 print(round(float(np.interp(15, hours, temp)), 2), round(float(spline(15)), 2))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: interpolasyon -->
-
 ```text
 18.5
 18.61 18.7
 9.65 10.0
 25.0 17.75
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: interpolasyon -->
 
 <figure class="fig">
 <svg style="stroke-linejoin:round;stroke-linecap:butt" xmlns:xlink="http://www.w3.org/1999/xlink" width="469.19952pt" height="224.39952pt" viewBox="0 0 469.19952 224.39952" xmlns="http://www.w3.org/2000/svg" version="1.1">

@@ -305,14 +305,14 @@ except ConfigError as error:
     print(error)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: hata-sinifi -->
-
 ```text
 8080
 port is missing or not a number
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: hata-sinifi -->
 
 `from error` asıl sebebi yeni hataya bağlıyor. Hata yakalanmazsa traceback
 ikisini de gösteriyor: önce `KeyError` ya da `ValueError`, arada

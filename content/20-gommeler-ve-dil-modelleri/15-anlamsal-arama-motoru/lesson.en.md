@@ -87,15 +87,15 @@ for i in np.argsort(-scores)[:3]:
     print(round(float(scores[i]), 3), articles[i]["title"])
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: arama-motoru -->
-
 ```text
 0.56 Lost, late or damaged parcels
 0.364 Refund or replacement for a damaged item
 0.275 Partial refunds
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: arama-motoru -->
 
 A query written with the misspelled "pakage" and "never", which does not
 appear in the articles, brings the parcel article to the top.

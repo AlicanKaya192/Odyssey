@@ -96,10 +96,6 @@ print(re.findall(r"\d+\.\d+", text), re.findall(r"\d.\d", "9.5 9x5"))
 print(re.findall(r"[^a-z\s]+", "abc DEF 12 gh!"))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: kaliplar -->
-
 ```text
 ['7', '1', '2', '9', '5']
 ['7', '12', '9', '5']
@@ -108,6 +104,10 @@ You can play this code step by step below; now and then it will ask you to guess
 ['9.5'] ['9.5', '9x5']
 ['DEF', '12', '!']
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kaliplar -->
 
 - `\d` found each digit separately; `\d+` the runs.
 - `[A-Z]\d+`: an uppercase letter followed by digits.

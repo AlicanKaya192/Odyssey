@@ -32,16 +32,16 @@ print(one_hot)
 print(cosine(cat, dog), cosine(cat, bread))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: tek-sicak -->
-
 ```text
 [[1. 0. 0.]
  [0. 1. 0.]
  [0. 0. 1.]]
 0.0 0.0
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tek-sicak -->
 
 The one-hot vectors of two different words are always orthogonal: the cosine
 is 0. In this representation "cat" is no closer to "dog" than to "bread". A

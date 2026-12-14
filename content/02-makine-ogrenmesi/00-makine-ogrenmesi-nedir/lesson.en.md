@@ -110,13 +110,13 @@ train, test = records[:split], records[split:]
 print(len(train), len(test))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: ayirma -->
-
 ```text
 3 1
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ayirma -->
 
 In practice you do not do this by hand (`train_test_split` exists, and it is
 in the next section), but you need to know what it does when you use it.

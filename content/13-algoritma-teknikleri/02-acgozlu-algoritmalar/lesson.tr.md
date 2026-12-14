@@ -127,13 +127,13 @@ def greedy_whole(items, capacity):
 print(fractional(items, 50), greedy_whole(items, 50))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: kesirli-sirt -->
-
 ```text
 240.0 160
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kesirli-sirt -->
 
 Bütün eşyalarda açgözlü yol 160 buldu (ilk iki eşya), oysa ikinci ve
 üçüncü eşya birlikte 220 değer ediyor. Bütün sırt çantasının doğru çözümü de

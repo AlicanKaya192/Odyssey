@@ -212,15 +212,15 @@ print(check(claims, 1000))
 print(check({**claims, "aud": "library-app"}, 900))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: iddia-denetimi -->
-
 ```text
 ok
 expired
 wrong audience
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: iddia-denetimi -->
 
 Burada zaman küçük bir sayı; gerçekte `exp` 1970'ten beri geçen saniyedir.
 Jetonların ömrü kısa tutulur (dakikalar): çalınan jeton kısa süre işe

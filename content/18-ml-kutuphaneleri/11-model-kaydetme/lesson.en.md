@@ -31,14 +31,14 @@ print(sorted(loaded), loaded["sklearn"])
 print(loaded["model"].feature_names_in_.tolist())
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: model-paketi -->
-
 ```text
 ['columns', 'cv_auc', 'model', 'sklearn', 'threshold'] 1.9.1
 ['age', 'income', 'visits', 'score']
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: model-paketi -->
 
 - `joblib.dump` saves any Python object, not just a model. A dictionary puts
   these **beside** the model: the scikit-learn version it was trained with,

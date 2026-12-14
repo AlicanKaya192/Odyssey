@@ -64,13 +64,13 @@ def find_largest(numbers):
 print(find_largest([3, 8, 2, 9, 4]))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: find-largest -->
-
 ```text
 9
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: find-largest -->
 
 "Python already has `max()`", you may say, and you are right. But inside
 `max()` exactly this loop is running. Someone who does not know what is

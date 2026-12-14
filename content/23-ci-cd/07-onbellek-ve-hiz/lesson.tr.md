@@ -70,16 +70,16 @@ print(cache_key("Linux", after))
 print(cache_key("Windows", before))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: onbellek-anahtari -->
-
 ```text
 pip-Linux-74c0ae9e3910
 pip-Linux-74c0ae9e3910
 pip-Linux-84b35b85d419
 pip-Windows-74c0ae9e3910
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: onbellek-anahtari -->
 
 - Aynı içerik → aynı anahtar: ikinci çalıştırma önbelleği bulur.
 - Tek bir sürüm numarası değişti → yeni anahtar: eski paketler

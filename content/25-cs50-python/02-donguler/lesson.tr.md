@@ -49,16 +49,16 @@ while i != 0:
     i = i - 1
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: geri-sayim -->
-
 ```text
 $ python cat.py
 meow
 meow
 meow
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: geri-sayim -->
 
 Döngünün bir kez dönmesine **yineleme** (iteration) denir. İnsanların saydığı
 gibi 1'den de sayabiliriz:

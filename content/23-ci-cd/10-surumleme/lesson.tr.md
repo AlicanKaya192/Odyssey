@@ -41,15 +41,15 @@ print(sorted(versions, key=as_tuple))
 print("1.10.0" > "1.9.0", as_tuple("1.10.0") > as_tuple("1.9.0"))
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: surum-siralama -->
-
 ```text
 ['0.9.12', '1.10.0', '1.2.3', '1.9.0']
 ['0.9.12', '1.2.3', '1.9.0', '1.10.0']
 False True
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: surum-siralama -->
 
 Parçaları sayıya çevirip **demet** (tuple) olarak karşılaştırınca doğru
 sıra çıkıyor: demetler de soldan sağa karşılaştırılır ama her parça bir

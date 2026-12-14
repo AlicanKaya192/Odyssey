@@ -176,14 +176,14 @@ words = "the cat sat on mat".split()
 print([zlib.crc32(w.encode()) % 8 for w in words])
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: karma -->
-
 ```text
 [3, 0, 1, 0, 0, 0, 2, 0]
 [6, 0, 0, 0, 2]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: karma -->
 
 Column 6 holds 2 because `the` occurs twice. But `cat`, `sat` and `on` fell into
 the same column (0): a **collision**. More columns mean fewer collisions;

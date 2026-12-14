@@ -52,15 +52,15 @@ for src, dst in flows:
     print(f"{src} -> {dst}:", "crosses boundary" if crosses else "same zone")
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: guven-siniri -->
-
 ```text
 student -> web app: crosses boundary
 web app -> grades db: same zone
 grades db -> web app: same zone
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: guven-siniri -->
 
 ## Ne ters gidebilir? STRIDE
 

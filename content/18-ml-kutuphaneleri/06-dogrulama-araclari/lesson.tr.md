@@ -112,10 +112,6 @@ for train, test in TimeSeriesSplit(n_splits=3, test_size=2, gap=1).split(X):
     print(train.min(), train.max(), test.tolist())
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: zaman-serisi-bolme -->
-
 ```text
 0 3 [4, 5]
 0 5 [6, 7]
@@ -126,6 +122,10 @@ gap=1
 0 6 [8, 9]
 0 8 [10, 11]
 ```
+
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: zaman-serisi-bolme -->
 
 - Her katta eğitim **hep geçmiş**, test hemen ardından gelen dönem. Eğitim
   penceresi her katta büyüyor (0–3, 0–5, 0–7, 0–9).

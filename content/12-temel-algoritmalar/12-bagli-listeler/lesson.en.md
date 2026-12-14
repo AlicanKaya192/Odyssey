@@ -87,13 +87,13 @@ def reverse(head):
 print(to_list(reverse(head)))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: reverse -->
-
 ```text
 [3, 2, 1, 0]
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: reverse -->
 
 `O(n)` time, `O(1)` extra memory: no new node was built, only the arrows
 turned. Order matters: skip step 1 and after step 2 you can no longer reach

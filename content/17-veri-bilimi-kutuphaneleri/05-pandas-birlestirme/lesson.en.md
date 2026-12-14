@@ -22,10 +22,6 @@ for how in ["inner", "left", "right", "outer"]:
 print(orders.merge(customers, on="customer", how="left"))
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: birlestirme-turleri -->
-
 ```text
 inner 3 [1, 2, 3]
 left 4 [1, 2, 3, 4]
@@ -37,6 +33,10 @@ outer 5 [1.0, 3.0, 2.0, nan, 4.0]
 2      3        10      40  Ada
 3      4        40      70  NaN
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: birlestirme-turleri -->
 
 `on="customer"` is the **key** column with the same name in both tables.
 Customer 40 has no record, customer 30 has no order; `how` chooses what

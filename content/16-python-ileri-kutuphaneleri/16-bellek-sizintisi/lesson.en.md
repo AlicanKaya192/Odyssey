@@ -31,16 +31,16 @@ del a
 print("after del")
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: sayac -->
-
 ```text
 2
 3
 freed a
 after del
 ```
+
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sayac -->
 
 - For every object Python counts **how many places point to it** (the
   reference count). `sys.getrefcount(a)` gives it; the call itself adds a
