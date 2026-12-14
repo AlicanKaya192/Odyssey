@@ -29,6 +29,10 @@ def init_db():
 init_db()
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tablo-kur -->
+
 - `sqlite3.connect(DB_PATH)`: dosyayı açar, yoksa oluşturur.
 - `IF NOT EXISTS`: program her açıldığında çalışıyor; tablo varsa
   dokunmuyor.

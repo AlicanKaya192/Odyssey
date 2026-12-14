@@ -90,6 +90,10 @@ def get_book(book_id: int):
     return books[book_id]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kitap-bul -->
+
 `raise HTTPException(...)` stops the function right there and answers the
 client with the given code and the body `{"detail": "Book not found"}`. We
 will see the details in the Error Responses section; for now knowing the

@@ -27,6 +27,10 @@ class Book(BaseModel):
     isbn: str | None = Field(default=None, pattern=r"^[0-9]{13}$")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: alan-kurallari -->
+
 - For numbers: `gt` (greater than), `ge` (greater or equal), `lt` (less
   than), `le` (less or equal).
 - For strings: `min_length`, `max_length` and `pattern` (a regular

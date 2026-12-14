@@ -1,0 +1,1187 @@
+{
+ "code": [
+  "from fastapi.testclient import TestClient",
+  "",
+  "from main import app",
+  "",
+  "client = TestClient(app)",
+  "",
+  "",
+  "def test_add_book():",
+  "    r = client.post(\"/books\", json={\"title\": \"Dune\", \"year\": 1965})",
+  "    assert r.status_code == 201",
+  "    assert r.json() == {\"id\": 1, \"title\": \"Dune\", \"year\": 1965}",
+  "",
+  "",
+  "def test_read_missing():",
+  "    r = client.get(\"/books/99\")",
+  "    assert r.status_code == 404",
+  "    assert r.json()[\"detail\"] == \"Book not found\""
+ ],
+ "setup": [
+  "import sys, types",
+  "main = types.ModuleType('main')",
+  "exec('''",
+  "from fastapi import FastAPI, HTTPException",
+  "from pydantic import BaseModel",
+  "app = FastAPI()",
+  "books = {}",
+  "class Book(BaseModel):",
+  "    title: str",
+  "    year: int",
+  "@app.post('/books', status_code=201)",
+  "def add_book(book: Book):",
+  "    books[len(books) + 1] = book.model_dump()",
+  "    return {'id': len(books), **book.model_dump()}",
+  "@app.get('/books/{book_id}')",
+  "def get_book(book_id: int):",
+  "    if book_id not in books:",
+  "        raise HTTPException(status_code=404, detail='Book not found')",
+  "    return books[book_id]",
+  "''', main.__dict__)",
+  "sys.modules['main'] = main"
+ ],
+ "extra": [
+  "test_add_book()",
+  "test_read_missing()",
+  "print(\"2 tests passed\")"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`TestClient` içe aktarılır.",
+    "en": "`TestClient` is imported."
+   },
+   "why": {
+    "tr": "`TestClient` sunucu açmadan uygulamaya istek gönderir. Hazırlıkta `main` modülü kuruldu: içinde dersin `main.py`'sini temsil eden küçük bir kitap API'si var (`POST /books`, `GET /books/{id}`).",
+    "en": "`TestClient` sends requests to the app without starting a server. In the setup a `main` module was created: it holds a small book API standing in for the lesson's `main.py` (`POST /books`, `GET /books/{id}`)."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Test edilecek `app`, `main` dosyasından alınır.",
+    "en": "The `app` to be tested is taken from the `main` file."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`client` oluşur ve `app`'e bağlanır.",
+    "en": "`client` is created and connected to `app`."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`test_add_book` işlevi tanımlanır; çalışmadı.",
+    "en": "The function `test_add_book` is defined; it has not run."
+   },
+   "why": {
+    "tr": "Adı `test_` ile başlayan işlevleri pytest (Python'un test aracı) kendisi bulup çalıştırır. Burada pytest yok; aşağıda çağrıları biz yapıyoruz.",
+    "en": "pytest (Python's testing tool) finds and runs functions whose names start with `test_` by itself. There is no pytest here; we make the calls ourselves below."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`test_read_missing` işlevi tanımlanır.",
+    "en": "The function `test_read_missing` is defined."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`test_add_book()` elle çağrılır.",
+    "en": "`test_add_book()` is called by hand."
+   },
+   "why": {
+    "tr": "Bu satırlar dersin parçası değil, denemek için eklendi. Gerçekte pytest bu çağrıyı kendisi yapar.",
+    "en": "These lines are not part of the lesson; they were added to try the code. In reality pytest makes this call itself."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`POST /books` isteği Dune ile gider; `r` `<Response [201 Created]>` olur.",
+    "en": "A `POST /books` request is sent with Dune; `r` becomes `<Response [201 Created]>`."
+   },
+   "why": {
+    "tr": "Test, kullanıcı gibi API'ye istek atar ve cevabı `r`'de tutar.",
+    "en": "The test sends a request to the API like a user and keeps the answer in `r`."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`assert r.status_code == 201`: durum kodu 201, doğrulama geçer.",
+    "en": "`assert r.status_code == 201`: the status code is 201, so the check passes."
+   },
+   "why": {
+    "tr": "`assert` (doğrula), koşul yanlışsa hata fırlatır ve test başarısız sayılır; doğruysa sessizce geçer.",
+    "en": "`assert` raises an error if the condition is false and the test counts as failed; if it is true it passes quietly."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`assert r.json() == {...}`: gelen cevap beklenen sözlüğe eşit, doğrulama geçer.",
+    "en": "`assert r.json() == {...}`: the answer equals the expected dictionary, so the check passes."
+   },
+   "why": {
+    "tr": "Beklenen değeri elle yazarız; API'nin cevabı değişirse test bunu yakalar.",
+    "en": "We write the expected value by hand; if the API's answer changes the test catches it."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`test_add_book` hatasız biter: test geçti.",
+    "en": "`test_add_book` ends without an error: the test passed."
+   },
+   "why": {
+    "tr": "pytest bir testin geçtiğini, hata fırlatmadan bitmesinden anlar.",
+    "en": "pytest knows a test passed because it ended without raising an error."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`test_read_missing()` elle çağrılır.",
+    "en": "`test_read_missing()` is called by hand."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`GET /books/99` isteği gider; `r` `<Response [404 Not Found]>` olur.",
+    "en": "A `GET /books/99` request is sent; `r` becomes `<Response [404 Not Found]>`."
+   },
+   "why": {
+    "tr": "99 numaralı kitap yok. Hata yanıtı da bir sonuçtur: test bu 404'ü beklemek için yazıldı.",
+    "en": "Book 99 does not exist. An error response is a result too: this test was written to expect the 404."
+   },
+   "ask": {
+    "type": "value",
+    "var": "r",
+    "choices": [
+     "<Response [404 Not Found]>",
+     "<Response [200 OK]>",
+     "<Response [500 Internal Server Error]>"
+    ],
+    "q": {
+     "tr": "Bu satırdan sonra `r` nedir?",
+     "en": "What is `r` after this line?"
+    },
+    "explain": {
+     "tr": "99 numaralı kitap kayıtlı değil, `get_book` 404 verir. 200 kitap bulunsaydı gelirdi; 500 sunucu hatasıdır, burada hata bilerek yönetildi.",
+     "en": "Book 99 is not stored, so `get_book` gives 404. 200 would come if the book were found; 500 is a server error, but here the error is handled on purpose."
+    }
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`assert r.status_code == 404`: durum kodu 404, doğrulama geçer.",
+    "en": "`assert r.status_code == 404`: the status code is 404, so the check passes."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`assert r.json()[\"detail\"] == ...`: hata mesajı `Book not found`, doğrulama geçer.",
+    "en": "`assert r.json()[\"detail\"] == ...`: the error message is `Book not found`, so the check passes."
+   },
+   "why": {
+    "tr": "Yalnızca durum koduna değil, mesaja da bakmak testi daha sıkı yapar.",
+    "en": "Checking the message and not only the status code makes the test stricter."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`test_read_missing` de hatasız biter: ikinci test geçti.",
+    "en": "`test_read_missing` also ends without an error: the second test passed."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`print` iki testin geçtiğini yazar.",
+    "en": "`print` shows that both tests passed."
+   },
+   "why": {
+    "tr": "Bu yazı yalnızca bizim denememizin sonucu. pytest bunu kendi özetiyle gösterir.",
+    "en": "This text is only the result of our try. pytest shows this in its own summary."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 2
+      },
+      "test_add_book": {
+       "r": "test_add_book",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 2
+      },
+      "test_add_book": {
+       "r": "test_add_book",
+       "t": "function"
+      },
+      "test_read_missing": {
+       "r": "test_read_missing",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 2
+      },
+      "test_add_book": {
+       "r": "test_add_book",
+       "t": "function"
+      },
+      "test_read_missing": {
+       "r": "test_read_missing",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "test_add_book",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 2
+      },
+      "test_add_book": {
+       "r": "test_add_book",
+       "t": "function"
+      },
+      "test_read_missing": {
+       "r": "test_read_missing",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "test_add_book",
+     "vars": {
+      "r": {
+       "r": "<Response [201 Created]>",
+       "t": "Response"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 2
+      },
+      "test_add_book": {
+       "r": "test_add_book",
+       "t": "function"
+      },
+      "test_read_missing": {
+       "r": "test_read_missing",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "test_add_book",
+     "vars": {
+      "r": {
+       "r": "<Response [201 Created]>",
+       "t": "Response"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 2
+      },
+      "test_add_book": {
+       "r": "test_add_book",
+       "t": "function"
+      },
+      "test_read_missing": {
+       "r": "test_read_missing",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "test_add_book",
+     "vars": {
+      "r": {
+       "r": "<Response [201 Created]>",
+       "t": "Response"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "value": "None",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 2
+      },
+      "test_add_book": {
+       "r": "test_add_book",
+       "t": "function"
+      },
+      "test_read_missing": {
+       "r": "test_read_missing",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 2
+      },
+      "test_add_book": {
+       "r": "test_add_book",
+       "t": "function"
+      },
+      "test_read_missing": {
+       "r": "test_read_missing",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "test_read_missing",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 2
+      },
+      "test_add_book": {
+       "r": "test_add_book",
+       "t": "function"
+      },
+      "test_read_missing": {
+       "r": "test_read_missing",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "test_read_missing",
+     "vars": {
+      "r": {
+       "r": "<Response [404 Not Found]>",
+       "t": "Response"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 2
+      },
+      "test_add_book": {
+       "r": "test_add_book",
+       "t": "function"
+      },
+      "test_read_missing": {
+       "r": "test_read_missing",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "test_read_missing",
+     "vars": {
+      "r": {
+       "r": "<Response [404 Not Found]>",
+       "t": "Response"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 2
+      },
+      "test_add_book": {
+       "r": "test_add_book",
+       "t": "function"
+      },
+      "test_read_missing": {
+       "r": "test_read_missing",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "test_read_missing",
+     "vars": {
+      "r": {
+       "r": "<Response [404 Not Found]>",
+       "t": "Response"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "kind": "return",
+   "value": "None",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 2
+      },
+      "test_add_book": {
+       "r": "test_add_book",
+       "t": "function"
+      },
+      "test_read_missing": {
+       "r": "test_read_missing",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 2
+      },
+      "test_add_book": {
+       "r": "test_add_book",
+       "t": "function"
+      },
+      "test_read_missing": {
+       "r": "test_read_missing",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "2 tests passed\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {}
+  }
+ ]
+}

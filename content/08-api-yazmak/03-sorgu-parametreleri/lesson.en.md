@@ -76,6 +76,10 @@ def list_books(page: int = 1, per_page: int = 2):
     return {"page": page, "total": len(books), "items": books[start:start + per_page]}
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sayfalama -->
+
 <figure class="fig">
   <div class="flow">
     <span class="node ok">Page 1<br><small>[0:2] Dune, Emma</small></span>

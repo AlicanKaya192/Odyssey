@@ -54,6 +54,10 @@ def increase():
     return state
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sayac -->
+
 `state` is defined **outside** the functions, at the top of the file: it
 stays in memory as long as the server is running, and every request sees
 the same dictionary. If we defined it inside the function, it would start

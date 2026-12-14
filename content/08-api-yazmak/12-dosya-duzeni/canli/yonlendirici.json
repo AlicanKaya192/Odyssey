@@ -1,0 +1,1419 @@
+{
+ "code": [
+  "from fastapi import APIRouter, HTTPException",
+  "",
+  "from models import Book",
+  "",
+  "router = APIRouter(prefix=\"/books\", tags=[\"books\"])",
+  "books = {1: {\"title\": \"Dune\", \"year\": 1965}}",
+  "",
+  "",
+  "@router.get(\"\")",
+  "def list_books():",
+  "    return books",
+  "",
+  "",
+  "@router.get(\"/{book_id}\")",
+  "def read_book(book_id: int):",
+  "    if book_id not in books:",
+  "        raise HTTPException(status_code=404, detail=\"Book not found\")",
+  "    return books[book_id]",
+  "",
+  "",
+  "@router.post(\"\", status_code=201)",
+  "def add_book(book: Book):",
+  "    ..."
+ ],
+ "setup": [
+  "import sys, types",
+  "from fastapi import FastAPI",
+  "from fastapi.testclient import TestClient",
+  "",
+  "models = types.ModuleType('models')",
+  "exec('from pydantic import BaseModel\\n\\n\\nclass Book(BaseModel):\\n    title: str\\n    year: int\\n', models.__dict__)",
+  "sys.modules['models'] = models",
+  "app = FastAPI()"
+ ],
+ "extra": [
+  "app.include_router(router)",
+  "client = TestClient(app)",
+  "print(client.get(\"/books\").json())",
+  "print(client.get(\"/books/1\").json())",
+  "print(client.get(\"/books/9\").status_code)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`APIRouter` ve `HTTPException` içe aktarılır.",
+    "en": "`APIRouter` and `HTTPException` are imported."
+   },
+   "why": {
+    "tr": "`APIRouter`, uç noktaları ayrı bir dosyada toplamak için küçük bir uygulama parçasıdır. Hazırlıkta `app` ve içinde `Book` modeli olan bir `models` modülü kuruldu.",
+    "en": "`APIRouter` is a small piece of an app for gathering endpoints in a separate file. In the setup, `app` and a `models` module holding the `Book` model were created."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`Book` modeli başka bir dosyadan (`models`) alınır.",
+    "en": "The `Book` model is taken from another file (`models`)."
+   },
+   "why": {
+    "tr": "Dosyaları bölmenin amacı bu: modeller bir yerde, uç noktalar başka bir yerde durur.",
+    "en": "This is the point of splitting files: models live in one place and endpoints in another."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`router` oluşur; bütün adresleri `/books` ile başlayacak.",
+    "en": "`router` is created; all its addresses will start with `/books`."
+   },
+   "why": {
+    "tr": "`prefix` (önek) her adresin başına eklenir; bu yüzden aşağıda her yere `/books` yazmak gerekmez.",
+    "en": "`prefix` is added to the start of every address, so there is no need to write `/books` everywhere below."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`books` sözlüğünde bir kitap var: 1 numaralı Dune.",
+    "en": "The `books` dictionary has one book: number 1, Dune."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`list_books`, `router`'a bağlanır: önek + boş adres = `GET /books`.",
+    "en": "`list_books` is connected to `router`: prefix + empty address = `GET /books`."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`read_book`, `router`'a bağlanır: önek + `/{book_id}` = `GET /books/{book_id}`.",
+    "en": "`read_book` is connected to `router`: prefix + `/{book_id}` = `GET /books/{book_id}`."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`add_book` bağlanır: `POST /books`.",
+    "en": "`add_book` is connected: `POST /books`."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "`app.include_router(router)` router'ı uygulamaya takar.",
+    "en": "`app.include_router(router)` plugs the router into the app."
+   },
+   "why": {
+    "tr": "Bu satır ve sonrakiler dersin bu bloğunda yok, denemek için eklendi; derste `include_router` ana dosyada yapılır. Takılana kadar `app` bu adresleri bilmez.",
+    "en": "This line and the ones after it are not in this block of the lesson; they were added to try the code. In the lesson `include_router` is done in the main file. Until it is plugged in, `app` does not know these addresses."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`client` oluşur.",
+    "en": "`client` is created."
+   },
+   "why": {
+    "tr": "`TestClient` sunucu açmadan uygulamaya istek gönderir.",
+    "en": "`TestClient` sends requests to the app without starting a server."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "`GET /books` isteği gelir.",
+    "en": "A `GET /books` request comes."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`return books` çalışır.",
+    "en": "`return books` runs."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     11,
+     16,
+     23
+    ],
+    "q": {
+     "tr": "`GET /books` isteği geldi. Hangi satır çalışır?",
+     "en": "A `GET /books` request came. Which line runs?"
+    },
+    "explain": {
+     "tr": "Önek + boş adres tam `/books` eder: bu `list_books`'tur, yani 11. satır. 16. satır `/books/{book_id}` adresi içindir; 23. satır POST uç noktasının gövdesi.",
+     "en": "Prefix + empty address makes exactly `/books`: that is `list_books`, line 11. Line 16 is for `/books/{book_id}`; line 23 is the body of the POST endpoint."
+    }
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "İşlev `books` sözlüğünü döndürür; ekrana `{'1': {...}}` yazılır.",
+    "en": "The function returns the `books` dictionary; `{'1': {...}}` is shown."
+   },
+   "why": {
+    "tr": "JSON'da anahtarlar hep metindir: sayı `1` ekranda `'1'` olur.",
+    "en": "In JSON keys are always text: the number `1` shows up as `'1'`."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "`GET /books/1` isteği gelir: önek + `/{book_id}` eşleşir, `book_id` 1 olur.",
+    "en": "A `GET /books/1` request comes: prefix + `/{book_id}` matches and `book_id` is 1."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "1 numaralı kitap var, koşul yanlış çıkar.",
+    "en": "Book 1 exists, so the condition is false."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`return books[book_id]` çalışır.",
+    "en": "`return books[book_id]` runs."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "Dune kitabı döner: `{'title': 'Dune', 'year': 1965}`.",
+    "en": "The book Dune is returned: `{'title': 'Dune', 'year': 1965}`."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`GET /books/9` isteği gelir; `book_id` 9 olur.",
+    "en": "A `GET /books/9` request comes; `book_id` is 9."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "9 numaralı kitap yok, koşul doğru çıkar.",
+    "en": "Book 9 does not exist, so the condition is true."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`raise HTTPException(...)` 404 hatasını fırlatır.",
+    "en": "`raise HTTPException(...)` raises a 404 error."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "İşlev hatayla biter; FastAPI 404 yanıtı kurar.",
+    "en": "The function ends with the error; FastAPI builds a 404 response."
+   },
+   "why": {
+    "tr": "Router'daki uç noktalar da `app`'teki gibi hata yanıtı verir; sunucu çökmez.",
+    "en": "Endpoints in a router give error responses just like those in `app`; the server does not crash."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "out",
+    "choices": [
+     "404",
+     "200",
+     "500"
+    ],
+    "q": {
+     "tr": "9 numaralı kitap yok. Ekrana ne yazar?",
+     "en": "Book 9 does not exist. What does the screen show?"
+    },
+    "explain": {
+     "tr": "Kitap bulunamayınca `read_book` 404 fırlatır. 200 başarı demektir; 500 sunucu hatasıdır, ama hata bilerek fırlatıldı ve yönetildi.",
+     "en": "When the book is not found `read_book` raises 404. 200 means success; 500 is a server error, but this error was raised on purpose and handled."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "APIRouter": {
+       "r": "APIRouter",
+       "t": "class"
+      },
+      "HTTPException": {
+       "r": "HTTPException",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "APIRouter": {
+       "r": "APIRouter",
+       "t": "class"
+      },
+      "HTTPException": {
+       "r": "HTTPException",
+       "t": "class"
+      },
+      "Book": {
+       "r": "Book",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "APIRouter": {
+       "r": "APIRouter",
+       "t": "class"
+      },
+      "HTTPException": {
+       "r": "HTTPException",
+       "t": "class"
+      },
+      "Book": {
+       "r": "Book",
+       "t": "class"
+      },
+      "router": {
+       "r": "APIRouter",
+       "t": "APIRouter",
+       "items": [
+        "lifespan_context: _DefaultLifespan",
+        "routes: []",
+        "redirect_slashes: True",
+        "default: <bound method Router.not_found of <fastapi.routing.APIRoute…",
+        "middleware_stack: <bound method APIRouter.app of <fastapi.routing.APIRouter o…",
+        "on_startup: []",
+        "on_shutdown: []",
+        "prefix: '/books'",
+        "tags: ['books']",
+        "dependencies: []",
+        "deprecated: None",
+        "include_in_schema: True"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "APIRouter": {
+       "r": "APIRouter",
+       "t": "class"
+      },
+      "HTTPException": {
+       "r": "HTTPException",
+       "t": "class"
+      },
+      "Book": {
+       "r": "Book",
+       "t": "class"
+      },
+      "router": {
+       "r": "APIRouter",
+       "t": "APIRouter",
+       "items": [
+        "lifespan_context: _DefaultLifespan",
+        "routes: []",
+        "redirect_slashes: True",
+        "default: <bound method Router.not_found of <fastapi.routing.APIRoute…",
+        "middleware_stack: <bound method APIRouter.app of <fastapi.routing.APIRouter o…",
+        "on_startup: []",
+        "on_shutdown: []",
+        "prefix: '/books'",
+        "tags: ['books']",
+        "dependencies: []",
+        "deprecated: None",
+        "include_in_schema: True"
+       ],
+       "ref": 2
+      },
+      "books": {
+       "r": "{1: {'title': 'Dune', 'year': 1965}}",
+       "t": "dict",
+       "items": [
+        "1: {'title': 'Dune', 'year': 1965}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "APIRouter": {
+       "r": "APIRouter",
+       "t": "class"
+      },
+      "HTTPException": {
+       "r": "HTTPException",
+       "t": "class"
+      },
+      "Book": {
+       "r": "Book",
+       "t": "class"
+      },
+      "router": {
+       "r": "APIRouter",
+       "t": "APIRouter",
+       "items": [
+        "lifespan_context: _DefaultLifespan",
+        "routes: [APIRoute(path='/books', name='list_books', methods=['GET']…",
+        "redirect_slashes: True",
+        "default: <bound method Router.not_found of <fastapi.routing.APIRoute…",
+        "middleware_stack: <bound method APIRouter.app of <fastapi.routing.APIRouter o…",
+        "on_startup: []",
+        "on_shutdown: []",
+        "prefix: '/books'",
+        "tags: ['books']",
+        "dependencies: []",
+        "deprecated: None",
+        "include_in_schema: True"
+       ],
+       "ref": 2
+      },
+      "books": {
+       "r": "{1: {'title': 'Dune', 'year': 1965}}",
+       "t": "dict",
+       "items": [
+        "1: {'title': 'Dune', 'year': 1965}"
+       ],
+       "ref": 3
+      },
+      "list_books": {
+       "r": "list_books",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "APIRouter": {
+       "r": "APIRouter",
+       "t": "class"
+      },
+      "HTTPException": {
+       "r": "HTTPException",
+       "t": "class"
+      },
+      "Book": {
+       "r": "Book",
+       "t": "class"
+      },
+      "router": {
+       "r": "APIRouter",
+       "t": "APIRouter",
+       "items": [
+        "lifespan_context: _DefaultLifespan",
+        "routes: [APIRoute(path='/books', name='list_books', methods=['GET']…",
+        "redirect_slashes: True",
+        "default: <bound method Router.not_found of <fastapi.routing.APIRoute…",
+        "middleware_stack: <bound method APIRouter.app of <fastapi.routing.APIRouter o…",
+        "on_startup: []",
+        "on_shutdown: []",
+        "prefix: '/books'",
+        "tags: ['books']",
+        "dependencies: []",
+        "deprecated: None",
+        "include_in_schema: True"
+       ],
+       "ref": 2
+      },
+      "books": {
+       "r": "{1: {'title': 'Dune', 'year': 1965}}",
+       "t": "dict",
+       "items": [
+        "1: {'title': 'Dune', 'year': 1965}"
+       ],
+       "ref": 3
+      },
+      "list_books": {
+       "r": "list_books",
+       "t": "function"
+      },
+      "read_book": {
+       "r": "read_book",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "APIRouter": {
+       "r": "APIRouter",
+       "t": "class"
+      },
+      "HTTPException": {
+       "r": "HTTPException",
+       "t": "class"
+      },
+      "Book": {
+       "r": "Book",
+       "t": "class"
+      },
+      "router": {
+       "r": "APIRouter",
+       "t": "APIRouter",
+       "items": [
+        "lifespan_context: _DefaultLifespan",
+        "routes: [APIRoute(path='/books', name='list_books', methods=['GET']…",
+        "redirect_slashes: True",
+        "default: <bound method Router.not_found of <fastapi.routing.APIRoute…",
+        "middleware_stack: <bound method APIRouter.app of <fastapi.routing.APIRouter o…",
+        "on_startup: []",
+        "on_shutdown: []",
+        "prefix: '/books'",
+        "tags: ['books']",
+        "dependencies: []",
+        "deprecated: None",
+        "include_in_schema: True"
+       ],
+       "ref": 2
+      },
+      "books": {
+       "r": "{1: {'title': 'Dune', 'year': 1965}}",
+       "t": "dict",
+       "items": [
+        "1: {'title': 'Dune', 'year': 1965}"
+       ],
+       "ref": 3
+      },
+      "list_books": {
+       "r": "list_books",
+       "t": "function"
+      },
+      "read_book": {
+       "r": "read_book",
+       "t": "function"
+      },
+      "add_book": {
+       "r": "add_book",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "APIRouter": {
+       "r": "APIRouter",
+       "t": "class"
+      },
+      "HTTPException": {
+       "r": "HTTPException",
+       "t": "class"
+      },
+      "Book": {
+       "r": "Book",
+       "t": "class"
+      },
+      "router": {
+       "r": "APIRouter",
+       "t": "APIRouter",
+       "items": [
+        "lifespan_context: _DefaultLifespan",
+        "routes: [APIRoute(path='/books', name='list_books', methods=['GET']…",
+        "redirect_slashes: True",
+        "default: <bound method Router.not_found of <fastapi.routing.APIRoute…",
+        "middleware_stack: <bound method APIRouter.app of <fastapi.routing.APIRouter o…",
+        "on_startup: []",
+        "on_shutdown: []",
+        "prefix: '/books'",
+        "tags: ['books']",
+        "dependencies: []",
+        "deprecated: None",
+        "include_in_schema: True"
+       ],
+       "ref": 2
+      },
+      "books": {
+       "r": "{1: {'title': 'Dune', 'year': 1965}}",
+       "t": "dict",
+       "items": [
+        "1: {'title': 'Dune', 'year': 1965}"
+       ],
+       "ref": 3
+      },
+      "list_books": {
+       "r": "list_books",
+       "t": "function"
+      },
+      "read_book": {
+       "r": "read_book",
+       "t": "function"
+      },
+      "add_book": {
+       "r": "add_book",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "APIRouter": {
+       "r": "APIRouter",
+       "t": "class"
+      },
+      "HTTPException": {
+       "r": "HTTPException",
+       "t": "class"
+      },
+      "Book": {
+       "r": "Book",
+       "t": "class"
+      },
+      "router": {
+       "r": "APIRouter",
+       "t": "APIRouter",
+       "items": [
+        "lifespan_context: _DefaultLifespan",
+        "routes: [APIRoute(path='/books', name='list_books', methods=['GET']…",
+        "redirect_slashes: True",
+        "default: <bound method Router.not_found of <fastapi.routing.APIRoute…",
+        "middleware_stack: <bound method APIRouter.app of <fastapi.routing.APIRouter o…",
+        "on_startup: []",
+        "on_shutdown: []",
+        "prefix: '/books'",
+        "tags: ['books']",
+        "dependencies: []",
+        "deprecated: None",
+        "include_in_schema: True"
+       ],
+       "ref": 2
+      },
+      "books": {
+       "r": "{1: {'title': 'Dune', 'year': 1965}}",
+       "t": "dict",
+       "items": [
+        "1: {'title': 'Dune', 'year': 1965}"
+       ],
+       "ref": 3
+      },
+      "list_books": {
+       "r": "list_books",
+       "t": "function"
+      },
+      "read_book": {
+       "r": "read_book",
+       "t": "function"
+      },
+      "add_book": {
+       "r": "add_book",
+       "t": "function"
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "list_books",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "list_books",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "value": "{1: {'title': 'Dune', 'year': 1965}}",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "APIRouter": {
+       "r": "APIRouter",
+       "t": "class"
+      },
+      "HTTPException": {
+       "r": "HTTPException",
+       "t": "class"
+      },
+      "Book": {
+       "r": "Book",
+       "t": "class"
+      },
+      "router": {
+       "r": "APIRouter",
+       "t": "APIRouter",
+       "items": [
+        "lifespan_context: _DefaultLifespan",
+        "routes: [APIRoute(path='/books', name='list_books', methods=['GET']…",
+        "redirect_slashes: True",
+        "default: <bound method Router.not_found of <fastapi.routing.APIRoute…",
+        "middleware_stack: <bound method APIRouter.app of <fastapi.routing.APIRouter o…",
+        "on_startup: []",
+        "on_shutdown: []",
+        "prefix: '/books'",
+        "tags: ['books']",
+        "dependencies: []",
+        "deprecated: None",
+        "include_in_schema: True"
+       ],
+       "ref": 2
+      },
+      "books": {
+       "r": "{1: {'title': 'Dune', 'year': 1965}}",
+       "t": "dict",
+       "items": [
+        "1: {'title': 'Dune', 'year': 1965}"
+       ],
+       "ref": 3
+      },
+      "list_books": {
+       "r": "list_books",
+       "t": "function"
+      },
+      "read_book": {
+       "r": "read_book",
+       "t": "function"
+      },
+      "add_book": {
+       "r": "add_book",
+       "t": "function"
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "{'1': {'title': 'Dune', 'year': 1965}}\n"
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "read_book",
+     "vars": {
+      "book_id": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "{'1': {'title': 'Dune', 'year': 1965}}\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "read_book",
+     "vars": {
+      "book_id": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "{'1': {'title': 'Dune', 'year': 1965}}\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "read_book",
+     "vars": {
+      "book_id": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "{'1': {'title': 'Dune', 'year': 1965}}\n"
+  },
+  {
+   "line": 18,
+   "kind": "return",
+   "value": "{'title': 'Dune', 'year': 1965}",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "APIRouter": {
+       "r": "APIRouter",
+       "t": "class"
+      },
+      "HTTPException": {
+       "r": "HTTPException",
+       "t": "class"
+      },
+      "Book": {
+       "r": "Book",
+       "t": "class"
+      },
+      "router": {
+       "r": "APIRouter",
+       "t": "APIRouter",
+       "items": [
+        "lifespan_context: _DefaultLifespan",
+        "routes: [APIRoute(path='/books', name='list_books', methods=['GET']…",
+        "redirect_slashes: True",
+        "default: <bound method Router.not_found of <fastapi.routing.APIRoute…",
+        "middleware_stack: <bound method APIRouter.app of <fastapi.routing.APIRouter o…",
+        "on_startup: []",
+        "on_shutdown: []",
+        "prefix: '/books'",
+        "tags: ['books']",
+        "dependencies: []",
+        "deprecated: None",
+        "include_in_schema: True"
+       ],
+       "ref": 2
+      },
+      "books": {
+       "r": "{1: {'title': 'Dune', 'year': 1965}}",
+       "t": "dict",
+       "items": [
+        "1: {'title': 'Dune', 'year': 1965}"
+       ],
+       "ref": 3
+      },
+      "list_books": {
+       "r": "list_books",
+       "t": "function"
+      },
+      "read_book": {
+       "r": "read_book",
+       "t": "function"
+      },
+      "add_book": {
+       "r": "add_book",
+       "t": "function"
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "{'1': {'title': 'Dune', 'year': 1965}}\n{'title': 'Dune', 'year': 1965}\n"
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "read_book",
+     "vars": {
+      "book_id": {
+       "r": "9",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "{'1': {'title': 'Dune', 'year': 1965}}\n{'title': 'Dune', 'year': 1965}\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "read_book",
+     "vars": {
+      "book_id": {
+       "r": "9",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "{'1': {'title': 'Dune', 'year': 1965}}\n{'title': 'Dune', 'year': 1965}\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "read_book",
+     "vars": {
+      "book_id": {
+       "r": "9",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "{'1': {'title': 'Dune', 'year': 1965}}\n{'title': 'Dune', 'year': 1965}\n"
+  },
+  {
+   "line": 17,
+   "kind": "return",
+   "value": "None",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "APIRouter": {
+       "r": "APIRouter",
+       "t": "class"
+      },
+      "HTTPException": {
+       "r": "HTTPException",
+       "t": "class"
+      },
+      "Book": {
+       "r": "Book",
+       "t": "class"
+      },
+      "router": {
+       "r": "APIRouter",
+       "t": "APIRouter",
+       "items": [
+        "lifespan_context: _DefaultLifespan",
+        "routes: [APIRoute(path='/books', name='list_books', methods=['GET']…",
+        "redirect_slashes: True",
+        "default: <bound method Router.not_found of <fastapi.routing.APIRoute…",
+        "middleware_stack: <bound method APIRouter.app of <fastapi.routing.APIRouter o…",
+        "on_startup: []",
+        "on_shutdown: []",
+        "prefix: '/books'",
+        "tags: ['books']",
+        "dependencies: []",
+        "deprecated: None",
+        "include_in_schema: True"
+       ],
+       "ref": 2
+      },
+      "books": {
+       "r": "{1: {'title': 'Dune', 'year': 1965}}",
+       "t": "dict",
+       "items": [
+        "1: {'title': 'Dune', 'year': 1965}"
+       ],
+       "ref": 3
+      },
+      "list_books": {
+       "r": "list_books",
+       "t": "function"
+      },
+      "read_book": {
+       "r": "read_book",
+       "t": "function"
+      },
+      "add_book": {
+       "r": "add_book",
+       "t": "function"
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "{'1': {'title': 'Dune', 'year': 1965}}\n{'title': 'Dune', 'year': 1965}\n404\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "FastAPI": {
+     "r": "FastAPI",
+     "t": "class"
+    },
+    "TestClient": {
+     "r": "TestClient",
+     "t": "class"
+    },
+    "app": {
+     "r": "FastAPI",
+     "t": "FastAPI",
+     "items": [
+      "debug: False",
+      "title: 'FastAPI'",
+      "summary: None",
+      "description: ''",
+      "version: '0.1.0'",
+      "terms_of_service: None",
+      "contact: None",
+      "license_info: None",
+      "openapi_url: '/openapi.json'",
+      "openapi_tags: None",
+      "root_path_in_servers: True",
+      "docs_url: '/docs'"
+     ],
+     "ref": 1
+    }
+   }
+  }
+ ]
+}

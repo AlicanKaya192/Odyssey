@@ -86,6 +86,10 @@ def get_book(book_id: int):
     return books[book_id]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kitap-bul -->
+
 `raise HTTPException(...)` işlevi o an durdurup istemciye verilen kod ve
 `{"detail": "Book not found"}` gövdesiyle cevap veriyor. Ayrıntısını Hata
 Yanıtları bölümünde göreceğiz; şimdilik kalıbı bilmen yeter.

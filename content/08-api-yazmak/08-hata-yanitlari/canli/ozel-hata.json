@@ -1,0 +1,970 @@
+{
+ "code": [
+  "from fastapi import Request",
+  "from fastapi.responses import JSONResponse",
+  "",
+  "",
+  "@app.exception_handler(OutOfStock)",
+  "def out_of_stock_handler(request: Request, exc: OutOfStock):",
+  "    return JSONResponse(status_code=409,",
+  "                        content={\"error\": \"out_of_stock\", \"item\": exc.item})",
+  "",
+  "",
+  "@app.post(\"/buy/{item}\")",
+  "def buy(item: str):",
+  "    take(item)",
+  "    return {\"item\": item, \"left\": stock[item]}"
+ ],
+ "setup": [
+  "from fastapi import FastAPI",
+  "",
+  "app = FastAPI()",
+  "stock = {\"pen\": 3, \"book\": 0}",
+  "",
+  "class OutOfStock(Exception):",
+  "    def __init__(self, item: str):",
+  "        self.item = item",
+  "",
+  "def take(item: str):",
+  "    if stock[item] == 0:",
+  "        raise OutOfStock(item)",
+  "    stock[item] -= 1"
+ ],
+ "extra": [
+  "from fastapi.testclient import TestClient",
+  "client = TestClient(app)",
+  "print(client.post(\"/buy/pen\").json())",
+  "print(client.post(\"/buy/book\").json())"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`Request` içe aktarılır.",
+    "en": "`Request` is imported."
+   },
+   "why": {
+    "tr": "Hata işleyicisi isteği de parametre olarak alır. Hazırlıkta `app`, `stock`, `OutOfStock` hatası ve `take` işlevi kuruldu: `take` stokta yoksa `OutOfStock` fırlatır, varsa stoğu bir azaltır.",
+    "en": "An error handler also receives the request as a parameter. In the setup, `app`, `stock`, the `OutOfStock` error and the `take` function were created: `take` raises `OutOfStock` when the item is out of stock and otherwise lowers the stock by one."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`JSONResponse` içe aktarılır.",
+    "en": "`JSONResponse` is imported."
+   },
+   "why": {
+    "tr": "Durum kodunu ve gövdeyi kendimiz belirleyen bir yanıt kurmak için.",
+    "en": "It lets us build a response whose status code and body we choose ourselves."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`OutOfStock` hatası için bir işleyici (handler) kaydedilir; işleyici henüz çalışmadı.",
+    "en": "A handler for the `OutOfStock` error is registered; the handler has not run yet."
+   },
+   "why": {
+    "tr": "\"Uygulamanın herhangi bir yerinde `OutOfStock` fırlatılırsa yanıtı bu işleyici hazırlasın\" demek.",
+    "en": "It means \"if `OutOfStock` is raised anywhere in the app, let this handler prepare the response\"."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`POST /buy/{item}` adresi `buy` işlevine bağlanır.",
+    "en": "`POST /buy/{item}` is connected to `buy`."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`TestClient` içe aktarılır.",
+    "en": "`TestClient` is imported."
+   },
+   "why": {
+    "tr": "Bu satırlar dersin parçası değil, denemek için eklendi. `TestClient`, FastAPI'nin deneme istemcisidir: sunucu açmadan uygulamaya istek gönderir.",
+    "en": "These lines are not part of the lesson; they were added to try the code. `TestClient` is FastAPI's test client: it sends requests to the app without starting a server."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`client` oluşur.",
+    "en": "`client` is created."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`POST /buy/pen` isteği gelir; `item` `'pen'` olur.",
+    "en": "A `POST /buy/pen` request comes; `item` is `'pen'`."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`take('pen')` çağrılır: stokta 3 kalem vardı, biri alınır.",
+    "en": "`take('pen')` is called: there were 3 pens in stock, one is taken."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`return` çalışır.",
+    "en": "`return` runs."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "Cevap `{'item': 'pen', 'left': 2}`: stokta 2 kalem kaldı.",
+    "en": "The answer is `{'item': 'pen', 'left': 2}`: 2 pens are left in stock."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`POST /buy/book` isteği gelir; `item` `'book'`, stokta hiç kitap yok (0).",
+    "en": "A `POST /buy/book` request comes; `item` is `'book'` and there are no books in stock (0)."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`take('book')` çağrılır.",
+    "en": "`take('book')` is called."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`take`, `OutOfStock('book')` hatasını fırlatır; `buy` işlevi `return` demeden hatayla çıkar.",
+    "en": "`take` raises the `OutOfStock('book')` error; `buy` leaves with the error instead of returning."
+   },
+   "why": {
+    "tr": "Hata `buy` içinde yakalanmadı, bu yüzden FastAPI hatanın türüne bakıp kayıtlı işleyiciyi arar.",
+    "en": "The error was not caught inside `buy`, so FastAPI looks at the type of the error and searches for a registered handler."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "İşleyici `request` ve `exc` (`OutOfStock('book')`) ile çalışır ve yanıtı kurar.",
+    "en": "The handler runs with `request` and `exc` (`OutOfStock('book')`) and builds the response."
+   },
+   "why": {
+    "tr": "`exc.item`, hatayı fırlatırken taşıdığımız ürün adıdır; yanıtın içine konur.",
+    "en": "`exc.item` is the item name we carried when raising the error; it goes into the response."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     7,
+     14,
+     13
+    ],
+    "q": {
+     "tr": "`OutOfStock` fırlatıldı. Şimdi hangi satır çalışır?",
+     "en": "`OutOfStock` was raised. Which line runs now?"
+    },
+    "explain": {
+     "tr": "`buy`'ın 14. satırı çalışmaz: hata işlevi yarıda bırakır. FastAPI kayıtlı işleyiciyi (7. satır) çağırır.",
+     "en": "Line 14 of `buy` does not run: the error cuts the function short. FastAPI calls the registered handler (line 7)."
+    }
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Yanıt `{'error': 'out_of_stock', 'item': 'book'}` olur; durum kodu 409 (çakışma).",
+    "en": "The response is `{'error': 'out_of_stock', 'item': 'book'}`; the status code is 409 (conflict)."
+   },
+   "why": {
+    "tr": "İş mantığı (`take`) HTTP'yi bilmiyor, yalnızca kendi hatasını fırlatıyor. Hatayı yanıta çevirmek tek yerde, işleyicide yapılıyor.",
+    "en": "The business logic (`take`) knows nothing about HTTP; it only raises its own error. Turning the error into a response happens in one place, the handler."
+   },
+   "kind": "return"
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "stock": {
+       "r": "{'pen': 3, 'book': 0}",
+       "t": "dict",
+       "items": [
+        "'pen': 3",
+        "'book': 0"
+       ],
+       "ref": 2
+      },
+      "OutOfStock": {
+       "r": "OutOfStock",
+       "t": "class"
+      },
+      "take": {
+       "r": "take",
+       "t": "function"
+      },
+      "Request": {
+       "r": "Request",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "stock": {
+       "r": "{'pen': 3, 'book': 0}",
+       "t": "dict",
+       "items": [
+        "'pen': 3",
+        "'book': 0"
+       ],
+       "ref": 2
+      },
+      "OutOfStock": {
+       "r": "OutOfStock",
+       "t": "class"
+      },
+      "take": {
+       "r": "take",
+       "t": "function"
+      },
+      "Request": {
+       "r": "Request",
+       "t": "class"
+      },
+      "JSONResponse": {
+       "r": "JSONResponse",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "stock": {
+       "r": "{'pen': 3, 'book': 0}",
+       "t": "dict",
+       "items": [
+        "'pen': 3",
+        "'book': 0"
+       ],
+       "ref": 2
+      },
+      "OutOfStock": {
+       "r": "OutOfStock",
+       "t": "class"
+      },
+      "take": {
+       "r": "take",
+       "t": "function"
+      },
+      "Request": {
+       "r": "Request",
+       "t": "class"
+      },
+      "JSONResponse": {
+       "r": "JSONResponse",
+       "t": "class"
+      },
+      "out_of_stock_handler": {
+       "r": "out_of_stock_handler",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "stock": {
+       "r": "{'pen': 3, 'book': 0}",
+       "t": "dict",
+       "items": [
+        "'pen': 3",
+        "'book': 0"
+       ],
+       "ref": 2
+      },
+      "OutOfStock": {
+       "r": "OutOfStock",
+       "t": "class"
+      },
+      "take": {
+       "r": "take",
+       "t": "function"
+      },
+      "Request": {
+       "r": "Request",
+       "t": "class"
+      },
+      "JSONResponse": {
+       "r": "JSONResponse",
+       "t": "class"
+      },
+      "out_of_stock_handler": {
+       "r": "out_of_stock_handler",
+       "t": "function"
+      },
+      "buy": {
+       "r": "buy",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "stock": {
+       "r": "{'pen': 3, 'book': 0}",
+       "t": "dict",
+       "items": [
+        "'pen': 3",
+        "'book': 0"
+       ],
+       "ref": 2
+      },
+      "OutOfStock": {
+       "r": "OutOfStock",
+       "t": "class"
+      },
+      "take": {
+       "r": "take",
+       "t": "function"
+      },
+      "Request": {
+       "r": "Request",
+       "t": "class"
+      },
+      "JSONResponse": {
+       "r": "JSONResponse",
+       "t": "class"
+      },
+      "out_of_stock_handler": {
+       "r": "out_of_stock_handler",
+       "t": "function"
+      },
+      "buy": {
+       "r": "buy",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "stock": {
+       "r": "{'pen': 3, 'book': 0}",
+       "t": "dict",
+       "items": [
+        "'pen': 3",
+        "'book': 0"
+       ],
+       "ref": 2
+      },
+      "OutOfStock": {
+       "r": "OutOfStock",
+       "t": "class"
+      },
+      "take": {
+       "r": "take",
+       "t": "function"
+      },
+      "Request": {
+       "r": "Request",
+       "t": "class"
+      },
+      "JSONResponse": {
+       "r": "JSONResponse",
+       "t": "class"
+      },
+      "out_of_stock_handler": {
+       "r": "out_of_stock_handler",
+       "t": "function"
+      },
+      "buy": {
+       "r": "buy",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "buy",
+     "vars": {
+      "item": {
+       "r": "'pen'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "buy",
+     "vars": {
+      "item": {
+       "r": "'pen'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "buy",
+     "vars": {
+      "item": {
+       "r": "'pen'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "kind": "return",
+   "value": "{'item': 'pen', 'left': 2}",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "stock": {
+       "r": "{'pen': 2, 'book': 0}",
+       "t": "dict",
+       "items": [
+        "'pen': 2",
+        "'book': 0"
+       ],
+       "ref": 2
+      },
+      "OutOfStock": {
+       "r": "OutOfStock",
+       "t": "class"
+      },
+      "take": {
+       "r": "take",
+       "t": "function"
+      },
+      "Request": {
+       "r": "Request",
+       "t": "class"
+      },
+      "JSONResponse": {
+       "r": "JSONResponse",
+       "t": "class"
+      },
+      "out_of_stock_handler": {
+       "r": "out_of_stock_handler",
+       "t": "function"
+      },
+      "buy": {
+       "r": "buy",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "{'item': 'pen', 'left': 2}\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "buy",
+     "vars": {
+      "item": {
+       "r": "'book'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "{'item': 'pen', 'left': 2}\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "buy",
+     "vars": {
+      "item": {
+       "r": "'book'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "{'item': 'pen', 'left': 2}\n"
+  },
+  {
+   "line": 13,
+   "kind": "return",
+   "value": "None",
+   "stack": [
+    {
+     "func": "out_of_stock_handler",
+     "vars": {
+      "request": {
+       "r": "Request",
+       "t": "Request",
+       "items": [
+        "scope: {'type': 'http', 'http_version': '1.1', 'method': 'POST', '…",
+        "_receive: <function _TestClientTransport.handle_request.<locals>.rece…",
+        "_send: <function wrap_app_handling_exceptions.<locals>.wrapped_app…",
+        "_stream_consumed: False",
+        "_is_disconnected: False",
+        "_form: None",
+        "_query_params: QueryParams('')",
+        "_headers: Headers({'host': 'testserver', 'content-length': '0', 'acce…",
+        "_cookies: {}"
+       ],
+       "ref": 5
+      },
+      "exc": {
+       "r": "OutOfStock('book')",
+       "t": "OutOfStock"
+      }
+     }
+    }
+   ],
+   "out": "{'item': 'pen', 'left': 2}\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "out_of_stock_handler",
+     "vars": {
+      "request": {
+       "r": "Request",
+       "t": "Request",
+       "items": [
+        "scope: {'type': 'http', 'http_version': '1.1', 'method': 'POST', '…",
+        "_receive: <function _TestClientTransport.handle_request.<locals>.rece…",
+        "_send: <function wrap_app_handling_exceptions.<locals>.wrapped_app…",
+        "_stream_consumed: False",
+        "_is_disconnected: False",
+        "_form: None",
+        "_query_params: QueryParams('')",
+        "_headers: Headers({'host': 'testserver', 'content-length': '0', 'acce…",
+        "_cookies: {}"
+       ],
+       "ref": 5
+      },
+      "exc": {
+       "r": "OutOfStock('book')",
+       "t": "OutOfStock"
+      }
+     }
+    }
+   ],
+   "out": "{'item': 'pen', 'left': 2}\n"
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "value": "JSONResponse",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "stock": {
+       "r": "{'pen': 2, 'book': 0}",
+       "t": "dict",
+       "items": [
+        "'pen': 2",
+        "'book': 0"
+       ],
+       "ref": 2
+      },
+      "OutOfStock": {
+       "r": "OutOfStock",
+       "t": "class"
+      },
+      "take": {
+       "r": "take",
+       "t": "function"
+      },
+      "Request": {
+       "r": "Request",
+       "t": "class"
+      },
+      "JSONResponse": {
+       "r": "JSONResponse",
+       "t": "class"
+      },
+      "out_of_stock_handler": {
+       "r": "out_of_stock_handler",
+       "t": "function"
+      },
+      "buy": {
+       "r": "buy",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "{'item': 'pen', 'left': 2}\n{'error': 'out_of_stock', 'item': 'book'}\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "FastAPI": {
+     "r": "FastAPI",
+     "t": "class"
+    },
+    "app": {
+     "r": "FastAPI",
+     "t": "FastAPI",
+     "items": [
+      "debug: False",
+      "title: 'FastAPI'",
+      "summary: None",
+      "description: ''",
+      "version: '0.1.0'",
+      "terms_of_service: None",
+      "contact: None",
+      "license_info: None",
+      "openapi_url: '/openapi.json'",
+      "openapi_tags: None",
+      "root_path_in_servers: True",
+      "docs_url: '/docs'"
+     ],
+     "ref": 1
+    },
+    "stock": {
+     "r": "{'pen': 3, 'book': 0}",
+     "t": "dict",
+     "items": [
+      "'pen': 3",
+      "'book': 0"
+     ],
+     "ref": 2
+    },
+    "OutOfStock": {
+     "r": "OutOfStock",
+     "t": "class"
+    },
+    "take": {
+     "r": "take",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

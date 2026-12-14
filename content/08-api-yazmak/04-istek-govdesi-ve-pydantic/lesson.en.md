@@ -37,6 +37,10 @@ def add_book(book: Book):
     return {"id": len(books), **book.model_dump()}
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kitap-ekle -->
+
 - `book: Book`: the body must fit the `Book` template.
 - `book.title`, `book.year`: fields are reached with a dot.
 - `book.model_dump()`: turns the model into a dictionary; `**` unpacks it

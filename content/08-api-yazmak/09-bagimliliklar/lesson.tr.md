@@ -34,6 +34,10 @@ def list_authors(page: Annotated[dict, Depends(paging)]):
     return {"page": page}
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sayfalama-bagimliligi -->
+
 - `paging` sıradan bir işlev. Parametreleri uç noktanınkiler gibi okunuyor:
   burada sorgudan.
 - `Depends(paging)`: "bu parametrenin değeri `paging`'in döndürdüğü olsun".

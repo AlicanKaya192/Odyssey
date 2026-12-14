@@ -53,6 +53,10 @@ def read_book(book_id: int):
     ...
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: belge -->
+
 | Code | In the docs |
 |---|---|
 | `tags=["books"]` | Under the "books" heading |

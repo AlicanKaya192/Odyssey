@@ -43,6 +43,10 @@ def create_user(user: UserIn):
     return users[new_id]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yanit-modeli -->
+
 İşlev şifreli sözlüğü döndürüyor, ama cevap:
 
 ```text

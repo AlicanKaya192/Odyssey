@@ -141,6 +141,10 @@ def signup(email: str, tasks: BackgroundTasks):
     return {"queued": True}
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: arka-plan -->
+
 We measured with a real server (uvicorn):
 
 ```text

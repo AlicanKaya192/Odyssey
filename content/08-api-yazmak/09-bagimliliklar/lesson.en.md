@@ -34,6 +34,10 @@ def list_authors(page: Annotated[dict, Depends(paging)]):
     return {"page": page}
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sayfalama-bagimliligi -->
+
 - `paging` is an ordinary function. Its parameters are read like an
   endpoint's: here, from the query.
 - `Depends(paging)`: "this parameter's value is whatever `paging` returns".

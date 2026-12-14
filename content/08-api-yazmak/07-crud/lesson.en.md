@@ -150,6 +150,10 @@ def update_book(book_id: int, patch: BookPatch) -> BookOut:
     return record
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kismi-guncelle -->
+
 The trick is `exclude_unset=True`. When `{"year": 1966}` is sent:
 
 ```text

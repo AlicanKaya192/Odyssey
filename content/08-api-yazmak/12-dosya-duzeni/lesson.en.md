@@ -52,6 +52,10 @@ def add_book(book: Book):
     ...
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yonlendirici -->
+
 - `APIRouter` gathers endpoints like `app` does, but doesn't run on its own;
   it has to be **added** to an application.
 - `prefix="/books"`: added to the start of every address in this file.

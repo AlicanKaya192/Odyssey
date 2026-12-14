@@ -1,0 +1,1007 @@
+{
+ "code": [
+  "from typing import Annotated",
+  "from fastapi import Depends, FastAPI, Query",
+  "",
+  "app = FastAPI()",
+  "",
+  "",
+  "def paging(limit: Annotated[int, Query(ge=1, le=50)] = 10,",
+  "           offset: Annotated[int, Query(ge=0)] = 0):",
+  "    return {\"limit\": limit, \"offset\": offset}",
+  "",
+  "",
+  "@app.get(\"/books\")",
+  "def list_books(page: Annotated[dict, Depends(paging)]):",
+  "    items = list(books.values())",
+  "    return items[page[\"offset\"]:page[\"offset\"] + page[\"limit\"]]",
+  "",
+  "",
+  "@app.get(\"/authors\")",
+  "def list_authors(page: Annotated[dict, Depends(paging)]):",
+  "    return {\"page\": page}"
+ ],
+ "setup": [
+  "books = {1: {\"title\": \"Dune\"}, 2: {\"title\": \"Emma\"}, 3: {\"title\": \"Ulysses\"}}"
+ ],
+ "extra": [
+  "from fastapi.testclient import TestClient",
+  "client = TestClient(app)",
+  "print(client.get(\"/books?limit=2\").json())",
+  "print(client.get(\"/books?limit=99\").status_code)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`Annotated` içe aktarılır.",
+    "en": "`Annotated` is imported."
+   },
+   "why": {
+    "tr": "Bir tipe ek bilgi iliştirmek için kullanılır. Hazırlıkta üç kitaplık `books` sözlüğü kuruldu.",
+    "en": "It is used to attach extra information to a type. In the setup, a `books` dictionary with three books was created."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`Depends`, `FastAPI` ve `Query` içe aktarılır.",
+    "en": "`Depends`, `FastAPI` and `Query` are imported."
+   },
+   "why": {
+    "tr": "`Query` sorgu parametresine kural eklemek, `Depends` bir işlevi bağımlılık olarak bağlamak için.",
+    "en": "`Query` adds a rule to a query parameter; `Depends` connects a function as a dependency."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`app` oluşur.",
+    "en": "`app` is created."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`paging` sıradan bir işlev olarak tanımlanır; içi henüz çalışmadı.",
+    "en": "`paging` is defined as an ordinary function; its body has not run yet."
+   },
+   "why": {
+    "tr": "Kuralları: `limit` 1 ile 50 arasında (varsayılan 10), `offset` en az 0 (varsayılan 0).",
+    "en": "Its rules: `limit` between 1 and 50 (default 10), `offset` at least 0 (default 0)."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`GET /books` adresi `list_books`'a bağlanır; `page` değeri `Depends(paging)` ile `paging`'den gelecek.",
+    "en": "`GET /books` is connected to `list_books`; the value of `page` will come from `paging` through `Depends(paging)`."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`GET /authors` adresi de aynı `paging`'i kullanır.",
+    "en": "`GET /authors` uses the same `paging`."
+   },
+   "why": {
+    "tr": "Sayfalama kuralları tek yerde yazıldı, iki uç noktada geçerli.",
+    "en": "The paging rules are written in one place and apply to both endpoints."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`TestClient` içe aktarılır.",
+    "en": "`TestClient` is imported."
+   },
+   "why": {
+    "tr": "Bu satırlar dersin parçası değil, denemek için eklendi. `TestClient`, FastAPI'nin deneme istemcisidir: sunucu açmadan uygulamaya istek gönderir.",
+    "en": "These lines are not part of the lesson; they were added to try the code. `TestClient` is FastAPI's test client: it sends requests to the app without starting a server."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`client` oluşur.",
+    "en": "`client` is created."
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "`GET /books?limit=2` isteği gelir; FastAPI önce `paging`'i çalıştırır, çünkü `list_books` onun sonucunu bekliyor.",
+    "en": "A `GET /books?limit=2` request comes; FastAPI runs `paging` first because `list_books` waits for its result."
+   },
+   "why": {
+    "tr": "Bağımlılık, uç noktadan önce çalışan bir işlevdir.",
+    "en": "A dependency is a function that runs before the endpoint."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`paging`, `limit` 2 ve varsayılan `offset` 0 ile çalışır.",
+    "en": "`paging` runs with `limit` 2 and the default `offset` 0."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`paging` `{'limit': 2, 'offset': 0}` döndürür; bu `list_books`'a `page` olarak girer.",
+    "en": "`paging` returns `{'limit': 2, 'offset': 0}`; it goes into `list_books` as `page`."
+   },
+   "why": {
+    "tr": "Uç nokta, kuralları kendisi yazmadan hazır ve denetlenmiş değerleri alır.",
+    "en": "The endpoint receives ready, checked values without writing the rules itself."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "value",
+    "var": "page",
+    "choices": [
+     "{'limit': 2, 'offset': 0}",
+     "2",
+     "{'limit': 10, 'offset': 0}"
+    ],
+    "q": {
+     "tr": "`list_books`'ta `page` şimdi nedir?",
+     "en": "What is `page` in `list_books` now?"
+    },
+    "explain": {
+     "tr": "`page`, bağımlılığın döndürdüğü sözlüktür: `limit` istekten gelen 2, `offset` varsayılan 0. 10 yalnızca `limit` hiç gönderilmeseydi geçerdi.",
+     "en": "`page` is the dictionary the dependency returned: `limit` is the 2 from the request and `offset` is the default 0. 10 would apply only if `limit` had not been sent."
+    }
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`items` üç kitaplık bir liste olur.",
+    "en": "`items` becomes a list of three books."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`items[0:2]` alınır: ilk iki kitap.",
+    "en": "`items[0:2]` is taken: the first two books."
+   },
+   "why": {
+    "tr": "Başlangıç `offset`, bitiş `offset + limit`; dilimde bitiş dahil değildir.",
+    "en": "The start is `offset` and the end is `offset + limit`; in a slice the end is not included."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Cevap Dune ve Emma'dan oluşan liste.",
+    "en": "The answer is a list with Dune and Emma."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "`GET /books?limit=99` isteği gelir: 99, `le=50` kuralını aşıyor; FastAPI 422 döndürür, ne `paging`'in içi ne `list_books` çalışır.",
+    "en": "A `GET /books?limit=99` request comes: 99 breaks the `le=50` rule; FastAPI returns 422 and neither the body of `paging` nor `list_books` runs."
+   },
+   "why": {
+    "tr": "Bağımlılıktaki kural da denetlenir; kural ihlalinde işlevler çalışmadan istek geri çevrilir.",
+    "en": "The rule in the dependency is checked too; on a violation the request is turned away before any function runs."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "422",
+     "200",
+     "50"
+    ],
+    "q": {
+     "tr": "`limit=99` gönderildi. Ekrana ne yazar?",
+     "en": "`limit=99` was sent. What does the screen show?"
+    },
+    "explain": {
+     "tr": "Sınırı aşan değer kırpılmaz, reddedilir: 422. 200 başarı kodudur; 50 ise FastAPI'nin değeri sınıra çektiği anlamına gelirdi, böyle bir şey yapmaz.",
+     "en": "A value over the limit is not trimmed, it is rejected: 422. 200 is the success code; 50 would mean FastAPI pulled the value back to the limit, which it does not do."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "books": {
+       "r": "{1: {'title': 'Dune'}, 2: {'title': 'Emma'}, 3: {'title': '…",
+       "t": "dict",
+       "items": [
+        "1: {'title': 'Dune'}",
+        "2: {'title': 'Emma'}",
+        "3: {'title': 'Ulysses'}"
+       ],
+       "ref": 1
+      },
+      "Annotated": {
+       "r": "Annotated",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "books": {
+       "r": "{1: {'title': 'Dune'}, 2: {'title': 'Emma'}, 3: {'title': '…",
+       "t": "dict",
+       "items": [
+        "1: {'title': 'Dune'}",
+        "2: {'title': 'Emma'}",
+        "3: {'title': 'Ulysses'}"
+       ],
+       "ref": 1
+      },
+      "Annotated": {
+       "r": "Annotated",
+       "t": "function"
+      },
+      "Depends": {
+       "r": "Depends",
+       "t": "function"
+      },
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "Query": {
+       "r": "Query",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "books": {
+       "r": "{1: {'title': 'Dune'}, 2: {'title': 'Emma'}, 3: {'title': '…",
+       "t": "dict",
+       "items": [
+        "1: {'title': 'Dune'}",
+        "2: {'title': 'Emma'}",
+        "3: {'title': 'Ulysses'}"
+       ],
+       "ref": 1
+      },
+      "Annotated": {
+       "r": "Annotated",
+       "t": "function"
+      },
+      "Depends": {
+       "r": "Depends",
+       "t": "function"
+      },
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "Query": {
+       "r": "Query",
+       "t": "function"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "books": {
+       "r": "{1: {'title': 'Dune'}, 2: {'title': 'Emma'}, 3: {'title': '…",
+       "t": "dict",
+       "items": [
+        "1: {'title': 'Dune'}",
+        "2: {'title': 'Emma'}",
+        "3: {'title': 'Ulysses'}"
+       ],
+       "ref": 1
+      },
+      "Annotated": {
+       "r": "Annotated",
+       "t": "function"
+      },
+      "Depends": {
+       "r": "Depends",
+       "t": "function"
+      },
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "Query": {
+       "r": "Query",
+       "t": "function"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 2
+      },
+      "paging": {
+       "r": "paging",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "books": {
+       "r": "{1: {'title': 'Dune'}, 2: {'title': 'Emma'}, 3: {'title': '…",
+       "t": "dict",
+       "items": [
+        "1: {'title': 'Dune'}",
+        "2: {'title': 'Emma'}",
+        "3: {'title': 'Ulysses'}"
+       ],
+       "ref": 1
+      },
+      "Annotated": {
+       "r": "Annotated",
+       "t": "function"
+      },
+      "Depends": {
+       "r": "Depends",
+       "t": "function"
+      },
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "Query": {
+       "r": "Query",
+       "t": "function"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 2
+      },
+      "paging": {
+       "r": "paging",
+       "t": "function"
+      },
+      "list_books": {
+       "r": "list_books",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "books": {
+       "r": "{1: {'title': 'Dune'}, 2: {'title': 'Emma'}, 3: {'title': '…",
+       "t": "dict",
+       "items": [
+        "1: {'title': 'Dune'}",
+        "2: {'title': 'Emma'}",
+        "3: {'title': 'Ulysses'}"
+       ],
+       "ref": 1
+      },
+      "Annotated": {
+       "r": "Annotated",
+       "t": "function"
+      },
+      "Depends": {
+       "r": "Depends",
+       "t": "function"
+      },
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "Query": {
+       "r": "Query",
+       "t": "function"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 2
+      },
+      "paging": {
+       "r": "paging",
+       "t": "function"
+      },
+      "list_books": {
+       "r": "list_books",
+       "t": "function"
+      },
+      "list_authors": {
+       "r": "list_authors",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "books": {
+       "r": "{1: {'title': 'Dune'}, 2: {'title': 'Emma'}, 3: {'title': '…",
+       "t": "dict",
+       "items": [
+        "1: {'title': 'Dune'}",
+        "2: {'title': 'Emma'}",
+        "3: {'title': 'Ulysses'}"
+       ],
+       "ref": 1
+      },
+      "Annotated": {
+       "r": "Annotated",
+       "t": "function"
+      },
+      "Depends": {
+       "r": "Depends",
+       "t": "function"
+      },
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "Query": {
+       "r": "Query",
+       "t": "function"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 2
+      },
+      "paging": {
+       "r": "paging",
+       "t": "function"
+      },
+      "list_books": {
+       "r": "list_books",
+       "t": "function"
+      },
+      "list_authors": {
+       "r": "list_authors",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "books": {
+       "r": "{1: {'title': 'Dune'}, 2: {'title': 'Emma'}, 3: {'title': '…",
+       "t": "dict",
+       "items": [
+        "1: {'title': 'Dune'}",
+        "2: {'title': 'Emma'}",
+        "3: {'title': 'Ulysses'}"
+       ],
+       "ref": 1
+      },
+      "Annotated": {
+       "r": "Annotated",
+       "t": "function"
+      },
+      "Depends": {
+       "r": "Depends",
+       "t": "function"
+      },
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "Query": {
+       "r": "Query",
+       "t": "function"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 2
+      },
+      "paging": {
+       "r": "paging",
+       "t": "function"
+      },
+      "list_books": {
+       "r": "list_books",
+       "t": "function"
+      },
+      "list_authors": {
+       "r": "list_authors",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "paging",
+     "vars": {
+      "limit": {
+       "r": "2",
+       "t": "int"
+      },
+      "offset": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "paging",
+     "vars": {
+      "limit": {
+       "r": "2",
+       "t": "int"
+      },
+      "offset": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "kind": "return",
+   "value": "{'limit': 2, 'offset': 0}",
+   "stack": [
+    {
+     "func": "list_books",
+     "vars": {
+      "page": {
+       "r": "{'limit': 2, 'offset': 0}",
+       "t": "dict",
+       "items": [
+        "'limit': 2",
+        "'offset': 0"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "list_books",
+     "vars": {
+      "page": {
+       "r": "{'limit': 2, 'offset': 0}",
+       "t": "dict",
+       "items": [
+        "'limit': 2",
+        "'offset': 0"
+       ],
+       "ref": 4
+      },
+      "items": {
+       "r": "[{'title': 'Dune'}, {'title': 'Emma'}, {'title': 'Ulysses'}]",
+       "t": "list",
+       "items": [
+        "{'title': 'Dune'}",
+        "{'title': 'Emma'}",
+        "{'title': 'Ulysses'}"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "list_books",
+     "vars": {
+      "page": {
+       "r": "{'limit': 2, 'offset': 0}",
+       "t": "dict",
+       "items": [
+        "'limit': 2",
+        "'offset': 0"
+       ],
+       "ref": 4
+      },
+      "items": {
+       "r": "[{'title': 'Dune'}, {'title': 'Emma'}, {'title': 'Ulysses'}]",
+       "t": "list",
+       "items": [
+        "{'title': 'Dune'}",
+        "{'title': 'Emma'}",
+        "{'title': 'Ulysses'}"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "value": "[{'title': 'Dune'}, {'title': 'Emma'}]",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "books": {
+       "r": "{1: {'title': 'Dune'}, 2: {'title': 'Emma'}, 3: {'title': '…",
+       "t": "dict",
+       "items": [
+        "1: {'title': 'Dune'}",
+        "2: {'title': 'Emma'}",
+        "3: {'title': 'Ulysses'}"
+       ],
+       "ref": 1
+      },
+      "Annotated": {
+       "r": "Annotated",
+       "t": "function"
+      },
+      "Depends": {
+       "r": "Depends",
+       "t": "function"
+      },
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "Query": {
+       "r": "Query",
+       "t": "function"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 2
+      },
+      "paging": {
+       "r": "paging",
+       "t": "function"
+      },
+      "list_books": {
+       "r": "list_books",
+       "t": "function"
+      },
+      "list_authors": {
+       "r": "list_authors",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "[{'title': 'Dune'}, {'title': 'Emma'}]\n"
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "books": {
+       "r": "{1: {'title': 'Dune'}, 2: {'title': 'Emma'}, 3: {'title': '…",
+       "t": "dict",
+       "items": [
+        "1: {'title': 'Dune'}",
+        "2: {'title': 'Emma'}",
+        "3: {'title': 'Ulysses'}"
+       ],
+       "ref": 1
+      },
+      "Annotated": {
+       "r": "Annotated",
+       "t": "function"
+      },
+      "Depends": {
+       "r": "Depends",
+       "t": "function"
+      },
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "Query": {
+       "r": "Query",
+       "t": "function"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 2
+      },
+      "paging": {
+       "r": "paging",
+       "t": "function"
+      },
+      "list_books": {
+       "r": "list_books",
+       "t": "function"
+      },
+      "list_authors": {
+       "r": "list_authors",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "[{'title': 'Dune'}, {'title': 'Emma'}]\n422\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "books": {
+     "r": "{1: {'title': 'Dune'}, 2: {'title': 'Emma'}, 3: {'title': '…",
+     "t": "dict",
+     "items": [
+      "1: {'title': 'Dune'}",
+      "2: {'title': 'Emma'}",
+      "3: {'title': 'Ulysses'}"
+     ],
+     "ref": 1
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,909 @@
+{
+ "code": [
+  "@app.patch(\"/books/{book_id}\")",
+  "def update_book(book_id: int, patch: BookPatch) -> BookOut:",
+  "    record = find_book(book_id)",
+  "    record.update(patch.model_dump(exclude_unset=True))",
+  "    return record"
+ ],
+ "setup": [
+  "from fastapi import FastAPI, HTTPException",
+  "from pydantic import BaseModel, Field",
+  "",
+  "app = FastAPI()",
+  "books = {1: {\"id\": 1, \"title\": \"Dune\", \"year\": 1965}}",
+  "",
+  "class BookIn(BaseModel):",
+  "    title: str = Field(min_length=1)",
+  "    year: int",
+  "",
+  "class BookPatch(BaseModel):",
+  "    title: str | None = Field(default=None, min_length=1)",
+  "    year: int | None = None",
+  "",
+  "class BookOut(BookIn):",
+  "    id: int",
+  "",
+  "def find_book(book_id: int) -> dict:",
+  "    if book_id not in books:",
+  "        raise HTTPException(status_code=404, detail=\"Book not found\")",
+  "    return books[book_id]"
+ ],
+ "extra": [
+  "from fastapi.testclient import TestClient",
+  "client = TestClient(app)",
+  "print(client.patch(\"/books/1\", json={\"year\": 1966}).json())",
+  "print(client.patch(\"/books/1\", json={}).json())"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`PATCH /books/{book_id}` adresi `update_book` işlevine bağlanır; işlev henüz çalışmadı.",
+    "en": "`PATCH /books/{book_id}` is connected to `update_book`; the function has not run yet."
+   },
+   "why": {
+    "tr": "PATCH kaydın yalnızca gönderilen alanlarını değiştirir; PUT ise kaydı baştan yazar. Hazırlıkta modeller, `find_book` ve içinde tek kitap olan `books` kuruldu: Dune, 1965.",
+    "en": "PATCH changes only the fields that are sent; PUT rewrites the whole record. In the setup the models, `find_book` and a `books` dictionary with one book were created: Dune, 1965."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`TestClient` içe aktarılır.",
+    "en": "`TestClient` is imported."
+   },
+   "why": {
+    "tr": "Bu satırlar dersin parçası değil, denemek için eklendi. `TestClient`, FastAPI'nin deneme istemcisidir: sunucu açmadan uygulamaya istek gönderir.",
+    "en": "These lines are not part of the lesson; they were added to try the code. `TestClient` is FastAPI's test client: it sends requests to the app without starting a server."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`client` oluşur.",
+    "en": "`client` is created."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`PATCH /books/1` isteği yalnızca `year: 1966` göndererek gelir: `patch` = `BookPatch(title=None, year=1966)`.",
+    "en": "A `PATCH /books/1` request comes with only `year: 1966`: `patch` = `BookPatch(title=None, year=1966)`."
+   },
+   "why": {
+    "tr": "Gönderilmeyen `title` `None` görünür, ama FastAPI \"bu alan hiç gönderilmedi\" bilgisini ayrıca tutar.",
+    "en": "The `title` that was not sent shows as `None`, but FastAPI also keeps the fact that this field was never sent."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`record` kitabın kaydı olur: Dune, 1965.",
+    "en": "`record` becomes the book's record: Dune, 1965."
+   },
+   "why": {
+    "tr": "`find_book` kaydı bulur (yoksa 404 verir) ve `books` içindeki sözlüğün kendisini geri verir, kopyasını değil.",
+    "en": "`find_book` finds the record (or gives 404) and returns the dictionary inside `books` itself, not a copy."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`record.update(...)` yalnızca gönderilen alanı yazar.",
+    "en": "`record.update(...)` writes only the field that was sent."
+   },
+   "why": {
+    "tr": "`exclude_unset=True` \"hiç gönderilmeyen alanları bırak\" demek; `title` `None` olarak görünse de dışarıda kalır.",
+    "en": "`exclude_unset=True` means \"leave out the fields that were never sent\"; `title` stays out even though it shows as `None`."
+   },
+   "ask": {
+    "type": "value",
+    "var": "record",
+    "choices": [
+     "{'id': 1, 'title': 'Dune', 'year': 1966}",
+     "{'id': 1, 'title': None, 'year': 1966}",
+     "{'id': 1, 'year': 1966}"
+    ],
+    "q": {
+     "tr": "Bu satırdan sonra `record` nasıl görünür?",
+     "en": "What does `record` look like after this line?"
+    },
+    "explain": {
+     "tr": "Yalnızca `year` gönderildi; `title` olduğu gibi `'Dune'` kalır. `exclude_unset` olmasaydı `title` `None` ile ezilirdi. Alan sözlükten silinmez, çünkü `update` yalnızca verilen anahtarlara dokunur.",
+     "en": "Only `year` was sent; `title` stays `'Dune'`. Without `exclude_unset`, `title` would be overwritten with `None`. The key is not removed, because `update` touches only the keys it is given."
+    }
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`return record` çalışır.",
+    "en": "`return record` runs."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "İşlev `{'id': 1, 'title': 'Dune', 'year': 1966}` döndürür; `books[1]` de değişti.",
+    "en": "The function returns `{'id': 1, 'title': 'Dune', 'year': 1966}`; `books[1]` changed too."
+   },
+   "why": {
+    "tr": "`record` ile `books[1]` aynı sözlük olduğu için değişikliği listeye ayrıca yazmak gerekmedi.",
+    "en": "`record` and `books[1]` are the same dictionary, so the change did not need to be written to `books` separately."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "İkinci istekte gövde boş `{}`: hiçbir alan gönderilmedi, `patch` = `BookPatch(title=None, year=None)`.",
+    "en": "In the second request the body is an empty `{}`: no field was sent, `patch` = `BookPatch(title=None, year=None)`."
+   },
+   "why": {
+    "tr": "Boş bir PATCH hata değildir; \"değiştirilecek bir şey yok\" demektir.",
+    "en": "An empty PATCH is not an error; it means \"nothing to change\"."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`record` yine kitabın kaydı: Dune, 1966.",
+    "en": "`record` is the book's record again: Dune, 1966."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`model_dump(exclude_unset=True)` boş bir sözlük verir; `update` hiçbir şeyi değiştirmez.",
+    "en": "`model_dump(exclude_unset=True)` gives an empty dictionary; `update` changes nothing."
+   },
+   "why": {
+    "tr": "`title` ve `year` `None` görünse de ikisi de \"gönderilmedi\" diye işaretli, bu yüzden hiçbiri kaydın üzerine yazılmaz.",
+    "en": "`title` and `year` show as `None`, but both are marked \"not sent\", so neither is written over the record."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`return record` çalışır.",
+    "en": "`return record` runs."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Kayıt aynı kalır: Dune, 1966.",
+    "en": "The record stays the same: Dune, 1966."
+   },
+   "kind": "return"
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "HTTPException": {
+       "r": "HTTPException",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "Field": {
+       "r": "Field",
+       "t": "function"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "books": {
+       "r": "{1: {'id': 1, 'title': 'Dune', 'year': 1965}}",
+       "t": "dict",
+       "items": [
+        "1: {'id': 1, 'title': 'Dune', 'year': 1965}"
+       ],
+       "ref": 2
+      },
+      "BookIn": {
+       "r": "BookIn",
+       "t": "class"
+      },
+      "BookPatch": {
+       "r": "BookPatch",
+       "t": "class"
+      },
+      "BookOut": {
+       "r": "BookOut",
+       "t": "class"
+      },
+      "find_book": {
+       "r": "find_book",
+       "t": "function"
+      },
+      "update_book": {
+       "r": "update_book",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "HTTPException": {
+       "r": "HTTPException",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "Field": {
+       "r": "Field",
+       "t": "function"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "books": {
+       "r": "{1: {'id': 1, 'title': 'Dune', 'year': 1965}}",
+       "t": "dict",
+       "items": [
+        "1: {'id': 1, 'title': 'Dune', 'year': 1965}"
+       ],
+       "ref": 2
+      },
+      "BookIn": {
+       "r": "BookIn",
+       "t": "class"
+      },
+      "BookPatch": {
+       "r": "BookPatch",
+       "t": "class"
+      },
+      "BookOut": {
+       "r": "BookOut",
+       "t": "class"
+      },
+      "find_book": {
+       "r": "find_book",
+       "t": "function"
+      },
+      "update_book": {
+       "r": "update_book",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "HTTPException": {
+       "r": "HTTPException",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "Field": {
+       "r": "Field",
+       "t": "function"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "books": {
+       "r": "{1: {'id': 1, 'title': 'Dune', 'year': 1965}}",
+       "t": "dict",
+       "items": [
+        "1: {'id': 1, 'title': 'Dune', 'year': 1965}"
+       ],
+       "ref": 2
+      },
+      "BookIn": {
+       "r": "BookIn",
+       "t": "class"
+      },
+      "BookPatch": {
+       "r": "BookPatch",
+       "t": "class"
+      },
+      "BookOut": {
+       "r": "BookOut",
+       "t": "class"
+      },
+      "find_book": {
+       "r": "find_book",
+       "t": "function"
+      },
+      "update_book": {
+       "r": "update_book",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "update_book",
+     "vars": {
+      "book_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "patch": {
+       "r": "BookPatch(title=None, year=1966)",
+       "t": "BookPatch"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "update_book",
+     "vars": {
+      "book_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "patch": {
+       "r": "BookPatch(title=None, year=1966)",
+       "t": "BookPatch"
+      },
+      "record": {
+       "r": "{'id': 1, 'title': 'Dune', 'year': 1965}",
+       "t": "dict",
+       "items": [
+        "'id': 1",
+        "'title': 'Dune'",
+        "'year': 1965"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "update_book",
+     "vars": {
+      "book_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "patch": {
+       "r": "BookPatch(title=None, year=1966)",
+       "t": "BookPatch"
+      },
+      "record": {
+       "r": "{'id': 1, 'title': 'Dune', 'year': 1966}",
+       "t": "dict",
+       "items": [
+        "'id': 1",
+        "'title': 'Dune'",
+        "'year': 1966"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "update_book",
+     "vars": {
+      "book_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "patch": {
+       "r": "BookPatch(title=None, year=1966)",
+       "t": "BookPatch"
+      },
+      "record": {
+       "r": "{'id': 1, 'title': 'Dune', 'year': 1966}",
+       "t": "dict",
+       "items": [
+        "'id': 1",
+        "'title': 'Dune'",
+        "'year': 1966"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "kind": "return",
+   "value": "{'id': 1, 'title': 'Dune', 'year': 1966}",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "HTTPException": {
+       "r": "HTTPException",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "Field": {
+       "r": "Field",
+       "t": "function"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "books": {
+       "r": "{1: {'id': 1, 'title': 'Dune', 'year': 1966}}",
+       "t": "dict",
+       "items": [
+        "1: {'id': 1, 'title': 'Dune', 'year': 1966}"
+       ],
+       "ref": 2
+      },
+      "BookIn": {
+       "r": "BookIn",
+       "t": "class"
+      },
+      "BookPatch": {
+       "r": "BookPatch",
+       "t": "class"
+      },
+      "BookOut": {
+       "r": "BookOut",
+       "t": "class"
+      },
+      "find_book": {
+       "r": "find_book",
+       "t": "function"
+      },
+      "update_book": {
+       "r": "update_book",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "{'title': 'Dune', 'year': 1966, 'id': 1}\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "update_book",
+     "vars": {
+      "book_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "patch": {
+       "r": "BookPatch(title=None, year=None)",
+       "t": "BookPatch"
+      }
+     }
+    }
+   ],
+   "out": "{'title': 'Dune', 'year': 1966, 'id': 1}\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "update_book",
+     "vars": {
+      "book_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "patch": {
+       "r": "BookPatch(title=None, year=None)",
+       "t": "BookPatch"
+      },
+      "record": {
+       "r": "{'id': 1, 'title': 'Dune', 'year': 1966}",
+       "t": "dict",
+       "items": [
+        "'id': 1",
+        "'title': 'Dune'",
+        "'year': 1966"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "{'title': 'Dune', 'year': 1966, 'id': 1}\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "update_book",
+     "vars": {
+      "book_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "patch": {
+       "r": "BookPatch(title=None, year=None)",
+       "t": "BookPatch"
+      },
+      "record": {
+       "r": "{'id': 1, 'title': 'Dune', 'year': 1966}",
+       "t": "dict",
+       "items": [
+        "'id': 1",
+        "'title': 'Dune'",
+        "'year': 1966"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "{'title': 'Dune', 'year': 1966, 'id': 1}\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "update_book",
+     "vars": {
+      "book_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "patch": {
+       "r": "BookPatch(title=None, year=None)",
+       "t": "BookPatch"
+      },
+      "record": {
+       "r": "{'id': 1, 'title': 'Dune', 'year': 1966}",
+       "t": "dict",
+       "items": [
+        "'id': 1",
+        "'title': 'Dune'",
+        "'year': 1966"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "{'title': 'Dune', 'year': 1966, 'id': 1}\n"
+  },
+  {
+   "line": 5,
+   "kind": "return",
+   "value": "{'id': 1, 'title': 'Dune', 'year': 1966}",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "HTTPException": {
+       "r": "HTTPException",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "Field": {
+       "r": "Field",
+       "t": "function"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "books": {
+       "r": "{1: {'id': 1, 'title': 'Dune', 'year': 1966}}",
+       "t": "dict",
+       "items": [
+        "1: {'id': 1, 'title': 'Dune', 'year': 1966}"
+       ],
+       "ref": 2
+      },
+      "BookIn": {
+       "r": "BookIn",
+       "t": "class"
+      },
+      "BookPatch": {
+       "r": "BookPatch",
+       "t": "class"
+      },
+      "BookOut": {
+       "r": "BookOut",
+       "t": "class"
+      },
+      "find_book": {
+       "r": "find_book",
+       "t": "function"
+      },
+      "update_book": {
+       "r": "update_book",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "{'title': 'Dune', 'year': 1966, 'id': 1}\n{'title': 'Dune', 'year': 1966, 'id': 1}\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "FastAPI": {
+     "r": "FastAPI",
+     "t": "class"
+    },
+    "HTTPException": {
+     "r": "HTTPException",
+     "t": "class"
+    },
+    "BaseModel": {
+     "r": "BaseModel",
+     "t": "class"
+    },
+    "Field": {
+     "r": "Field",
+     "t": "function"
+    },
+    "app": {
+     "r": "FastAPI",
+     "t": "FastAPI",
+     "items": [
+      "debug: False",
+      "title: 'FastAPI'",
+      "summary: None",
+      "description: ''",
+      "version: '0.1.0'",
+      "terms_of_service: None",
+      "contact: None",
+      "license_info: None",
+      "openapi_url: '/openapi.json'",
+      "openapi_tags: None",
+      "root_path_in_servers: True",
+      "docs_url: '/docs'"
+     ],
+     "ref": 1
+    },
+    "books": {
+     "r": "{1: {'id': 1, 'title': 'Dune', 'year': 1965}}",
+     "t": "dict",
+     "items": [
+      "1: {'id': 1, 'title': 'Dune', 'year': 1965}"
+     ],
+     "ref": 2
+    },
+    "BookIn": {
+     "r": "BookIn",
+     "t": "class"
+    },
+    "BookPatch": {
+     "r": "BookPatch",
+     "t": "class"
+    },
+    "BookOut": {
+     "r": "BookOut",
+     "t": "class"
+    },
+    "find_book": {
+     "r": "find_book",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

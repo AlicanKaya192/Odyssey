@@ -150,6 +150,10 @@ def update_book(book_id: int, patch: BookPatch) -> BookOut:
     return record
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kismi-guncelle -->
+
 Püf noktası `exclude_unset=True`. `{"year": 1966}` gönderilince:
 
 ```text

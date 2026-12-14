@@ -1,0 +1,712 @@
+{
+ "code": [
+  "books = []",
+  "",
+  "",
+  "@app.post(\"/books\", status_code=201)",
+  "def add_book(book: Book):",
+  "    books.append(book)",
+  "    return {\"id\": len(books), **book.model_dump()}"
+ ],
+ "setup": [
+  "from fastapi import FastAPI",
+  "from pydantic import BaseModel",
+  "",
+  "app = FastAPI()",
+  "",
+  "",
+  "class Book(BaseModel):",
+  "    title: str",
+  "    year: int"
+ ],
+ "extra": [
+  "from fastapi.testclient import TestClient",
+  "client = TestClient(app)",
+  "print(client.post(\"/books\", json={\"title\": \"Dune\", \"year\": 1965}).json())",
+  "print(client.post(\"/books\", json={\"title\": \"Emma\", \"year\": \"old\"}).status_code)",
+  "print(len(books))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`books` boş bir liste olarak kurulur.",
+    "en": "`books` is created as an empty list."
+   },
+   "why": {
+    "tr": "Eklenen kitaplar burada duracak. Hazırlıkta `app` ve `Book` modeli kuruldu: model, gelen verinin `title` (metin) ve `year` (tam sayı) alanlarıyla nasıl görünmesi gerektiğini anlatan bir kalıptır.",
+    "en": "Added books will be kept here. In the setup, `app` and the `Book` model were created: a model is a template that says what incoming data must look like, with a `title` (text) and a `year` (whole number)."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`POST /books` adresi `add_book` işlevine bağlanır.",
+    "en": "`POST /books` is connected to `add_book`."
+   },
+   "why": {
+    "tr": "`status_code=201`, başarılı olunca `201 Created` (oluşturuldu) dönmesini söyler.",
+    "en": "`status_code=201` makes a successful request answer `201 Created`."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`TestClient` içe aktarılır.",
+    "en": "`TestClient` is imported."
+   },
+   "why": {
+    "tr": "Bu satırlar dersin parçası değil, denemek için eklendi. `TestClient`, FastAPI'nin deneme istemcisidir: sunucu açmadan uygulamaya istek gönderir.",
+    "en": "These lines are not part of the lesson; they were added to try the code. `TestClient` is FastAPI's test client: it sends requests to the app without starting a server."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`client` oluşur.",
+    "en": "`client` is created."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`POST /books` isteği JSON gövdesiyle gelir; FastAPI gövdeyi `Book` modeline çevirip `book` parametresine verir.",
+    "en": "A `POST /books` request comes with a JSON body; FastAPI turns the body into a `Book` model and passes it as `book`."
+   },
+   "why": {
+    "tr": "`book: Book` yazdığın için FastAPI gövdeyi okuyup denetliyor: işlev çalışmadan önce veri doğrulanmış olur.",
+    "en": "Because you wrote `book: Book`, FastAPI reads and checks the body: the data is validated before the function runs."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Kitap `books` listesine eklenir.",
+    "en": "The book is added to the `books` list."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`return` çalışır: `id` listenin uzunluğu (1), diğer alanlar modelden alınır.",
+    "en": "`return` runs: `id` is the length of the list (1) and the other fields come from the model."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "İşlev `{'id': 1, 'title': 'Dune', 'year': 1965}` döndürür.",
+    "en": "The function returns `{'id': 1, 'title': 'Dune', 'year': 1965}`."
+   },
+   "why": {
+    "tr": "`model_dump()` modeli sözlüğe çevirir; `**` o sözlüğün alanlarını yeni sözlüğün içine açar.",
+    "en": "`model_dump()` turns the model into a dictionary; `**` spreads its fields into the new dictionary."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "value",
+    "var": "books",
+    "choices": [
+     "[Book(title='Dune', year=1965)]",
+     "[]",
+     "[{'title': 'Dune', 'year': 1965}]"
+    ],
+    "q": {
+     "tr": "Bu adımdan sonra `books` nasıl görünür?",
+     "en": "What does `books` look like after this step?"
+    },
+    "explain": {
+     "tr": "`append` modeli olduğu gibi ekledi: listede sözlük değil `Book` nesnesi duruyor. Sözlüğe çevirme yalnızca cevap için yapıldı.",
+     "en": "`append` added the model as it is: the list holds a `Book` object, not a dictionary. Turning it into a dictionary was done only for the answer."
+    }
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "İkinci istekte `year` yerine `'old'` gönderilir; sayıya çevrilemediği için FastAPI isteği geri çevirir ve `add_book` hiç çalışmaz.",
+    "en": "In the second request `year` is `'old'`; it cannot become a number, so FastAPI turns the request away and `add_book` never runs."
+   },
+   "why": {
+    "tr": "Doğrulama işlevden önce yapıldığı için bozuk veri koda hiç ulaşmaz.",
+    "en": "Validation happens before the function, so bad data never reaches your code."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "422",
+     "201",
+     "500"
+    ],
+    "q": {
+     "tr": "`year` yerine `'old'` gönderildi. Ekrana ne yazar?",
+     "en": "`'old'` was sent instead of `year`. What does the screen show?"
+    },
+    "explain": {
+     "tr": "Gövde `year: int` kuralına uymuyor; FastAPI 422 (işlenemeyen veri) döndürür. 201 yalnızca kitap eklenince dönerdi, 500 ise sunucu hatasıdır, ortada hata yok.",
+     "en": "The body breaks the `year: int` rule; FastAPI returns 422 (unprocessable data). 201 would only come if the book were added, and 500 is a server error; nothing failed on the server."
+    }
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`len(books)` 1 verir: hatalı istek listeye bir şey eklemedi.",
+    "en": "`len(books)` gives 1: the bad request added nothing to the list."
+   },
+   "why": {
+    "tr": "Doğrulama başarısız olunca işlev çalışmadığı için `books` değişmez.",
+    "en": "When validation fails the function does not run, so `books` does not change."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "Book": {
+       "r": "Book",
+       "t": "class"
+      },
+      "books": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "Book": {
+       "r": "Book",
+       "t": "class"
+      },
+      "books": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      },
+      "add_book": {
+       "r": "add_book",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "Book": {
+       "r": "Book",
+       "t": "class"
+      },
+      "books": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      },
+      "add_book": {
+       "r": "add_book",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "Book": {
+       "r": "Book",
+       "t": "class"
+      },
+      "books": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      },
+      "add_book": {
+       "r": "add_book",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "add_book",
+     "vars": {
+      "book": {
+       "r": "Book(title='Dune', year=1965)",
+       "t": "Book"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "add_book",
+     "vars": {
+      "book": {
+       "r": "Book(title='Dune', year=1965)",
+       "t": "Book"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "add_book",
+     "vars": {
+      "book": {
+       "r": "Book(title='Dune', year=1965)",
+       "t": "Book"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "value": "{'id': 1, 'title': 'Dune', 'year': 1965}",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "Book": {
+       "r": "Book",
+       "t": "class"
+      },
+      "books": {
+       "r": "[Book(title='Dune', year=1965)]",
+       "t": "list",
+       "items": [
+        "Book(title='Dune', year=1965)"
+       ],
+       "ref": 2
+      },
+      "add_book": {
+       "r": "add_book",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "{'id': 1, 'title': 'Dune', 'year': 1965}\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "Book": {
+       "r": "Book",
+       "t": "class"
+      },
+      "books": {
+       "r": "[Book(title='Dune', year=1965)]",
+       "t": "list",
+       "items": [
+        "Book(title='Dune', year=1965)"
+       ],
+       "ref": 2
+      },
+      "add_book": {
+       "r": "add_book",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "{'id': 1, 'title': 'Dune', 'year': 1965}\n422\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "Book": {
+       "r": "Book",
+       "t": "class"
+      },
+      "books": {
+       "r": "[Book(title='Dune', year=1965)]",
+       "t": "list",
+       "items": [
+        "Book(title='Dune', year=1965)"
+       ],
+       "ref": 2
+      },
+      "add_book": {
+       "r": "add_book",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "{'id': 1, 'title': 'Dune', 'year': 1965}\n422\n1\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "FastAPI": {
+     "r": "FastAPI",
+     "t": "class"
+    },
+    "BaseModel": {
+     "r": "BaseModel",
+     "t": "class"
+    },
+    "app": {
+     "r": "FastAPI",
+     "t": "FastAPI",
+     "items": [
+      "debug: False",
+      "title: 'FastAPI'",
+      "summary: None",
+      "description: ''",
+      "version: '0.1.0'",
+      "terms_of_service: None",
+      "contact: None",
+      "license_info: None",
+      "openapi_url: '/openapi.json'",
+      "openapi_tags: None",
+      "root_path_in_servers: True",
+      "docs_url: '/docs'"
+     ],
+     "ref": 1
+    },
+    "Book": {
+     "r": "Book",
+     "t": "class"
+    }
+   }
+  }
+ ]
+}

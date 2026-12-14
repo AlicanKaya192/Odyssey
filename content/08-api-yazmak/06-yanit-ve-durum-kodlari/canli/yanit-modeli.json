@@ -1,0 +1,841 @@
+{
+ "code": [
+  "from fastapi import FastAPI",
+  "from pydantic import BaseModel",
+  "",
+  "app = FastAPI()",
+  "users = {}",
+  "",
+  "",
+  "class UserIn(BaseModel):",
+  "    name: str",
+  "    password: str",
+  "",
+  "",
+  "class UserOut(BaseModel):",
+  "    id: int",
+  "    name: str",
+  "",
+  "",
+  "@app.post(\"/users\", status_code=201, response_model=UserOut)",
+  "def create_user(user: UserIn):",
+  "    new_id = len(users) + 1",
+  "    users[new_id] = {\"id\": new_id, **user.model_dump()}",
+  "    return users[new_id]"
+ ],
+ "extra": [
+  "from fastapi.testclient import TestClient",
+  "client = TestClient(app)",
+  "print(client.post(\"/users\", json={\"name\": \"Ada\", \"password\": \"secret\"}).json())",
+  "print(users)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`FastAPI` içe aktarılır.",
+    "en": "`FastAPI` is imported."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`BaseModel` içe aktarılır.",
+    "en": "`BaseModel` is imported."
+   },
+   "why": {
+    "tr": "Modelleri bundan türeteceğiz.",
+    "en": "We will build the models from it."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`app` oluşur.",
+    "en": "`app` is created."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`users` boş bir sözlük olarak kurulur.",
+    "en": "`users` is created as an empty dictionary."
+   },
+   "why": {
+    "tr": "Kullanıcılar burada saklanacak.",
+    "en": "Users will be stored here."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`UserIn` modeli tanımlanır: istemcinin göndereceği veri (`name`, `password`).",
+    "en": "The `UserIn` model is defined: the data the client sends (`name`, `password`)."
+   },
+   "why": {
+    "tr": "Gelen ve giden veri için ayrı modeller yazılır: şifre gelir ama geri gitmemeli.",
+    "en": "Separate models are written for incoming and outgoing data: the password comes in but must not go back out."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`UserOut` modeli tanımlanır: istemciye dönecek veri, yalnızca `id` ve `name`.",
+    "en": "The `UserOut` model is defined: the data sent back to the client, only `id` and `name`."
+   },
+   "why": {
+    "tr": "Şifre alanı bilerek yok.",
+    "en": "There is no password field on purpose."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`POST /users` adresi `create_user` işlevine bağlanır; `response_model=UserOut` cevabın `UserOut`'a göre süzüleceğini söyler.",
+    "en": "`POST /users` is connected to `create_user`; `response_model=UserOut` says the answer will be filtered through `UserOut`."
+   },
+   "why": {
+    "tr": "`status_code=201` başarıda \"oluşturuldu\" demek.",
+    "en": "`status_code=201` means \"created\" on success."
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "`TestClient` içe aktarılır.",
+    "en": "`TestClient` is imported."
+   },
+   "why": {
+    "tr": "Bu satırlar dersin parçası değil, denemek için eklendi. `TestClient`, FastAPI'nin deneme istemcisidir: sunucu açmadan uygulamaya istek gönderir.",
+    "en": "These lines are not part of the lesson; they were added to try the code. `TestClient` is FastAPI's test client: it sends requests to the app without starting a server."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "`client` oluşur.",
+    "en": "`client` is created."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`POST /users` isteği gelir; gövde `UserIn`'e çevrilir: `user` = `UserIn(name='Ada', password='secret')`.",
+    "en": "A `POST /users` request comes; the body becomes a `UserIn`: `user` = `UserIn(name='Ada', password='secret')`."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`new_id` 1 olur: kayıt sayısı 0 + 1.",
+    "en": "`new_id` becomes 1: the number of records, 0, plus 1."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`users[1]` kaydedilir; şifre dahil bütün alanlar sunucuda saklanır.",
+    "en": "`users[1]` is saved; every field, including the password, is stored on the server."
+   },
+   "why": {
+    "tr": "Sorun saklamak değil; şifreyi cevaba da yazmak. Onu birazdan `response_model` engelleyecek.",
+    "en": "Storing is not the problem; sending the password back in the answer is. `response_model` will stop that in a moment."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`return users[new_id]` çalışır.",
+    "en": "`return users[new_id]` runs."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "İşlev şifreli kaydı (`{'id': 1, 'name': 'Ada', 'password': 'secret'}`) döndürür, ama FastAPI onu `UserOut`'a göre süzer: ekrana `{'id': 1, 'name': 'Ada'}` yazılır.",
+    "en": "The function returns the record with the password (`{'id': 1, 'name': 'Ada', 'password': 'secret'}`), but FastAPI filters it through `UserOut`: `{'id': 1, 'name': 'Ada'}` is shown."
+   },
+   "why": {
+    "tr": "İşlev şifreyi unutsa da sızdırmaz: `response_model` yalnızca `UserOut`'taki alanları dışarı çıkarır.",
+    "en": "Even if the function forgets about the password it does not leak: `response_model` lets out only the fields in `UserOut`."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "out",
+    "choices": [
+     "{'id': 1, 'name': 'Ada'}",
+     "{'id': 1, 'name': 'Ada', 'password': 'secret'}",
+     "{'name': 'Ada'}"
+    ],
+    "q": {
+     "tr": "İşlev şifreli kaydı döndürdü. Ekrana ne yazar?",
+     "en": "The function returned the record with the password. What does the screen show?"
+    },
+    "explain": {
+     "tr": "`response_model=UserOut` yalnızca `id` ve `name` alanlarını dışarı çıkarır. `id` `UserOut`'ta olduğu için kalır.",
+     "en": "`response_model=UserOut` lets out only the `id` and `name` fields. `id` stays because it is in `UserOut`."
+    }
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "`users` hâlâ şifreyi tutuyor.",
+    "en": "`users` still holds the password."
+   },
+   "why": {
+    "tr": "Süzme yalnızca cevabı etkiledi, saklanan veriyi değil.",
+    "en": "The filtering affected only the answer, not the stored data."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "users": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "users": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      },
+      "UserIn": {
+       "r": "UserIn",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "users": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      },
+      "UserIn": {
+       "r": "UserIn",
+       "t": "class"
+      },
+      "UserOut": {
+       "r": "UserOut",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "users": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      },
+      "UserIn": {
+       "r": "UserIn",
+       "t": "class"
+      },
+      "UserOut": {
+       "r": "UserOut",
+       "t": "class"
+      },
+      "create_user": {
+       "r": "create_user",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "users": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      },
+      "UserIn": {
+       "r": "UserIn",
+       "t": "class"
+      },
+      "UserOut": {
+       "r": "UserOut",
+       "t": "class"
+      },
+      "create_user": {
+       "r": "create_user",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "users": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      },
+      "UserIn": {
+       "r": "UserIn",
+       "t": "class"
+      },
+      "UserOut": {
+       "r": "UserOut",
+       "t": "class"
+      },
+      "create_user": {
+       "r": "create_user",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "create_user",
+     "vars": {
+      "user": {
+       "r": "UserIn(name='Ada', password='secret')",
+       "t": "UserIn"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "create_user",
+     "vars": {
+      "user": {
+       "r": "UserIn(name='Ada', password='secret')",
+       "t": "UserIn"
+      },
+      "new_id": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "create_user",
+     "vars": {
+      "user": {
+       "r": "UserIn(name='Ada', password='secret')",
+       "t": "UserIn"
+      },
+      "new_id": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "create_user",
+     "vars": {
+      "user": {
+       "r": "UserIn(name='Ada', password='secret')",
+       "t": "UserIn"
+      },
+      "new_id": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 22,
+   "kind": "return",
+   "value": "{'id': 1, 'name': 'Ada', 'password': 'secret'}",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "users": {
+       "r": "{1: {'id': 1, 'name': 'Ada', 'password': 'secret'}}",
+       "t": "dict",
+       "items": [
+        "1: {'id': 1, 'name': 'Ada', 'password': 'secret'}"
+       ],
+       "ref": 2
+      },
+      "UserIn": {
+       "r": "UserIn",
+       "t": "class"
+      },
+      "UserOut": {
+       "r": "UserOut",
+       "t": "class"
+      },
+      "create_user": {
+       "r": "create_user",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "{'id': 1, 'name': 'Ada'}\n"
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FastAPI": {
+       "r": "FastAPI",
+       "t": "class"
+      },
+      "BaseModel": {
+       "r": "BaseModel",
+       "t": "class"
+      },
+      "app": {
+       "r": "FastAPI",
+       "t": "FastAPI",
+       "items": [
+        "debug: False",
+        "title: 'FastAPI'",
+        "summary: None",
+        "description: ''",
+        "version: '0.1.0'",
+        "terms_of_service: None",
+        "contact: None",
+        "license_info: None",
+        "openapi_url: '/openapi.json'",
+        "openapi_tags: None",
+        "root_path_in_servers: True",
+        "docs_url: '/docs'"
+       ],
+       "ref": 1
+      },
+      "users": {
+       "r": "{1: {'id': 1, 'name': 'Ada', 'password': 'secret'}}",
+       "t": "dict",
+       "items": [
+        "1: {'id': 1, 'name': 'Ada', 'password': 'secret'}"
+       ],
+       "ref": 2
+      },
+      "UserIn": {
+       "r": "UserIn",
+       "t": "class"
+      },
+      "UserOut": {
+       "r": "UserOut",
+       "t": "class"
+      },
+      "create_user": {
+       "r": "create_user",
+       "t": "function"
+      },
+      "TestClient": {
+       "r": "TestClient",
+       "t": "class"
+      },
+      "client": {
+       "r": "TestClient",
+       "t": "TestClient",
+       "items": [
+        "async_backend: {'backend': 'asyncio', 'backend_options': {}}",
+        "app: FastAPI",
+        "app_state: {}",
+        "_base_url: URL('http://testserver')",
+        "_auth: None",
+        "_params: QueryParams('')",
+        "_headers: Headers({'accept': '*/*', 'accept-encoding': 'gzip, deflate…",
+        "_cookies: <Cookies[]>",
+        "_timeout: Timeout(timeout=5.0)",
+        "follow_redirects: True",
+        "max_redirects: 20",
+        "_event_hooks: {'request': [], 'response': []}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "{'id': 1, 'name': 'Ada'}\n{1: {'id': 1, 'name': 'Ada', 'password': 'secret'}}\n"
+  }
+ ]
+}

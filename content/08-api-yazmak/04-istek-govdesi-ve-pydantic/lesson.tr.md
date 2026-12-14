@@ -38,6 +38,10 @@ def add_book(book: Book):
     return {"id": len(books), **book.model_dump()}
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kitap-ekle -->
+
 - `book: Book`: gövde `Book` kalıbına uymalı.
 - `book.title`, `book.year`: alanlara nokta ile ulaşılıyor.
 - `book.model_dump()`: modeli sözlüğe çeviriyor; `**` ile başka bir

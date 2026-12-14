@@ -52,6 +52,10 @@ def increase():
     return state
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sayac -->
+
 `state` işlevlerin **dışında**, dosyanın en üstünde tanımlı: sunucu açık
 olduğu sürece bellekte duruyor ve her istek aynı sözlüğü görüyor. İşlevin
 içinde tanımlasaydık her istekte baştan `0` olurdu.

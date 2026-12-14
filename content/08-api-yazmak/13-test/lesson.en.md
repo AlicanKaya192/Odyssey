@@ -34,6 +34,10 @@ def test_read_missing():
     assert r.json()["detail"] == "Book not found"
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: test-yaz -->
+
 - `TestClient(app)`: a client that calls the application **in the same
   process**, without starting a server. The same style as `requests` in
   Using APIs: `client.get`, `client.post(..., json=...)`, `r.status_code`,

@@ -102,6 +102,10 @@ def buy(item: str):
     return {"item": item, "left": stock[item]}
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ozel-hata -->
+
 ```text
 POST /buy/pen    200 {"item": "pen", "left": 2}
 POST /buy/book   409 {"error": "out_of_stock", "item": "book"}

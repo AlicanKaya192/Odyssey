@@ -139,6 +139,10 @@ def signup(email: str, tasks: BackgroundTasks):
     return {"queued": True}
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: arka-plan -->
+
 Gerçek bir sunucuyla (uvicorn) ölçtük:
 
 ```text

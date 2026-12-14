@@ -29,6 +29,10 @@ def init_db():
 init_db()
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tablo-kur -->
+
 - `sqlite3.connect(DB_PATH)`: opens the file, creating it if missing.
 - `IF NOT EXISTS`: this runs every time the program starts; if the table
   exists, it's left alone.

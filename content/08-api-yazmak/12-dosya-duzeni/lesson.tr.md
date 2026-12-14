@@ -52,6 +52,10 @@ def add_book(book: Book):
     ...
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yonlendirici -->
+
 - `APIRouter` uç noktaları `app` gibi topluyor ama kendi başına
   çalışmıyor; bir uygulamaya **eklenmesi** gerekiyor.
 - `prefix="/books"`: bu dosyadaki her adresin başına ekleniyor.

@@ -26,6 +26,10 @@ class Book(BaseModel):
     isbn: str | None = Field(default=None, pattern=r"^[0-9]{13}$")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: alan-kurallari -->
+
 - Sayılar için `gt` (büyük), `ge` (büyük ya da eşit), `lt` (küçük), `le`
   (küçük ya da eşit). Adları İngilizce kısaltmalardan: **g**reater **t**han,
   **g**reater or **e**qual...

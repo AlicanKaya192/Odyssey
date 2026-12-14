@@ -43,6 +43,10 @@ def create_user(user: UserIn):
     return users[new_id]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yanit-modeli -->
+
 The function returns the dictionary with the password, but the answer is:
 
 ```text

@@ -76,6 +76,10 @@ def list_books(page: int = 1, per_page: int = 2):
     return {"page": page, "total": len(books), "items": books[start:start + per_page]}
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sayfalama -->
+
 <figure class="fig">
   <div class="flow">
     <span class="node ok">Sayfa 1<br><small>[0:2] Dune, Emma</small></span>

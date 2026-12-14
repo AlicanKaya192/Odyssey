@@ -53,6 +53,10 @@ def read_book(book_id: int):
     ...
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: belge -->
+
 | Yazım | Belgede |
 |---|---|
 | `tags=["books"]` | "books" başlığı altında |

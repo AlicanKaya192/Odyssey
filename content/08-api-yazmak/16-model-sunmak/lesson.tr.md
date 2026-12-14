@@ -30,6 +30,10 @@ model = LogisticRegression(max_iter=1000).fit(iris.data, iris.target)
 joblib.dump(model, "model.joblib")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: egit-kaydet -->
+
 `joblib.dump` modeli olduğu gibi diske yazıyor (bu model 991 bayt); 
 `joblib.load` geri okuyor (ölçtük: 0,001 sn). API eğitmez, yalnızca yükler.
 

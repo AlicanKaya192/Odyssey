@@ -30,6 +30,10 @@ model = LogisticRegression(max_iter=1000).fit(iris.data, iris.target)
 joblib.dump(model, "model.joblib")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: egit-kaydet -->
+
 `joblib.dump` writes the model to disk as it is (this model is 991 bytes);
 `joblib.load` reads it back (we measured: 0.001 s). The API doesn't train, it
 only loads.

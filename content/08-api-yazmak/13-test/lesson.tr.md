@@ -34,6 +34,10 @@ def test_read_missing():
     assert r.json()["detail"] == "Book not found"
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: test-yaz -->
+
 - `TestClient(app)`: sunucu açmadan, uygulamayı **aynı süreçte**
   çağıran bir istemci. API Kullanmak modülündeki `requests` ile aynı yazım: `client.get`,
   `client.post(..., json=...)`, `r.status_code`, `r.json()`.
