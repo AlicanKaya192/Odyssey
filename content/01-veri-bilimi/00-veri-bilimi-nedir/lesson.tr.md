@@ -117,6 +117,10 @@ for city in totals:
 print(averages)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sehir-ortalama -->
+
 ```text
 {'Ankara': 86.5, 'Izmir': 74.0}
 ```

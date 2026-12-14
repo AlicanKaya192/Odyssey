@@ -203,6 +203,10 @@ print(averages.sort_values(ascending=False))
 print(averages.idxmax())
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: grup-siralama -->
+
 ```text
 city
 Ankara    87.0

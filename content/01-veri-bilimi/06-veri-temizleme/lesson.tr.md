@@ -101,6 +101,10 @@ print(data["score"].tolist())
 print(data["score"].dtype)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tip-duzeltme -->
+
 ```text
 [82.0, 74.0, nan, 82.0, nan]
 float64

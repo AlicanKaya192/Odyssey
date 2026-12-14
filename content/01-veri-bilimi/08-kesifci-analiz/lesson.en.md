@@ -259,6 +259,10 @@ print(low, high)
 print(values[(values < low) | (values > high)].tolist())
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: iqr-kurali -->
+
 ```text
 13.5 15.5 2.0
 10.5 18.5

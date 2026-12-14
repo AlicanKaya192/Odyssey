@@ -190,6 +190,10 @@ data["passed"] = data["score"] >= 75
 print(data[["name", "score", "bonus", "passed"]])
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sutun-ekleme -->
+
 ```text
     name  score  bonus  passed
 0    Ada     82     87    True

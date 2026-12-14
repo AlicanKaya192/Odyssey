@@ -62,6 +62,10 @@ print(by_name.loc["Mina", "score"])
 print(by_name.loc["Ada":"Mina"])
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: loc-dilim -->
+
 ```text
 91
          city  score  age

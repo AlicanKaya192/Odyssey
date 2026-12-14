@@ -254,6 +254,10 @@ print(low, high)
 print(values[(values < low) | (values > high)].tolist())
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: iqr-kurali -->
+
 ```text
 13.5 15.5 2.0
 10.5 18.5

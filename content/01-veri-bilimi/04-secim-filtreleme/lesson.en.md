@@ -64,6 +64,10 @@ print(by_name.loc["Mina", "score"])
 print(by_name.loc["Ada":"Mina"])
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: loc-dilim -->
+
 ```text
 91
          city  score  age

@@ -188,6 +188,10 @@ data["passed"] = data["score"] >= 75
 print(data[["name", "score", "bonus", "passed"]])
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sutun-ekleme -->
+
 ```text
     name  score  bonus  passed
 0    Ada     82     87    True

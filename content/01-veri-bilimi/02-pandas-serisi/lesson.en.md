@@ -192,6 +192,10 @@ print(values.count())
 print(values.size)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: eksik-sayma -->
+
 ```text
 1
 2

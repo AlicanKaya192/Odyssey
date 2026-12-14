@@ -115,6 +115,10 @@ data = data.dropna(subset=["score"])
 print(len(data))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tekrar-eksik -->
+
 ```text
 4
 [0, 0, 1, 0]

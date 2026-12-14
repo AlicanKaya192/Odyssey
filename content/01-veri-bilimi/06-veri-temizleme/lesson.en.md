@@ -104,6 +104,10 @@ print(data["score"].tolist())
 print(data["score"].dtype)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tip-duzeltme -->
+
 ```text
 [82.0, 74.0, nan, 82.0, nan]
 float64

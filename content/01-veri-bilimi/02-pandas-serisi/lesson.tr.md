@@ -191,6 +191,10 @@ print(values.count())
 print(values.size)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: eksik-sayma -->
+
 ```text
 1
 2

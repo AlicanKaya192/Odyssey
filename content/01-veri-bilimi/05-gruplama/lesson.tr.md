@@ -203,6 +203,10 @@ print(averages.sort_values(ascending=False))
 print(averages.idxmax())
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: grup-siralama -->
+
 ```text
 city
 Ankara    87.0
