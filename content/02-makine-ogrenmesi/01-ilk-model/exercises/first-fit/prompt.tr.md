@@ -24,7 +24,7 @@ Elinde sekiz evin metrekaresi ve fiyatı var.
 İlk iki satır modelin öğrendiği kuralın kendisi:
 
 ```
-fiyat = 2.43 x metrekare + 33.36
+fiyat = 2.43 x metrekare + 33.35
 ```
 
 Üçüncü satır o kuralın **veride olmayan** bir girdiye uygulanması. Veride

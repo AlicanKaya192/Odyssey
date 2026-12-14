@@ -35,7 +35,7 @@ prices = [155, 178, 205, 228, 250, 278, 300, 325]
 model = LinearRegression()
 model.fit([[a] for a in areas], prices)
 
-print(model.predict([[95]]))   # [264.16666667]
+print(model.predict([[95]]))   # [264.17261905]
 ```
 
 You can play this code step by step below; now and then it will ask you to guess.
@@ -53,14 +53,14 @@ seen. That is what we were after all along.
 When `fit` finishes the model has learned something, and you can look at it:
 
 ```python
-print(model.coef_[0])     # 2.4285714285714284
-print(model.intercept_)   # 33.35714285714289
+print(model.coef_[0])     # 2.429761904761905
+print(model.intercept_)   # 33.345238095238074
 ```
 
 The rule it learned is this:
 
 ```
-price = 2.43 x area + 33.36
+price = 2.43 x area + 33.35
 ```
 
 **`coef_` is the slope and `intercept_` the intercept.** How much the price

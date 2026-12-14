@@ -100,6 +100,7 @@ A risky change may be shown to only a small part of the traffic. But to
 keep the same power the total number of people grows:
 
 ```python
+mean, sd = users["bought"].mean(), users["bought"].std()
 d = 0.05 * mean / sd
 for share_b in [0.5, 0.2, 0.1]:
     ratio = share_b / (1 - share_b)

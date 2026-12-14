@@ -76,7 +76,7 @@ You can play this code step by step below; now and then it will ask you to guess
 <!-- canli: dilim -->
 
 The rule here is: **the start is included, the end is not.** `numbers[1:3]`
-gives you items 1 and 2, but not item 3. The same logic as `range()`.
+gives you the items at index 1 and 2 (`20` and `30`), but not the one at index 3 (`40`). The same logic as `range()`.
 
 Taking a slice produces a new list; it does not touch the original.
 

@@ -96,6 +96,7 @@ Riskli bir değişikliği trafiğin yalnızca küçük bir kısmına göstermek
 istenebilir. Ama aynı gücü korumak için toplam kişi artar:
 
 ```python
+mean, sd = users["bought"].mean(), users["bought"].std()
 d = 0.05 * mean / sd
 for share_b in [0.5, 0.2, 0.1]:
     ratio = share_b / (1 - share_b)

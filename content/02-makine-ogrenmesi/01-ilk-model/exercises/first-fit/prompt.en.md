@@ -24,7 +24,7 @@ You have the floor area and price of eight houses.
 The first two lines are the rule the model learned:
 
 ```
-price = 2.43 x area + 33.36
+price = 2.43 x area + 33.35
 ```
 
 The third line is that rule applied to an input **that is not in the data**.

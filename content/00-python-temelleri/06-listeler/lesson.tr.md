@@ -74,8 +74,8 @@ Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
 
 <!-- canli: dilim -->
 
-Buradaki kural şu: **başlangıç dâhil, bitiş hariç.** `numbers[1:3]` 1. ve 2.
-elemanı verir, 3. elemanı vermez. `range()` fonksiyonundaki mantığın aynısı.
+Buradaki kural şu: **başlangıç dâhil, bitiş hariç.** `numbers[1:3]` sıra numarası
+1 ve 2 olan elemanları (`20` ve `30`) verir, sıra numarası 3 olanı (`40`) vermez. `range()` fonksiyonundaki mantığın aynısı.
 
 Dilim almak yeni bir liste üretir; asıl listeye dokunmaz.
 

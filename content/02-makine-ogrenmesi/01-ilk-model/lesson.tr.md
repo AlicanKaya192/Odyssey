@@ -34,7 +34,7 @@ prices = [155, 178, 205, 228, 250, 278, 300, 325]
 model = LinearRegression()
 model.fit([[a] for a in areas], prices)
 
-print(model.predict([[95]]))   # [264.16666667]
+print(model.predict([[95]]))   # [264.17261905]
 ```
 
 Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
@@ -52,14 +52,14 @@ olduğumuz şey buydu.
 `fit` bittiğinde model bir şey öğrenmiş oluyor ve o şeye bakabiliyorsun:
 
 ```python
-print(model.coef_[0])     # 2.4285714285714284
-print(model.intercept_)   # 33.35714285714289
+print(model.coef_[0])     # 2.429761904761905
+print(model.intercept_)   # 33.345238095238074
 ```
 
 Öğrendiği kural şu:
 
 ```
-fiyat = 2.43 x metrekare + 33.36
+fiyat = 2.43 x metrekare + 33.35
 ```
 
 **`coef_` eğim, `intercept_` kesişim.** Metrekare bir birim artınca fiyatın
