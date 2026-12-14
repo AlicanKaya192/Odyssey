@@ -185,6 +185,10 @@ r3 support 660 keep
 r4 marketing 243 keep
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: saklama -->
+
 Aynı türden iki kayıt farklı sonuç aldı, çünkü yaşları farklı. Pazarlama
 için bir yıldan eski kayıt silinmeli; fatura gibi yasal olarak saklanması
 gereken kayıt daha uzun kalır.

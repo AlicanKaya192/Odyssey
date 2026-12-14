@@ -76,6 +76,10 @@ name: b'Bartholo'
 role: b'mew!'
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tasma -->
+
 `alice` is 5 bytes; it fitted, and the remaining 3 bytes stayed zero.
 `Bartholomew!` is 12 bytes: the first 8 went into the name
 field and the other 4 bytes were written over the role. The role

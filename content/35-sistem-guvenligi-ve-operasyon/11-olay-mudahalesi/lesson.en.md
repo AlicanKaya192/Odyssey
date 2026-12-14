@@ -58,6 +58,10 @@ P2 4 laptop lost, disk encrypted
 P3 1 old test server scan alert
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: oncelik -->
+
 The payment service being down and the admin account logging in from an
 unusual place came out on top. The lost laptop stayed at medium priority
 because its disk was encrypted: encryption is a measure taken in advance

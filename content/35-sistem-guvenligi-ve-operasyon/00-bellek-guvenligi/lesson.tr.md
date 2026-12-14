@@ -77,6 +77,10 @@ name: b'Bartholo'
 role: b'mew!'
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tasma -->
+
 `alice` 5 bayt; alana sığdı, kalan 3 bayt sıfır kaldı. `Bartholomew!` ise
 12 bayt: ilk 8'i ad alanına, kalan 4 bayt rolün
 üstüne yazıldı. Rol artık `USER` değil, adın kuyruğu. Program hiçbir hata

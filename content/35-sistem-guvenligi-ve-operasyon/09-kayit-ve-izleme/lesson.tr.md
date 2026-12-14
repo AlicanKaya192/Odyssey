@@ -111,6 +111,10 @@ alert at 31 with 5 failures
 alert at 44 with 6 failures
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: pencere -->
+
 İlk altı başarısızlık bir dakikaya sığdığı için 31. ve 44. saniyelerde
 uyarı çıktı. 200. saniyedeki başarısızlıklar tek başına kaldı. Pencere ve
 eşik seçimi, Yetki Yükseltme bölümünde gördüğümüz dengeyi kurar: dar

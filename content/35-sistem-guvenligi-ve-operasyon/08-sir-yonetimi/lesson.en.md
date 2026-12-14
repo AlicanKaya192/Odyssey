@@ -172,6 +172,10 @@ api-token    153 days  rotate
 signing-key  321 days  rotate
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: rotasyon -->
+
 A secret known or suspected to have leaked is rotated without waiting:
 deleting or hiding it is not enough, because the value may already be in
 someone else's hands. What makes rotation easy is the secret living in one

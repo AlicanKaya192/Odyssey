@@ -123,6 +123,10 @@ web 2.3.1 affected by ADV-1, fix: 2.3.2
 pool 0.4.2 affected by ADV-3, fix: 0.5.0
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: acik-eslesme -->
+
 `web` ve `pool` etkilenen aralıkta; `http` ise zaten düzeltilmiş bir
 sürümde. Bunu her gün elle yapmak mümkün değil; **bağımlılık tarama**
 araçları (SCA) kurulu paket listesini duyuru veritabanlarıyla

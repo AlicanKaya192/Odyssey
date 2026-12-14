@@ -54,6 +54,10 @@ allowed
 denied
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: politika -->
+
 Sıradan kullanıcı pencere açabildi ama sürücü kuramadı; yönetici
 kurabildi. Politikada hiç olmayan `guest` rolü hiçbir şey yapamadı: listede
 olmayan **reddedilir**. Bu, Güvenlik İlkeleri bölümündeki **varsayılan

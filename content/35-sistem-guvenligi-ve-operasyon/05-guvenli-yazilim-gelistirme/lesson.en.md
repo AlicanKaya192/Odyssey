@@ -68,6 +68,10 @@ True
 False
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: fail-closed -->
+
 No role was found for the unregistered `mallory`. The version that fails
 open read this error as "administrator"; the one that fails closed refused.
 In security checks the rule is always the same: **when in doubt, refuse**.

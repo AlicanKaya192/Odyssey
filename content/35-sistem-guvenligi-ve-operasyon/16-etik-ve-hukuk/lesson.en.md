@@ -106,6 +106,10 @@ for target, day in [("10.20.0.17", date(2026, 11, 11)),
 10.20.0.17 2026-11-20 outside the window
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kapsam -->
+
 The same address (`10.20.0.17`) is in scope on one day and out of it on
 another. The excluded machine is not tested, even though it is inside the
 network in scope. This code connects to nothing; it only compares addresses

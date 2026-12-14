@@ -105,6 +105,10 @@ for target, day in [("10.20.0.17", date(2026, 11, 11)),
 10.20.0.17 2026-11-20 outside the window
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kapsam -->
+
 Aynı adres (`10.20.0.17`) bir gün kapsamda, başka bir gün kapsam dışı.
 Hariç tutulan makine kapsamdaki ağın içinde olsa da test edilmez. Bu kod
 hiçbir yere bağlanmıyor; yalnızca adresleri ve tarihleri karşılaştırıyor.

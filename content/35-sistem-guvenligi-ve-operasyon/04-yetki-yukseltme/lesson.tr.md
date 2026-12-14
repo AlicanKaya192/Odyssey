@@ -52,6 +52,10 @@ print(get_invoice("ada", 102))
 not found
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sahiplik -->
+
 İlk fonksiyon `ada`'ya `bob`'un faturasını verdi. Düzeltilmiş hâli her
 istekte **sahipliği** denetliyor. Başkasının faturası için "yasak" yerine
 "bulunamadı" demesi de bilinçli: böylece hangi numaraların var olduğu da

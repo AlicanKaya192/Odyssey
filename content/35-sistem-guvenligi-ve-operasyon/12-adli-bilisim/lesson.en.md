@@ -69,6 +69,10 @@ gap before 2026-11-02 17:00 : expected analyst-eve but got analyst-joe
 last holder: lab-locker
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gozetim -->
+
 The evidence was given to `analyst-eve`, but the one who brought it back
 was `analyst-joe`. There is no record of the evidence changing hands in
 between; such a gap can lower the value of the findings in court or in an

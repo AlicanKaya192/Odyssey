@@ -1,0 +1,1263 @@
+{
+ "code": [
+  "from fnmatch import fnmatchcase",
+  "",
+  "POLICY = [",
+  "    {\"effect\": \"allow\", \"action\": \"storage:Get*\"},",
+  "    {\"effect\": \"allow\", \"action\": \"storage:List*\"},",
+  "    {\"effect\": \"deny\", \"action\": \"storage:GetSecret*\"},",
+  "]",
+  "",
+  "",
+  "def allowed(policy, action):",
+  "    matches = [s[\"effect\"] for s in policy if fnmatchcase(action, s[\"action\"])]",
+  "    if \"deny\" in matches:",
+  "        return False",
+  "    return \"allow\" in matches",
+  "",
+  "",
+  "for action in [\"storage:GetObject\", \"storage:GetSecretValue\", \"storage:DeleteObject\"]:",
+  "    print(action, allowed(POLICY, action))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`fnmatchcase` içe aktarılır.",
+    "en": "`fnmatchcase` is imported."
+   },
+   "why": {
+    "tr": "Bir adın bir kalıba uyup uymadığına bakar; kalıpta `*` her şeyin yerine geçer. Örneğin `storage:Get*`, `storage:GetObject`'e uyar.",
+    "en": "It checks whether a name fits a pattern; in the pattern `*` stands for anything. For example `storage:Get*` fits `storage:GetObject`."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`POLICY` üç kural tutar: `Get*` ve `List*` için izin, `GetSecret*` için yasak.",
+    "en": "`POLICY` holds three rules: allow for `Get*` and `List*`, deny for `GetSecret*`."
+   },
+   "why": {
+    "tr": "Bu bir kimlik ve erişim yönetimi (IAM) politikasının oyuncak hâlidir. Bulutta kimin neyi yapabileceğini böyle kurallar belirler.",
+    "en": "This is a toy version of an identity and access management (IAM) policy. Rules like these decide who may do what in the cloud."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`allowed` fonksiyonu tanımlanır; henüz çalışmaz.",
+    "en": "The function `allowed` is defined; it does not run yet."
+   },
+   "why": {
+    "tr": "İki ilkeyi uygular: yasak her zaman kazanır, açıkça izin verilmeyen her şey yasaktır.",
+    "en": "It follows two principles: a deny always wins, and anything not explicitly allowed is forbidden."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "1. tur: `action` `'storage:GetObject'` olur.",
+    "en": "1st pass: `action` becomes `'storage:GetObject'`."
+   },
+   "why": {
+    "tr": "`GetObject`, bir depolama alanından nesne (dosya) okumaktır.",
+    "en": "`GetObject` means reading an object (a file) from a storage area."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`allowed(POLICY, action)` çağrılır; sonucu `print` yazacak.",
+    "en": "`allowed(POLICY, action)` is called; `print` will show its result."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`matches` `['allow']` olur: yalnızca `storage:Get*` kuralı uydu.",
+    "en": "`matches` becomes `['allow']`: only the `storage:Get*` rule fits."
+   },
+   "why": {
+    "tr": "`List*` uymaz. `GetSecret*` da uymaz, çünkü `GetObject`, `GetSecret` ile başlamıyor.",
+    "en": "`List*` does not fit. `GetSecret*` does not fit either, because `GetObject` does not start with `GetSecret`."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`\"deny\"` `matches` içinde yok: koşul yanlış.",
+    "en": "`\"deny\"` is not in `matches`: the condition is false."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`\"allow\" in matches` doğru olduğu için `True` hesaplanır.",
+    "en": "`\"allow\" in matches` is true, so `True` is worked out."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`allowed` `True` verir; `print` `storage:GetObject True` yazar.",
+    "en": "`allowed` gives back `True` and `print` shows `storage:GetObject True`."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "2. tur: `action` `'storage:GetSecretValue'` olur.",
+    "en": "2nd pass: `action` becomes `'storage:GetSecretValue'`."
+   },
+   "why": {
+    "tr": "Bu, bir sırrın değerini okur; hassas bir işlem.",
+    "en": "This reads the value of a secret, a sensitive operation."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`allowed(POLICY, action)` çağrılır.",
+    "en": "`allowed(POLICY, action)` is called."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`matches` `['allow', 'deny']` olur: hem `Get*` hem `GetSecret*` uydu.",
+    "en": "`matches` becomes `['allow', 'deny']`: both `Get*` and `GetSecret*` fit."
+   },
+   "why": {
+    "tr": "Kurallar sırayla denenir ve eşleşenlerin etkisi listeye eklenir; ilk eşleşmede durulmaz.",
+    "en": "The rules are tried one by one and the effect of every match is added to the list; it does not stop at the first match."
+   },
+   "ask": {
+    "type": "value",
+    "var": "matches",
+    "choices": [
+     "['allow', 'deny']",
+     "['allow']",
+     "['deny']"
+    ],
+    "q": {
+     "tr": "Bu satırdan sonra `matches` ne olur?",
+     "en": "What is `matches` after this line?"
+    },
+    "explain": {
+     "tr": "`storage:Get*` ve `storage:GetSecret*` kalıplarının ikisi de `storage:GetSecretValue`'ya uyar; `List*` uymaz. Sıra politikadaki sıradır: önce `allow`, sonra `deny`.",
+     "en": "Both `storage:Get*` and `storage:GetSecret*` fit `storage:GetSecretValue`; `List*` does not. The order is the order in the policy: `allow` first, then `deny`."
+    }
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`\"deny\"` `matches` içinde var: koşul doğru.",
+    "en": "`\"deny\"` is in `matches`: the condition is true."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`return False` çalışmaya hazırlanır.",
+    "en": "`return False` is about to run."
+   },
+   "why": {
+    "tr": "İzin de var, yasak da var: yasak her zaman kazanır. `allow`'un `matches` içinde olması artık önemsiz.",
+    "en": "There is an allow and a deny: the deny always wins. The `allow` in `matches` no longer matters."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`allowed` `False` verir; `print` `storage:GetSecretValue False` yazar.",
+    "en": "`allowed` gives back `False` and `print` shows `storage:GetSecretValue False`."
+   },
+   "why": {
+    "tr": "Geniş bir izin (`Get*`) verilse bile, belirli bir yasak (`GetSecret*`) onu geçersiz kılar. Hassas işlemler böyle korunur.",
+    "en": "Even when a broad allow (`Get*`) is given, a specific deny (`GetSecret*`) overrides it. Sensitive operations are protected this way."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "out",
+    "choices": [
+     "storage:GetSecretValue True",
+     "storage:GetSecretValue False",
+     "storage:GetSecretValue deny"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar?",
+     "en": "What does it show?"
+    },
+    "explain": {
+     "tr": "İzin kuralı da yasak kuralı da uydu; yasak her zaman kazandığı için sonuç `False`. Fonksiyon yalnızca `True` ya da `False` döndürür, `deny` yazmaz.",
+     "en": "Both an allow rule and a deny rule fit; because a deny always wins, the result is `False`. The function only returns `True` or `False`, it never returns `deny`."
+    }
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "3. tur: `action` `'storage:DeleteObject'` olur.",
+    "en": "3rd pass: `action` becomes `'storage:DeleteObject'`."
+   },
+   "why": {
+    "tr": "Bu bir nesneyi siler.",
+    "en": "This deletes an object."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`allowed(POLICY, action)` çağrılır.",
+    "en": "`allowed(POLICY, action)` is called."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`matches` boş kalır: hiçbir kural uymadı.",
+    "en": "`matches` stays empty: no rule fits."
+   },
+   "why": {
+    "tr": "Politikada silmeyle ilgili hiçbir kural yok.",
+    "en": "The policy has no rule about deleting."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`\"deny\"` `matches` içinde yok: koşul yanlış.",
+    "en": "`\"deny\"` is not in `matches`: the condition is false."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`\"allow\" in matches` yanlış çıkar: boş listede `allow` yok.",
+    "en": "`\"allow\" in matches` comes out false: there is no `allow` in an empty list."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`allowed` `False` verir; `print` `storage:DeleteObject False` yazar.",
+    "en": "`allowed` gives back `False` and `print` shows `storage:DeleteObject False`."
+   },
+   "why": {
+    "tr": "Yasak yazılmamış olsa da izin de verilmediği için reddedildi: varsayılan olarak reddet.",
+    "en": "No deny was written, but no allow was given either, so it was refused: default deny."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "Gezilecek işlem kalmadı; `for` biter.",
+    "en": "There are no operations left; the `for` loop ends."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "allowed": {
+       "r": "allowed",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "allowed": {
+       "r": "allowed",
+       "t": "function"
+      },
+      "action": {
+       "r": "'storage:GetObject'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "allowed": {
+       "r": "allowed",
+       "t": "function"
+      },
+      "action": {
+       "r": "'storage:GetObject'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "allowed",
+     "vars": {
+      "policy": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "action": {
+       "r": "'storage:GetObject'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "allowed": {
+       "r": "allowed",
+       "t": "function"
+      },
+      "action": {
+       "r": "'storage:GetObject'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "allowed",
+     "vars": {
+      "policy": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "action": {
+       "r": "'storage:GetObject'",
+       "t": "str"
+      },
+      "matches": {
+       "r": "['allow']",
+       "t": "list",
+       "items": [
+        "'allow'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "allowed": {
+       "r": "allowed",
+       "t": "function"
+      },
+      "action": {
+       "r": "'storage:GetObject'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "allowed",
+     "vars": {
+      "policy": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "action": {
+       "r": "'storage:GetObject'",
+       "t": "str"
+      },
+      "matches": {
+       "r": "['allow']",
+       "t": "list",
+       "items": [
+        "'allow'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "allowed": {
+       "r": "allowed",
+       "t": "function"
+      },
+      "action": {
+       "r": "'storage:GetObject'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "allowed",
+     "vars": {
+      "policy": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "action": {
+       "r": "'storage:GetObject'",
+       "t": "str"
+      },
+      "matches": {
+       "r": "['allow']",
+       "t": "list",
+       "items": [
+        "'allow'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "kind": "return",
+   "value": "True",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "allowed": {
+       "r": "allowed",
+       "t": "function"
+      },
+      "action": {
+       "r": "'storage:GetObject'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "storage:GetObject True\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "allowed": {
+       "r": "allowed",
+       "t": "function"
+      },
+      "action": {
+       "r": "'storage:GetSecretValue'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "storage:GetObject True\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "allowed": {
+       "r": "allowed",
+       "t": "function"
+      },
+      "action": {
+       "r": "'storage:GetSecretValue'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "allowed",
+     "vars": {
+      "policy": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "action": {
+       "r": "'storage:GetSecretValue'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "storage:GetObject True\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "allowed": {
+       "r": "allowed",
+       "t": "function"
+      },
+      "action": {
+       "r": "'storage:GetSecretValue'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "allowed",
+     "vars": {
+      "policy": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "action": {
+       "r": "'storage:GetSecretValue'",
+       "t": "str"
+      },
+      "matches": {
+       "r": "['allow', 'deny']",
+       "t": "list",
+       "items": [
+        "'allow'",
+        "'deny'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "storage:GetObject True\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "allowed": {
+       "r": "allowed",
+       "t": "function"
+      },
+      "action": {
+       "r": "'storage:GetSecretValue'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "allowed",
+     "vars": {
+      "policy": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "action": {
+       "r": "'storage:GetSecretValue'",
+       "t": "str"
+      },
+      "matches": {
+       "r": "['allow', 'deny']",
+       "t": "list",
+       "items": [
+        "'allow'",
+        "'deny'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "storage:GetObject True\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "allowed": {
+       "r": "allowed",
+       "t": "function"
+      },
+      "action": {
+       "r": "'storage:GetSecretValue'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "allowed",
+     "vars": {
+      "policy": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "action": {
+       "r": "'storage:GetSecretValue'",
+       "t": "str"
+      },
+      "matches": {
+       "r": "['allow', 'deny']",
+       "t": "list",
+       "items": [
+        "'allow'",
+        "'deny'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "storage:GetObject True\n"
+  },
+  {
+   "line": 13,
+   "kind": "return",
+   "value": "False",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "allowed": {
+       "r": "allowed",
+       "t": "function"
+      },
+      "action": {
+       "r": "'storage:GetSecretValue'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "storage:GetObject True\nstorage:GetSecretValue False\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "allowed": {
+       "r": "allowed",
+       "t": "function"
+      },
+      "action": {
+       "r": "'storage:DeleteObject'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "storage:GetObject True\nstorage:GetSecretValue False\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "allowed": {
+       "r": "allowed",
+       "t": "function"
+      },
+      "action": {
+       "r": "'storage:DeleteObject'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "allowed",
+     "vars": {
+      "policy": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "action": {
+       "r": "'storage:DeleteObject'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "storage:GetObject True\nstorage:GetSecretValue False\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "allowed": {
+       "r": "allowed",
+       "t": "function"
+      },
+      "action": {
+       "r": "'storage:DeleteObject'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "allowed",
+     "vars": {
+      "policy": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "action": {
+       "r": "'storage:DeleteObject'",
+       "t": "str"
+      },
+      "matches": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "storage:GetObject True\nstorage:GetSecretValue False\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "allowed": {
+       "r": "allowed",
+       "t": "function"
+      },
+      "action": {
+       "r": "'storage:DeleteObject'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "allowed",
+     "vars": {
+      "policy": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "action": {
+       "r": "'storage:DeleteObject'",
+       "t": "str"
+      },
+      "matches": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "storage:GetObject True\nstorage:GetSecretValue False\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "allowed": {
+       "r": "allowed",
+       "t": "function"
+      },
+      "action": {
+       "r": "'storage:DeleteObject'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "allowed",
+     "vars": {
+      "policy": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "action": {
+       "r": "'storage:DeleteObject'",
+       "t": "str"
+      },
+      "matches": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "storage:GetObject True\nstorage:GetSecretValue False\n"
+  },
+  {
+   "line": 14,
+   "kind": "return",
+   "value": "False",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "allowed": {
+       "r": "allowed",
+       "t": "function"
+      },
+      "action": {
+       "r": "'storage:DeleteObject'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "storage:GetObject True\nstorage:GetSecretValue False\nstorage:DeleteObject False\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "fnmatchcase": {
+       "r": "fnmatchcase",
+       "t": "function"
+      },
+      "POLICY": {
+       "r": "[{'effect': 'allow', 'action': 'storage:Get*'}, {'effect': …",
+       "t": "list",
+       "items": [
+        "{'effect': 'allow', 'action': 'storage:Get*'}",
+        "{'effect': 'allow', 'action': 'storage:List*'}",
+        "{'effect': 'deny', 'action': 'storage:GetSecret*'}"
+       ],
+       "ref": 1
+      },
+      "allowed": {
+       "r": "allowed",
+       "t": "function"
+      },
+      "action": {
+       "r": "'storage:DeleteObject'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "storage:GetObject True\nstorage:GetSecretValue False\nstorage:DeleteObject False\n"
+  }
+ ]
+}

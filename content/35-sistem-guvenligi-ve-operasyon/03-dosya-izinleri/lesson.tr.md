@@ -123,6 +123,10 @@ False
 False
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: erisim -->
+
 `640` izinli raporu sahibi `ada` yazabiliyor; gruptaki `bob` yalnızca
 okuyabiliyor; gruba girmeyen `eve` hiçbir şey yapamıyor. Bu kural ters
 yönde de işler: izni `077` olan bir dosyayı sahibi **okuyamaz**, gruptakiler

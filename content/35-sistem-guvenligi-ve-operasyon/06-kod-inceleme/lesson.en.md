@@ -170,6 +170,10 @@ removed: ['check_owner(user, data)']
 added: ['log(user)', 'return True']
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: fark -->
+
 The two added lines look harmless. What matters is the removed line: the
 ownership check was taken out. If this change is approved, the door opens
 to horizontal privilege escalation (the Privilege Escalation section). A

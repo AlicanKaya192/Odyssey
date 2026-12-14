@@ -1,0 +1,4620 @@
+{
+ "code": [
+  "import random",
+  "",
+  "rng = random.Random(42)",
+  "CANARY = rng.randrange(1, 256)",
+  "",
+  "",
+  "def make_frame(size):",
+  "    return [0] * size + [CANARY, 0]",
+  "",
+  "",
+  "def write(frame, data):",
+  "    for i, value in enumerate(data):",
+  "        if i < len(frame):",
+  "            frame[i] = value",
+  "",
+  "",
+  "def check(frame, size):",
+  "    if frame[size] != CANARY:",
+  "        return \"stack smashing detected\"",
+  "    return \"ok\"",
+  "",
+  "",
+  "small = make_frame(4)",
+  "write(small, [1, 2, 3])",
+  "print(check(small, 4))",
+  "big = make_frame(4)",
+  "write(big, [1, 2, 3, 4, 5, 6])",
+  "print(check(big, 4))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`random` modülü içe aktarılır.",
+    "en": "The `random` module is imported."
+   },
+   "why": {
+    "tr": "Kanarya değeri rastgele seçilecek; bunun için rastgele sayı üreten modül gerekir.",
+    "en": "The canary value will be chosen at random, so we need the module that makes random numbers."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`rng` adında bir rastgele sayı üreteci kurulur; tohumu (başlangıç sayısı) 42.",
+    "en": "A random number generator called `rng` is created; its seed (starting number) is 42."
+   },
+   "why": {
+    "tr": "Tohum sabit olduğu için bu örnek her çalıştığında aynı sayıyı verir. Gerçek bir programda kanarya her başlangıçta başka çıkar.",
+    "en": "The seed is fixed, so this example gives the same number every time. In a real program the canary is different on every start."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`CANARY` 1 ile 255 arasında bir sayı olur: 164.",
+    "en": "`CANARY` becomes a number from 1 to 255: 164."
+   },
+   "why": {
+    "tr": "Saldırgan bu sayıyı bilmiyorsa, taşarken kanaryanın üstüne aynı değeri yazamaz. Bu yüzden sayı rastgele ve gizli olmalı.",
+    "en": "If an attacker does not know this number, they cannot write the same value over the canary while overflowing. That is why it must be random and secret."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`make_frame` fonksiyonu tanımlanır; henüz çalışmaz.",
+    "en": "The function `make_frame` is defined; it does not run yet."
+   },
+   "why": {
+    "tr": "Yığın çerçevesini (stack frame) taklit eder: önce arabellek, sonra kanarya, en sonda dönüş bilgisi.",
+    "en": "It imitates a stack frame: first the buffer, then the canary, and last the return information."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`write` fonksiyonu tanımlanır; henüz çalışmaz.",
+    "en": "The function `write` is defined; it does not run yet."
+   },
+   "why": {
+    "tr": "Verilen sayıları çerçevenin başından başlayarak sırayla yazar.",
+    "en": "It writes the given numbers into the frame one by one, starting from the beginning."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`check` fonksiyonu tanımlanır; henüz çalışmaz.",
+    "en": "The function `check` is defined; it does not run yet."
+   },
+   "why": {
+    "tr": "Fonksiyon dönmeden önce kanaryaya bakar: değişmişse taşma olmuştur.",
+    "en": "It looks at the canary before the function returns: if it changed, an overflow happened."
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "`make_frame(4)` çağrılır: 4 sayılık bir arabellek isteniyor.",
+    "en": "`make_frame(4)` is called: a buffer of 4 numbers is requested."
+   },
+   "why": {
+    "tr": "`size` 4 olur.",
+    "en": "`size` becomes 4."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`[0] * size + [CANARY, 0]` hesaplanır: dört sıfır, kanarya ve bir sıfır.",
+    "en": "`[0] * size + [CANARY, 0]` is worked out: four zeros, the canary and one zero."
+   },
+   "why": {
+    "tr": "Son sıfır, fonksiyon bitince nereye dönüleceğini gösteren bilgiyi temsil eder.",
+    "en": "The last zero stands for the information that says where to go back to when the function ends."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`small` 6 elemanlı bir liste olur: `[0, 0, 0, 0, 164, 0]`.",
+    "en": "`small` becomes a list of 6 items: `[0, 0, 0, 0, 164, 0]`."
+   },
+   "why": {
+    "tr": "Sıra 0–3 arabellek, sıra 4 kanarya, sıra 5 dönüş bilgisidir.",
+    "en": "Positions 0 to 3 are the buffer, position 4 is the canary and position 5 is the return information."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "`write(small, [1, 2, 3])` çağrılır: arabelleğe üç sayı yazılacak.",
+    "en": "`write(small, [1, 2, 3])` is called: three numbers will be written into the buffer."
+   },
+   "why": {
+    "tr": "Üç sayı 4 sayılık arabelleğe sığar.",
+    "en": "Three numbers fit into a buffer of 4."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`i` 0 olur, `value` 1 olur.",
+    "en": "`i` becomes 0 and `value` becomes 1."
+   },
+   "why": {
+    "tr": "`enumerate` her sayıya bir sıra numarası verir.",
+    "en": "`enumerate` gives every number a position number."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`0` sırası çerçevenin içinde: koşul doğru.",
+    "en": "Position 0 is inside the frame: the condition is true."
+   },
+   "why": {
+    "tr": "Bu denetim çerçevenin tamamının boyuna bakar (6 eleman), arabelleğin boyuna (4) değil. Yani arabelleğin sonu yazmayı durdurmaz.",
+    "en": "This check looks at the size of the whole frame (6 items), not the size of the buffer (4). So the end of the buffer does not stop the writing."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`frame[0]` 1 olur: arabelleğe yazıldı.",
+    "en": "`frame[0]` becomes 1: written into the buffer."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`i` 1 olur, `value` 2 olur.",
+    "en": "`i` becomes 1 and `value` becomes 2."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`1` sırası çerçevenin içinde: koşul doğru.",
+    "en": "Position 1 is inside the frame: the condition is true."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`frame[1]` 2 olur: arabelleğe yazıldı.",
+    "en": "`frame[1]` becomes 2: written into the buffer."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`i` 2 olur, `value` 3 olur.",
+    "en": "`i` becomes 2 and `value` becomes 3."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`2` sırası çerçevenin içinde: koşul doğru.",
+    "en": "Position 2 is inside the frame: the condition is true."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`frame[2]` 3 olur: arabelleğe yazıldı.",
+    "en": "`frame[2]` becomes 3: written into the buffer."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Yazılacak sayı kalmadı; `for` biter.",
+    "en": "There are no numbers left to write; the `for` loop ends."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Fonksiyon biter. `small` şimdi `[1, 2, 3, 0, 164, 0]`.",
+    "en": "The function ends. `small` is now `[1, 2, 3, 0, 164, 0]`."
+   },
+   "why": {
+    "tr": "Sıra 3'te bir sıfır kaldı, kanarya (164) yerinde.",
+    "en": "One zero is left at position 3 and the canary (164) is in its place."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "value",
+    "var": "small",
+    "choices": [
+     "[1, 2, 3, 0, 164, 0]",
+     "[1, 2, 3, 164, 0]",
+     "[1, 2, 3, 164, 0, 0]"
+    ],
+    "q": {
+     "tr": "`write` bittikten sonra `small` ne olur?",
+     "en": "What is `small` after `write` finishes?"
+    },
+    "explain": {
+     "tr": "Yazma var olan elemanların üstüne yapılır, araya eleman girmez. 3 sayı sıra 0–2'ye gider, 3 sıfır olarak kalır, kanarya sıra 4'te yerinde durur.",
+     "en": "Writing replaces the items that are there; nothing is inserted. The 3 numbers go to positions 0-2, position 3 stays 0 and the canary stays at position 4."
+    }
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`check(small, 4)` çağrılır; sonucu `print` yazacak.",
+    "en": "`check(small, 4)` is called; `print` will show its result."
+   },
+   "why": {
+    "tr": "`size` 4 olur: kanarya sıra 4'te olmalı.",
+    "en": "`size` becomes 4: the canary should be at position 4."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`frame[4]` (164) ile `CANARY` (164) karşılaştırılır: eşit.",
+    "en": "`frame[4]` (164) is compared with `CANARY` (164): they are equal."
+   },
+   "why": {
+    "tr": "`!=` \"eşit değil\" demektir; koşul yanlış çıktığı için `if`'in içine girilmez.",
+    "en": "`!=` means \"not equal\"; the condition is false, so the body of the `if` is skipped."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`check` \"ok\" döndürmeye hazırlanır.",
+    "en": "`check` is about to return \"ok\"."
+   },
+   "why": {
+    "tr": "Kanarya değişmediği için taşma yok.",
+    "en": "The canary did not change, so there was no overflow."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`check` \"ok\" verir; `print` bunu ekrana yazar.",
+    "en": "`check` gives back \"ok\" and `print` shows it."
+   },
+   "why": {
+    "tr": "Üç sayı arabelleğe sığdı; kanarya sağlam.",
+    "en": "Three numbers fitted into the buffer; the canary is intact."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "`make_frame(4)` yine çağrılır; bu kez sonucu `big` alacak.",
+    "en": "`make_frame(4)` is called again; this time the result goes to `big`."
+   },
+   "why": {
+    "tr": "Yeni, temiz bir çerçeve gelir.",
+    "en": "A fresh, clean frame is made."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Yine dört sıfır, kanarya ve bir sıfır hesaplanır.",
+    "en": "Four zeros, the canary and one zero are worked out again."
+   },
+   "why": {
+    "tr": "Kanarya aynı sayıdır: 164.",
+    "en": "The canary is the same number: 164."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`big` `[0, 0, 0, 0, 164, 0]` olur.",
+    "en": "`big` becomes `[0, 0, 0, 0, 164, 0]`."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "`write(big, [1, 2, 3, 4, 5, 6])` çağrılır: bu kez 6 sayı yazılacak.",
+    "en": "`write(big, [1, 2, 3, 4, 5, 6])` is called: this time 6 numbers will be written."
+   },
+   "why": {
+    "tr": "Arabellek 4 sayılıktır; 6 sayı sığmaz.",
+    "en": "The buffer holds 4 numbers; 6 will not fit."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`i` 0 olur, `value` 1 olur.",
+    "en": "`i` becomes 0 and `value` becomes 1."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`0` sırası çerçevenin içinde: koşul doğru.",
+    "en": "Position 0 is inside the frame: the condition is true."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`frame[0]` 1 olur: arabelleğe yazıldı.",
+    "en": "`frame[0]` becomes 1: written into the buffer."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`i` 1 olur, `value` 2 olur.",
+    "en": "`i` becomes 1 and `value` becomes 2."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`1` sırası çerçevenin içinde: koşul doğru.",
+    "en": "Position 1 is inside the frame: the condition is true."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`frame[1]` 2 olur: arabelleğe yazıldı.",
+    "en": "`frame[1]` becomes 2: written into the buffer."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`i` 2 olur, `value` 3 olur.",
+    "en": "`i` becomes 2 and `value` becomes 3."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`2` sırası çerçevenin içinde: koşul doğru.",
+    "en": "Position 2 is inside the frame: the condition is true."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`frame[2]` 3 olur: arabelleğe yazıldı.",
+    "en": "`frame[2]` becomes 3: written into the buffer."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`i` 3 olur, `value` 4 olur.",
+    "en": "`i` becomes 3 and `value` becomes 4."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`3` sırası çerçevenin içinde: koşul doğru.",
+    "en": "Position 3 is inside the frame: the condition is true."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`frame[3]` 4 olur: arabelleğe yazıldı.",
+    "en": "`frame[3]` becomes 4: written into the buffer."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`i` 4 olur, `value` 5 olur.",
+    "en": "`i` becomes 4 and `value` becomes 5."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`4` sırası çerçevenin içinde: koşul doğru.",
+    "en": "Position 4 is inside the frame: the condition is true."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`frame[4]` 5 olur: kanaryanın üstüne yazıldı.",
+    "en": "`frame[4]` becomes 5: it is written over the canary."
+   },
+   "why": {
+    "tr": "Arabelleğin sonu (sıra 3) geçildi. Yazma durmadı; çünkü `write` yalnızca çerçevenin boyuna bakıyor.",
+    "en": "The end of the buffer (position 3) was passed. The writing did not stop, because `write` only looks at the size of the frame."
+   },
+   "ask": {
+    "type": "value",
+    "var": "big",
+    "choices": [
+     "[1, 2, 3, 4, 5, 0]",
+     "[1, 2, 3, 4, 164, 5]",
+     "[1, 2, 3, 4, 164, 0]"
+    ],
+    "q": {
+     "tr": "Bu satırdan sonra `big` ne olur?",
+     "en": "What is `big` after this line?"
+    },
+    "explain": {
+     "tr": "5, sıra 4'e yazılır ve oradaki 164'ü siler; liste sona doğru uzamaz. Kanarya artık yok.",
+     "en": "5 is written to position 4 and replaces the 164 there; the list does not grow. The canary is gone."
+    }
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`i` 5 olur, `value` 6 olur.",
+    "en": "`i` becomes 5 and `value` becomes 6."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`5` sırası çerçevenin içinde: koşul doğru.",
+    "en": "Position 5 is inside the frame: the condition is true."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`frame[5]` 6 olur: dönüş bilgisi de ezildi.",
+    "en": "`frame[5]` becomes 6: the return information is overwritten too."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Yazılacak sayı kalmadı; `for` biter.",
+    "en": "There are no numbers left to write; the `for` loop ends."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Fonksiyon biter. `big` şimdi `[1, 2, 3, 4, 5, 6]`; hata verilmedi.",
+    "en": "The function ends. `big` is now `[1, 2, 3, 4, 5, 6]`; no error was raised."
+   },
+   "why": {
+    "tr": "Taşma sessizdir; tek iz, kanaryanın artık 164 olmamasıdır.",
+    "en": "An overflow is silent; the only trace is that the canary is no longer 164."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`check(big, 4)` çağrılır; sonucu `print` yazacak.",
+    "en": "`check(big, 4)` is called; `print` will show its result."
+   },
+   "why": {
+    "tr": "Yine kanarya sıra 4'te aranır.",
+    "en": "Again the canary is looked for at position 4."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`frame[4]` (5) ile `CANARY` (164) karşılaştırılır: eşit değil.",
+    "en": "`frame[4]` (5) is compared with `CANARY` (164): they are not equal."
+   },
+   "why": {
+    "tr": "Koşul doğru olur, `if`'in içine girilir.",
+    "en": "The condition is true, so the body of the `if` runs."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`check` \"stack smashing detected\" (yığın ezilmesi saptandı) döndürmeye hazırlanır.",
+    "en": "`check` is about to return \"stack smashing detected\"."
+   },
+   "why": {
+    "tr": "Kanarya değişmiş, yani arada bir taşma olmuş.",
+    "en": "The canary changed, so an overflow happened in between."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     20,
+     19,
+     22
+    ],
+    "q": {
+     "tr": "Kanarya artık 164 değil, 5. Şimdi hangi satır çalışır?",
+     "en": "The canary is no longer 164, it is 5. Which line runs now?"
+    },
+    "explain": {
+     "tr": "`frame[4]` 5, `CANARY` 164; ikisi eşit değil. Koşul doğru olur ve `if`'in içindeki 19. satır çalışır.",
+     "en": "`frame[4]` is 5 and `CANARY` is 164; they are not equal. The condition is true and line 19, inside the `if`, runs."
+    }
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`check` uyarıyı verir; `print` ekrana `stack smashing detected` yazar.",
+    "en": "`check` gives back the warning and `print` shows `stack smashing detected`."
+   },
+   "why": {
+    "tr": "Gerçek bir programda bu noktada program durdurulur: bozulmuş dönüş bilgisiyle devam etmekten iyidir.",
+    "en": "In a real program it is stopped at this point: that is better than carrying on with damaged return information."
+   },
+   "kind": "return"
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 1
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 1
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 1
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 1
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 1
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "make_frame",
+     "vars": {
+      "size": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 1
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "make_frame",
+     "vars": {
+      "size": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "kind": "return",
+   "value": "[0, 0, 0, 0, 164, 0]",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 1
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[0, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[0, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[0, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[0, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[0, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "0",
+       "t": "int"
+      },
+      "value": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[0, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[0, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "0",
+       "t": "int"
+      },
+      "value": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "0",
+       "t": "int"
+      },
+      "value": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "1",
+       "t": "int"
+      },
+      "value": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "1",
+       "t": "int"
+      },
+      "value": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "1",
+       "t": "int"
+      },
+      "value": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "2",
+       "t": "int"
+      },
+      "value": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "2",
+       "t": "int"
+      },
+      "value": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "2",
+       "t": "int"
+      },
+      "value": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "2",
+       "t": "int"
+      },
+      "value": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "None",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 1
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 2
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "check",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "size": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 2
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "check",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "size": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 2
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "check",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "size": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "kind": "return",
+   "value": "'ok'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 1
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 1
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "make_frame",
+     "vars": {
+      "size": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 1
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "make_frame",
+     "vars": {
+      "size": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 8,
+   "kind": "return",
+   "value": "[0, 0, 0, 0, 164, 0]",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 1
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 2
+      },
+      "big": {
+       "r": "[0, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 4
+      },
+      "big": {
+       "r": "[0, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[0, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 4
+      },
+      "big": {
+       "r": "[0, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[0, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "0",
+       "t": "int"
+      },
+      "value": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 4
+      },
+      "big": {
+       "r": "[0, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[0, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "0",
+       "t": "int"
+      },
+      "value": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 4
+      },
+      "big": {
+       "r": "[1, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "0",
+       "t": "int"
+      },
+      "value": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 4
+      },
+      "big": {
+       "r": "[1, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "1",
+       "t": "int"
+      },
+      "value": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 4
+      },
+      "big": {
+       "r": "[1, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 0, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "1",
+       "t": "int"
+      },
+      "value": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 4
+      },
+      "big": {
+       "r": "[1, 2, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "1",
+       "t": "int"
+      },
+      "value": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 4
+      },
+      "big": {
+       "r": "[1, 2, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "2",
+       "t": "int"
+      },
+      "value": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 4
+      },
+      "big": {
+       "r": "[1, 2, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 0, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "0",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "2",
+       "t": "int"
+      },
+      "value": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 4
+      },
+      "big": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "2",
+       "t": "int"
+      },
+      "value": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 4
+      },
+      "big": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "3",
+       "t": "int"
+      },
+      "value": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 4
+      },
+      "big": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "3",
+       "t": "int"
+      },
+      "value": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 4
+      },
+      "big": {
+       "r": "[1, 2, 3, 4, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 3, 4, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "3",
+       "t": "int"
+      },
+      "value": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 4
+      },
+      "big": {
+       "r": "[1, 2, 3, 4, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 3, 4, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "4",
+       "t": "int"
+      },
+      "value": {
+       "r": "5",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 4
+      },
+      "big": {
+       "r": "[1, 2, 3, 4, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 3, 4, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "164",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "4",
+       "t": "int"
+      },
+      "value": {
+       "r": "5",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 4
+      },
+      "big": {
+       "r": "[1, 2, 3, 4, 5, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 3, 4, 5, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "4",
+       "t": "int"
+      },
+      "value": {
+       "r": "5",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 4
+      },
+      "big": {
+       "r": "[1, 2, 3, 4, 5, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 3, 4, 5, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "5",
+       "t": "int"
+      },
+      "value": {
+       "r": "6",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 4
+      },
+      "big": {
+       "r": "[1, 2, 3, 4, 5, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "0"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 3, 4, 5, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "0"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "5",
+       "t": "int"
+      },
+      "value": {
+       "r": "6",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 4
+      },
+      "big": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "5",
+       "t": "int"
+      },
+      "value": {
+       "r": "6",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 3
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 4
+      },
+      "big": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 1
+      },
+      "data": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 2
+      },
+      "i": {
+       "r": "5",
+       "t": "int"
+      },
+      "value": {
+       "r": "6",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "None",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 1
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 2
+      },
+      "big": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 2
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 3
+      },
+      "big": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "check",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 1
+      },
+      "size": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 2
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 3
+      },
+      "big": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "check",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 1
+      },
+      "size": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 2
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 3
+      },
+      "big": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "check",
+     "vars": {
+      "frame": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 1
+      },
+      "size": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "ok\n"
+  },
+  {
+   "line": 19,
+   "kind": "return",
+   "value": "'stack smashing detected'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Random",
+       "t": "Random",
+       "items": [
+        "gauss_next: None"
+       ],
+       "ref": 1
+      },
+      "CANARY": {
+       "r": "164",
+       "t": "int"
+      },
+      "make_frame": {
+       "r": "make_frame",
+       "t": "function"
+      },
+      "write": {
+       "r": "write",
+       "t": "function"
+      },
+      "check": {
+       "r": "check",
+       "t": "function"
+      },
+      "small": {
+       "r": "[1, 2, 3, 0, 164, 0]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "0",
+        "164",
+        "0"
+       ],
+       "ref": 2
+      },
+      "big": {
+       "r": "[1, 2, 3, 4, 5, 6]",
+       "t": "list",
+       "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "ok\nstack smashing detected\n"
+  }
+ ]
+}

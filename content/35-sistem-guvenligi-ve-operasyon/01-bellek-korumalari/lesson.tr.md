@@ -64,6 +64,10 @@ ok
 stack smashing detected
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kanarya -->
+
 Çerçeve 4 sayılık arabellek, kanarya ve dönüş bilgisinden oluşuyor. Üç
 sayı arabelleğe sığdı ve kanarya yerinde kaldı. Altı sayı ise arabelleği
 aşıp kanaryanın üstüne yazdı; denetim bunu yakaladı. Gerçek programlarda

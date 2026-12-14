@@ -66,6 +66,10 @@ ok
 stack smashing detected
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kanarya -->
+
 The frame is made of a 4-number buffer, the canary and the return
 information. Three numbers fitted in the buffer and the canary stayed in
 place. Six numbers went past the buffer and over the canary; the check

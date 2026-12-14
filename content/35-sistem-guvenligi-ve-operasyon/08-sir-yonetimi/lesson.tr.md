@@ -168,6 +168,10 @@ api-token    153 days  rotate
 signing-key  321 days  rotate
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: rotasyon -->
+
 Sızdığı bilinen ya da şüphelenilen bir sır ise beklemeden yenilenir:
 silmek ya da gizlemek yetmez, çünkü değer zaten başkasının elinde olabilir.
 Sır yenilemeyi kolaylaştıran asıl şey, sırrın kodda değil tek bir yerde

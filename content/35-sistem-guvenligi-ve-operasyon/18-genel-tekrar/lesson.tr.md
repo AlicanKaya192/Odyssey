@@ -85,6 +85,10 @@ suspects: ['10.0.0.7']
 09:00:15 OK a***
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: olay-yolu -->
+
 Aynı adresten üç başarısız denemenin ardından **başarılı** bir giriş geldi:
 bu artık yalnızca bir alarm değil, bir olaydır ve Olay Müdahalesi
 bölümündeki adımlar başlar (hesabı kilitle, oturumları kapat, parolayı

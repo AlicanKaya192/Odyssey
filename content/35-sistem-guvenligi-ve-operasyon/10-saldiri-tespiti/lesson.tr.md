@@ -158,6 +158,10 @@ for time, ip, user, result in EVENTS:
   failures before: 4
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ele-gecirme -->
+
 `ada` bir kez yanlış yazıp girdi: olağan. `bob`'un hesabına aynı adresten
 dört başarısız denemenin ardından giriş yapıldı: hesabın ele geçirilmiş
 olabileceğine dair güçlü bir işaret. Bu tür birleştirmeye **olay

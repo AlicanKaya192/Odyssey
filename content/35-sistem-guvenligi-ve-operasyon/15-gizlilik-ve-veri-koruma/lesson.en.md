@@ -187,6 +187,10 @@ r3 support 660 keep
 r4 marketing 243 keep
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: saklama -->
+
 Two records of the same kind got different results because their ages
 differ. A marketing record older than a year should be deleted; a record
 that must legally be kept, such as an invoice, stays longer.

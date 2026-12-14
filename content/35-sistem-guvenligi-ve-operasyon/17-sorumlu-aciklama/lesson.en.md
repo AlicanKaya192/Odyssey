@@ -127,6 +127,10 @@ deadline 2027-02-01
 publish 2027-01-24
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sure -->
+
 Because the fix came out on 10 January, the announcement can be made two
 weeks later without waiting for the deadline. The periods are not a rule
 but an agreement between the two sides; for a complex vulnerability they

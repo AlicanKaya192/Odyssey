@@ -112,6 +112,10 @@ storage:GetSecretValue False
 storage:DeleteObject False
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yetki-politikasi -->
+
 Nesne okumaya izin var. Sır okuma da `Get*` kalıbına uyuyor ama ayrı bir
 yasak ifadesi onu kapattı: yasak kazandı. Silme için hiçbir ifade yok;
 varsayılan olarak reddedildi. Joker karakter rahattır ama tehlikelidir:

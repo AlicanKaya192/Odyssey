@@ -52,6 +52,10 @@ print(get_invoice("ada", 102))
 not found
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sahiplik -->
+
 The first function gave `ada` `bob`'s invoice. The fixed version checks
 **ownership** on every request. Saying "not found" rather than "forbidden"
 for someone else's invoice is deliberate too: that way it does not leak

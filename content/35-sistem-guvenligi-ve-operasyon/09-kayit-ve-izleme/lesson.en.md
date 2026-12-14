@@ -111,6 +111,10 @@ alert at 31 with 5 failures
 alert at 44 with 6 failures
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: pencere -->
+
 Because the first six failures fit into one minute, alerts came at seconds
 31 and 44. The failures at second 200 stayed alone. Choosing the window
 and the threshold strikes the balance we saw in the Privilege Escalation

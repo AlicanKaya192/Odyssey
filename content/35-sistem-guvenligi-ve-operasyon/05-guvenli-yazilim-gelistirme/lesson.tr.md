@@ -68,6 +68,10 @@ True
 False
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: fail-closed -->
+
 Kayıtlı olmayan `mallory` için rol bulunamadı. Açık başarısız olan sürüm
 bu hatayı "yönetici" olarak yorumladı; kapalı başarısız olan reddetti.
 Güvenlik denetimlerinde kural hep aynıdır: **şüphede reddet**. Ayrıca

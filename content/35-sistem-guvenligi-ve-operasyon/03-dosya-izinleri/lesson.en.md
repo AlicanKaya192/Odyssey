@@ -127,6 +127,10 @@ False
 False
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: erisim -->
+
 The owner `ada` can write the report with permission `640`; `bob`, in the
 group, can only read; `eve`, outside the group, can do nothing. The rule
 works the other way round too: a file with permission `077` **cannot be

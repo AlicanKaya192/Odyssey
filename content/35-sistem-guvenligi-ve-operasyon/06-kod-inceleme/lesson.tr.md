@@ -168,6 +168,10 @@ removed: ['check_owner(user, data)']
 added: ['log(user)', 'return True']
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: fark -->
+
 Eklenen iki satır zararsız görünüyor. Asıl önemli olan silinen satır:
 sahiplik denetimi kaldırılmış. Bu değişiklik onaylanırsa yatay yetki
 yükseltmeye (Yetki Yükseltme bölümü) kapı açılır. İnceleyen önce silinen

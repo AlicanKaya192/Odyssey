@@ -68,6 +68,10 @@ gap before 2026-11-02 17:00 : expected analyst-eve but got analyst-joe
 last holder: lab-locker
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: gozetim -->
+
 Kanıt `analyst-eve`'ye verilmiş ama geri getiren `analyst-joe`. Arada
 kanıtın el değiştirdiğine dair kayıt yok; bu boşluk, mahkemede ya da bir
 iç soruşturmada bulguların değerini düşürebilir.

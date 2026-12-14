@@ -86,6 +86,10 @@ suspects: ['10.0.0.7']
 09:00:15 OK a***
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: olay-yolu -->
+
 After three failed attempts from the same address, a **successful** login
 came: this is no longer just an alert but an incident, and the steps from
 the Incident Response section begin (lock the account, close the sessions,

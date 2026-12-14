@@ -126,6 +126,10 @@ deadline 2027-02-01
 publish 2027-01-24
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sure -->
+
 Düzeltme 10 Ocak'ta çıktığı için duyuru, son tarihi beklemeden iki hafta
 sonra yapılabiliyor. Süreler bir kural değil, iki tarafın anlaşmasıdır;
 karmaşık bir açıkta uzatılabilir.

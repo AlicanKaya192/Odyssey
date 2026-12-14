@@ -140,6 +140,10 @@ orders.csv ok
 users.csv different
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: geri-yukleme -->
+
 Only one of the three files came back intact: one is missing, one is
 partial. Without this test the problem would have come out during a real
 disaster, at the moment the backup is needed most. That is why restore

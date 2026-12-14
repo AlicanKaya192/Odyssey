@@ -58,6 +58,10 @@ P2 4 laptop lost, disk encrypted
 P3 1 old test server scan alert
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: oncelik -->
+
 Ödeme hizmetinin durması ve yönetici hesabına alışılmadık yerden giriş en
 öne çıktı. Diski şifreli olduğu için kaybolan dizüstü bilgisayar orta
 öncelikte kaldı: şifreleme, etkiyi küçülten bir önceden alınmış önlemdir.

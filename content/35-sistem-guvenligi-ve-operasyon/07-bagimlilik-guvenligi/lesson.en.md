@@ -124,6 +124,10 @@ web 2.3.1 affected by ADV-1, fix: 2.3.2
 pool 0.4.2 affected by ADV-3, fix: 0.5.0
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: acik-eslesme -->
+
 `web` and `pool` are in the affected range; `http` is already on a fixed
 version. Doing this by hand every day is not possible; **dependency
 scanning** tools (SCA) compare the installed package list with advisory

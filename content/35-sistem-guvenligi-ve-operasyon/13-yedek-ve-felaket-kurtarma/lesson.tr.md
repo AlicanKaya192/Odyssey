@@ -140,6 +140,10 @@ orders.csv ok
 users.csv different
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: geri-yukleme -->
+
 Üç dosyadan yalnızca biri sağlam döndü: biri eksik, biri yarım. Bu deneme
 yapılmasaydı sorun, gerçek bir felakette, yedeğe en çok ihtiyaç duyulan
 anda ortaya çıkacaktı. Geri yükleme denemeleri bu yüzden düzenli ve

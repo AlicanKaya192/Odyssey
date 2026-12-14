@@ -111,6 +111,10 @@ storage:GetSecretValue False
 storage:DeleteObject False
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yetki-politikasi -->
+
 Reading objects is allowed. Reading secrets also fits the `Get*` pattern,
 but a separate deny statement closed it: deny won. There is no statement at
 all for deleting; it was refused by default. The wildcard is convenient but

@@ -160,6 +160,10 @@ for time, ip, user, result in EVENTS:
   failures before: 4
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ele-gecirme -->
+
 `ada` mistyped once and got in: normal. `bob`'s account was logged into
 after four failed attempts from the same address: a strong sign the
 account may have been taken over. This kind of combining is called **event

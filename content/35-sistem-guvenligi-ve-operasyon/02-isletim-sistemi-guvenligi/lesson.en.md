@@ -53,6 +53,10 @@ allowed
 denied
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: politika -->
+
 The ordinary user could open a window but not install a driver; the admin
 could. The `guest` role, which is not in the policy at all, could do
 nothing: what is not on the list is **refused**. This is the operating
