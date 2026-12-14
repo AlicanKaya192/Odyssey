@@ -1,0 +1,927 @@
+{
+ "paths": [
+  "31-deney-tasarimi-ve-ab-testi/03-aa-testi-ve-srm/exercises/aa-false-alarms"
+ ],
+ "setup": [
+  "from scipy import stats"
+ ],
+ "code": [
+  "from statsmodels.stats.proportion import proportions_ztest",
+  "from ab_data import make_assignment_log",
+  "",
+  "log = make_assignment_log(lost_b=0.08)",
+  "counts = log[\"group\"].value_counts().sort_index()",
+  "print(counts.to_dict())",
+  "print(f\"{stats.chisquare(counts).pvalue:.1e}\")",
+  "k = log.groupby(\"group\")[\"bought\"].sum()",
+  "print(log.groupby(\"group\")[\"bought\"].mean().round(4).to_dict())",
+  "p = proportions_ztest([k[\"B\"], k[\"A\"]], [counts[\"B\"], counts[\"A\"]])[1]",
+  "print(round(p, 4))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "İki oranı karşılaştıran z testi, `proportions_ztest`, içe aktarılır.",
+    "en": "`proportions_ztest`, a z-test that compares two rates, is imported."
+   },
+   "why": {
+    "tr": "Bu testi sonda, B'nin sahte avantajını göstermek için kullanacağız.",
+    "en": "We will use it at the end to show B's fake advantage."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Atama kaydını üreten `make_assignment_log` içe aktarılır.",
+    "en": "`make_assignment_log`, which builds the assignment log, is imported."
+   },
+   "why": {
+    "tr": "Bu kayıt, yarı yarıya (50/50) bölünmüş ama etkisi olmayan bir deneyin kaydıdır.",
+    "en": "This log comes from an experiment split 50/50 in which nothing actually changed."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`log` kurulur: kayda ulaşan 48949 kullanıcı.",
+    "en": "`log` is created: the 48949 users that reached the log."
+   },
+   "why": {
+    "tr": "`lost_b=0.08` B'nin kayıt kodundaki bir hatayı taklit eder: B'nin mobildeki, satın almamış kullanıcılarının bir kısmı kayda hiç düşmez. B'nin gerçek etkisi sıfırdır.",
+    "en": "`lost_b=0.08` imitates a bug in B's logging code: some of B's mobile users who did not buy never reach the log. B's real effect is zero."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`counts` grupların büyüklüğünü tutar: A 24976, B 23973.",
+    "en": "`counts` holds the size of each group: A 24976, B 23973."
+   },
+   "why": {
+    "tr": "50/50 bir testte iki grup tam eşit çıkmaz ama bu fark yine de büyük görünüyor: B, A'dan 1003 kişi az.",
+    "en": "In a 50/50 test the groups never come out exactly equal, yet this gap looks large: B has 1003 fewer people than A."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Grup büyüklükleri sözlük olarak yazılır: `{'A': 24976, 'B': 23973}`.",
+    "en": "The group sizes are printed as a dictionary: `{'A': 24976, 'B': 23973}`."
+   },
+   "why": {
+    "tr": "Gözle bakınca fark küçük görünebilir; sorunu bir sonraki satırdaki test söyleyecek.",
+    "en": "To the eye the gap may look small; the test on the next line will tell if it is a problem."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Ki-kare uyum testinin p değeri yazılır: 5.8e-06.",
+    "en": "The p-value of the chi-square goodness-of-fit test is printed: 5.8e-06."
+   },
+   "why": {
+    "tr": "Test, grupların eşit olması gerektiğini varsayıp bu farkın şansla çıkma olasılığına bakar. 5.8e-06, yani 0,0000058: şans bunu neredeyse hiç üretmez. Bu uyarıya SRM (örneklem oranı uyuşmazlığı) denir.",
+    "en": "The test assumes the groups should be equal and asks how likely this gap is by chance. 5.8e-06 is 0.0000058: chance almost never produces it. This warning is called SRM (sample ratio mismatch)."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "5.8e-06",
+     "5.0e-01",
+     "1.0e+00"
+    ],
+    "q": {
+     "tr": "Gruplar 24976 ve 23973 kişi; 50/50 bir atamada bu fark şansla çıkar mı? Testin p değeri ne yazar?",
+     "en": "The groups have 24976 and 23973 people. Could this gap come from chance in a 50/50 assignment? What does the p-value of the test print?"
+    },
+    "explain": {
+     "tr": "Küçük p, fark şansla açıklanamıyor demektir: 5.8e-06. Grup büyüklükleri eşit olsaydı p büyük (örneğin 0,5) çıkardı.",
+     "en": "A small p means chance cannot explain the gap: 5.8e-06. If the group sizes were equal, p would be large (for example 0.5)."
+    }
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`k` her gruptaki alıcı sayısını tutar: A 2757, B 2831.",
+    "en": "`k` holds the number of buyers in each group: A 2757, B 2831."
+   },
+   "why": {
+    "tr": "`sum()` 0 ve 1'leri topladığı için 1'lerin sayısını, yani satın alanları verir.",
+    "en": "`sum()` adds up 0s and 1s, so it gives the number of 1s, the buyers."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Satın alma oranları yazılır: A 0,1104, B 0,1181.",
+    "en": "The buying rates are printed: A 0.1104, B 0.1181."
+   },
+   "why": {
+    "tr": "B'nin etkisi sıfır ama oranı yüksek görünüyor. Kayıttan düşenler satın almayanlar olduğu için B'de alıcıların payı şişti.",
+    "en": "B has no effect, yet its rate looks higher. The users who dropped out were non-buyers, so the buyers' share in B was inflated."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "{'A': 0.1104, 'B': 0.1181}",
+     "{'A': 0.1181, 'B': 0.1104}",
+     "{'A': 0.1104, 'B': 0.1104}"
+    ],
+    "q": {
+     "tr": "B'nin gerçek etkisi yok, ama kayıttan düşenlerin hepsi satın almayan kullanıcılardı. Satın alma oranları ne yazar?",
+     "en": "B has no real effect, but everyone who dropped out of the log was a non-buyer. What are the buying rates printed?"
+    },
+    "explain": {
+     "tr": "Satın almayanlar B'den eksilince B'de alıcıların payı artar: B 0,1181, A 0,1104. Oranlar eşit çıkmadı, çünkü grupların içeriği bozuldu.",
+     "en": "When non-buyers go missing from B, the buyers' share in B rises: B 0.1181, A 0.1104. The rates did not come out equal because the contents of the groups were damaged."
+    }
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`p` 0,0074 olur: iki oranı karşılaştıran z testinin p değeri.",
+    "en": "`p` becomes 0.0074: the p-value of the z-test that compares the two rates."
+   },
+   "why": {
+    "tr": "Liste biçimindeki iki sayı, B'nin ve A'nın alıcı sayısı ve grup büyüklüğüdür. Test 'anlamlı fark var' diyor, ama bu fark sahte: SRM varsa sonuç okunmaz, önce neden bulunur.",
+    "en": "The two lists hold the buyer counts and the group sizes of B and A. The test says \"significant difference\", but it is fake: with SRM the result is not read, the cause is found first."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`p` yuvarlanıp yazılır: 0.0074.",
+    "en": "`p` is rounded and printed: 0.0074."
+   },
+   "why": {
+    "tr": "Tek başına bakınca 'B kazandı' denebilirdi. Yukarıdaki SRM uyarısı, bu sonucun güvenilmez olduğunu söylüyor.",
+    "en": "Looked at alone, it could be read as \"B won\". The SRM warning above says this result cannot be trusted."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "proportions_ztest": {
+       "r": "proportions_ztest",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "proportions_ztest": {
+       "r": "proportions_ztest",
+       "t": "function"
+      },
+      "make_assignment_log": {
+       "r": "make_assignment_log",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "proportions_ztest": {
+       "r": "proportions_ztest",
+       "t": "function"
+      },
+      "make_assignment_log": {
+       "r": "make_assignment_log",
+       "t": "function"
+      },
+      "log": {
+       "r": "DataFrame 48949×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "platform",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'V00001'",
+          "'B'",
+          "'desktop'",
+          "0"
+         ],
+         [
+          "'V00002'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00003'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00004'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00005'",
+          "'B'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00006'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "proportions_ztest": {
+       "r": "proportions_ztest",
+       "t": "function"
+      },
+      "make_assignment_log": {
+       "r": "make_assignment_log",
+       "t": "function"
+      },
+      "log": {
+       "r": "DataFrame 48949×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "platform",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'V00001'",
+          "'B'",
+          "'desktop'",
+          "0"
+         ],
+         [
+          "'V00002'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00003'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00004'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00005'",
+          "'B'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00006'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "counts": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 24976",
+        "B: 23973"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "proportions_ztest": {
+       "r": "proportions_ztest",
+       "t": "function"
+      },
+      "make_assignment_log": {
+       "r": "make_assignment_log",
+       "t": "function"
+      },
+      "log": {
+       "r": "DataFrame 48949×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "platform",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'V00001'",
+          "'B'",
+          "'desktop'",
+          "0"
+         ],
+         [
+          "'V00002'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00003'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00004'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00005'",
+          "'B'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00006'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "counts": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 24976",
+        "B: 23973"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "{'A': 24976, 'B': 23973}\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "proportions_ztest": {
+       "r": "proportions_ztest",
+       "t": "function"
+      },
+      "make_assignment_log": {
+       "r": "make_assignment_log",
+       "t": "function"
+      },
+      "log": {
+       "r": "DataFrame 48949×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "platform",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'V00001'",
+          "'B'",
+          "'desktop'",
+          "0"
+         ],
+         [
+          "'V00002'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00003'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00004'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00005'",
+          "'B'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00006'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "counts": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 24976",
+        "B: 23973"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "{'A': 24976, 'B': 23973}\n5.8e-06\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "proportions_ztest": {
+       "r": "proportions_ztest",
+       "t": "function"
+      },
+      "make_assignment_log": {
+       "r": "make_assignment_log",
+       "t": "function"
+      },
+      "log": {
+       "r": "DataFrame 48949×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "platform",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'V00001'",
+          "'B'",
+          "'desktop'",
+          "0"
+         ],
+         [
+          "'V00002'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00003'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00004'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00005'",
+          "'B'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00006'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "counts": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 24976",
+        "B: 23973"
+       ]
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 2757",
+        "B: 2831"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "{'A': 24976, 'B': 23973}\n5.8e-06\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "proportions_ztest": {
+       "r": "proportions_ztest",
+       "t": "function"
+      },
+      "make_assignment_log": {
+       "r": "make_assignment_log",
+       "t": "function"
+      },
+      "log": {
+       "r": "DataFrame 48949×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "platform",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'V00001'",
+          "'B'",
+          "'desktop'",
+          "0"
+         ],
+         [
+          "'V00002'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00003'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00004'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00005'",
+          "'B'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00006'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "counts": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 24976",
+        "B: 23973"
+       ]
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 2757",
+        "B: 2831"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "{'A': 24976, 'B': 23973}\n5.8e-06\n{'A': 0.1104, 'B': 0.1181}\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "proportions_ztest": {
+       "r": "proportions_ztest",
+       "t": "function"
+      },
+      "make_assignment_log": {
+       "r": "make_assignment_log",
+       "t": "function"
+      },
+      "log": {
+       "r": "DataFrame 48949×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "platform",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'V00001'",
+          "'B'",
+          "'desktop'",
+          "0"
+         ],
+         [
+          "'V00002'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00003'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00004'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00005'",
+          "'B'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00006'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "counts": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 24976",
+        "B: 23973"
+       ]
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 2757",
+        "B: 2831"
+       ]
+      },
+      "p": {
+       "r": "0.00736673757966695",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "{'A': 24976, 'B': 23973}\n5.8e-06\n{'A': 0.1104, 'B': 0.1181}\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "proportions_ztest": {
+       "r": "proportions_ztest",
+       "t": "function"
+      },
+      "make_assignment_log": {
+       "r": "make_assignment_log",
+       "t": "function"
+      },
+      "log": {
+       "r": "DataFrame 48949×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "platform",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'V00001'",
+          "'B'",
+          "'desktop'",
+          "0"
+         ],
+         [
+          "'V00002'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00003'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00004'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00005'",
+          "'B'",
+          "'mobile'",
+          "0"
+         ],
+         [
+          "'V00006'",
+          "'A'",
+          "'mobile'",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "counts": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 24976",
+        "B: 23973"
+       ]
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 2757",
+        "B: 2831"
+       ]
+      },
+      "p": {
+       "r": "0.00736673757966695",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "{'A': 24976, 'B': 23973}\n5.8e-06\n{'A': 0.1104, 'B': 0.1181}\n0.0074\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {}
+  }
+ ]
+}

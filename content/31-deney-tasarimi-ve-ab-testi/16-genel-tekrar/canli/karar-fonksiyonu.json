@@ -1,0 +1,3731 @@
+{
+ "paths": [
+  "31-deney-tasarimi-ve-ab-testi/16-genel-tekrar/exercises/review-analyse"
+ ],
+ "code": [
+  "from scipy import stats",
+  "from statsmodels.stats.proportion import confint_proportions_2indep",
+  "from ab_data import make_experiment",
+  "",
+  "",
+  "def analyse(test, threshold=0.003):",
+  "    n = test.groupby(\"group\").size()",
+  "    if stats.chisquare(n).pvalue < 0.001:",
+  "        return \"stop: SRM\"",
+  "    k = test.groupby(\"group\")[\"bought\"].sum()",
+  "    low, high = confint_proportions_2indep(k[\"B\"], n[\"B\"], k[\"A\"], n[\"A\"])",
+  "    if high < 0:",
+  "        return \"harm\"",
+  "    if low >= threshold:",
+  "        return \"ship\"",
+  "    if high < threshold:",
+  "        return \"not worth it\"",
+  "    return \"inconclusive\"",
+  "",
+  "",
+  "for lift in [0.15, 0.0, -0.15]:",
+  "    print(lift, analyse(make_experiment(seed=161, lift=lift)))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`scipy`'nin `stats` birimi içe aktarılır.",
+    "en": "`stats` from `scipy` is imported."
+   },
+   "why": {
+    "tr": "Grup büyüklüklerinin 50/50 tasarımına uyup uymadığını sınayan ki-kare testi buradan gelecek.",
+    "en": "The chi-square test that checks whether the group sizes fit the 50/50 design comes from here."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "İki grubun farkının güven aralığını bulan `confint_proportions_2indep` içe aktarılır.",
+    "en": "`confint_proportions_2indep`, which finds the confidence interval of the gap between two groups, is imported."
+   },
+   "why": {
+    "tr": "Karar bu aralığın nerede durduğuna bakılarak verilecek.",
+    "en": "The decision will be made by looking at where this interval sits."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Deney verisini üreten `make_experiment` içe aktarılır.",
+    "en": "`make_experiment`, which builds the experiment data, is imported."
+   },
+   "why": {
+    "tr": "Bu işlev bir A/B testinin kullanıcı kaydını üretir.",
+    "en": "This function builds the user log of an A/B test."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`analyse` işlevi tanımlanır; henüz çalışmaz.",
+    "en": "The function `analyse` is defined; it does not run yet."
+   },
+   "why": {
+    "tr": "Bir testin bütün analizi tek işlevde: önce güven kontrolü (SRM), sonra aralık, sonra karar. Eşik varsayılan olarak 0,003 (0,3 puan).",
+    "en": "The whole analysis of a test in one function: first the trust check (SRM), then the interval, then the decision. The threshold is 0.003 (0.3 points) by default."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "Döngü başlar: `lift` ilk değer olan 0,15 olur.",
+    "en": "The loop starts: `lift` becomes the first value, 0.15."
+   },
+   "why": {
+    "tr": "Aynı analiz üç farklı gerçek etkiyle denenecek: +0,15 (B iyi), 0,0 (B'nin etkisi yok) ve −0,15 (B kötü).",
+    "en": "The same analysis will be tried with three different real effects: +0.15 (B is good), 0.0 (B has no effect) and −0.15 (B is bad)."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`analyse(make_experiment(seed=161, lift=lift))` çağrılır: `test` 30000 kullanıcılık deneydir, `threshold` 0,003.",
+    "en": "`analyse(make_experiment(seed=161, lift=lift))` is called: `test` is the 30000-user experiment and `threshold` is 0.003."
+   },
+   "why": {
+    "tr": "`print` önce `lift`'i, sonra işlevin döndürdüğü kararı yazacak.",
+    "en": "`print` will show `lift` first and then the decision the function returns."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`n` grup büyüklüklerini tutar: A 15049, B 14951.",
+    "en": "`n` holds the group sizes: A 15049, B 14951."
+   },
+   "why": {
+    "tr": "Atama 50/50 olmalıydı; iki sayı birbirine çok yakın.",
+    "en": "The split should be 50/50; the two numbers are very close."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`stats.chisquare(n).pvalue < 0.001` yanlış: p 0,001'den büyük. İçerideki satır atlanır.",
+    "en": "`stats.chisquare(n).pvalue < 0.001` is false: p is larger than 0.001. The indented line is skipped."
+   },
+   "why": {
+    "tr": "Grupların büyüklüğü tasarıma uyuyor, SRM alarmı yok. Alarm olsaydı işlev `stop: SRM` döndürüp sonuca hiç bakmazdı.",
+    "en": "The group sizes fit the design, so there is no SRM alarm. With an alarm the function would return `stop: SRM` and not look at the result at all."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`k` alıcı sayılarını tutar: A 1766, B 2045.",
+    "en": "`k` holds the buyer counts: A 1766, B 2045."
+   },
+   "why": {
+    "tr": "B'de A'dan 279 alıcı fazla ve gruplar aynı büyüklükte.",
+    "en": "B has 279 more buyers than A, and the groups are the same size."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     9,
+     10,
+     8
+    ],
+    "q": {
+     "tr": "Grupların büyüklüğü uyuşuyor: SRM alarmı yok. Python şimdi hangi satıra gider?",
+     "en": "The group sizes match: there is no SRM alarm. Which line does Python go to now?"
+    },
+    "explain": {
+     "tr": "Koşul yanlış çıkınca altındaki girintili satır (9) atlanır; Python 10. satırdan sürer. 8. satır koşulun kendisiydi, çoktan çalıştı.",
+     "en": "When the condition is false, the indented line below it (9) is skipped and Python continues at line 10. Line 8 was the condition itself, which has already run."
+    }
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`low` 0,0119 ve `high` 0,0270 olur.",
+    "en": "`low` becomes 0.0119 and `high` 0.0270."
+   },
+   "why": {
+    "tr": "B − A farkının %95 aralığı: 1,19 ile 2,70 puan arası. Tamamı sıfırın üstünde.",
+    "en": "The 95% interval of the B − A difference: 1.19 to 2.70 points. All of it is above zero."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`high < 0` yanlış: 0,0270 sıfırdan büyük.",
+    "en": "`high < 0` is false: 0.0270 is larger than zero."
+   },
+   "why": {
+    "tr": "Zarar kanıtı yok.",
+    "en": "There is no sign of harm."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`low >= threshold` doğru: 0,0119 ≥ 0,003.",
+    "en": "`low >= threshold` is true: 0.0119 ≥ 0.003."
+   },
+   "why": {
+    "tr": "Alt uç bile eşiğin üstünde: en kötü makul durumda da değişiklik maliyetini çıkarır.",
+    "en": "Even the lower end is above the threshold: even in the worst plausible case the change pays for itself."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`'ship'` döndürülecek.",
+    "en": "`'ship'` is about to be returned."
+   },
+   "why": {
+    "tr": "İlk doğru çıkan koşul kararı verir.",
+    "en": "The first true condition makes the decision."
+   }
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "what": {
+    "tr": "İşlev `'ship'` döndürür ve `0.15 ship` yazılır.",
+    "en": "The function returns `'ship'` and `0.15 ship` is printed."
+   },
+   "why": {
+    "tr": "Gerçek etki iyiydi, analiz de doğru karara vardı: yayınla.",
+    "en": "The real effect was good and the analysis reached the right decision: ship it."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "İkinci tur: `lift` şimdi 0,0.",
+    "en": "Second pass: `lift` is now 0.0."
+   },
+   "why": {
+    "tr": "B'nin gerçek etkisi sıfır; bir A/A testi gibi.",
+    "en": "B's real effect is zero; like an A/A test."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`analyse` yeniden çağrılır: aynı tohum, ama B'nin etkisi sıfır.",
+    "en": "`analyse` is called again: the same seed, but B's effect is zero."
+   },
+   "why": {
+    "tr": "Tohum aynı olduğu için kullanıcılar ve gruplar aynı; yalnızca B'nin satın alma davranışı `lift`'e göre değişiyor.",
+    "en": "Since the seed is the same, the users and groups are the same; only B's buying behaviour changes with `lift`."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`n` yine A 15049, B 14951.",
+    "en": "`n` is again A 15049, B 14951."
+   },
+   "why": {
+    "tr": "Atama aynı tohumdan geldiği için grup büyüklükleri değişmedi.",
+    "en": "The assignment comes from the same seed, so the group sizes did not change."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "SRM koşulu yanlış: alarm yok, satır atlanır.",
+    "en": "The SRM condition is false: no alarm, the line is skipped."
+   },
+   "why": {
+    "tr": "Büyüklükler aynı olduğu için sonuç da aynı.",
+    "en": "The sizes are the same, so the result is the same."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`k`: A 1766, B 1764.",
+    "en": "`k`: A 1766, B 1764."
+   },
+   "why": {
+    "tr": "A'daki alıcı sayısı değişmedi (1766). B'ninki 2045'ten 1764'e indi, çünkü B'nin etkisi artık sıfır.",
+    "en": "The number of buyers in A did not change (1766). B's fell from 2045 to 1764, because B's effect is now zero."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`low` −0,0067 ve `high` 0,0079 olur.",
+    "en": "`low` becomes −0.0067 and `high` 0.0079."
+   },
+   "why": {
+    "tr": "Aralık sıfırın iki yanında: −0,67 ile 0,79 puan.",
+    "en": "The interval is on both sides of zero: −0.67 to 0.79 points."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`high < 0` yanlış: 0,0079 sıfırdan büyük.",
+    "en": "`high < 0` is false: 0.0079 is larger than zero."
+   },
+   "why": {
+    "tr": "Zarar kanıtı yok.",
+    "en": "There is no sign of harm."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`low >= threshold` yanlış: −0,0067, 0,003'ten küçük.",
+    "en": "`low >= threshold` is false: −0.0067 is smaller than 0.003."
+   },
+   "why": {
+    "tr": "Alt uç eşiğin altında: yayınlamak için kanıt yok.",
+    "en": "The lower end is below the threshold: there is no evidence to ship."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`high < threshold` yanlış: 0,0079, 0,003'ten büyük.",
+    "en": "`high < threshold` is false: 0.0079 is larger than 0.003."
+   },
+   "why": {
+    "tr": "Üst uç eşiğin üstünde: etki eşiği aşabilir de, 'değmez' de diyemeyiz.",
+    "en": "The upper end is above the threshold: the effect could exceed it, so we cannot say \"not worth it\" either."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`'inconclusive'` döndürülecek.",
+    "en": "`'inconclusive'` is about to be returned."
+   },
+   "why": {
+    "tr": "Hiçbir koşul tutmadı; geriye 'belirsiz' kaldı.",
+    "en": "No condition held; \"inconclusive\" is what is left."
+   }
+  },
+  {
+   "line": 18,
+   "kind": "return",
+   "what": {
+    "tr": "İşlev `'inconclusive'` döndürür ve `0.0 inconclusive` yazılır.",
+    "en": "The function returns `'inconclusive'` and `0.0 inconclusive` is printed."
+   },
+   "why": {
+    "tr": "Etki gerçekten sıfır olduğunda test 'yayınla' demedi: yanlış alarm yok. Ama 'etki yok' da demedi, 'kanıt yok' dedi.",
+    "en": "When the effect is really zero the test did not say \"ship\": there is no false alarm. But it did not say \"no effect\" either; it said \"no evidence\"."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "0.0 inconclusive",
+     "0.0 ship",
+     "0.0 harm"
+    ],
+    "q": {
+     "tr": "B'nin etkisi sıfır. Aralık −0,0067 ile 0,0079: sıfırın iki yanında. `analyse` ne döndürür?",
+     "en": "B's effect is zero. The interval is −0.0067 to 0.0079: on both sides of zero. What does `analyse` return?"
+    },
+    "explain": {
+     "tr": "Ne zarar ne yeterli kazanç kanıtlanıyor: `inconclusive`. `ship` için alt uç eşiğin, `harm` için üst uç sıfırın altında olmalıydı.",
+     "en": "Neither harm nor enough gain can be shown: `inconclusive`. For `ship` the lower end would need to be above the threshold, for `harm` the upper end below zero."
+    }
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "Üçüncü tur: `lift` şimdi −0,15.",
+    "en": "Third pass: `lift` is now −0.15."
+   },
+   "why": {
+    "tr": "B satın almayı gerçekten düşürüyor.",
+    "en": "B really lowers buying."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`analyse` bir kez daha çağrılır.",
+    "en": "`analyse` is called once more."
+   },
+   "why": {
+    "tr": "Yine aynı tohum, yine aynı kullanıcılar; B'nin davranışı farklı.",
+    "en": "The same seed and the same users again; B's behaviour is different."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`n` yine A 15049, B 14951.",
+    "en": "`n` is again A 15049, B 14951."
+   },
+   "why": {
+    "tr": "Grup büyüklükleri değişmedi.",
+    "en": "The group sizes did not change."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "SRM koşulu yanlış: alarm yok.",
+    "en": "The SRM condition is false: no alarm."
+   },
+   "why": {
+    "tr": "Büyüklükler uyuşuyor, analiz sürer.",
+    "en": "The sizes match, so the analysis continues."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`k`: A 1766, B 1483.",
+    "en": "`k`: A 1766, B 1483."
+   },
+   "why": {
+    "tr": "B'de A'dan 283 alıcı eksik.",
+    "en": "B has 283 fewer buyers than A."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`low` −0,0252 ve `high` −0,0111 olur.",
+    "en": "`low` becomes −0.0252 and `high` −0.0111."
+   },
+   "why": {
+    "tr": "İki uç da negatif: fark −2,52 ile −1,11 puan arasında.",
+    "en": "Both ends are negative: the difference is between −2.52 and −1.11 points."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`high < 0` doğru: −0,0111 sıfırdan küçük.",
+    "en": "`high < 0` is true: −0.0111 is smaller than zero."
+   },
+   "why": {
+    "tr": "Üst uç bile sıfırın altında: B satın almayı düşürüyor.",
+    "en": "Even the upper end is below zero: B lowers buying."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`'harm'` döndürülecek.",
+    "en": "`'harm'` is about to be returned."
+   },
+   "why": {
+    "tr": "Zarar kontrolü eşikten önce gelir.",
+    "en": "The harm check comes before the threshold."
+   }
+  },
+  {
+   "line": 13,
+   "kind": "return",
+   "what": {
+    "tr": "İşlev `'harm'` döndürür ve `-0.15 harm` yazılır.",
+    "en": "The function returns `'harm'` and `-0.15 harm` is printed."
+   },
+   "why": {
+    "tr": "Üç gerçek etki, üç doğru karar: yayınla, belirsiz, zararlı.",
+    "en": "Three real effects, three right decisions: ship, inconclusive, harm."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "-0.15 harm",
+     "-0.15 not worth it",
+     "-0.15 stop: SRM"
+    ],
+    "q": {
+     "tr": "`lift` −0,15: B satın almayı düşürüyor ve gruplar yine 15049 ile 14951 kişi. Ne yazar?",
+     "en": "`lift` is −0.15: B lowers buying and the groups are again 15049 and 14951 people. What is printed?"
+    },
+    "explain": {
+     "tr": "Gruplar uyuşuyor, SRM alarmı yok. Aralık tamamen sıfırın altında: `harm`. `stop: SRM` yalnızca grup büyüklükleri uyuşmazsa çıkar.",
+     "en": "The groups match, so there is no SRM alarm. The interval is entirely below zero: `harm`. `stop: SRM` appears only when the group sizes do not match."
+    }
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "Liste bitti, döngü sona erer.",
+    "en": "The list is finished, so the loop ends."
+   },
+   "why": {
+    "tr": "Aynı işlev üç farklı gerçeğe doğru karar verdi: önce güveni kontrol etti, sonra aralığa, sonra eşiğe baktı.",
+    "en": "The same function made the right decision for three different realities: it first checked trust, then the interval, then the threshold."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1766",
+        "B: 2045"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1766",
+        "B: 2045"
+       ]
+      },
+      "low": {
+       "r": "0.011895225692857562",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.026968208786322365",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1766",
+        "B: 2045"
+       ]
+      },
+      "low": {
+       "r": "0.011895225692857562",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.026968208786322365",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1766",
+        "B: 2045"
+       ]
+      },
+      "low": {
+       "r": "0.011895225692857562",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.026968208786322365",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1766",
+        "B: 2045"
+       ]
+      },
+      "low": {
+       "r": "0.011895225692857562",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.026968208786322365",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "value": "'ship'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.0",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n"
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.0",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.0",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.0",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.0",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1766",
+        "B: 1764"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.0",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1766",
+        "B: 1764"
+       ]
+      },
+      "low": {
+       "r": "-0.0066578643186082555",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.007930172226627168",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.0",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1766",
+        "B: 1764"
+       ]
+      },
+      "low": {
+       "r": "-0.0066578643186082555",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.007930172226627168",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.0",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1766",
+        "B: 1764"
+       ]
+      },
+      "low": {
+       "r": "-0.0066578643186082555",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.007930172226627168",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.0",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1766",
+        "B: 1764"
+       ]
+      },
+      "low": {
+       "r": "-0.0066578643186082555",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.007930172226627168",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.0",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1766",
+        "B: 1764"
+       ]
+      },
+      "low": {
+       "r": "-0.0066578643186082555",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.007930172226627168",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n"
+  },
+  {
+   "line": 18,
+   "kind": "return",
+   "value": "'inconclusive'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "0.0",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n0.0 inconclusive\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "-0.15",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n0.0 inconclusive\n"
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "-0.15",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n0.0 inconclusive\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "-0.15",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n0.0 inconclusive\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "-0.15",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n0.0 inconclusive\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "-0.15",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1766",
+        "B: 1483"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n0.0 inconclusive\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "-0.15",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1766",
+        "B: 1483"
+       ]
+      },
+      "low": {
+       "r": "-0.025190865015241024",
+       "t": "float64"
+      },
+      "high": {
+       "r": "-0.0111302369075334",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n0.0 inconclusive\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "-0.15",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1766",
+        "B: 1483"
+       ]
+      },
+      "low": {
+       "r": "-0.025190865015241024",
+       "t": "float64"
+      },
+      "high": {
+       "r": "-0.0111302369075334",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n0.0 inconclusive\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "-0.15",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "analyse",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "7",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 15049",
+        "B: 14951"
+       ]
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1766",
+        "B: 1483"
+       ]
+      },
+      "low": {
+       "r": "-0.025190865015241024",
+       "t": "float64"
+      },
+      "high": {
+       "r": "-0.0111302369075334",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n0.0 inconclusive\n"
+  },
+  {
+   "line": 13,
+   "kind": "return",
+   "value": "'harm'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "-0.15",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n0.0 inconclusive\n-0.15 harm\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "analyse": {
+       "r": "analyse",
+       "t": "function"
+      },
+      "lift": {
+       "r": "-0.15",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "0.15 ship\n0.0 inconclusive\n-0.15 harm\n"
+  }
+ ]
+}

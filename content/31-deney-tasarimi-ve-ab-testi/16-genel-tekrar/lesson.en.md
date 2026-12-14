@@ -91,6 +91,10 @@ for lift in [0.15, 0.0, -0.15]:
     print(lift, analyse(make_experiment(seed=161, lift=lift)))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: karar-fonksiyonu -->
+
 ```text
 0.15 ship
 0.0 inconclusive

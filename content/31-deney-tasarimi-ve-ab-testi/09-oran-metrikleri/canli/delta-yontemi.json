@@ -1,0 +1,5907 @@
+{
+ "paths": [
+  "31-deney-tasarimi-ve-ab-testi/09-oran-metrikleri/exercises/ratio-aa-alarms"
+ ],
+ "setup": [
+  "import numpy as np",
+  "from scipy import stats",
+  "from ab_data import make_pageviews",
+  "",
+  "views = make_pageviews()"
+ ],
+ "code": [
+  "def delta_test(table):",
+  "    parts = {}",
+  "    for g in [\"A\", \"B\"]:",
+  "        t = table[table[\"group\"] == g]",
+  "        x = t[\"pageviews\"].to_numpy(dtype=float)",
+  "        y = t[\"clicks\"].to_numpy(dtype=float)",
+  "        r = y.mean() / x.mean()",
+  "        cov = np.cov(x, y)[0, 1]",
+  "        var = (y.var(ddof=1) - 2 * r * cov + r ** 2 * x.var(ddof=1))",
+  "        parts[g] = (r, var / (len(x) * x.mean() ** 2))",
+  "    se = np.sqrt(parts[\"A\"][1] + parts[\"B\"][1])",
+  "    z = (parts[\"B\"][0] - parts[\"A\"][0]) / se",
+  "    return round(float(se), 5), round(float(2 * stats.norm.sf(abs(z))), 4)",
+  "",
+  "",
+  "print(delta_test(views))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`delta_test` işlevi tanımlanır; henüz çalışmaz.",
+    "en": "The function `delta_test` is defined; it does not run yet."
+   },
+   "why": {
+    "tr": "İşlev, tıklama oranının (toplam tıklama / toplam görüntüleme) hata payını kullanıcı düzeyinde hesaplar. Hazırlıkta `views` kurulu: her satır bir kullanıcı.",
+    "en": "The function works out the margin of error of the click rate (total clicks / total views) at the user level. `views` is set up: each row is one user."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`delta_test(views)` çağrılır: `table` olarak `views` verilir.",
+    "en": "`delta_test(views)` is called: `views` is passed as `table`."
+   },
+   "why": {
+    "tr": "`print` bu çağrının döndüreceği değeri yazacak. Önce işlevin içi çalışır.",
+    "en": "`print` will show the value this call returns. The inside of the function runs first."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`parts` boş bir sözlük olur.",
+    "en": "`parts` becomes an empty dictionary."
+   },
+   "why": {
+    "tr": "Her grubun oranı ve oranının belirsizliği buraya yazılacak.",
+    "en": "Each group's rate and its uncertainty will be stored here."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Döngü başlar: `g` ilk grup olan `'A'` olur.",
+    "en": "The loop starts: `g` becomes the first group, `'A'`."
+   },
+   "why": {
+    "tr": "Aynı hesap A ve B için sırayla yapılacak.",
+    "en": "The same calculation is done for A and B in turn."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`t` yalnızca A grubunun kullanıcılarını tutar: 3079 satır.",
+    "en": "`t` holds only the users of group A: 3079 rows."
+   },
+   "why": {
+    "tr": "Her satır bir kullanıcı: hesap görüntülemeye değil kullanıcıya göre yapılacak. Atamayı yapan birim kullanıcı olduğu için doğru olan da bu.",
+    "en": "Each row is a user: the calculation is by user, not by view. The unit that was assigned is the user, so this is the correct way."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`x` A'daki her kullanıcının görüntüleme sayısıdır: 3079 değer, ilk üçü 5, 2 ve 4.",
+    "en": "`x` is the number of views of every user in A: 3079 values, the first three are 5, 2 and 4."
+   },
+   "why": {
+    "tr": "Kullanıcı başına bir sayı. Kimi kullanıcı iki sayfa görüyor, kimi onlarca.",
+    "en": "One number per user. Some users see two pages, others dozens."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`y` her kullanıcının tıklama sayısıdır: ilk üçü 1, 0 ve 0.",
+    "en": "`y` is the number of clicks of every user: the first three are 1, 0 and 0."
+   },
+   "why": {
+    "tr": "`x` ve `y` aynı sırada: `x`'in ilk değeri 5 görüntülemeydi, bunların biri tıklanmış.",
+    "en": "`x` and `y` are in the same order: the first user had 5 views, and one of them was clicked."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`r` A'nın tıklama oranıdır: yaklaşık 0,0661.",
+    "en": "`r` is A's click rate: about 0.0661."
+   },
+   "why": {
+    "tr": "Ortalama tıklamayı ortalama görüntülemeye böleriz. Bu, toplam tıklamayı toplam görüntülemeye bölmekle aynı sonucu verir.",
+    "en": "We divide the mean clicks by the mean views. This gives the same result as dividing total clicks by total views."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`cov` yaklaşık 4,49 olur: görüntüleme ile tıklamanın birlikte değişimi (kovaryans).",
+    "en": "`cov` becomes about 4.49: how views and clicks vary together (covariance)."
+   },
+   "why": {
+    "tr": "Pozitif sayı: çok görüntüleyen kullanıcı daha çok tıklıyor. Basit test her görüntülemeyi ayrı sayar ve bu bağı yok sayar.",
+    "en": "A positive number: a user with many views also clicks more. The simple test counts every view separately and ignores this link."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`var` yaklaşık 0,855 olur.",
+    "en": "`var` becomes about 0.855."
+   },
+   "why": {
+    "tr": "Delta yönteminin formülü: tıklamanın varyansı − 2 · r · kovaryans + r² · görüntülemenin varyansı. Kullanıcıdan kullanıcıya değişen oranı tek sayıda toplar.",
+    "en": "The delta method formula: variance of clicks − 2 · r · covariance + r² · variance of views. It gathers how the rate varies from user to user into a single number."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`parts['A']` A'nın oranını ve oranının varyansını tutar: 0,0661 ve 0,0000041.",
+    "en": "`parts['A']` holds A's rate and the variance of that rate: 0.0661 and 0.0000041."
+   },
+   "why": {
+    "tr": "Varyans, `var` değerinin kullanıcı sayısı ve ortalama görüntülemenin karesiyle bölünmesiyle bulunur. Oranın ne kadar oynak olduğunu söyler.",
+    "en": "The variance is `var` divided by the number of users and the square of the mean views. It tells how much the rate can move."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "İkinci tur: `g` şimdi `'B'`.",
+    "en": "Second pass: `g` is now `'B'`."
+   },
+   "why": {
+    "tr": "Aynı beş satır B grubu için çalışacak.",
+    "en": "The same five lines now run for group B."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`t` yalnızca B grubunu tutar: 2921 satır.",
+    "en": "`t` holds only group B: 2921 rows."
+   },
+   "why": {
+    "tr": "İki grup birlikte 6000 kullanıcıdır: 3079 + 2921.",
+    "en": "The two groups together make 6000 users: 3079 + 2921."
+   },
+   "ask": {
+    "type": "value",
+    "var": "t",
+    "choices": [
+     "DataFrame 2921×4",
+     "DataFrame 3079×4",
+     "DataFrame 6000×4"
+    ],
+    "q": {
+     "tr": "`views` 6000 kullanıcı, A grubunda 3079 vardı. B'nin tablosu `t` kaç satır olur?",
+     "en": "`views` has 6000 users and group A had 3079. How many rows does B's table `t` have?"
+    },
+    "explain": {
+     "tr": "Bütün kullanıcılar ya A'da ya B'de: 6000 − 3079 = 2921. Süzgeç yalnızca satırları ayırır, sütunlar (4) aynı kalır.",
+     "en": "Every user is in A or in B: 6000 − 3079 = 2921. A filter only splits the rows; the columns (4) stay the same."
+    }
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`x` B'deki kullanıcıların görüntüleme sayısı olur: ilk üçü 6, 3 ve 23.",
+    "en": "`x` becomes the number of views of the users in B: the first three are 6, 3 and 23."
+   },
+   "why": {
+    "tr": "23 görüntüleme gibi büyük değerler kullanıcıdan kullanıcıya farkı büyütür; bu yüzden oranın belirsizliği hesaba katılmalı.",
+    "en": "Large values like 23 views make users differ more from each other, so the uncertainty of the rate has to be counted."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`y` B'deki tıklamalar olur: ilk üçü 0, 0 ve 0.",
+    "en": "`y` becomes the clicks in B: the first three are 0, 0 and 0."
+   },
+   "why": {
+    "tr": "Çoğu kullanıcı hiç tıklamıyor, birkaçı çok tıklıyor.",
+    "en": "Most users never click, and a few click a lot."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`r` B'nin tıklama oranı olur: yaklaşık 0,0654.",
+    "en": "`r` becomes B's click rate: about 0.0654."
+   },
+   "why": {
+    "tr": "A'nın oranı 0,0661'di. B'nin hiçbir etkisi yok; aradaki küçük fark şanstan.",
+    "en": "A's rate was 0.0661. B has no effect; the small gap is luck."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`cov` yaklaşık 3,55 olur.",
+    "en": "`cov` becomes about 3.55."
+   },
+   "why": {
+    "tr": "B'de de görüntüleme ile tıklama birlikte artıyor.",
+    "en": "In B too, views and clicks rise together."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`var` yaklaşık 0,721 olur.",
+    "en": "`var` becomes about 0.721."
+   },
+   "why": {
+    "tr": "Aynı formül B'nin değerleriyle uygulandı.",
+    "en": "The same formula was applied with B's values."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`parts['B']` eklenir: oran 0,0654, varyans 0,0000036.",
+    "en": "`parts['B']` is added: rate 0.0654, variance 0.0000036."
+   },
+   "why": {
+    "tr": "Sözlükte artık iki grubun oranı ve belirsizliği var.",
+    "en": "The dictionary now holds the rate and the uncertainty of both groups."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Gruplar bitti, döngü sona erer.",
+    "en": "The groups are done, so the loop ends."
+   },
+   "why": {
+    "tr": "Artık `parts` iki grubu karşılaştırmaya yetiyor.",
+    "en": "Now `parts` is enough to compare the two groups."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`se` yaklaşık 0,00278 olur: iki varyansın toplamının karekökü.",
+    "en": "`se` becomes about 0.00278: the square root of the sum of the two variances."
+   },
+   "why": {
+    "tr": "Bu, iki oran arasındaki farkın standart hatasıdır. İki grup birbirinden bağımsız olduğu için belirsizlikleri toplanır.",
+    "en": "This is the standard error of the difference between the two rates. The two groups are independent of each other, so their uncertainties add up."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     4,
+     11,
+     3
+    ],
+    "q": {
+     "tr": "İkinci tur da bitti. Döngüden sonra hangi satır çalışır?",
+     "en": "The second pass is done too. Which line runs after the loop?"
+    },
+    "explain": {
+     "tr": "Listede grup kalmadığı için Python döngünün altındaki ilk satıra geçer: 11. satır. 3. satır döngü başı, 4. satır döngü gövdesi; ikisi de artık çalışmaz.",
+     "en": "Since there are no groups left, Python moves to the first line below the loop: line 11. Line 3 is the loop head and line 4 the loop body; neither runs again."
+    }
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`z` yaklaşık −0,238 olur: oranlar arasındaki fark `se`'ye bölünür.",
+    "en": "`z` becomes about −0.238: the gap between the rates divided by `se`."
+   },
+   "why": {
+    "tr": "B'nin oranı biraz düşük, o yüzden eksi işaretli. |z| çok küçük: fark, hata payının çok altında.",
+    "en": "B's rate is a little lower, hence the minus sign. |z| is very small: the gap is far below the margin of error."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Standart hata ve p değeri hesaplanır, yuvarlanıp döndürülecek.",
+    "en": "The standard error and the p-value are worked out, to be rounded and returned."
+   },
+   "why": {
+    "tr": "p değeri, z için normal dağılımda iki yönlü olasılıktır.",
+    "en": "The p-value is the two-sided probability for z in the normal distribution."
+   }
+  },
+  {
+   "line": 13,
+   "kind": "return",
+   "what": {
+    "tr": "İşlev `(0.00278, 0.8116)` döndürür ve `print` bunu yazar.",
+    "en": "The function returns `(0.00278, 0.8116)` and `print` shows it."
+   },
+   "why": {
+    "tr": "B'nin etkisi sıfırdı; p 0,81 olduğu için test de 'fark yok' diyor. Basit test her görüntülemeyi ayrı bir kişi sayar ve hata payını olduğundan küçük bulur; delta yöntemi kullanıcıyı birim alır.",
+    "en": "B's effect was zero, and with p = 0.81 the test also says \"no difference\". The simple test counts every view as a separate person and finds a margin of error that is too small; the delta method takes the user as the unit."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 1
+      },
+      "g": {
+       "r": "'A'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 1
+      },
+      "g": {
+       "r": "'A'",
+       "t": "str"
+      },
+      "t": {
+       "r": "DataFrame 3079×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "2",
+         "3",
+         "4",
+         "5",
+         "7",
+         "8"
+        ],
+        "rows": [
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ],
+         [
+          "'P00008'",
+          "'A'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00009'",
+          "'A'",
+          "10",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 1
+      },
+      "g": {
+       "r": "'A'",
+       "t": "str"
+      },
+      "t": {
+       "r": "DataFrame 3079×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "2",
+         "3",
+         "4",
+         "5",
+         "7",
+         "8"
+        ],
+        "rows": [
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ],
+         [
+          "'P00008'",
+          "'A'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00009'",
+          "'A'",
+          "10",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "array([5., 2., 4., ..., 2., 5., 5.], shape=(3079,))",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "2.0",
+        "4.0",
+        "18.0",
+        "6.0",
+        "10.0",
+        "8.0",
+        "21.0",
+        "21.0",
+        "87.0",
+        "5.0",
+        "8.0",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 1
+      },
+      "g": {
+       "r": "'A'",
+       "t": "str"
+      },
+      "t": {
+       "r": "DataFrame 3079×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "2",
+         "3",
+         "4",
+         "5",
+         "7",
+         "8"
+        ],
+        "rows": [
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ],
+         [
+          "'P00008'",
+          "'A'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00009'",
+          "'A'",
+          "10",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "array([5., 2., 4., ..., 2., 5., 5.], shape=(3079,))",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "2.0",
+        "4.0",
+        "18.0",
+        "6.0",
+        "10.0",
+        "8.0",
+        "21.0",
+        "21.0",
+        "87.0",
+        "5.0",
+        "8.0",
+        "…"
+       ]
+      },
+      "y": {
+       "r": "array([1., 0., 0., ..., 0., 1., 0.], shape=(3079,))",
+       "t": "ndarray",
+       "items": [
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "1.0",
+        "4.0",
+        "22.0",
+        "0.0",
+        "2.0",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 1
+      },
+      "g": {
+       "r": "'A'",
+       "t": "str"
+      },
+      "t": {
+       "r": "DataFrame 3079×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "2",
+         "3",
+         "4",
+         "5",
+         "7",
+         "8"
+        ],
+        "rows": [
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ],
+         [
+          "'P00008'",
+          "'A'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00009'",
+          "'A'",
+          "10",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "array([5., 2., 4., ..., 2., 5., 5.], shape=(3079,))",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "2.0",
+        "4.0",
+        "18.0",
+        "6.0",
+        "10.0",
+        "8.0",
+        "21.0",
+        "21.0",
+        "87.0",
+        "5.0",
+        "8.0",
+        "…"
+       ]
+      },
+      "y": {
+       "r": "array([1., 0., 0., ..., 0., 1., 0.], shape=(3079,))",
+       "t": "ndarray",
+       "items": [
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "1.0",
+        "4.0",
+        "22.0",
+        "0.0",
+        "2.0",
+        "…"
+       ]
+      },
+      "r": {
+       "r": "0.06606748659728792",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 1
+      },
+      "g": {
+       "r": "'A'",
+       "t": "str"
+      },
+      "t": {
+       "r": "DataFrame 3079×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "2",
+         "3",
+         "4",
+         "5",
+         "7",
+         "8"
+        ],
+        "rows": [
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ],
+         [
+          "'P00008'",
+          "'A'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00009'",
+          "'A'",
+          "10",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "array([5., 2., 4., ..., 2., 5., 5.], shape=(3079,))",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "2.0",
+        "4.0",
+        "18.0",
+        "6.0",
+        "10.0",
+        "8.0",
+        "21.0",
+        "21.0",
+        "87.0",
+        "5.0",
+        "8.0",
+        "…"
+       ]
+      },
+      "y": {
+       "r": "array([1., 0., 0., ..., 0., 1., 0.], shape=(3079,))",
+       "t": "ndarray",
+       "items": [
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "1.0",
+        "4.0",
+        "22.0",
+        "0.0",
+        "2.0",
+        "…"
+       ]
+      },
+      "r": {
+       "r": "0.06606748659728792",
+       "t": "float64"
+      },
+      "cov": {
+       "r": "4.487450040423494",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 1
+      },
+      "g": {
+       "r": "'A'",
+       "t": "str"
+      },
+      "t": {
+       "r": "DataFrame 3079×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "2",
+         "3",
+         "4",
+         "5",
+         "7",
+         "8"
+        ],
+        "rows": [
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ],
+         [
+          "'P00008'",
+          "'A'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00009'",
+          "'A'",
+          "10",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "array([5., 2., 4., ..., 2., 5., 5.], shape=(3079,))",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "2.0",
+        "4.0",
+        "18.0",
+        "6.0",
+        "10.0",
+        "8.0",
+        "21.0",
+        "21.0",
+        "87.0",
+        "5.0",
+        "8.0",
+        "…"
+       ]
+      },
+      "y": {
+       "r": "array([1., 0., 0., ..., 0., 1., 0.], shape=(3079,))",
+       "t": "ndarray",
+       "items": [
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "1.0",
+        "4.0",
+        "22.0",
+        "0.0",
+        "2.0",
+        "…"
+       ]
+      },
+      "r": {
+       "r": "0.06606748659728792",
+       "t": "float64"
+      },
+      "cov": {
+       "r": "4.487450040423494",
+       "t": "float64"
+      },
+      "var": {
+       "r": "0.8548950192745776",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{'A': (0.06606748659728792, 4.090251548213801e-06)}",
+       "t": "dict",
+       "items": [
+        "'A': (0.06606748659728792, 4.090251548213801e-06)"
+       ],
+       "ref": 1
+      },
+      "g": {
+       "r": "'A'",
+       "t": "str"
+      },
+      "t": {
+       "r": "DataFrame 3079×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "2",
+         "3",
+         "4",
+         "5",
+         "7",
+         "8"
+        ],
+        "rows": [
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ],
+         [
+          "'P00008'",
+          "'A'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00009'",
+          "'A'",
+          "10",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "array([5., 2., 4., ..., 2., 5., 5.], shape=(3079,))",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "2.0",
+        "4.0",
+        "18.0",
+        "6.0",
+        "10.0",
+        "8.0",
+        "21.0",
+        "21.0",
+        "87.0",
+        "5.0",
+        "8.0",
+        "…"
+       ]
+      },
+      "y": {
+       "r": "array([1., 0., 0., ..., 0., 1., 0.], shape=(3079,))",
+       "t": "ndarray",
+       "items": [
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "1.0",
+        "4.0",
+        "22.0",
+        "0.0",
+        "2.0",
+        "…"
+       ]
+      },
+      "r": {
+       "r": "0.06606748659728792",
+       "t": "float64"
+      },
+      "cov": {
+       "r": "4.487450040423494",
+       "t": "float64"
+      },
+      "var": {
+       "r": "0.8548950192745776",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{'A': (0.06606748659728792, 4.090251548213801e-06)}",
+       "t": "dict",
+       "items": [
+        "'A': (0.06606748659728792, 4.090251548213801e-06)"
+       ],
+       "ref": 1
+      },
+      "g": {
+       "r": "'B'",
+       "t": "str"
+      },
+      "t": {
+       "r": "DataFrame 3079×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "2",
+         "3",
+         "4",
+         "5",
+         "7",
+         "8"
+        ],
+        "rows": [
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ],
+         [
+          "'P00008'",
+          "'A'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00009'",
+          "'A'",
+          "10",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "array([5., 2., 4., ..., 2., 5., 5.], shape=(3079,))",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "2.0",
+        "4.0",
+        "18.0",
+        "6.0",
+        "10.0",
+        "8.0",
+        "21.0",
+        "21.0",
+        "87.0",
+        "5.0",
+        "8.0",
+        "…"
+       ]
+      },
+      "y": {
+       "r": "array([1., 0., 0., ..., 0., 1., 0.], shape=(3079,))",
+       "t": "ndarray",
+       "items": [
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "1.0",
+        "4.0",
+        "22.0",
+        "0.0",
+        "2.0",
+        "…"
+       ]
+      },
+      "r": {
+       "r": "0.06606748659728792",
+       "t": "float64"
+      },
+      "cov": {
+       "r": "4.487450040423494",
+       "t": "float64"
+      },
+      "var": {
+       "r": "0.8548950192745776",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{'A': (0.06606748659728792, 4.090251548213801e-06)}",
+       "t": "dict",
+       "items": [
+        "'A': (0.06606748659728792, 4.090251548213801e-06)"
+       ],
+       "ref": 1
+      },
+      "g": {
+       "r": "'B'",
+       "t": "str"
+      },
+      "t": {
+       "r": "DataFrame 2921×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "6",
+         "9",
+         "10",
+         "11"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00007'",
+          "'B'",
+          "23",
+          "0"
+         ],
+         [
+          "'P00010'",
+          "'B'",
+          "14",
+          "0"
+         ],
+         [
+          "'P00011'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00012'",
+          "'B'",
+          "2",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "array([5., 2., 4., ..., 2., 5., 5.], shape=(3079,))",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "2.0",
+        "4.0",
+        "18.0",
+        "6.0",
+        "10.0",
+        "8.0",
+        "21.0",
+        "21.0",
+        "87.0",
+        "5.0",
+        "8.0",
+        "…"
+       ]
+      },
+      "y": {
+       "r": "array([1., 0., 0., ..., 0., 1., 0.], shape=(3079,))",
+       "t": "ndarray",
+       "items": [
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "1.0",
+        "4.0",
+        "22.0",
+        "0.0",
+        "2.0",
+        "…"
+       ]
+      },
+      "r": {
+       "r": "0.06606748659728792",
+       "t": "float64"
+      },
+      "cov": {
+       "r": "4.487450040423494",
+       "t": "float64"
+      },
+      "var": {
+       "r": "0.8548950192745776",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{'A': (0.06606748659728792, 4.090251548213801e-06)}",
+       "t": "dict",
+       "items": [
+        "'A': (0.06606748659728792, 4.090251548213801e-06)"
+       ],
+       "ref": 1
+      },
+      "g": {
+       "r": "'B'",
+       "t": "str"
+      },
+      "t": {
+       "r": "DataFrame 2921×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "6",
+         "9",
+         "10",
+         "11"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00007'",
+          "'B'",
+          "23",
+          "0"
+         ],
+         [
+          "'P00010'",
+          "'B'",
+          "14",
+          "0"
+         ],
+         [
+          "'P00011'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00012'",
+          "'B'",
+          "2",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "array([ 6., 3., 23., ..., 6., 10., 11.], shape=(2921,))",
+       "t": "ndarray",
+       "items": [
+        "6.0",
+        "3.0",
+        "23.0",
+        "14.0",
+        "3.0",
+        "2.0",
+        "40.0",
+        "13.0",
+        "2.0",
+        "3.0",
+        "9.0",
+        "4.0",
+        "…"
+       ]
+      },
+      "y": {
+       "r": "array([1., 0., 0., ..., 0., 1., 0.], shape=(3079,))",
+       "t": "ndarray",
+       "items": [
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "1.0",
+        "4.0",
+        "22.0",
+        "0.0",
+        "2.0",
+        "…"
+       ]
+      },
+      "r": {
+       "r": "0.06606748659728792",
+       "t": "float64"
+      },
+      "cov": {
+       "r": "4.487450040423494",
+       "t": "float64"
+      },
+      "var": {
+       "r": "0.8548950192745776",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{'A': (0.06606748659728792, 4.090251548213801e-06)}",
+       "t": "dict",
+       "items": [
+        "'A': (0.06606748659728792, 4.090251548213801e-06)"
+       ],
+       "ref": 1
+      },
+      "g": {
+       "r": "'B'",
+       "t": "str"
+      },
+      "t": {
+       "r": "DataFrame 2921×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "6",
+         "9",
+         "10",
+         "11"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00007'",
+          "'B'",
+          "23",
+          "0"
+         ],
+         [
+          "'P00010'",
+          "'B'",
+          "14",
+          "0"
+         ],
+         [
+          "'P00011'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00012'",
+          "'B'",
+          "2",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "array([ 6., 3., 23., ..., 6., 10., 11.], shape=(2921,))",
+       "t": "ndarray",
+       "items": [
+        "6.0",
+        "3.0",
+        "23.0",
+        "14.0",
+        "3.0",
+        "2.0",
+        "40.0",
+        "13.0",
+        "2.0",
+        "3.0",
+        "9.0",
+        "4.0",
+        "…"
+       ]
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 2., 4., 2.], shape=(2921,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "1.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "r": {
+       "r": "0.06606748659728792",
+       "t": "float64"
+      },
+      "cov": {
+       "r": "4.487450040423494",
+       "t": "float64"
+      },
+      "var": {
+       "r": "0.8548950192745776",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{'A': (0.06606748659728792, 4.090251548213801e-06)}",
+       "t": "dict",
+       "items": [
+        "'A': (0.06606748659728792, 4.090251548213801e-06)"
+       ],
+       "ref": 1
+      },
+      "g": {
+       "r": "'B'",
+       "t": "str"
+      },
+      "t": {
+       "r": "DataFrame 2921×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "6",
+         "9",
+         "10",
+         "11"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00007'",
+          "'B'",
+          "23",
+          "0"
+         ],
+         [
+          "'P00010'",
+          "'B'",
+          "14",
+          "0"
+         ],
+         [
+          "'P00011'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00012'",
+          "'B'",
+          "2",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "array([ 6., 3., 23., ..., 6., 10., 11.], shape=(2921,))",
+       "t": "ndarray",
+       "items": [
+        "6.0",
+        "3.0",
+        "23.0",
+        "14.0",
+        "3.0",
+        "2.0",
+        "40.0",
+        "13.0",
+        "2.0",
+        "3.0",
+        "9.0",
+        "4.0",
+        "…"
+       ]
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 2., 4., 2.], shape=(2921,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "1.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "r": {
+       "r": "0.06540461826503018",
+       "t": "float64"
+      },
+      "cov": {
+       "r": "4.487450040423494",
+       "t": "float64"
+      },
+      "var": {
+       "r": "0.8548950192745776",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{'A': (0.06606748659728792, 4.090251548213801e-06)}",
+       "t": "dict",
+       "items": [
+        "'A': (0.06606748659728792, 4.090251548213801e-06)"
+       ],
+       "ref": 1
+      },
+      "g": {
+       "r": "'B'",
+       "t": "str"
+      },
+      "t": {
+       "r": "DataFrame 2921×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "6",
+         "9",
+         "10",
+         "11"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00007'",
+          "'B'",
+          "23",
+          "0"
+         ],
+         [
+          "'P00010'",
+          "'B'",
+          "14",
+          "0"
+         ],
+         [
+          "'P00011'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00012'",
+          "'B'",
+          "2",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "array([ 6., 3., 23., ..., 6., 10., 11.], shape=(2921,))",
+       "t": "ndarray",
+       "items": [
+        "6.0",
+        "3.0",
+        "23.0",
+        "14.0",
+        "3.0",
+        "2.0",
+        "40.0",
+        "13.0",
+        "2.0",
+        "3.0",
+        "9.0",
+        "4.0",
+        "…"
+       ]
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 2., 4., 2.], shape=(2921,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "1.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "r": {
+       "r": "0.06540461826503018",
+       "t": "float64"
+      },
+      "cov": {
+       "r": "3.5465888253694313",
+       "t": "float64"
+      },
+      "var": {
+       "r": "0.8548950192745776",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{'A': (0.06606748659728792, 4.090251548213801e-06)}",
+       "t": "dict",
+       "items": [
+        "'A': (0.06606748659728792, 4.090251548213801e-06)"
+       ],
+       "ref": 1
+      },
+      "g": {
+       "r": "'B'",
+       "t": "str"
+      },
+      "t": {
+       "r": "DataFrame 2921×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "6",
+         "9",
+         "10",
+         "11"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00007'",
+          "'B'",
+          "23",
+          "0"
+         ],
+         [
+          "'P00010'",
+          "'B'",
+          "14",
+          "0"
+         ],
+         [
+          "'P00011'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00012'",
+          "'B'",
+          "2",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "array([ 6., 3., 23., ..., 6., 10., 11.], shape=(2921,))",
+       "t": "ndarray",
+       "items": [
+        "6.0",
+        "3.0",
+        "23.0",
+        "14.0",
+        "3.0",
+        "2.0",
+        "40.0",
+        "13.0",
+        "2.0",
+        "3.0",
+        "9.0",
+        "4.0",
+        "…"
+       ]
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 2., 4., 2.], shape=(2921,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "1.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "r": {
+       "r": "0.06540461826503018",
+       "t": "float64"
+      },
+      "cov": {
+       "r": "3.5465888253694313",
+       "t": "float64"
+      },
+      "var": {
+       "r": "0.721092369413053",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{'A': (0.06606748659728792, 4.090251548213801e-06), 'B': (0…",
+       "t": "dict",
+       "items": [
+        "'A': (0.06606748659728792, 4.090251548213801e-06)",
+        "'B': (0.06540461826503018, 3.6461472519823157e-06)"
+       ],
+       "ref": 1
+      },
+      "g": {
+       "r": "'B'",
+       "t": "str"
+      },
+      "t": {
+       "r": "DataFrame 2921×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "6",
+         "9",
+         "10",
+         "11"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00007'",
+          "'B'",
+          "23",
+          "0"
+         ],
+         [
+          "'P00010'",
+          "'B'",
+          "14",
+          "0"
+         ],
+         [
+          "'P00011'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00012'",
+          "'B'",
+          "2",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "array([ 6., 3., 23., ..., 6., 10., 11.], shape=(2921,))",
+       "t": "ndarray",
+       "items": [
+        "6.0",
+        "3.0",
+        "23.0",
+        "14.0",
+        "3.0",
+        "2.0",
+        "40.0",
+        "13.0",
+        "2.0",
+        "3.0",
+        "9.0",
+        "4.0",
+        "…"
+       ]
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 2., 4., 2.], shape=(2921,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "1.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "r": {
+       "r": "0.06540461826503018",
+       "t": "float64"
+      },
+      "cov": {
+       "r": "3.5465888253694313",
+       "t": "float64"
+      },
+      "var": {
+       "r": "0.721092369413053",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{'A': (0.06606748659728792, 4.090251548213801e-06), 'B': (0…",
+       "t": "dict",
+       "items": [
+        "'A': (0.06606748659728792, 4.090251548213801e-06)",
+        "'B': (0.06540461826503018, 3.6461472519823157e-06)"
+       ],
+       "ref": 1
+      },
+      "g": {
+       "r": "'B'",
+       "t": "str"
+      },
+      "t": {
+       "r": "DataFrame 2921×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "6",
+         "9",
+         "10",
+         "11"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00007'",
+          "'B'",
+          "23",
+          "0"
+         ],
+         [
+          "'P00010'",
+          "'B'",
+          "14",
+          "0"
+         ],
+         [
+          "'P00011'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00012'",
+          "'B'",
+          "2",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "array([ 6., 3., 23., ..., 6., 10., 11.], shape=(2921,))",
+       "t": "ndarray",
+       "items": [
+        "6.0",
+        "3.0",
+        "23.0",
+        "14.0",
+        "3.0",
+        "2.0",
+        "40.0",
+        "13.0",
+        "2.0",
+        "3.0",
+        "9.0",
+        "4.0",
+        "…"
+       ]
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 2., 4., 2.], shape=(2921,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "1.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "r": {
+       "r": "0.06540461826503018",
+       "t": "float64"
+      },
+      "cov": {
+       "r": "3.5465888253694313",
+       "t": "float64"
+      },
+      "var": {
+       "r": "0.721092369413053",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{'A': (0.06606748659728792, 4.090251548213801e-06), 'B': (0…",
+       "t": "dict",
+       "items": [
+        "'A': (0.06606748659728792, 4.090251548213801e-06)",
+        "'B': (0.06540461826503018, 3.6461472519823157e-06)"
+       ],
+       "ref": 1
+      },
+      "g": {
+       "r": "'B'",
+       "t": "str"
+      },
+      "t": {
+       "r": "DataFrame 2921×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "6",
+         "9",
+         "10",
+         "11"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00007'",
+          "'B'",
+          "23",
+          "0"
+         ],
+         [
+          "'P00010'",
+          "'B'",
+          "14",
+          "0"
+         ],
+         [
+          "'P00011'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00012'",
+          "'B'",
+          "2",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "array([ 6., 3., 23., ..., 6., 10., 11.], shape=(2921,))",
+       "t": "ndarray",
+       "items": [
+        "6.0",
+        "3.0",
+        "23.0",
+        "14.0",
+        "3.0",
+        "2.0",
+        "40.0",
+        "13.0",
+        "2.0",
+        "3.0",
+        "9.0",
+        "4.0",
+        "…"
+       ]
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 2., 4., 2.], shape=(2921,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "1.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "r": {
+       "r": "0.06540461826503018",
+       "t": "float64"
+      },
+      "cov": {
+       "r": "3.5465888253694313",
+       "t": "float64"
+      },
+      "var": {
+       "r": "0.721092369413053",
+       "t": "float64"
+      },
+      "se": {
+       "r": "0.0027814382610793498",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{'A': (0.06606748659728792, 4.090251548213801e-06), 'B': (0…",
+       "t": "dict",
+       "items": [
+        "'A': (0.06606748659728792, 4.090251548213801e-06)",
+        "'B': (0.06540461826503018, 3.6461472519823157e-06)"
+       ],
+       "ref": 1
+      },
+      "g": {
+       "r": "'B'",
+       "t": "str"
+      },
+      "t": {
+       "r": "DataFrame 2921×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "6",
+         "9",
+         "10",
+         "11"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00007'",
+          "'B'",
+          "23",
+          "0"
+         ],
+         [
+          "'P00010'",
+          "'B'",
+          "14",
+          "0"
+         ],
+         [
+          "'P00011'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00012'",
+          "'B'",
+          "2",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "array([ 6., 3., 23., ..., 6., 10., 11.], shape=(2921,))",
+       "t": "ndarray",
+       "items": [
+        "6.0",
+        "3.0",
+        "23.0",
+        "14.0",
+        "3.0",
+        "2.0",
+        "40.0",
+        "13.0",
+        "2.0",
+        "3.0",
+        "9.0",
+        "4.0",
+        "…"
+       ]
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 2., 4., 2.], shape=(2921,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "1.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "r": {
+       "r": "0.06540461826503018",
+       "t": "float64"
+      },
+      "cov": {
+       "r": "3.5465888253694313",
+       "t": "float64"
+      },
+      "var": {
+       "r": "0.721092369413053",
+       "t": "float64"
+      },
+      "se": {
+       "r": "0.0027814382610793498",
+       "t": "float64"
+      },
+      "z": {
+       "r": "-0.23831854962709725",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "delta_test",
+     "vars": {
+      "table": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "parts": {
+       "r": "{'A': (0.06606748659728792, 4.090251548213801e-06), 'B': (0…",
+       "t": "dict",
+       "items": [
+        "'A': (0.06606748659728792, 4.090251548213801e-06)",
+        "'B': (0.06540461826503018, 3.6461472519823157e-06)"
+       ],
+       "ref": 1
+      },
+      "g": {
+       "r": "'B'",
+       "t": "str"
+      },
+      "t": {
+       "r": "DataFrame 2921×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "6",
+         "9",
+         "10",
+         "11"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00007'",
+          "'B'",
+          "23",
+          "0"
+         ],
+         [
+          "'P00010'",
+          "'B'",
+          "14",
+          "0"
+         ],
+         [
+          "'P00011'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00012'",
+          "'B'",
+          "2",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "array([ 6., 3., 23., ..., 6., 10., 11.], shape=(2921,))",
+       "t": "ndarray",
+       "items": [
+        "6.0",
+        "3.0",
+        "23.0",
+        "14.0",
+        "3.0",
+        "2.0",
+        "40.0",
+        "13.0",
+        "2.0",
+        "3.0",
+        "9.0",
+        "4.0",
+        "…"
+       ]
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 2., 4., 2.], shape=(2921,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "1.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "r": {
+       "r": "0.06540461826503018",
+       "t": "float64"
+      },
+      "cov": {
+       "r": "3.5465888253694313",
+       "t": "float64"
+      },
+      "var": {
+       "r": "0.721092369413053",
+       "t": "float64"
+      },
+      "se": {
+       "r": "0.0027814382610793498",
+       "t": "float64"
+      },
+      "z": {
+       "r": "-0.23831854962709725",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "kind": "return",
+   "value": "(0.00278, 0.8116)",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_pageviews": {
+       "r": "make_pageviews",
+       "t": "function"
+      },
+      "views": {
+       "r": "DataFrame 6000×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pageviews",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'P00001'",
+          "'B'",
+          "6",
+          "0"
+         ],
+         [
+          "'P00002'",
+          "'B'",
+          "3",
+          "0"
+         ],
+         [
+          "'P00003'",
+          "'A'",
+          "5",
+          "1"
+         ],
+         [
+          "'P00004'",
+          "'A'",
+          "2",
+          "0"
+         ],
+         [
+          "'P00005'",
+          "'A'",
+          "4",
+          "0"
+         ],
+         [
+          "'P00006'",
+          "'A'",
+          "18",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "delta_test": {
+       "r": "delta_test",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "(0.00278, 0.8116)\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "make_pageviews": {
+     "r": "make_pageviews",
+     "t": "function"
+    },
+    "views": {
+     "r": "DataFrame 6000×4",
+     "t": "DataFrame",
+     "table": {
+      "cols": [
+       "user_id",
+       "group",
+       "pageviews",
+       "clicks"
+      ],
+      "index": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "4",
+       "5"
+      ],
+      "rows": [
+       [
+        "'P00001'",
+        "'B'",
+        "6",
+        "0"
+       ],
+       [
+        "'P00002'",
+        "'B'",
+        "3",
+        "0"
+       ],
+       [
+        "'P00003'",
+        "'A'",
+        "5",
+        "1"
+       ],
+       [
+        "'P00004'",
+        "'A'",
+        "2",
+        "0"
+       ],
+       [
+        "'P00005'",
+        "'A'",
+        "4",
+        "0"
+       ],
+       [
+        "'P00006'",
+        "'A'",
+        "18",
+        "0"
+       ]
+      ],
+      "more": true
+     }
+    }
+   }
+  }
+ ]
+}

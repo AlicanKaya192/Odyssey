@@ -1,0 +1,1867 @@
+{
+ "paths": [
+  "31-deney-tasarimi-ve-ab-testi/07-coklu-karsilastirma/exercises/panel-corrections"
+ ],
+ "setup": [
+  "import numpy as np",
+  "from scipy import stats",
+  "from statsmodels.stats.multitest import multipletests",
+  "from ab_data import make_metric_panel",
+  "",
+  "panel = make_metric_panel()",
+  "metrics = [c for c in panel.columns if c.startswith(\"metric_\")]",
+  "",
+  "",
+  "def metric_p(table):",
+  "    values = table[metrics].to_numpy()",
+  "    is_b = (table[\"group\"] == \"B\").to_numpy()",
+  "    result = stats.ttest_ind(values[is_b], values[~is_b], equal_var=False)",
+  "    return result.pvalue",
+  "",
+  "",
+  "p = metric_p(panel)"
+ ],
+ "code": [
+  "for method in [\"bonferroni\", \"holm\", \"fdr_bh\"]:",
+  "    reject = multipletests(p, alpha=0.05, method=method)[0]",
+  "    print(method, *[m for m, r in zip(metrics, reject) if r])"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "Döngü başlar: `method` ilk yöntem olan `'bonferroni'` olur.",
+    "en": "The loop starts: `method` becomes the first method, `'bonferroni'`."
+   },
+   "why": {
+    "tr": "Aynı 20 p değerine üç düzeltme yöntemi sırayla uygulanacak. Hazırlıkta `p` zaten hesaplandı: 20 ölçütün 20 p değeri. `metric_01` için 7,3e-07, `metric_02` için 0,0316, `metric_03` için 0,0154.",
+    "en": "Three correction methods will be applied in turn to the same 20 p-values. `p` was already worked out in the setup: 20 p-values for 20 metrics. 7.3e-07 for `metric_01`, 0.0316 for `metric_02`, 0.0154 for `metric_03`."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`reject` 20 değerlik bir dizi olur: ilk ölçüt için `True`, diğerleri için `False`.",
+    "en": "`reject` becomes an array of 20 values: `True` for the first metric and `False` for the others."
+   },
+   "why": {
+    "tr": "`multipletests` her p değerini düzeltilmiş eşikle karşılaştırır. `True` \"bu ölçüt gerçekten değişti\", `False` \"kanıt yetmiyor\" demek. Bonferroni her p'yi 0,05 / 20 = 0,0025 ile karşılaştırır.",
+    "en": "`multipletests` compares each p-value with the corrected threshold. `True` means \"this metric really changed\", `False` means \"not enough evidence\". Bonferroni compares every p with 0.05 / 20 = 0.0025."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`bonferroni metric_01` yazılır.",
+    "en": "`bonferroni metric_01` is printed."
+   },
+   "why": {
+    "tr": "Yalnızca `metric_01`'in p'si 0,0025'in altında. `metric_02` ve `metric_03` gerçekten değişmişti ama p'leri (0,0316 ve 0,0154) bu sıkı eşiği geçemedi. Düzeltmenin bedeli budur: gerçek etkiler de kaybolabiliyor.",
+    "en": "Only `metric_01` has a p below 0.0025. `metric_02` and `metric_03` really did change, but their p-values (0.0316 and 0.0154) did not pass this strict threshold. That is the price of correcting: real effects can get lost too."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "bonferroni metric_01",
+     "bonferroni metric_01 metric_02 metric_03",
+     "bonferroni metric_01 metric_06 metric_20"
+    ],
+    "q": {
+     "tr": "Bonferroni her p'yi 0,05 / 20 = 0,0025 ile karşılaştırıyor. p'ler: `metric_01` 7,3e-07, `metric_02` 0,0316, `metric_03` 0,0154. Düzeltmeden sonra hangi ölçütler kalır?",
+     "en": "Bonferroni compares every p with 0.05 / 20 = 0.0025. The p-values: `metric_01` 7.3e-07, `metric_02` 0.0316, `metric_03` 0.0154. Which metrics are left after the correction?"
+    },
+    "explain": {
+     "tr": "Yalnızca `metric_01` 0,0025'in altında. `metric_02` ve `metric_03` gerçekten etkili olsa da p'leri eşiğin üstünde. `metric_06` ve `metric_20` düzeltme olmadan 'anlamlı' görünen şans eseri sonuçlardı; düzeltme onları eler.",
+     "en": "Only `metric_01` is below 0.0025. `metric_02` and `metric_03` have real effects, but their p-values are above the threshold. `metric_06` and `metric_20` were chance results that looked \"significant\" without correction; the correction removes them."
+    }
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "İkinci tur: `method` şimdi `'holm'`.",
+    "en": "Second pass: `method` is now `'holm'`."
+   },
+   "why": {
+    "tr": "Holm, p değerlerini küçükten büyüğe sıralar. En küçüğü 0,05 / 20 ile, ikinciyi 0,05 / 19 ile karşılaştırır ve ilk başarısızlıkta durur.",
+    "en": "Holm sorts the p-values from smallest to largest. It compares the smallest with 0.05 / 20, the second with 0.05 / 19, and stops at the first one that fails."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`reject` yine yalnızca ilk ölçüt için `True` olur.",
+    "en": "`reject` is again `True` only for the first metric."
+   },
+   "why": {
+    "tr": "En küçük p eşiği geçti; sıradaki p ise 0,05 / 19'u geçemedi, bu yüzden Holm orada durdu.",
+    "en": "The smallest p passed; the next p did not pass 0.05 / 19, so Holm stopped there."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`holm metric_01` yazılır.",
+    "en": "`holm metric_01` is printed."
+   },
+   "why": {
+    "tr": "Holm hiçbir zaman Bonferroni'den az bulmaz; bu panoda ikisi aynı sonucu verdi.",
+    "en": "Holm never finds less than Bonferroni; on this dashboard both gave the same result."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "Üçüncü tur: `method` şimdi `'fdr_bh'`.",
+    "en": "Third pass: `method` is now `'fdr_bh'`."
+   },
+   "why": {
+    "tr": "Benjamini–Hochberg (BH) başka bir şeyi korur: \"anlamlı\" dediklerimiz arasındaki yanlış bulguların beklenen payını (yanlış keşif oranı).",
+    "en": "Benjamini–Hochberg (BH) protects something else: the expected share of false findings among those called \"significant\" (the false discovery rate)."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`reject` yine yalnızca ilk ölçüt için `True` olur.",
+    "en": "`reject` is again `True` only for the first metric."
+   },
+   "why": {
+    "tr": "BH, sıralı p'leri k · 0,05 / 20 eşiğiyle karşılaştırır. Eşik Bonferroni'den gevşektir, ama bu panoda yine yalnızca birincisi geçti.",
+    "en": "BH compares the sorted p-values with the threshold k · 0.05 / 20. The threshold is looser than Bonferroni's, but on this dashboard only the first one passed again."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`fdr_bh metric_01` yazılır.",
+    "en": "`fdr_bh metric_01` is printed."
+   },
+   "why": {
+    "tr": "Üç yöntem de iki yanlış alarmı eledi, ama gerçek etkili `metric_02` ve `metric_03` de gitti. Ders, 300 panoda ölçünce BH'nin ortalamada daha çok gerçek etki bulduğunu gösteriyor; tek bir panoda fark görünmeyebilir.",
+    "en": "All three methods removed the two false alarms, but the truly affected `metric_02` and `metric_03` went too. The lesson measures 300 dashboards and finds BH catches more real effects on average; a single dashboard may not show the difference."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "fdr_bh metric_01",
+     "fdr_bh metric_01 metric_02 metric_03",
+     "fdr_bh"
+    ],
+    "q": {
+     "tr": "BH, Bonferroni'den daha gevşek bir eşik kullanır. Bu panoda `fdr_bh` satırı ne yazar?",
+     "en": "BH uses a looser threshold than Bonferroni. What does the `fdr_bh` line print on this dashboard?"
+    },
+    "explain": {
+     "tr": "Gevşek eşik ortalamada daha çok gerçek etki bulur, ama bu panoda `metric_02` ve `metric_03` yine eşiği geçemedi: yalnızca `metric_01` kaldı.",
+     "en": "A looser threshold finds more real effects on average, but on this dashboard `metric_02` and `metric_03` still did not pass: only `metric_01` is left."
+    }
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "Liste bitti, döngü sona erer.",
+    "en": "The list is finished, so the loop ends."
+   },
+   "why": {
+    "tr": "Düzeltmeden önce beş ölçüt \"anlamlı\" görünmüştü; düzeltmeden sonra üç yöntemde de bir ölçüt kaldı.",
+    "en": "Before correcting, five metrics looked \"significant\"; after correcting, one is left under all three methods."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "multipletests": {
+       "r": "multipletests",
+       "t": "function"
+      },
+      "make_metric_panel": {
+       "r": "make_metric_panel",
+       "t": "function"
+      },
+      "panel": {
+       "r": "DataFrame 8000×22",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "metric_01",
+         "metric_02",
+         "metric_03",
+         "metric_04"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'M00001'",
+          "'A'",
+          "7.629",
+          "13.786",
+          "7.166",
+          "9.991"
+         ],
+         [
+          "'M00002'",
+          "'A'",
+          "7.784",
+          "11.133",
+          "11.227",
+          "12.542"
+         ],
+         [
+          "'M00003'",
+          "'B'",
+          "13.64",
+          "11.783",
+          "13.819",
+          "8.571"
+         ],
+         [
+          "'M00004'",
+          "'B'",
+          "10.792",
+          "6.629",
+          "13.543",
+          "7.988"
+         ],
+         [
+          "'M00005'",
+          "'B'",
+          "14.067",
+          "7.879",
+          "7.756",
+          "10.27"
+         ],
+         [
+          "'M00006'",
+          "'B'",
+          "10.747",
+          "3.147",
+          "11.706",
+          "9.805"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "metrics": {
+       "r": "['metric_01', 'metric_02', 'metric_03', 'metric_04', 'metri…",
+       "t": "list",
+       "items": [
+        "'metric_01'",
+        "'metric_02'",
+        "'metric_03'",
+        "'metric_04'",
+        "'metric_05'",
+        "'metric_06'",
+        "'metric_07'",
+        "'metric_08'",
+        "'metric_09'",
+        "'metric_10'",
+        "'metric_11'",
+        "'metric_12'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "metric_p": {
+       "r": "metric_p",
+       "t": "function"
+      },
+      "p": {
+       "r": "array([7.25567141e-07, 3.16164055e-02, 1.54455494e-02, 2.54…",
+       "t": "ndarray",
+       "items": [
+        "7.255671414664893e-07",
+        "0.03161640548980453",
+        "0.015445549360168235",
+        "0.2549911816526336",
+        "0.6626878200280428",
+        "0.023958461958578172",
+        "0.14824439917722657",
+        "0.7822567784429213",
+        "0.342247187158138",
+        "0.6424943715432632",
+        "0.46874219232686726",
+        "0.17818048455742136",
+        "…"
+       ]
+      },
+      "method": {
+       "r": "'bonferroni'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "multipletests": {
+       "r": "multipletests",
+       "t": "function"
+      },
+      "make_metric_panel": {
+       "r": "make_metric_panel",
+       "t": "function"
+      },
+      "panel": {
+       "r": "DataFrame 8000×22",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "metric_01",
+         "metric_02",
+         "metric_03",
+         "metric_04"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'M00001'",
+          "'A'",
+          "7.629",
+          "13.786",
+          "7.166",
+          "9.991"
+         ],
+         [
+          "'M00002'",
+          "'A'",
+          "7.784",
+          "11.133",
+          "11.227",
+          "12.542"
+         ],
+         [
+          "'M00003'",
+          "'B'",
+          "13.64",
+          "11.783",
+          "13.819",
+          "8.571"
+         ],
+         [
+          "'M00004'",
+          "'B'",
+          "10.792",
+          "6.629",
+          "13.543",
+          "7.988"
+         ],
+         [
+          "'M00005'",
+          "'B'",
+          "14.067",
+          "7.879",
+          "7.756",
+          "10.27"
+         ],
+         [
+          "'M00006'",
+          "'B'",
+          "10.747",
+          "3.147",
+          "11.706",
+          "9.805"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "metrics": {
+       "r": "['metric_01', 'metric_02', 'metric_03', 'metric_04', 'metri…",
+       "t": "list",
+       "items": [
+        "'metric_01'",
+        "'metric_02'",
+        "'metric_03'",
+        "'metric_04'",
+        "'metric_05'",
+        "'metric_06'",
+        "'metric_07'",
+        "'metric_08'",
+        "'metric_09'",
+        "'metric_10'",
+        "'metric_11'",
+        "'metric_12'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "metric_p": {
+       "r": "metric_p",
+       "t": "function"
+      },
+      "p": {
+       "r": "array([7.25567141e-07, 3.16164055e-02, 1.54455494e-02, 2.54…",
+       "t": "ndarray",
+       "items": [
+        "7.255671414664893e-07",
+        "0.03161640548980453",
+        "0.015445549360168235",
+        "0.2549911816526336",
+        "0.6626878200280428",
+        "0.023958461958578172",
+        "0.14824439917722657",
+        "0.7822567784429213",
+        "0.342247187158138",
+        "0.6424943715432632",
+        "0.46874219232686726",
+        "0.17818048455742136",
+        "…"
+       ]
+      },
+      "method": {
+       "r": "'bonferroni'",
+       "t": "str"
+      },
+      "reject": {
+       "r": "array([ True, False, False, False, False, False, False, Fal…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "multipletests": {
+       "r": "multipletests",
+       "t": "function"
+      },
+      "make_metric_panel": {
+       "r": "make_metric_panel",
+       "t": "function"
+      },
+      "panel": {
+       "r": "DataFrame 8000×22",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "metric_01",
+         "metric_02",
+         "metric_03",
+         "metric_04"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'M00001'",
+          "'A'",
+          "7.629",
+          "13.786",
+          "7.166",
+          "9.991"
+         ],
+         [
+          "'M00002'",
+          "'A'",
+          "7.784",
+          "11.133",
+          "11.227",
+          "12.542"
+         ],
+         [
+          "'M00003'",
+          "'B'",
+          "13.64",
+          "11.783",
+          "13.819",
+          "8.571"
+         ],
+         [
+          "'M00004'",
+          "'B'",
+          "10.792",
+          "6.629",
+          "13.543",
+          "7.988"
+         ],
+         [
+          "'M00005'",
+          "'B'",
+          "14.067",
+          "7.879",
+          "7.756",
+          "10.27"
+         ],
+         [
+          "'M00006'",
+          "'B'",
+          "10.747",
+          "3.147",
+          "11.706",
+          "9.805"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "metrics": {
+       "r": "['metric_01', 'metric_02', 'metric_03', 'metric_04', 'metri…",
+       "t": "list",
+       "items": [
+        "'metric_01'",
+        "'metric_02'",
+        "'metric_03'",
+        "'metric_04'",
+        "'metric_05'",
+        "'metric_06'",
+        "'metric_07'",
+        "'metric_08'",
+        "'metric_09'",
+        "'metric_10'",
+        "'metric_11'",
+        "'metric_12'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "metric_p": {
+       "r": "metric_p",
+       "t": "function"
+      },
+      "p": {
+       "r": "array([7.25567141e-07, 3.16164055e-02, 1.54455494e-02, 2.54…",
+       "t": "ndarray",
+       "items": [
+        "7.255671414664893e-07",
+        "0.03161640548980453",
+        "0.015445549360168235",
+        "0.2549911816526336",
+        "0.6626878200280428",
+        "0.023958461958578172",
+        "0.14824439917722657",
+        "0.7822567784429213",
+        "0.342247187158138",
+        "0.6424943715432632",
+        "0.46874219232686726",
+        "0.17818048455742136",
+        "…"
+       ]
+      },
+      "method": {
+       "r": "'bonferroni'",
+       "t": "str"
+      },
+      "reject": {
+       "r": "array([ True, False, False, False, False, False, False, Fal…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "bonferroni metric_01\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "multipletests": {
+       "r": "multipletests",
+       "t": "function"
+      },
+      "make_metric_panel": {
+       "r": "make_metric_panel",
+       "t": "function"
+      },
+      "panel": {
+       "r": "DataFrame 8000×22",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "metric_01",
+         "metric_02",
+         "metric_03",
+         "metric_04"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'M00001'",
+          "'A'",
+          "7.629",
+          "13.786",
+          "7.166",
+          "9.991"
+         ],
+         [
+          "'M00002'",
+          "'A'",
+          "7.784",
+          "11.133",
+          "11.227",
+          "12.542"
+         ],
+         [
+          "'M00003'",
+          "'B'",
+          "13.64",
+          "11.783",
+          "13.819",
+          "8.571"
+         ],
+         [
+          "'M00004'",
+          "'B'",
+          "10.792",
+          "6.629",
+          "13.543",
+          "7.988"
+         ],
+         [
+          "'M00005'",
+          "'B'",
+          "14.067",
+          "7.879",
+          "7.756",
+          "10.27"
+         ],
+         [
+          "'M00006'",
+          "'B'",
+          "10.747",
+          "3.147",
+          "11.706",
+          "9.805"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "metrics": {
+       "r": "['metric_01', 'metric_02', 'metric_03', 'metric_04', 'metri…",
+       "t": "list",
+       "items": [
+        "'metric_01'",
+        "'metric_02'",
+        "'metric_03'",
+        "'metric_04'",
+        "'metric_05'",
+        "'metric_06'",
+        "'metric_07'",
+        "'metric_08'",
+        "'metric_09'",
+        "'metric_10'",
+        "'metric_11'",
+        "'metric_12'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "metric_p": {
+       "r": "metric_p",
+       "t": "function"
+      },
+      "p": {
+       "r": "array([7.25567141e-07, 3.16164055e-02, 1.54455494e-02, 2.54…",
+       "t": "ndarray",
+       "items": [
+        "7.255671414664893e-07",
+        "0.03161640548980453",
+        "0.015445549360168235",
+        "0.2549911816526336",
+        "0.6626878200280428",
+        "0.023958461958578172",
+        "0.14824439917722657",
+        "0.7822567784429213",
+        "0.342247187158138",
+        "0.6424943715432632",
+        "0.46874219232686726",
+        "0.17818048455742136",
+        "…"
+       ]
+      },
+      "method": {
+       "r": "'holm'",
+       "t": "str"
+      },
+      "reject": {
+       "r": "array([ True, False, False, False, False, False, False, Fal…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "bonferroni metric_01\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "multipletests": {
+       "r": "multipletests",
+       "t": "function"
+      },
+      "make_metric_panel": {
+       "r": "make_metric_panel",
+       "t": "function"
+      },
+      "panel": {
+       "r": "DataFrame 8000×22",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "metric_01",
+         "metric_02",
+         "metric_03",
+         "metric_04"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'M00001'",
+          "'A'",
+          "7.629",
+          "13.786",
+          "7.166",
+          "9.991"
+         ],
+         [
+          "'M00002'",
+          "'A'",
+          "7.784",
+          "11.133",
+          "11.227",
+          "12.542"
+         ],
+         [
+          "'M00003'",
+          "'B'",
+          "13.64",
+          "11.783",
+          "13.819",
+          "8.571"
+         ],
+         [
+          "'M00004'",
+          "'B'",
+          "10.792",
+          "6.629",
+          "13.543",
+          "7.988"
+         ],
+         [
+          "'M00005'",
+          "'B'",
+          "14.067",
+          "7.879",
+          "7.756",
+          "10.27"
+         ],
+         [
+          "'M00006'",
+          "'B'",
+          "10.747",
+          "3.147",
+          "11.706",
+          "9.805"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "metrics": {
+       "r": "['metric_01', 'metric_02', 'metric_03', 'metric_04', 'metri…",
+       "t": "list",
+       "items": [
+        "'metric_01'",
+        "'metric_02'",
+        "'metric_03'",
+        "'metric_04'",
+        "'metric_05'",
+        "'metric_06'",
+        "'metric_07'",
+        "'metric_08'",
+        "'metric_09'",
+        "'metric_10'",
+        "'metric_11'",
+        "'metric_12'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "metric_p": {
+       "r": "metric_p",
+       "t": "function"
+      },
+      "p": {
+       "r": "array([7.25567141e-07, 3.16164055e-02, 1.54455494e-02, 2.54…",
+       "t": "ndarray",
+       "items": [
+        "7.255671414664893e-07",
+        "0.03161640548980453",
+        "0.015445549360168235",
+        "0.2549911816526336",
+        "0.6626878200280428",
+        "0.023958461958578172",
+        "0.14824439917722657",
+        "0.7822567784429213",
+        "0.342247187158138",
+        "0.6424943715432632",
+        "0.46874219232686726",
+        "0.17818048455742136",
+        "…"
+       ]
+      },
+      "method": {
+       "r": "'holm'",
+       "t": "str"
+      },
+      "reject": {
+       "r": "array([ True, False, False, False, False, False, False, Fal…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "bonferroni metric_01\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "multipletests": {
+       "r": "multipletests",
+       "t": "function"
+      },
+      "make_metric_panel": {
+       "r": "make_metric_panel",
+       "t": "function"
+      },
+      "panel": {
+       "r": "DataFrame 8000×22",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "metric_01",
+         "metric_02",
+         "metric_03",
+         "metric_04"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'M00001'",
+          "'A'",
+          "7.629",
+          "13.786",
+          "7.166",
+          "9.991"
+         ],
+         [
+          "'M00002'",
+          "'A'",
+          "7.784",
+          "11.133",
+          "11.227",
+          "12.542"
+         ],
+         [
+          "'M00003'",
+          "'B'",
+          "13.64",
+          "11.783",
+          "13.819",
+          "8.571"
+         ],
+         [
+          "'M00004'",
+          "'B'",
+          "10.792",
+          "6.629",
+          "13.543",
+          "7.988"
+         ],
+         [
+          "'M00005'",
+          "'B'",
+          "14.067",
+          "7.879",
+          "7.756",
+          "10.27"
+         ],
+         [
+          "'M00006'",
+          "'B'",
+          "10.747",
+          "3.147",
+          "11.706",
+          "9.805"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "metrics": {
+       "r": "['metric_01', 'metric_02', 'metric_03', 'metric_04', 'metri…",
+       "t": "list",
+       "items": [
+        "'metric_01'",
+        "'metric_02'",
+        "'metric_03'",
+        "'metric_04'",
+        "'metric_05'",
+        "'metric_06'",
+        "'metric_07'",
+        "'metric_08'",
+        "'metric_09'",
+        "'metric_10'",
+        "'metric_11'",
+        "'metric_12'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "metric_p": {
+       "r": "metric_p",
+       "t": "function"
+      },
+      "p": {
+       "r": "array([7.25567141e-07, 3.16164055e-02, 1.54455494e-02, 2.54…",
+       "t": "ndarray",
+       "items": [
+        "7.255671414664893e-07",
+        "0.03161640548980453",
+        "0.015445549360168235",
+        "0.2549911816526336",
+        "0.6626878200280428",
+        "0.023958461958578172",
+        "0.14824439917722657",
+        "0.7822567784429213",
+        "0.342247187158138",
+        "0.6424943715432632",
+        "0.46874219232686726",
+        "0.17818048455742136",
+        "…"
+       ]
+      },
+      "method": {
+       "r": "'holm'",
+       "t": "str"
+      },
+      "reject": {
+       "r": "array([ True, False, False, False, False, False, False, Fal…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "bonferroni metric_01\nholm metric_01\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "multipletests": {
+       "r": "multipletests",
+       "t": "function"
+      },
+      "make_metric_panel": {
+       "r": "make_metric_panel",
+       "t": "function"
+      },
+      "panel": {
+       "r": "DataFrame 8000×22",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "metric_01",
+         "metric_02",
+         "metric_03",
+         "metric_04"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'M00001'",
+          "'A'",
+          "7.629",
+          "13.786",
+          "7.166",
+          "9.991"
+         ],
+         [
+          "'M00002'",
+          "'A'",
+          "7.784",
+          "11.133",
+          "11.227",
+          "12.542"
+         ],
+         [
+          "'M00003'",
+          "'B'",
+          "13.64",
+          "11.783",
+          "13.819",
+          "8.571"
+         ],
+         [
+          "'M00004'",
+          "'B'",
+          "10.792",
+          "6.629",
+          "13.543",
+          "7.988"
+         ],
+         [
+          "'M00005'",
+          "'B'",
+          "14.067",
+          "7.879",
+          "7.756",
+          "10.27"
+         ],
+         [
+          "'M00006'",
+          "'B'",
+          "10.747",
+          "3.147",
+          "11.706",
+          "9.805"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "metrics": {
+       "r": "['metric_01', 'metric_02', 'metric_03', 'metric_04', 'metri…",
+       "t": "list",
+       "items": [
+        "'metric_01'",
+        "'metric_02'",
+        "'metric_03'",
+        "'metric_04'",
+        "'metric_05'",
+        "'metric_06'",
+        "'metric_07'",
+        "'metric_08'",
+        "'metric_09'",
+        "'metric_10'",
+        "'metric_11'",
+        "'metric_12'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "metric_p": {
+       "r": "metric_p",
+       "t": "function"
+      },
+      "p": {
+       "r": "array([7.25567141e-07, 3.16164055e-02, 1.54455494e-02, 2.54…",
+       "t": "ndarray",
+       "items": [
+        "7.255671414664893e-07",
+        "0.03161640548980453",
+        "0.015445549360168235",
+        "0.2549911816526336",
+        "0.6626878200280428",
+        "0.023958461958578172",
+        "0.14824439917722657",
+        "0.7822567784429213",
+        "0.342247187158138",
+        "0.6424943715432632",
+        "0.46874219232686726",
+        "0.17818048455742136",
+        "…"
+       ]
+      },
+      "method": {
+       "r": "'fdr_bh'",
+       "t": "str"
+      },
+      "reject": {
+       "r": "array([ True, False, False, False, False, False, False, Fal…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "bonferroni metric_01\nholm metric_01\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "multipletests": {
+       "r": "multipletests",
+       "t": "function"
+      },
+      "make_metric_panel": {
+       "r": "make_metric_panel",
+       "t": "function"
+      },
+      "panel": {
+       "r": "DataFrame 8000×22",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "metric_01",
+         "metric_02",
+         "metric_03",
+         "metric_04"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'M00001'",
+          "'A'",
+          "7.629",
+          "13.786",
+          "7.166",
+          "9.991"
+         ],
+         [
+          "'M00002'",
+          "'A'",
+          "7.784",
+          "11.133",
+          "11.227",
+          "12.542"
+         ],
+         [
+          "'M00003'",
+          "'B'",
+          "13.64",
+          "11.783",
+          "13.819",
+          "8.571"
+         ],
+         [
+          "'M00004'",
+          "'B'",
+          "10.792",
+          "6.629",
+          "13.543",
+          "7.988"
+         ],
+         [
+          "'M00005'",
+          "'B'",
+          "14.067",
+          "7.879",
+          "7.756",
+          "10.27"
+         ],
+         [
+          "'M00006'",
+          "'B'",
+          "10.747",
+          "3.147",
+          "11.706",
+          "9.805"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "metrics": {
+       "r": "['metric_01', 'metric_02', 'metric_03', 'metric_04', 'metri…",
+       "t": "list",
+       "items": [
+        "'metric_01'",
+        "'metric_02'",
+        "'metric_03'",
+        "'metric_04'",
+        "'metric_05'",
+        "'metric_06'",
+        "'metric_07'",
+        "'metric_08'",
+        "'metric_09'",
+        "'metric_10'",
+        "'metric_11'",
+        "'metric_12'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "metric_p": {
+       "r": "metric_p",
+       "t": "function"
+      },
+      "p": {
+       "r": "array([7.25567141e-07, 3.16164055e-02, 1.54455494e-02, 2.54…",
+       "t": "ndarray",
+       "items": [
+        "7.255671414664893e-07",
+        "0.03161640548980453",
+        "0.015445549360168235",
+        "0.2549911816526336",
+        "0.6626878200280428",
+        "0.023958461958578172",
+        "0.14824439917722657",
+        "0.7822567784429213",
+        "0.342247187158138",
+        "0.6424943715432632",
+        "0.46874219232686726",
+        "0.17818048455742136",
+        "…"
+       ]
+      },
+      "method": {
+       "r": "'fdr_bh'",
+       "t": "str"
+      },
+      "reject": {
+       "r": "array([ True, False, False, False, False, False, False, Fal…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "bonferroni metric_01\nholm metric_01\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "multipletests": {
+       "r": "multipletests",
+       "t": "function"
+      },
+      "make_metric_panel": {
+       "r": "make_metric_panel",
+       "t": "function"
+      },
+      "panel": {
+       "r": "DataFrame 8000×22",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "metric_01",
+         "metric_02",
+         "metric_03",
+         "metric_04"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'M00001'",
+          "'A'",
+          "7.629",
+          "13.786",
+          "7.166",
+          "9.991"
+         ],
+         [
+          "'M00002'",
+          "'A'",
+          "7.784",
+          "11.133",
+          "11.227",
+          "12.542"
+         ],
+         [
+          "'M00003'",
+          "'B'",
+          "13.64",
+          "11.783",
+          "13.819",
+          "8.571"
+         ],
+         [
+          "'M00004'",
+          "'B'",
+          "10.792",
+          "6.629",
+          "13.543",
+          "7.988"
+         ],
+         [
+          "'M00005'",
+          "'B'",
+          "14.067",
+          "7.879",
+          "7.756",
+          "10.27"
+         ],
+         [
+          "'M00006'",
+          "'B'",
+          "10.747",
+          "3.147",
+          "11.706",
+          "9.805"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "metrics": {
+       "r": "['metric_01', 'metric_02', 'metric_03', 'metric_04', 'metri…",
+       "t": "list",
+       "items": [
+        "'metric_01'",
+        "'metric_02'",
+        "'metric_03'",
+        "'metric_04'",
+        "'metric_05'",
+        "'metric_06'",
+        "'metric_07'",
+        "'metric_08'",
+        "'metric_09'",
+        "'metric_10'",
+        "'metric_11'",
+        "'metric_12'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "metric_p": {
+       "r": "metric_p",
+       "t": "function"
+      },
+      "p": {
+       "r": "array([7.25567141e-07, 3.16164055e-02, 1.54455494e-02, 2.54…",
+       "t": "ndarray",
+       "items": [
+        "7.255671414664893e-07",
+        "0.03161640548980453",
+        "0.015445549360168235",
+        "0.2549911816526336",
+        "0.6626878200280428",
+        "0.023958461958578172",
+        "0.14824439917722657",
+        "0.7822567784429213",
+        "0.342247187158138",
+        "0.6424943715432632",
+        "0.46874219232686726",
+        "0.17818048455742136",
+        "…"
+       ]
+      },
+      "method": {
+       "r": "'fdr_bh'",
+       "t": "str"
+      },
+      "reject": {
+       "r": "array([ True, False, False, False, False, False, False, Fal…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "bonferroni metric_01\nholm metric_01\nfdr_bh metric_01\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "multipletests": {
+       "r": "multipletests",
+       "t": "function"
+      },
+      "make_metric_panel": {
+       "r": "make_metric_panel",
+       "t": "function"
+      },
+      "panel": {
+       "r": "DataFrame 8000×22",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "metric_01",
+         "metric_02",
+         "metric_03",
+         "metric_04"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'M00001'",
+          "'A'",
+          "7.629",
+          "13.786",
+          "7.166",
+          "9.991"
+         ],
+         [
+          "'M00002'",
+          "'A'",
+          "7.784",
+          "11.133",
+          "11.227",
+          "12.542"
+         ],
+         [
+          "'M00003'",
+          "'B'",
+          "13.64",
+          "11.783",
+          "13.819",
+          "8.571"
+         ],
+         [
+          "'M00004'",
+          "'B'",
+          "10.792",
+          "6.629",
+          "13.543",
+          "7.988"
+         ],
+         [
+          "'M00005'",
+          "'B'",
+          "14.067",
+          "7.879",
+          "7.756",
+          "10.27"
+         ],
+         [
+          "'M00006'",
+          "'B'",
+          "10.747",
+          "3.147",
+          "11.706",
+          "9.805"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "metrics": {
+       "r": "['metric_01', 'metric_02', 'metric_03', 'metric_04', 'metri…",
+       "t": "list",
+       "items": [
+        "'metric_01'",
+        "'metric_02'",
+        "'metric_03'",
+        "'metric_04'",
+        "'metric_05'",
+        "'metric_06'",
+        "'metric_07'",
+        "'metric_08'",
+        "'metric_09'",
+        "'metric_10'",
+        "'metric_11'",
+        "'metric_12'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "metric_p": {
+       "r": "metric_p",
+       "t": "function"
+      },
+      "p": {
+       "r": "array([7.25567141e-07, 3.16164055e-02, 1.54455494e-02, 2.54…",
+       "t": "ndarray",
+       "items": [
+        "7.255671414664893e-07",
+        "0.03161640548980453",
+        "0.015445549360168235",
+        "0.2549911816526336",
+        "0.6626878200280428",
+        "0.023958461958578172",
+        "0.14824439917722657",
+        "0.7822567784429213",
+        "0.342247187158138",
+        "0.6424943715432632",
+        "0.46874219232686726",
+        "0.17818048455742136",
+        "…"
+       ]
+      },
+      "method": {
+       "r": "'fdr_bh'",
+       "t": "str"
+      },
+      "reject": {
+       "r": "array([ True, False, False, False, False, False, False, Fal…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "bonferroni metric_01\nholm metric_01\nfdr_bh metric_01\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "multipletests": {
+     "r": "multipletests",
+     "t": "function"
+    },
+    "make_metric_panel": {
+     "r": "make_metric_panel",
+     "t": "function"
+    },
+    "panel": {
+     "r": "DataFrame 8000×22",
+     "t": "DataFrame",
+     "table": {
+      "cols": [
+       "user_id",
+       "group",
+       "metric_01",
+       "metric_02",
+       "metric_03",
+       "metric_04"
+      ],
+      "index": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "4",
+       "5"
+      ],
+      "rows": [
+       [
+        "'M00001'",
+        "'A'",
+        "7.629",
+        "13.786",
+        "7.166",
+        "9.991"
+       ],
+       [
+        "'M00002'",
+        "'A'",
+        "7.784",
+        "11.133",
+        "11.227",
+        "12.542"
+       ],
+       [
+        "'M00003'",
+        "'B'",
+        "13.64",
+        "11.783",
+        "13.819",
+        "8.571"
+       ],
+       [
+        "'M00004'",
+        "'B'",
+        "10.792",
+        "6.629",
+        "13.543",
+        "7.988"
+       ],
+       [
+        "'M00005'",
+        "'B'",
+        "14.067",
+        "7.879",
+        "7.756",
+        "10.27"
+       ],
+       [
+        "'M00006'",
+        "'B'",
+        "10.747",
+        "3.147",
+        "11.706",
+        "9.805"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "metrics": {
+     "r": "['metric_01', 'metric_02', 'metric_03', 'metric_04', 'metri…",
+     "t": "list",
+     "items": [
+      "'metric_01'",
+      "'metric_02'",
+      "'metric_03'",
+      "'metric_04'",
+      "'metric_05'",
+      "'metric_06'",
+      "'metric_07'",
+      "'metric_08'",
+      "'metric_09'",
+      "'metric_10'",
+      "'metric_11'",
+      "'metric_12'",
+      "…"
+     ],
+     "ref": 1
+    },
+    "metric_p": {
+     "r": "metric_p",
+     "t": "function"
+    },
+    "p": {
+     "r": "array([7.25567141e-07, 3.16164055e-02, 1.54455494e-02, 2.54…",
+     "t": "ndarray",
+     "items": [
+      "7.255671414664893e-07",
+      "0.03161640548980453",
+      "0.015445549360168235",
+      "0.2549911816526336",
+      "0.6626878200280428",
+      "0.023958461958578172",
+      "0.14824439917722657",
+      "0.7822567784429213",
+      "0.342247187158138",
+      "0.6424943715432632",
+      "0.46874219232686726",
+      "0.17818048455742136",
+      "…"
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -26,6 +26,10 @@ lift = daily["B"] / daily["A"] - 1
 print(lift.iloc[[0, 2, 6, 13, 20, 27]].round(3).to_string())
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gunluk-etki -->
+
 ```text
 day
 1     0.190

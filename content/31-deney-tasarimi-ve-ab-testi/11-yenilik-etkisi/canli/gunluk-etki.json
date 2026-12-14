@@ -1,0 +1,639 @@
+{
+ "paths": [
+  "31-deney-tasarimi-ve-ab-testi/11-yenilik-etkisi/exercises/cohort-curves"
+ ],
+ "code": [
+  "import numpy as np",
+  "from ab_data import make_novelty_test",
+  "",
+  "clicks = make_novelty_test()",
+  "daily = clicks.groupby([\"day\", \"group\"])[\"clicks\"].mean().unstack()",
+  "lift = daily[\"B\"] / daily[\"A\"] - 1",
+  "print(lift.iloc[[0, 2, 6, 13, 20, 27]].round(3).to_string())"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`numpy` içe aktarılır.",
+    "en": "`numpy` is imported."
+   },
+   "why": {
+    "tr": "Bu blokta kullanılmıyor; dersin sonraki kodları için içe aktarılmış.",
+    "en": "It is not used in this block; the lesson imports it for the code that follows."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Veriyi üreten `make_novelty_test` içe aktarılır.",
+    "en": "`make_novelty_test`, which builds the data, is imported."
+   },
+   "why": {
+    "tr": "Bu işlev 28 günlük bir testin kullanıcı başına günlük tıklamalarını üretir.",
+    "en": "This function builds the daily clicks per user of a 28-day test."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`clicks` kurulur: 840000 satır. Her satır bir kullanıcının bir günüdür.",
+    "en": "`clicks` is created: 840000 rows. Each row is one user on one day."
+   },
+   "why": {
+    "tr": "30000 kullanıcı × 28 gün. Sütunlar: kullanıcı, grup, yeni kullanıcı mı (`is_new`), gün ve tıklama sayısı.",
+    "en": "30000 users × 28 days. The columns: user, group, whether the user is new (`is_new`), day and number of clicks."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`daily` her gün ve her grup için ortalama tıklamayı tutar. 1. günün ortalaması A için 1,90, B için 2,26.",
+    "en": "`daily` holds the mean clicks for each day and group. On day 1 the mean is 1.90 for A and 2.26 for B."
+   },
+   "why": {
+    "tr": "`groupby` satırları (gün, grup) çiftlerine ayırır, `unstack` grupları sütuna çevirir: her gün bir satır, A ve B iki sütun.",
+    "en": "`groupby` splits the rows into (day, group) pairs and `unstack` turns the groups into columns: one row per day, with A and B as the two columns."
+   },
+   "ask": {
+    "type": "value",
+    "var": "daily",
+    "choices": [
+     "DataFrame 28×2",
+     "DataFrame 840000×2",
+     "DataFrame 2×28"
+    ],
+    "q": {
+     "tr": "Test 28 gün sürdü ve iki grup var (A ve B). `daily` kaç satır, kaç sütun olur?",
+     "en": "The test ran for 28 days and has two groups (A and B). How many rows and columns does `daily` have?"
+    },
+    "explain": {
+     "tr": "Her gün bir satır: 28. Her grup bir sütun: 2. Yani 28×2. 840000 satırlık tablo günlük ortalamaya indirildi.",
+     "en": "One row per day: 28. One column per group: 2. So 28×2. The 840000-row table was reduced to daily averages."
+    }
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`lift` her gün için B'nin A'ya göre farkını oran olarak tutar: `B / A − 1`.",
+    "en": "`lift` holds, for every day, B's gap over A as a ratio: `B / A − 1`."
+   },
+   "why": {
+    "tr": "1. günde 2,26 / 1,90 − 1 ≈ 0,19: B yüzde 19 önde. Her gün için bir değer, toplam 28.",
+    "en": "On day 1: 2.26 / 1.90 − 1 ≈ 0.19: B is 19% ahead. One value per day, 28 in total."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Seçilen günlerin farkı yazılır: 1. gün 0,190, 3. gün 0,153, 7. gün 0,100, 14. gün 0,059, 21. gün 0,054, 28. gün 0,058.",
+    "en": "The lift on the chosen days is printed: day 1 0.190, day 3 0.153, day 7 0.100, day 14 0.059, day 21 0.054, day 28 0.058."
+   },
+   "why": {
+    "tr": "Fark ilk gün yaklaşık yüzde 19, dördüncü haftada yaklaşık yüzde 5,8. Yeni tasarıma ilk günler merakla tıklandı, sonra sönüyor: buna yenilik etkisi denir. Kısa süren bir test etkiyi olduğundan büyük gösterirdi.",
+    "en": "The lift is about 19% on day 1 and about 5.8% in week 4. People clicked the new design out of curiosity at first, and it fades: this is the novelty effect. A short test would show the effect larger than it is."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "28    0.058",
+     "28    0.190",
+     "28    0.000"
+    ],
+    "q": {
+     "tr": "İlk gün fark 0,190 idi. Yenilik etkisi sönüyor ama tasarımın kalıcı bir etkisi de var. Son satır (28. gün) ne yazar?",
+     "en": "The lift on day 1 was 0.190. The novelty effect fades, but the design also has a lasting effect. What does the last row (day 28) print?"
+    },
+    "explain": {
+     "tr": "Merak sönünce fark düşer ama kalıcı etki yüzünden sıfıra inmez: 0,058. 0,190 yenilik hiç sönmemiş demek olurdu; 0,000 ise kalıcı etki yok demek.",
+     "en": "When the curiosity fades the lift falls, but because of the lasting effect it does not reach zero: 0.058. 0.190 would mean the novelty never faded; 0.000 would mean no lasting effect."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_novelty_test": {
+       "r": "make_novelty_test",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_novelty_test": {
+       "r": "make_novelty_test",
+       "t": "function"
+      },
+      "clicks": {
+       "r": "DataFrame 840000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "is_new",
+         "day",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "1",
+          "1"
+         ],
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "2",
+          "0"
+         ],
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "3",
+          "3"
+         ],
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "4",
+          "1"
+         ],
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "5",
+          "1"
+         ],
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "6",
+          "2"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_novelty_test": {
+       "r": "make_novelty_test",
+       "t": "function"
+      },
+      "clicks": {
+       "r": "DataFrame 840000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "is_new",
+         "day",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "1",
+          "1"
+         ],
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "2",
+          "0"
+         ],
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "3",
+          "3"
+         ],
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "4",
+          "1"
+         ],
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "5",
+          "1"
+         ],
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "6",
+          "2"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "daily": {
+       "r": "DataFrame 28×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "A",
+         "B"
+        ],
+        "index": [
+         "1",
+         "2",
+         "3",
+         "4",
+         "5",
+         "6"
+        ],
+        "rows": [
+         [
+          "1.8988091278025414",
+          "2.2602712272028858"
+         ],
+         [
+          "1.8664759497039451",
+          "2.199345313648206"
+         ],
+         [
+          "1.8692036457986827",
+          "2.155989044024317"
+         ],
+         [
+          "1.8753243297185815",
+          "2.1238559690026055"
+         ],
+         [
+          "1.872397046104717",
+          "2.0634644932861246"
+         ],
+         [
+          "1.882775597099328",
+          "2.0633308838265747"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_novelty_test": {
+       "r": "make_novelty_test",
+       "t": "function"
+      },
+      "clicks": {
+       "r": "DataFrame 840000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "is_new",
+         "day",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "1",
+          "1"
+         ],
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "2",
+          "0"
+         ],
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "3",
+          "3"
+         ],
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "4",
+          "1"
+         ],
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "5",
+          "1"
+         ],
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "6",
+          "2"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "daily": {
+       "r": "DataFrame 28×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "A",
+         "B"
+        ],
+        "index": [
+         "1",
+         "2",
+         "3",
+         "4",
+         "5",
+         "6"
+        ],
+        "rows": [
+         [
+          "1.8988091278025414",
+          "2.2602712272028858"
+         ],
+         [
+          "1.8664759497039451",
+          "2.199345313648206"
+         ],
+         [
+          "1.8692036457986827",
+          "2.155989044024317"
+         ],
+         [
+          "1.8753243297185815",
+          "2.1238559690026055"
+         ],
+         [
+          "1.872397046104717",
+          "2.0634644932861246"
+         ],
+         [
+          "1.882775597099328",
+          "2.0633308838265747"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "lift": {
+       "r": "Series (28)",
+       "t": "Series",
+       "items": [
+        "1: 0.19036252465178438",
+        "2: 0.17834109461579706",
+        "3: 0.15342651340865276",
+        "4: 0.1325272835986293",
+        "5: 0.10204430068873416",
+        "6: 0.09589846342039743",
+        "7: 0.09991140504639473",
+        "8: 0.07864308885215965",
+        "9: 0.07888200007287804",
+        "10: 0.06805199041103571",
+        "11: 0.06800781241895781",
+        "12: 0.053101111943707036",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_novelty_test": {
+       "r": "make_novelty_test",
+       "t": "function"
+      },
+      "clicks": {
+       "r": "DataFrame 840000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "is_new",
+         "day",
+         "clicks"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "1",
+          "1"
+         ],
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "2",
+          "0"
+         ],
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "3",
+          "3"
+         ],
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "4",
+          "1"
+         ],
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "5",
+          "1"
+         ],
+         [
+          "'N00001'",
+          "'B'",
+          "False",
+          "6",
+          "2"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "daily": {
+       "r": "DataFrame 28×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "A",
+         "B"
+        ],
+        "index": [
+         "1",
+         "2",
+         "3",
+         "4",
+         "5",
+         "6"
+        ],
+        "rows": [
+         [
+          "1.8988091278025414",
+          "2.2602712272028858"
+         ],
+         [
+          "1.8664759497039451",
+          "2.199345313648206"
+         ],
+         [
+          "1.8692036457986827",
+          "2.155989044024317"
+         ],
+         [
+          "1.8753243297185815",
+          "2.1238559690026055"
+         ],
+         [
+          "1.872397046104717",
+          "2.0634644932861246"
+         ],
+         [
+          "1.882775597099328",
+          "2.0633308838265747"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "lift": {
+       "r": "Series (28)",
+       "t": "Series",
+       "items": [
+        "1: 0.19036252465178438",
+        "2: 0.17834109461579706",
+        "3: 0.15342651340865276",
+        "4: 0.1325272835986293",
+        "5: 0.10204430068873416",
+        "6: 0.09589846342039743",
+        "7: 0.09991140504639473",
+        "8: 0.07864308885215965",
+        "9: 0.07888200007287804",
+        "10: 0.06805199041103571",
+        "11: 0.06800781241895781",
+        "12: 0.053101111943707036",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "day\n1     0.190\n3     0.153\n7     0.100\n14    0.059\n21    0.054\n28    0.058\n"
+  }
+ ]
+}

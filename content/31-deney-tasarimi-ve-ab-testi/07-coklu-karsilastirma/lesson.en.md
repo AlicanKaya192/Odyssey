@@ -91,6 +91,10 @@ for method in ["bonferroni", "holm", "fdr_bh"]:
     print(method, *[m for m, r in zip(metrics, reject) if r])
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: duzeltme-yontemleri -->
+
 ```text
 bonferroni metric_01
 holm metric_01

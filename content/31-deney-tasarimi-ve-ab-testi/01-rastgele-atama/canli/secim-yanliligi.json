@@ -1,0 +1,791 @@
+{
+ "paths": [
+  "31-deney-tasarimi-ve-ab-testi/01-rastgele-atama/exercises/hash-split-balance"
+ ],
+ "code": [
+  "import numpy as np",
+  "from ab_data import make_user_log",
+  "",
+  "users = make_user_log()",
+  "rng = np.random.default_rng(81)",
+  "opted = rng.random(len(users)) < np.clip(0.05 * users[\"sessions\"], 0, 0.9)",
+  "print(round(opted.mean(), 3))",
+  "print(round(users[\"bought\"][opted].mean(), 4),",
+  "      round(users[\"bought\"][~opted].mean(), 4))",
+  "print(round(users[\"sessions\"][opted].mean(), 2),",
+  "      round(users[\"sessions\"][~opted].mean(), 2))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`numpy` içe aktarılır ve `np` adıyla kullanılır.",
+    "en": "`numpy` is imported and used under the name `np`."
+   },
+   "why": {
+    "tr": "Aşağıda `np.clip` ve rastgele sayı üreteci bu paketten gelecek.",
+    "en": "`np.clip` and the random number generator below come from this package."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Kullanıcı kaydını üreten `make_user_log` içe aktarılır.",
+    "en": "`make_user_log`, which builds the user log, is imported."
+   },
+   "why": {
+    "tr": "`ab_data` bu bölümün örnek verisini üretir; kendi verimizi aramadan hemen çalışabiliriz.",
+    "en": "`ab_data` builds this section's example data, so we can start right away without looking for our own data."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`users` kurulur: 20000 satır, 7 sütun. Her satır bir kullanıcı.",
+    "en": "`users` is created: 20000 rows, 7 columns. Each row is one user."
+   },
+   "why": {
+    "tr": "`sessions` ziyaret sayısını, `bought` satın alıp almadığını (0 ya da 1) tutar.",
+    "en": "`sessions` holds the number of visits, `bought` holds whether the user bought (0 or 1)."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`rng` adlı rastgele sayı üreteci kurulur; tohum değeri 81.",
+    "en": "A random number generator called `rng` is created; its seed is 81."
+   },
+   "why": {
+    "tr": "Aynı tohum her çalıştırmada aynı sayıları verir. Bu yüzden sonuç hep aynı çıkar ve kontrol edilebilir.",
+    "en": "The same seed gives the same numbers on every run. That is why the result is always the same and can be checked."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`opted` 20000 değerlik bir diziye dönüşür: her kullanıcı için özelliği açtı mı (doğru ya da yanlış).",
+    "en": "`opted` becomes an array of 20000 values: for each user, whether they turned the feature on (true or false)."
+   },
+   "why": {
+    "tr": "Açma şansı `0,05 × ziyaret sayısı` ve en çok 0,9. Çok gelen kullanıcının şansı yüksek. Özellik aslında hiçbir şey yapmıyor; kimin açtığını ziyaret sayısı belirliyor.",
+    "en": "The chance of turning it on is `0.05 × visits`, at most 0.9, so a user who visits a lot is more likely to. The feature actually does nothing; the number of visits decides who turns it on."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Özelliği açanların oranı yazılır: 0,185.",
+    "en": "The share of users who turned the feature on is printed: 0.185."
+   },
+   "why": {
+    "tr": "`opted` doğru/yanlış dizisi olduğu için ortalaması doğruların oranıdır: kullanıcıların %18,5'i özelliği açmış.",
+    "en": "`opted` is a true/false array, so its mean is the share of trues: 18.5% of the users turned the feature on."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Satın alma oranı iki grup için yazılır: açanlar 0,163, açmayanlar 0,107.",
+    "en": "The buying rate is printed for the two groups: 0.163 for those who turned it on, 0.107 for the rest."
+   },
+   "why": {
+    "tr": "Köşeli parantez `opted`'ı süzgeç olarak kullanır; `~opted` tersini, yani açmayanları seçer. Özellik hiçbir şey yapmıyor ama açanlar 5,6 puan daha çok satın almış.",
+    "en": "The brackets use `opted` as a filter; `~opted` selects the opposite, the users who did not turn it on. The feature does nothing, yet those who turned it on bought 5.6 points more."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "0.163 0.107",
+     "0.107 0.163",
+     "0.117 0.117"
+    ],
+    "q": {
+     "tr": "Özellik hiçbir şey yapmıyor, ama sık gelen kullanıcılar onu daha çok açıyor. Önce açanların, sonra açmayanların satın alma oranı yazılır. Ne yazar?",
+     "en": "The feature does nothing, but users who visit often turn it on more. The buying rate is printed first for those who turned it on, then for the rest. What is printed?"
+    },
+    "explain": {
+     "tr": "Açanlar sık gelen kullanıcılar ve sık gelen daha çok satın alıyor: 0,163 ile 0,107. İki grup aynı çıksaydı (0,117 0,117) seçim yanlılığı olmazdı.",
+     "en": "Those who turned it on are frequent visitors, and frequent visitors buy more: 0.163 and 0.107. If the two groups were equal (0.117 0.117) there would be no selection bias."
+    }
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "Ortalama ziyaret sayısı yazılır: açanlarda 6,15, açmayanlarda 3,21.",
+    "en": "The average number of visits is printed: 6.15 for those who turned it on, 3.21 for the rest."
+   },
+   "why": {
+    "tr": "Fark özellikten değil, kimin seçtiğinden geliyor: sık gelenler hem özelliği açıyor hem daha çok satın alıyor. Buna seçim yanlılığı denir; ziyaret sayısı burada karıştırıcı değişkendir.",
+    "en": "The difference does not come from the feature but from who chose it: frequent visitors both turn it on and buy more. This is called selection bias; the number of visits is the confounder here."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "6.15 3.21",
+     "3.21 6.15",
+     "3.75 3.75"
+    ],
+    "q": {
+     "tr": "Şimdi ortalama ziyaret sayısı yazılır, yine önce açanlar, sonra açmayanlar. Ne yazar?",
+     "en": "Now the average number of visits is printed, again first for those who turned it on, then for the rest. What is printed?"
+    },
+    "explain": {
+     "tr": "Özelliği açanlar zaten daha sık gelen kullanıcılar: 6,15 ile 3,21. Yani gruplar baştan farklıydı; satın alma farkının nedeni bu.",
+     "en": "Those who turned it on were already the more frequent visitors: 6.15 and 3.21. The groups were different from the start, and that explains the buying gap."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "opted": {
+       "r": "Series (20000)",
+       "t": "Series",
+       "items": [
+        "0: False",
+        "1: False",
+        "2: False",
+        "3: False",
+        "4: False",
+        "5: False",
+        "6: False",
+        "7: False",
+        "8: False",
+        "9: True",
+        "10: False",
+        "11: False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "opted": {
+       "r": "Series (20000)",
+       "t": "Series",
+       "items": [
+        "0: False",
+        "1: False",
+        "2: False",
+        "3: False",
+        "4: False",
+        "5: False",
+        "6: False",
+        "7: False",
+        "8: False",
+        "9: True",
+        "10: False",
+        "11: False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.185\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "opted": {
+       "r": "Series (20000)",
+       "t": "Series",
+       "items": [
+        "0: False",
+        "1: False",
+        "2: False",
+        "3: False",
+        "4: False",
+        "5: False",
+        "6: False",
+        "7: False",
+        "8: False",
+        "9: True",
+        "10: False",
+        "11: False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.185\n0.163 0.107\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "opted": {
+       "r": "Series (20000)",
+       "t": "Series",
+       "items": [
+        "0: False",
+        "1: False",
+        "2: False",
+        "3: False",
+        "4: False",
+        "5: False",
+        "6: False",
+        "7: False",
+        "8: False",
+        "9: True",
+        "10: False",
+        "11: False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.185\n0.163 0.107\n6.15 3.21\n"
+  }
+ ]
+}

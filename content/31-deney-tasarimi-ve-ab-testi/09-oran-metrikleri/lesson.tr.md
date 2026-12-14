@@ -91,6 +91,10 @@ def delta_test(table):
 print(delta_test(views))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: delta-yontemi -->
+
 ```text
 (0.00278, 0.8116)
 ```

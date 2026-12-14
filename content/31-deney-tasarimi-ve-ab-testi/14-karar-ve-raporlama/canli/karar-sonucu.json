@@ -1,0 +1,5554 @@
+{
+ "paths": [
+  "31-deney-tasarimi-ve-ab-testi/14-karar-ve-raporlama/exercises/interval-verdict"
+ ],
+ "code": [
+  "import numpy as np",
+  "from statsmodels.stats.proportion import confint_proportions_2indep",
+  "from ab_data import make_experiment",
+  "",
+  "THRESHOLD = 0.003",
+  "",
+  "",
+  "def interval(test):",
+  "    k = test.groupby(\"group\")[\"bought\"].sum()",
+  "    n = test.groupby(\"group\").size()",
+  "    return confint_proportions_2indep(k[\"B\"], n[\"B\"], k[\"A\"], n[\"A\"])",
+  "",
+  "",
+  "def verdict(low, high, threshold=THRESHOLD):",
+  "    if high < 0:",
+  "        return \"harm\"",
+  "    if low >= threshold:",
+  "        return \"ship\"",
+  "    if high < threshold:",
+  "        return \"not worth it\"",
+  "    return \"inconclusive\"",
+  "",
+  "",
+  "cases = {\"win\": (30000, 0.15, 141), \"loss\": (30000, -0.15, 142),",
+  "         \"small\": (4000, 0.12, 143), \"tiny\": (1500000, 0.01, 144)}",
+  "for name, (n, lift, seed) in cases.items():",
+  "    low, high = interval(make_experiment(n=n, seed=seed, lift=lift))",
+  "    print(name, round(low * 100, 2), round(high * 100, 2), verdict(low, high))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`numpy` içe aktarılır.",
+    "en": "`numpy` is imported."
+   },
+   "why": {
+    "tr": "Bu blokta kullanılmıyor; dersin sonraki kodu için içe aktarılmış.",
+    "en": "It is not used in this block; the lesson imports it for the code that follows."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "İki grubun farkının güven aralığını bulan `confint_proportions_2indep` içe aktarılır.",
+    "en": "`confint_proportions_2indep`, which finds the confidence interval of the gap between two groups, is imported."
+   },
+   "why": {
+    "tr": "Karar bu aralığın nerede durduğuna bakılarak verilecek.",
+    "en": "The decision will be made by looking at where this interval sits."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Deney verisini üreten `make_experiment` içe aktarılır.",
+    "en": "`make_experiment`, which builds the experiment data, is imported."
+   },
+   "why": {
+    "tr": "Bu işlev 14 günlük bir A/B testinin kullanıcı kaydını üretir.",
+    "en": "This function builds the user log of a 14-day A/B test."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`THRESHOLD` 0,003 olur: pratik eşik.",
+    "en": "`THRESHOLD` becomes 0.003: the practical threshold."
+   },
+   "why": {
+    "tr": "0,003, yani 0,3 puan. Satın alma oranı en az bu kadar artmazsa değişikliğin maliyeti çıkmaz. Eşik, test başlamadan yazılır.",
+    "en": "0.003 is 0.3 points. If the buying rate does not rise by at least this much, the change does not pay for itself. The threshold is written before the test starts."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`interval` işlevi tanımlanır; henüz çalışmaz.",
+    "en": "The function `interval` is defined; it does not run yet."
+   },
+   "why": {
+    "tr": "İşlev bir testin tablosunu alıp B ile A arasındaki satın alma farkının %95 güven aralığını (alt uç, üst uç) döndürür.",
+    "en": "The function takes a test's table and returns the 95% confidence interval (lower end, upper end) of the buying gap between B and A."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`verdict` işlevi tanımlanır; henüz çalışmaz.",
+    "en": "The function `verdict` is defined; it does not run yet."
+   },
+   "why": {
+    "tr": "Aralığın uçlarını sıfır ve eşikle karşılaştırıp dört karardan birini verir: `harm` (zarar), `ship` (yayınla), `not worth it` (değmez), `inconclusive` (belirsiz). Eşik değeri `THRESHOLD`'dan gelir.",
+    "en": "It compares the ends of the interval with zero and the threshold and gives one of four decisions: `harm`, `ship`, `not worth it` or `inconclusive`. The threshold value comes from `THRESHOLD`."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "`cases` dört testi tutan bir sözlük olur: `win`, `loss`, `small`, `tiny`.",
+    "en": "`cases` becomes a dictionary holding four tests: `win`, `loss`, `small` and `tiny`."
+   },
+   "why": {
+    "tr": "Her testin üç değeri var: kullanıcı sayısı, B'nin gerçek göreli etkisi ve tohum. Biri kazanç, biri zarar, biri az veri, biri çok büyük ama küçük etki.",
+    "en": "Each test has three values: the number of users, B's real relative effect and the seed. One is a gain, one a loss, one has little data, and one is huge with a tiny effect."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "Birinci tur: `name` `'win'`, `n` 30000, `lift` 0,15, `seed` 141.",
+    "en": "First pass: `name` is `'win'`, `n` is 30000, `lift` is 0.15 and `seed` is 141."
+   },
+   "why": {
+    "tr": "`lift` 0,15: B'nin satın alma olasılığını gerçekte yüzde 15 artırdığı bir test. Döngü sözlükten her seferinde bir test alır.",
+    "en": "`lift` 0.15: a test where B really raises the buying probability by 15%. The loop takes one test from the dictionary on each pass."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "`make_experiment` 30000 kullanıcılık testi üretir ve `interval`'e `test` olarak verilir.",
+    "en": "`make_experiment` builds the 30000-user test and passes it to `interval` as `test`."
+   },
+   "why": {
+    "tr": "İşlevin içine girildi. Sonuç iki sayı olacak ve `low`, `high` adlarına açılacak.",
+    "en": "We have stepped into the function. The result will be two numbers, unpacked into `low` and `high`."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`k` her gruptaki alıcı sayısıdır: A 1792, B 2070.",
+    "en": "`k` is the number of buyers in each group: A 1792, B 2070."
+   },
+   "why": {
+    "tr": "`sum()` 0 ve 1'leri topladığı için alıcıları sayar.",
+    "en": "`sum()` adds up 0s and 1s, so it counts the buyers."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`n` grup büyüklükleridir: A 14951, B 15049.",
+    "en": "`n` is the group sizes: A 14951, B 15049."
+   },
+   "why": {
+    "tr": "İki grup yaklaşık yarı yarıya bölünmüş.",
+    "en": "The two groups are split roughly half and half."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Alıcı sayıları ve grup büyüklükleri aralık işlevine verilir.",
+    "en": "The buyer counts and group sizes are passed to the interval function."
+   },
+   "why": {
+    "tr": "`confint_proportions_2indep` B − A farkının %95 aralığını hesaplar.",
+    "en": "`confint_proportions_2indep` works out the 95% interval of the B − A difference."
+   }
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "what": {
+    "tr": "İşlev iki sayı döndürür: `low` 0,0101, `high` 0,0253.",
+    "en": "The function returns two numbers: `low` 0.0101, `high` 0.0253."
+   },
+   "why": {
+    "tr": "Yani fark büyük olasılıkla 1,01 ile 2,53 puan arasında. Aralığın tamamı hem sıfırın hem de eşiğin (0,3 puan) üstünde.",
+    "en": "So the difference is likely between 1.01 and 2.53 points. The whole interval is above both zero and the threshold (0.3 points)."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`verdict(low, high)` çağrılır: `low` 0,0101, `high` 0,0253, `threshold` 0,003.",
+    "en": "`verdict(low, high)` is called: `low` 0.0101, `high` 0.0253, `threshold` 0.003."
+   },
+   "why": {
+    "tr": "`threshold` verilmediği için tanımdaki varsayılan değer, yani `THRESHOLD` kullanılır.",
+    "en": "`threshold` was not given, so the default from the definition, `THRESHOLD`, is used."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`high < 0` yanlış: 0,0253 sıfırdan büyük. İçerideki satır atlanır.",
+    "en": "`high < 0` is false: 0.0253 is larger than zero. The indented line is skipped."
+   },
+   "why": {
+    "tr": "Önce zarar var mı diye bakılır: üst uç bile sıfırın altındaysa B satın almayı düşürüyor demektir.",
+    "en": "First we check for harm: if even the upper end is below zero, B lowers buying."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`low >= threshold` doğru: 0,0101 ≥ 0,003.",
+    "en": "`low >= threshold` is true: 0.0101 ≥ 0.003."
+   },
+   "why": {
+    "tr": "Alt uç bile eşiğin üstünde. En kötü makul durumda da B, değişikliğin maliyetini çıkarıyor.",
+    "en": "Even the lower end is above the threshold. Even in the worst plausible case B pays for the change."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`'ship'` döndürülecek.",
+    "en": "`'ship'` is about to be returned."
+   },
+   "why": {
+    "tr": "İlk doğru çıkan koşulun altındaki satır çalışır; işlev orada biter.",
+    "en": "The line under the first true condition runs, and the function ends there."
+   }
+  },
+  {
+   "line": 18,
+   "kind": "return",
+   "what": {
+    "tr": "İşlev `'ship'` döndürür ve `print` yazar: `win 1.01 2.53 ship`.",
+    "en": "The function returns `'ship'` and `print` shows: `win 1.01 2.53 ship`."
+   },
+   "why": {
+    "tr": "Aralıktaki sayılar 100 ile çarpılıp puana çevrilip yazıldı: 0,0101 → 1,01. Karar: yayınla.",
+    "en": "The interval numbers were multiplied by 100 to show points: 0.0101 → 1.01. The decision: ship it."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "İkinci tur: `name` `'loss'`, `lift` −0,15, `seed` 142; `n` yine 30000.",
+    "en": "Second pass: `name` is `'loss'`, `lift` is −0.15, `seed` is 142; `n` is again 30000."
+   },
+   "why": {
+    "tr": "Bu testte B satın almayı gerçekten yüzde 15 düşürüyor.",
+    "en": "In this test B really lowers buying by 15%."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "Yeni test üretilir ve `interval`'e verilir.",
+    "en": "The new test is built and passed to `interval`."
+   },
+   "why": {
+    "tr": "Aynı işlev, başka bir test.",
+    "en": "The same function, a different test."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`k`: A 1769, B 1475.",
+    "en": "`k`: A 1769, B 1475."
+   },
+   "why": {
+    "tr": "B'de A'dan açıkça daha az alıcı var, gruplar yaklaşık eşit büyüklükte olduğu için bu bir düşüş.",
+    "en": "B has clearly fewer buyers than A, and since the groups are about the same size, this is a drop."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`n`: A 14805, B 15195.",
+    "en": "`n`: A 14805, B 15195."
+   },
+   "why": {
+    "tr": "Büyüklükler yaklaşık yarı yarıya.",
+    "en": "The sizes are roughly half and half."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Sayılar aralık işlevine verilir.",
+    "en": "The numbers are passed to the interval function."
+   },
+   "why": {
+    "tr": "Aynı hesap.",
+    "en": "The same calculation."
+   }
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "what": {
+    "tr": "`low` −0,0295, `high` −0,0154 döner.",
+    "en": "`low` −0.0295 and `high` −0.0154 are returned."
+   },
+   "why": {
+    "tr": "İki uç da negatif: fark büyük olasılıkla −2,95 ile −1,54 puan arasında.",
+    "en": "Both ends are negative: the difference is likely between −2.95 and −1.54 points."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`verdict` çağrılır: `low` −0,0295, `high` −0,0154.",
+    "en": "`verdict` is called: `low` −0.0295, `high` −0.0154."
+   },
+   "why": {
+    "tr": "Karar işlevi yine yukarıdan aşağı koşulları sınar.",
+    "en": "The decision function again tests the conditions from top to bottom."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`high < 0` doğru: −0,0154 sıfırdan küçük.",
+    "en": "`high < 0` is true: −0.0154 is smaller than zero."
+   },
+   "why": {
+    "tr": "Üst uç bile sıfırın altında, yani B satın almayı düşürüyor. Bu en önce sorulan sorudur: zarar kontrolü eşikten önce gelir.",
+    "en": "Even the upper end is below zero, so B lowers buying. This question comes first: the harm check comes before the threshold."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`'harm'` döndürülecek.",
+    "en": "`'harm'` is about to be returned."
+   },
+   "why": {
+    "tr": "Sonraki koşullara bakılmaz.",
+    "en": "The following conditions are not checked."
+   }
+  },
+  {
+   "line": 16,
+   "kind": "return",
+   "what": {
+    "tr": "İşlev `'harm'` döndürür ve `loss -2.95 -1.54 harm` yazılır.",
+    "en": "The function returns `'harm'` and `loss -2.95 -1.54 harm` is printed."
+   },
+   "why": {
+    "tr": "Karar: yayınlama, zararlı.",
+    "en": "The decision: do not ship, it is harmful."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "loss -2.95 -1.54 harm",
+     "loss -2.95 -1.54 not worth it",
+     "loss -2.95 -1.54 inconclusive"
+    ],
+    "q": {
+     "tr": "`loss` testinde aralık −2,95 ile −1,54 puan: tamamen sıfırın altında. `verdict` ne söyler?",
+     "en": "In the `loss` test the interval is −2.95 to −1.54 points: entirely below zero. What does `verdict` say?"
+    },
+    "explain": {
+     "tr": "Üst uç bile sıfırın altındaysa B satın almayı düşürüyor: `harm`. `not worth it` yalnızca sıfırın üstünde ama eşiğin altında kalan aralık için; `inconclusive` aralık sıfırı içeriyorsa.",
+     "en": "If even the upper end is below zero, B lowers buying: `harm`. `not worth it` is only for an interval above zero but below the threshold; `inconclusive` is for an interval that contains zero."
+    }
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "Üçüncü tur: `name` `'small'`, `n` 4000, `lift` 0,12, `seed` 143.",
+    "en": "Third pass: `name` is `'small'`, `n` is 4000, `lift` is 0.12 and `seed` is 143."
+   },
+   "why": {
+    "tr": "B'nin gerçek etkisi iyi (yüzde 12), ama test yalnızca 4000 kişiyle yapılıyor: az veri.",
+    "en": "B's real effect is good (12%), but the test has only 4000 people: little data."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "4000 kullanıcılık test üretilir ve `interval`'e verilir.",
+    "en": "The 4000-user test is built and passed to `interval`."
+   },
+   "why": {
+    "tr": "Daha az kişi, daha belirsiz bir sonuç demek.",
+    "en": "Fewer people mean a less certain result."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`k`: A 239, B 256.",
+    "en": "`k`: A 239, B 256."
+   },
+   "why": {
+    "tr": "Alıcı sayıları birbirine çok yakın: bu kadar az kişiyle fark gürültüde kayboluyor.",
+    "en": "The buyer counts are very close: with so few people the difference is lost in the noise."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`n`: A 1991, B 2009.",
+    "en": "`n`: A 1991, B 2009."
+   },
+   "why": {
+    "tr": "Gruplar 15000 değil, yaklaşık 2000 kişi.",
+    "en": "The groups have about 2000 people, not 15000."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Sayılar aralık işlevine verilir.",
+    "en": "The numbers are passed to the interval function."
+   },
+   "why": {
+    "tr": "Aynı hesap, daha az veri.",
+    "en": "The same calculation with less data."
+   }
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "what": {
+    "tr": "`low` −0,0131, `high` 0,0278 döner.",
+    "en": "`low` −0.0131 and `high` 0.0278 are returned."
+   },
+   "why": {
+    "tr": "Aralık geniş: −1,31 ile 2,78 puan. Hem sıfırı hem eşiği (0,3 puan) içine alıyor.",
+    "en": "The interval is wide: −1.31 to 2.78 points. It contains both zero and the threshold (0.3 points)."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`verdict` çağrılır: `low` −0,0131, `high` 0,0278.",
+    "en": "`verdict` is called: `low` −0.0131, `high` 0.0278."
+   },
+   "why": {
+    "tr": "Bu kez koşulların çoğu yanlış çıkacak.",
+    "en": "This time most conditions will turn out false."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`high < 0` yanlış: 0,0278 sıfırdan büyük.",
+    "en": "`high < 0` is false: 0.0278 is larger than zero."
+   },
+   "why": {
+    "tr": "Zarar kanıtı yok.",
+    "en": "There is no sign of harm."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`low >= threshold` yanlış: −0,0131, 0,003'ten küçük.",
+    "en": "`low >= threshold` is false: −0.0131 is smaller than 0.003."
+   },
+   "why": {
+    "tr": "Alt uç eşiğin altında; en kötü makul durumda değişiklik maliyetini çıkarmıyor.",
+    "en": "The lower end is below the threshold; in the worst plausible case the change does not pay for itself."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`high < threshold` yanlış: 0,0278, 0,003'ten büyük.",
+    "en": "`high < threshold` is false: 0.0278 is larger than 0.003."
+   },
+   "why": {
+    "tr": "Üst uç eşiğin üstünde: etki eşiği aşabilir de. Yani 'değmez' de diyemeyiz.",
+    "en": "The upper end is above the threshold: the effect may well exceed it. So we cannot say \"not worth it\" either."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`'inconclusive'` döndürülecek.",
+    "en": "`'inconclusive'` is about to be returned."
+   },
+   "why": {
+    "tr": "Hiçbir koşul tutmadı; geriye 'belirsiz' kaldı.",
+    "en": "No condition held; \"inconclusive\" is what is left."
+   }
+  },
+  {
+   "line": 21,
+   "kind": "return",
+   "what": {
+    "tr": "İşlev `'inconclusive'` döndürür ve `small -1.31 2.78 inconclusive` yazılır.",
+    "en": "The function returns `'inconclusive'` and `small -1.31 2.78 inconclusive` is printed."
+   },
+   "why": {
+    "tr": "Belirsiz, 'B işe yaramıyor' demek değil; 'bilmiyoruz' demek. Daha çok veri gerekir.",
+    "en": "Inconclusive does not mean \"B does not work\"; it means \"we do not know\". More data is needed."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "small -1.31 2.78 inconclusive",
+     "small -1.31 2.78 harm",
+     "small -1.31 2.78 ship"
+    ],
+    "q": {
+     "tr": "`small` testinde aralık −1,31 ile 2,78 puan: hem sıfırı hem eşiği (0,3 puan) içeriyor. `verdict` ne söyler?",
+     "en": "In the `small` test the interval is −1.31 to 2.78 points: it contains both zero and the threshold (0.3 points). What does `verdict` say?"
+    },
+    "explain": {
+     "tr": "Aralık sıfırın iki yanına da taşıyor, eşiğin de iki yanında. Ne zarar ne kazanç kanıtlanabiliyor: `inconclusive`. `ship` için alt ucun eşiğin üstünde olması gerekirdi.",
+     "en": "The interval spreads to both sides of zero and of the threshold. Neither harm nor gain can be shown: `inconclusive`. For `ship` the lower end would have to be above the threshold."
+    }
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "Dördüncü tur: `name` `'tiny'`, `n` 1500000, `lift` 0,01, `seed` 144.",
+    "en": "Fourth pass: `name` is `'tiny'`, `n` is 1500000, `lift` is 0.01 and `seed` is 144."
+   },
+   "why": {
+    "tr": "Bu testte çok büyük bir kitle var, ama B'nin gerçek etkisi yalnızca yüzde 1.",
+    "en": "This test has a huge crowd, but B's real effect is only 1%."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "1,5 milyon kullanıcılık test üretilir ve `interval`'e verilir.",
+    "en": "The 1.5-million-user test is built and passed to `interval`."
+   },
+   "why": {
+    "tr": "Çok kişi, çok dar bir aralık demek.",
+    "en": "Many people mean a very narrow interval."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`k`: A 88327, B 89406.",
+    "en": "`k`: A 88327, B 89406."
+   },
+   "why": {
+    "tr": "B'de yaklaşık 1000 alıcı fazla; fark küçük ama bu kadar kişide ölçülebilir.",
+    "en": "B has about 1000 more buyers; the gap is small but measurable with this many people."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`n`: A 749756, B 750244.",
+    "en": "`n`: A 749756, B 750244."
+   },
+   "why": {
+    "tr": "Her grup yaklaşık 750 bin kişi.",
+    "en": "Each group has about 750 thousand people."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Sayılar aralık işlevine verilir.",
+    "en": "The numbers are passed to the interval function."
+   },
+   "why": {
+    "tr": "Aynı hesap.",
+    "en": "The same calculation."
+   }
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "what": {
+    "tr": "`low` 0,0003, `high` 0,0024 döner.",
+    "en": "`low` 0.0003 and `high` 0.0024 are returned."
+   },
+   "why": {
+    "tr": "Aralık çok dar: 0,03 ile 0,24 puan. Tamamı sıfırın üstünde, ama eşiğin (0,3 puan) altında.",
+    "en": "The interval is very narrow: 0.03 to 0.24 points. All of it is above zero, but below the threshold (0.3 points)."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`verdict` çağrılır: `low` 0,0003, `high` 0,0024.",
+    "en": "`verdict` is called: `low` 0.0003 and `high` 0.0024."
+   },
+   "why": {
+    "tr": "Bu kez fark gerçek ama küçük.",
+    "en": "This time the difference is real but small."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`high < 0` yanlış: 0,0024 sıfırdan büyük.",
+    "en": "`high < 0` is false: 0.0024 is larger than zero."
+   },
+   "why": {
+    "tr": "Zarar yok.",
+    "en": "No harm."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`low >= threshold` yanlış: 0,0003, 0,003'ten küçük.",
+    "en": "`low >= threshold` is false: 0.0003 is smaller than 0.003."
+   },
+   "why": {
+    "tr": "Alt uç eşiğe ulaşmıyor, yayınlama kararı verilemez.",
+    "en": "The lower end does not reach the threshold, so a decision to ship cannot be made."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`high < threshold` doğru: 0,0024, 0,003'ten küçük.",
+    "en": "`high < threshold` is true: 0.0024 is smaller than 0.003."
+   },
+   "why": {
+    "tr": "Üst uç bile eşiğin altında: en iyi makul durumda da kazanç eşiğe yetmiyor.",
+    "en": "Even the upper end is below the threshold: even in the best plausible case the gain does not reach it."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`'not worth it'` döndürülecek.",
+    "en": "`'not worth it'` is about to be returned."
+   },
+   "why": {
+    "tr": "Fark sıfırdan farklı ama değişikliğin maliyetini çıkaracak kadar büyük değil.",
+    "en": "The difference is not zero, but not large enough to cover the cost of the change."
+   }
+  },
+  {
+   "line": 20,
+   "kind": "return",
+   "what": {
+    "tr": "İşlev `'not worth it'` döndürür ve `tiny 0.03 0.24 not worth it` yazılır.",
+    "en": "The function returns `'not worth it'` and `tiny 0.03 0.24 not worth it` is printed."
+   },
+   "why": {
+    "tr": "'Anlamlı' ile 'değer' aynı şey değil: 1,5 milyon kişi gerçek bir fark buldu, ama fark pratik eşiğin altında.",
+    "en": "\"Significant\" and \"worth it\" are not the same: 1.5 million people found a real difference, but it is below the practical threshold."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "tiny 0.03 0.24 not worth it",
+     "tiny 0.03 0.24 ship",
+     "tiny 0.03 0.24 inconclusive"
+    ],
+    "q": {
+     "tr": "`tiny` testinde 1,5 milyon kişi var; aralık 0,03 ile 0,24 puan: sıfırın üstünde ama eşiğin (0,3 puan) altında. `verdict` ne söyler?",
+     "en": "The `tiny` test has 1.5 million people; the interval is 0.03 to 0.24 points: above zero but below the threshold (0.3 points). What does `verdict` say?"
+    },
+    "explain": {
+     "tr": "Fark gerçek (sıfırdan büyük) ama üst uç bile eşiğin altında: `not worth it`. `ship` alt ucun eşiğin üstünde olmasını ister; `inconclusive` aralık eşiği içeriyorsa.",
+     "en": "The difference is real (above zero) but even the upper end is below the threshold: `not worth it`. `ship` needs the lower end above the threshold; `inconclusive` is for an interval that contains the threshold."
+    }
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "Sözlükte test kalmadı, döngü sona erer.",
+    "en": "No tests are left in the dictionary, so the loop ends."
+   },
+   "why": {
+    "tr": "Dört test, dört farklı karar: yayınla, zararlı, belirsiz, değmez. Karar, aralığın sıfır ve eşikle ilişkisine bağlı.",
+    "en": "Four tests, four different decisions: ship, harm, inconclusive, not worth it. The decision depends on how the interval sits relative to zero and the threshold."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'win'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "141",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'win'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "141",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "interval",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "9",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "7",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'win'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "141",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "interval",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "9",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "7",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1792",
+        "B: 2070"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'win'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "141",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "interval",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "9",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "7",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1792",
+        "B: 2070"
+       ]
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 14951",
+        "B: 15049"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'win'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "141",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "interval",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "9",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "7",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1792",
+        "B: 2070"
+       ]
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 14951",
+        "B: 15049"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "value": "(0.010115716903484322, 0.02526937245014311)",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'win'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "141",
+       "t": "int"
+      },
+      "low": {
+       "r": "0.010115716903484322",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02526937245014311",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'win'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "141",
+       "t": "int"
+      },
+      "low": {
+       "r": "0.010115716903484322",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02526937245014311",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "verdict",
+     "vars": {
+      "low": {
+       "r": "0.010115716903484322",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02526937245014311",
+       "t": "float64"
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'win'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "141",
+       "t": "int"
+      },
+      "low": {
+       "r": "0.010115716903484322",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02526937245014311",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "verdict",
+     "vars": {
+      "low": {
+       "r": "0.010115716903484322",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02526937245014311",
+       "t": "float64"
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'win'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "141",
+       "t": "int"
+      },
+      "low": {
+       "r": "0.010115716903484322",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02526937245014311",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "verdict",
+     "vars": {
+      "low": {
+       "r": "0.010115716903484322",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02526937245014311",
+       "t": "float64"
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'win'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "141",
+       "t": "int"
+      },
+      "low": {
+       "r": "0.010115716903484322",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02526937245014311",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "verdict",
+     "vars": {
+      "low": {
+       "r": "0.010115716903484322",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02526937245014311",
+       "t": "float64"
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "kind": "return",
+   "value": "'ship'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'win'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "141",
+       "t": "int"
+      },
+      "low": {
+       "r": "0.010115716903484322",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02526937245014311",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\n"
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'loss'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "-0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "142",
+       "t": "int"
+      },
+      "low": {
+       "r": "0.010115716903484322",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02526937245014311",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\n"
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'loss'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "-0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "142",
+       "t": "int"
+      },
+      "low": {
+       "r": "0.010115716903484322",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02526937245014311",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "interval",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "2",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'loss'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "-0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "142",
+       "t": "int"
+      },
+      "low": {
+       "r": "0.010115716903484322",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02526937245014311",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "interval",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "2",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1769",
+        "B: 1475"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'loss'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "-0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "142",
+       "t": "int"
+      },
+      "low": {
+       "r": "0.010115716903484322",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02526937245014311",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "interval",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "2",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1769",
+        "B: 1475"
+       ]
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 14805",
+        "B: 15195"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'loss'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "-0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "142",
+       "t": "int"
+      },
+      "low": {
+       "r": "0.010115716903484322",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02526937245014311",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "interval",
+     "vars": {
+      "test": {
+       "r": "DataFrame 30000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "2",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "2",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1769",
+        "B: 1475"
+       ]
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 14805",
+        "B: 15195"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\n"
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "value": "(-0.029454959099690467, -0.01538587456200099)",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'loss'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "-0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "142",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.029454959099690467",
+       "t": "float64"
+      },
+      "high": {
+       "r": "-0.01538587456200099",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\n"
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'loss'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "-0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "142",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.029454959099690467",
+       "t": "float64"
+      },
+      "high": {
+       "r": "-0.01538587456200099",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "verdict",
+     "vars": {
+      "low": {
+       "r": "-0.029454959099690467",
+       "t": "float64"
+      },
+      "high": {
+       "r": "-0.01538587456200099",
+       "t": "float64"
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'loss'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "-0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "142",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.029454959099690467",
+       "t": "float64"
+      },
+      "high": {
+       "r": "-0.01538587456200099",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "verdict",
+     "vars": {
+      "low": {
+       "r": "-0.029454959099690467",
+       "t": "float64"
+      },
+      "high": {
+       "r": "-0.01538587456200099",
+       "t": "float64"
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'loss'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "-0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "142",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.029454959099690467",
+       "t": "float64"
+      },
+      "high": {
+       "r": "-0.01538587456200099",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "verdict",
+     "vars": {
+      "low": {
+       "r": "-0.029454959099690467",
+       "t": "float64"
+      },
+      "high": {
+       "r": "-0.01538587456200099",
+       "t": "float64"
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\n"
+  },
+  {
+   "line": 16,
+   "kind": "return",
+   "value": "'harm'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'loss'",
+       "t": "str"
+      },
+      "n": {
+       "r": "30000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "-0.15",
+       "t": "float"
+      },
+      "seed": {
+       "r": "142",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.029454959099690467",
+       "t": "float64"
+      },
+      "high": {
+       "r": "-0.01538587456200099",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\n"
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'small'",
+       "t": "str"
+      },
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.12",
+       "t": "float"
+      },
+      "seed": {
+       "r": "143",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.029454959099690467",
+       "t": "float64"
+      },
+      "high": {
+       "r": "-0.01538587456200099",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\n"
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'small'",
+       "t": "str"
+      },
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.12",
+       "t": "float"
+      },
+      "seed": {
+       "r": "143",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.029454959099690467",
+       "t": "float64"
+      },
+      "high": {
+       "r": "-0.01538587456200099",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "interval",
+     "vars": {
+      "test": {
+       "r": "DataFrame 4000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "4",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'small'",
+       "t": "str"
+      },
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.12",
+       "t": "float"
+      },
+      "seed": {
+       "r": "143",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.029454959099690467",
+       "t": "float64"
+      },
+      "high": {
+       "r": "-0.01538587456200099",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "interval",
+     "vars": {
+      "test": {
+       "r": "DataFrame 4000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "4",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 239",
+        "B: 256"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'small'",
+       "t": "str"
+      },
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.12",
+       "t": "float"
+      },
+      "seed": {
+       "r": "143",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.029454959099690467",
+       "t": "float64"
+      },
+      "high": {
+       "r": "-0.01538587456200099",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "interval",
+     "vars": {
+      "test": {
+       "r": "DataFrame 4000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "4",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 239",
+        "B: 256"
+       ]
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1991",
+        "B: 2009"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'small'",
+       "t": "str"
+      },
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.12",
+       "t": "float"
+      },
+      "seed": {
+       "r": "143",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.029454959099690467",
+       "t": "float64"
+      },
+      "high": {
+       "r": "-0.01538587456200099",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "interval",
+     "vars": {
+      "test": {
+       "r": "DataFrame 4000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "4",
+          "1"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 239",
+        "B: 256"
+       ]
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 1991",
+        "B: 2009"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\n"
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "value": "(-0.013055072915090369, 0.02782014255033222)",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'small'",
+       "t": "str"
+      },
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.12",
+       "t": "float"
+      },
+      "seed": {
+       "r": "143",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.013055072915090369",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02782014255033222",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\n"
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'small'",
+       "t": "str"
+      },
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.12",
+       "t": "float"
+      },
+      "seed": {
+       "r": "143",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.013055072915090369",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02782014255033222",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "verdict",
+     "vars": {
+      "low": {
+       "r": "-0.013055072915090369",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02782014255033222",
+       "t": "float64"
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'small'",
+       "t": "str"
+      },
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.12",
+       "t": "float"
+      },
+      "seed": {
+       "r": "143",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.013055072915090369",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02782014255033222",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "verdict",
+     "vars": {
+      "low": {
+       "r": "-0.013055072915090369",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02782014255033222",
+       "t": "float64"
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'small'",
+       "t": "str"
+      },
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.12",
+       "t": "float"
+      },
+      "seed": {
+       "r": "143",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.013055072915090369",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02782014255033222",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "verdict",
+     "vars": {
+      "low": {
+       "r": "-0.013055072915090369",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02782014255033222",
+       "t": "float64"
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\n"
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'small'",
+       "t": "str"
+      },
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.12",
+       "t": "float"
+      },
+      "seed": {
+       "r": "143",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.013055072915090369",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02782014255033222",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "verdict",
+     "vars": {
+      "low": {
+       "r": "-0.013055072915090369",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02782014255033222",
+       "t": "float64"
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'small'",
+       "t": "str"
+      },
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.12",
+       "t": "float"
+      },
+      "seed": {
+       "r": "143",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.013055072915090369",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02782014255033222",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "verdict",
+     "vars": {
+      "low": {
+       "r": "-0.013055072915090369",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02782014255033222",
+       "t": "float64"
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\n"
+  },
+  {
+   "line": 21,
+   "kind": "return",
+   "value": "'inconclusive'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'small'",
+       "t": "str"
+      },
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.12",
+       "t": "float"
+      },
+      "seed": {
+       "r": "143",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.013055072915090369",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02782014255033222",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\nsmall -1.31 2.78 inconclusive\n"
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'tiny'",
+       "t": "str"
+      },
+      "n": {
+       "r": "1500000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "seed": {
+       "r": "144",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.013055072915090369",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02782014255033222",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\nsmall -1.31 2.78 inconclusive\n"
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'tiny'",
+       "t": "str"
+      },
+      "n": {
+       "r": "1500000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "seed": {
+       "r": "144",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.013055072915090369",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02782014255033222",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "interval",
+     "vars": {
+      "test": {
+       "r": "DataFrame 1500000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "23",
+          "1"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\nsmall -1.31 2.78 inconclusive\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'tiny'",
+       "t": "str"
+      },
+      "n": {
+       "r": "1500000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "seed": {
+       "r": "144",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.013055072915090369",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02782014255033222",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "interval",
+     "vars": {
+      "test": {
+       "r": "DataFrame 1500000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "23",
+          "1"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 88327",
+        "B: 89406"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\nsmall -1.31 2.78 inconclusive\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'tiny'",
+       "t": "str"
+      },
+      "n": {
+       "r": "1500000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "seed": {
+       "r": "144",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.013055072915090369",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02782014255033222",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "interval",
+     "vars": {
+      "test": {
+       "r": "DataFrame 1500000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "23",
+          "1"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 88327",
+        "B: 89406"
+       ]
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 749756",
+        "B: 750244"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\nsmall -1.31 2.78 inconclusive\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'tiny'",
+       "t": "str"
+      },
+      "n": {
+       "r": "1500000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "seed": {
+       "r": "144",
+       "t": "int"
+      },
+      "low": {
+       "r": "-0.013055072915090369",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.02782014255033222",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "interval",
+     "vars": {
+      "test": {
+       "r": "DataFrame 1500000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "5",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "23",
+          "1"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "1",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 88327",
+        "B: 89406"
+       ]
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 749756",
+        "B: 750244"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\nsmall -1.31 2.78 inconclusive\n"
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "value": "(0.0003271787655108351, 0.002395962788368099)",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'tiny'",
+       "t": "str"
+      },
+      "n": {
+       "r": "1500000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "seed": {
+       "r": "144",
+       "t": "int"
+      },
+      "low": {
+       "r": "0.0003271787655108351",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.002395962788368099",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\nsmall -1.31 2.78 inconclusive\n"
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'tiny'",
+       "t": "str"
+      },
+      "n": {
+       "r": "1500000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "seed": {
+       "r": "144",
+       "t": "int"
+      },
+      "low": {
+       "r": "0.0003271787655108351",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.002395962788368099",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "verdict",
+     "vars": {
+      "low": {
+       "r": "0.0003271787655108351",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.002395962788368099",
+       "t": "float64"
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\nsmall -1.31 2.78 inconclusive\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'tiny'",
+       "t": "str"
+      },
+      "n": {
+       "r": "1500000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "seed": {
+       "r": "144",
+       "t": "int"
+      },
+      "low": {
+       "r": "0.0003271787655108351",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.002395962788368099",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "verdict",
+     "vars": {
+      "low": {
+       "r": "0.0003271787655108351",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.002395962788368099",
+       "t": "float64"
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\nsmall -1.31 2.78 inconclusive\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'tiny'",
+       "t": "str"
+      },
+      "n": {
+       "r": "1500000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "seed": {
+       "r": "144",
+       "t": "int"
+      },
+      "low": {
+       "r": "0.0003271787655108351",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.002395962788368099",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "verdict",
+     "vars": {
+      "low": {
+       "r": "0.0003271787655108351",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.002395962788368099",
+       "t": "float64"
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\nsmall -1.31 2.78 inconclusive\n"
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'tiny'",
+       "t": "str"
+      },
+      "n": {
+       "r": "1500000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "seed": {
+       "r": "144",
+       "t": "int"
+      },
+      "low": {
+       "r": "0.0003271787655108351",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.002395962788368099",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "verdict",
+     "vars": {
+      "low": {
+       "r": "0.0003271787655108351",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.002395962788368099",
+       "t": "float64"
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\nsmall -1.31 2.78 inconclusive\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'tiny'",
+       "t": "str"
+      },
+      "n": {
+       "r": "1500000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "seed": {
+       "r": "144",
+       "t": "int"
+      },
+      "low": {
+       "r": "0.0003271787655108351",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.002395962788368099",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "verdict",
+     "vars": {
+      "low": {
+       "r": "0.0003271787655108351",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.002395962788368099",
+       "t": "float64"
+      },
+      "threshold": {
+       "r": "0.003",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\nsmall -1.31 2.78 inconclusive\n"
+  },
+  {
+   "line": 20,
+   "kind": "return",
+   "value": "'not worth it'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'tiny'",
+       "t": "str"
+      },
+      "n": {
+       "r": "1500000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "seed": {
+       "r": "144",
+       "t": "int"
+      },
+      "low": {
+       "r": "0.0003271787655108351",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.002395962788368099",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\nsmall -1.31 2.78 inconclusive\ntiny 0.03 0.24 not worth it\n"
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "confint_proportions_2indep": {
+       "r": "confint_proportions_2indep",
+       "t": "function"
+      },
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "THRESHOLD": {
+       "r": "0.003",
+       "t": "float"
+      },
+      "interval": {
+       "r": "interval",
+       "t": "function"
+      },
+      "verdict": {
+       "r": "verdict",
+       "t": "function"
+      },
+      "cases": {
+       "r": "{'win': (30000, 0.15, 141), 'loss': (30000, -0.15, 142), 's…",
+       "t": "dict",
+       "items": [
+        "'win': (30000, 0.15, 141)",
+        "'loss': (30000, -0.15, 142)",
+        "'small': (4000, 0.12, 143)",
+        "'tiny': (1500000, 0.01, 144)"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'tiny'",
+       "t": "str"
+      },
+      "n": {
+       "r": "1500000",
+       "t": "int"
+      },
+      "lift": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "seed": {
+       "r": "144",
+       "t": "int"
+      },
+      "low": {
+       "r": "0.0003271787655108351",
+       "t": "float64"
+      },
+      "high": {
+       "r": "0.002395962788368099",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "win 1.01 2.53 ship\nloss -2.95 -1.54 harm\nsmall -1.31 2.78 inconclusive\ntiny 0.03 0.24 not worth it\n"
+  }
+ ]
+}

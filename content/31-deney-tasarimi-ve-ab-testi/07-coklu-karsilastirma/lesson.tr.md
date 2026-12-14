@@ -90,6 +90,10 @@ for method in ["bonferroni", "holm", "fdr_bh"]:
     print(method, *[m for m, r in zip(metrics, reject) if r])
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: duzeltme-yontemleri -->
+
 ```text
 bonferroni metric_01
 holm metric_01

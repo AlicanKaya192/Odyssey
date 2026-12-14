@@ -411,6 +411,10 @@ p = proportions_ztest([k["B"], k["A"]], [counts["B"], counts["A"]])[1]
 print(round(p, 4))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: srm-testi -->
+
 ```text
 {'A': 24976, 'B': 23973}
 5.8e-06

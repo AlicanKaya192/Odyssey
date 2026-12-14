@@ -1,0 +1,3144 @@
+{
+ "paths": [
+  "31-deney-tasarimi-ve-ab-testi/02-orneklem-buyuklugu/exercises/mde-by-metric"
+ ],
+ "code": [
+  "import numpy as np",
+  "from statsmodels.stats.power import TTestIndPower",
+  "from ab_data import make_user_log",
+  "",
+  "users = make_user_log()",
+  "solver = TTestIndPower()",
+  "needed = {}",
+  "for col in [\"bought\", \"minutes\", \"revenue\"]:",
+  "    mean, sd = users[col].mean(), users[col].std()",
+  "    d = 0.05 * mean / sd",
+  "    n = solver.solve_power(effect_size=d, power=0.8, alpha=0.05)",
+  "    needed[col] = int(np.ceil(n))",
+  "    print(col, round(mean, 3), round(sd, 3), needed[col])"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`numpy` içe aktarılır.",
+    "en": "`numpy` is imported."
+   },
+   "why": {
+    "tr": "Sonucu yukarı yuvarlamak için `np.ceil` kullanılacak.",
+    "en": "`np.ceil` will be used to round the result up."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "İki grubun ortalamasını karşılaştıran testin güç hesaplayıcısı `TTestIndPower` içe aktarılır.",
+    "en": "`TTestIndPower`, the power calculator for the test that compares two group means, is imported."
+   },
+   "why": {
+    "tr": "Güç (power), gerçekten var olan bir farkı yakalama olasılığıdır. Bu sınıf, istenen güç için kaç kişi gerektiğini hesaplar.",
+    "en": "Power is the chance of catching a difference that really exists. This class works out how many people are needed for the power you want."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Kullanıcı kaydını üreten `make_user_log` içe aktarılır.",
+    "en": "`make_user_log`, which builds the user log, is imported."
+   },
+   "why": {
+    "tr": "Bölümün örnek verisi bu işlevden gelir.",
+    "en": "The example data of this section comes from this function."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`users` kurulur: 20000 kullanıcılık bir tablo.",
+    "en": "`users` is created: a table of 20000 users."
+   },
+   "why": {
+    "tr": "Her satır bir kullanıcı. Üç ölçütün ortalaması ve dağılımı bu tablodan okunacak.",
+    "en": "Each row is one user. The mean and spread of three metrics will be read from this table."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`solver` hazır bir güç hesaplayıcısı olur.",
+    "en": "`solver` becomes a ready power calculator."
+   },
+   "why": {
+    "tr": "Aşağıda her ölçüt için aynı hesaplayıcı kullanılacak.",
+    "en": "The same calculator will be used for every metric below."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`needed` adlı boş bir sözlük kurulur.",
+    "en": "An empty dictionary called `needed` is created."
+   },
+   "why": {
+    "tr": "Her ölçüt için gereken kişi sayısı buraya yazılacak.",
+    "en": "The number of people needed for each metric will be stored here."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Döngü başlar: `col` ilk ölçüt olan `'bought'` (satın aldı mı) olur.",
+    "en": "The loop starts: `col` becomes the first metric, `'bought'` (did they buy)."
+   },
+   "why": {
+    "tr": "Üç ölçüt sırayla denenecek: `bought`, `minutes` (süre) ve `revenue` (gelir). Hepsi için aynı soru sorulur: yüzde 5'lik bir artışı görmek için kaç kişi gerekir?",
+    "en": "Three metrics are tried in turn: `bought`, `minutes` and `revenue`. The same question is asked for each: how many people are needed to see a 5% rise?"
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`mean` 0,1174 (alıcı oranı), `sd` 0,322 olur.",
+    "en": "`mean` is 0.1174 (the buying rate) and `sd` is 0.322."
+   },
+   "why": {
+    "tr": "`sd` standart sapmadır: değerlerin ortalamadan ne kadar saçıldığını gösterir. Saçılma büyükse küçük bir farkı görmek zorlaşır.",
+    "en": "`sd` is the standard deviation: it shows how far the values scatter around the mean. When the scatter is large, a small difference is harder to see."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`d` 0,018 olur: 0,05 × 0,1174 / 0,322.",
+    "en": "`d` becomes 0.018: 0.05 × 0.1174 / 0.322."
+   },
+   "why": {
+    "tr": "Yüzde 5'lik artış, ortalamanın 0,05 katı bir fark demek. `d` bu farkı saçılmaya böler. 0,018 çok küçük: fark, gürültünün yanında neredeyse görünmez.",
+    "en": "A 5% rise means a difference of 0.05 times the mean. `d` divides that difference by the scatter. 0.018 is very small: next to the noise the difference is almost invisible."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`n` yaklaşık 47208,8 olur: grup başına gereken kişi sayısı.",
+    "en": "`n` becomes about 47208.8: the number of people needed per group."
+   },
+   "why": {
+    "tr": "`solve_power`, gücü %80 ve α'yı 0,05 alıp `d` için gereken kişiyi bulur. `d` küçüldükçe gereken kişi hızla artar.",
+    "en": "`solve_power` takes power 80% and α 0.05 and finds the people needed for this `d`. As `d` gets smaller, the number of people needed grows fast."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "47208,8 yukarı yuvarlanıp 47209 olur ve `needed['bought']` olarak saklanır.",
+    "en": "47208.8 is rounded up to 47209 and stored as `needed['bought']`."
+   },
+   "why": {
+    "tr": "Yarım kişi olmaz. Aşağı yuvarlarsak güç %80'in altına düşer; bu yüzden hep yukarı yuvarlarız.",
+    "en": "There is no half a person. Rounding down would drop the power below 80%, so we always round up."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Satın alma için `bought 0.117 0.322 47209` yazılır.",
+    "en": "`bought 0.117 0.322 47209` is printed for buying."
+   },
+   "why": {
+    "tr": "Ortalama, standart sapma ve grup başına gereken kişi yan yana: 47209.",
+    "en": "The mean, the standard deviation and the people needed per group side by side: 47209."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "İkinci tur: `col` şimdi `'minutes'` (süre).",
+    "en": "Second pass: `col` is now `'minutes'`."
+   },
+   "why": {
+    "tr": "Aynı beş satır bu kez süre için çalışacak.",
+    "en": "The same five lines now run for time."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`mean` 21,096 dakika, `sd` 23,273 olur.",
+    "en": "`mean` is 21.096 minutes and `sd` is 23.273."
+   },
+   "why": {
+    "tr": "Burada saçılma, ortalamaya yakın. Satın almada saçılma ortalamanın yaklaşık 2,7 katıydı (0,322 / 0,1174).",
+    "en": "Here the scatter is close to the mean. For buying, the scatter was about 2.7 times the mean (0.322 / 0.1174)."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`d` 0,0453 olur.",
+    "en": "`d` becomes 0.0453."
+   },
+   "why": {
+    "tr": "Aynı yüzde 5 burada gürültüye göre daha büyük bir fark: `d` satın almanın yaklaşık 2,5 katı.",
+    "en": "The same 5% is a bigger difference compared with the noise here: `d` is about 2.5 times the one for buying."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`n` yaklaşık 7642,6 olur.",
+    "en": "`n` becomes about 7642.6."
+   },
+   "why": {
+    "tr": "`d` büyüdüğü için gereken kişi sayısı çok azaldı.",
+    "en": "Because `d` grew, the number of people needed dropped a lot."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "7642,6 yukarı yuvarlanıp 7643 olur; `needed` sözlüğüne `'minutes'` eklenir.",
+    "en": "7642.6 is rounded up to 7643 and `'minutes'` is added to `needed`."
+   },
+   "why": {
+    "tr": "Sözlükte artık iki ölçüt var: `bought` ve `minutes`.",
+    "en": "The dictionary now holds two metrics: `bought` and `minutes`."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Süre için `minutes 21.096 23.273 7643` yazılır.",
+    "en": "`minutes 21.096 23.273 7643` is printed for time."
+   },
+   "why": {
+    "tr": "Aynı yüzde 5 için süre ölçütünde grup başına 7643 kişi yeter.",
+    "en": "For the same 5%, 7643 people per group are enough with the time metric."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "minutes 21.096 23.273 7643",
+     "minutes 21.096 23.273 47209",
+     "minutes 21.096 23.273 117372"
+    ],
+    "q": {
+     "tr": "Satın almada grup başına 47209 kişi gerekmişti. Süredeki saçılma (23,273) ortalamaya (21,096) yakın. Bu satır ne yazar?",
+     "en": "Buying needed 47209 people per group. The scatter of time (23.273) is close to its mean (21.096). What does this line print?"
+    },
+    "explain": {
+     "tr": "Saçılma ortalamaya yakınsa `d` büyür ve az kişi yeter: 7643. 47209 satın almanın sayısıydı; 117372 ise gelirinki.",
+     "en": "When the scatter is close to the mean, `d` is bigger and fewer people are needed: 7643. 47209 was the number for buying; 117372 belongs to revenue."
+    }
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Üçüncü tur: `col` şimdi `'revenue'` (gelir).",
+    "en": "Third pass: `col` is now `'revenue'`."
+   },
+   "why": {
+    "tr": "Gelir, işin asıl hedefi olabilir ama çoğu kullanıcı hiç harcamıyor.",
+    "en": "Revenue may be the real goal of the business, but most users spend nothing."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`mean` 11,413, `sd` 49,344 olur.",
+    "en": "`mean` is 11.413 and `sd` is 49.344."
+   },
+   "why": {
+    "tr": "Saçılma ortalamanın yaklaşık 4,3 katı: birkaç kişi çok harcıyor, çoğu hiç harcamıyor.",
+    "en": "The scatter is about 4.3 times the mean: a few people spend a lot and most spend nothing."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`d` 0,0116 olur: üç ölçütün en küçüğü.",
+    "en": "`d` becomes 0.0116: the smallest of the three."
+   },
+   "why": {
+    "tr": "Gürültü büyük olduğu için aynı yüzde 5'lik artış gelirde çok küçük bir etki gibi kalıyor.",
+    "en": "Because the noise is large, the same 5% rise remains a very small effect for revenue."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`n` yaklaşık 117371 olur.",
+    "en": "`n` becomes about 117371."
+   },
+   "why": {
+    "tr": "`d` çok küçüldüğü için gereken kişi sayısı çok büyüdü.",
+    "en": "Because `d` became very small, the number of people needed grew a lot."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "117371 yukarı yuvarlanıp 117372 olur; `needed`'a `'revenue'` eklenir.",
+    "en": "117371 is rounded up to 117372 and `'revenue'` is added to `needed`."
+   },
+   "why": {
+    "tr": "Sözlükte artık üç ölçüt var.",
+    "en": "The dictionary now holds three metrics."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Gelir için `revenue 11.413 49.344 117372` yazılır.",
+    "en": "`revenue 11.413 49.344 117372` is printed for revenue."
+   },
+   "why": {
+    "tr": "Aynı yüzde 5 için gelirde grup başına 117372 kişi gerekir.",
+    "en": "For the same 5%, revenue needs 117372 people per group."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "revenue 11.413 49.344 117372",
+     "revenue 11.413 49.344 7643",
+     "revenue 11.413 49.344 47209"
+    ],
+    "q": {
+     "tr": "Gelirde saçılma (49,344) ortalamanın (11,413) yaklaşık dört katı. Gereken kişi sayısı diğer iki ölçütten az mı çok mu olur?",
+     "en": "For revenue, the scatter (49.344) is about four times the mean (11.413). Will the number of people needed be smaller or larger than for the other two metrics?"
+    },
+    "explain": {
+     "tr": "Saçılma ortalamaya göre ne kadar büyükse gereken kişi o kadar artar. Gelirde saçılma en büyük, bu yüzden sayı da en büyük: 117372.",
+     "en": "The larger the scatter relative to the mean, the more people are needed. Revenue has the largest scatter, so it also has the largest number: 117372."
+    }
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Liste bitti, döngü sona erer.",
+    "en": "The list is finished, so the loop ends."
+   },
+   "why": {
+    "tr": "Aynı yüzde 5'lik artış için satın almada 47209, gelirde 117372 kişi gerek. Fark ölçütün gürültüsünden geliyor; bu yüzden birincil ölçütü seçerken maliyetine de bakılır.",
+    "en": "For the same 5% rise, buying needs 47209 people and revenue 117372. The difference comes from the noise of the metric, so the cost matters when choosing the primary metric."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: None",
+        "cache_fit_res: None",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: None",
+        "cache_fit_res: None",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      },
+      "needed": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: None",
+        "cache_fit_res: None",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      },
+      "needed": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      },
+      "col": {
+       "r": "'bought'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: None",
+        "cache_fit_res: None",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      },
+      "needed": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      },
+      "col": {
+       "r": "'bought'",
+       "t": "str"
+      },
+      "mean": {
+       "r": "0.1174",
+       "t": "float64"
+      },
+      "sd": {
+       "r": "0.32190436642123393",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: None",
+        "cache_fit_res: None",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      },
+      "needed": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      },
+      "col": {
+       "r": "'bought'",
+       "t": "str"
+      },
+      "mean": {
+       "r": "0.1174",
+       "t": "float64"
+      },
+      "sd": {
+       "r": "0.32190436642123393",
+       "t": "float64"
+      },
+      "d": {
+       "r": "0.018235229503903973",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: 14",
+        "cache_fit_res: [1, BrentqExpandingInfo(root=47208.80142690781, iterations=…",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      },
+      "needed": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      },
+      "col": {
+       "r": "'bought'",
+       "t": "str"
+      },
+      "mean": {
+       "r": "0.1174",
+       "t": "float64"
+      },
+      "sd": {
+       "r": "0.32190436642123393",
+       "t": "float64"
+      },
+      "d": {
+       "r": "0.018235229503903973",
+       "t": "float64"
+      },
+      "n": {
+       "r": "47208.80142690781",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: 14",
+        "cache_fit_res: [1, BrentqExpandingInfo(root=47208.80142690781, iterations=…",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      },
+      "needed": {
+       "r": "{'bought': 47209}",
+       "t": "dict",
+       "items": [
+        "'bought': 47209"
+       ],
+       "ref": 2
+      },
+      "col": {
+       "r": "'bought'",
+       "t": "str"
+      },
+      "mean": {
+       "r": "0.1174",
+       "t": "float64"
+      },
+      "sd": {
+       "r": "0.32190436642123393",
+       "t": "float64"
+      },
+      "d": {
+       "r": "0.018235229503903973",
+       "t": "float64"
+      },
+      "n": {
+       "r": "47208.80142690781",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: 14",
+        "cache_fit_res: [1, BrentqExpandingInfo(root=47208.80142690781, iterations=…",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      },
+      "needed": {
+       "r": "{'bought': 47209}",
+       "t": "dict",
+       "items": [
+        "'bought': 47209"
+       ],
+       "ref": 2
+      },
+      "col": {
+       "r": "'bought'",
+       "t": "str"
+      },
+      "mean": {
+       "r": "0.1174",
+       "t": "float64"
+      },
+      "sd": {
+       "r": "0.32190436642123393",
+       "t": "float64"
+      },
+      "d": {
+       "r": "0.018235229503903973",
+       "t": "float64"
+      },
+      "n": {
+       "r": "47208.80142690781",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "bought 0.117 0.322 47209\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: 14",
+        "cache_fit_res: [1, BrentqExpandingInfo(root=47208.80142690781, iterations=…",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      },
+      "needed": {
+       "r": "{'bought': 47209}",
+       "t": "dict",
+       "items": [
+        "'bought': 47209"
+       ],
+       "ref": 2
+      },
+      "col": {
+       "r": "'minutes'",
+       "t": "str"
+      },
+      "mean": {
+       "r": "0.1174",
+       "t": "float64"
+      },
+      "sd": {
+       "r": "0.32190436642123393",
+       "t": "float64"
+      },
+      "d": {
+       "r": "0.018235229503903973",
+       "t": "float64"
+      },
+      "n": {
+       "r": "47208.80142690781",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "bought 0.117 0.322 47209\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: 14",
+        "cache_fit_res: [1, BrentqExpandingInfo(root=47208.80142690781, iterations=…",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      },
+      "needed": {
+       "r": "{'bought': 47209}",
+       "t": "dict",
+       "items": [
+        "'bought': 47209"
+       ],
+       "ref": 2
+      },
+      "col": {
+       "r": "'minutes'",
+       "t": "str"
+      },
+      "mean": {
+       "r": "21.096085",
+       "t": "float64"
+      },
+      "sd": {
+       "r": "23.272710287480084",
+       "t": "float64"
+      },
+      "d": {
+       "r": "0.018235229503903973",
+       "t": "float64"
+      },
+      "n": {
+       "r": "47208.80142690781",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "bought 0.117 0.322 47209\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: 14",
+        "cache_fit_res: [1, BrentqExpandingInfo(root=47208.80142690781, iterations=…",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      },
+      "needed": {
+       "r": "{'bought': 47209}",
+       "t": "dict",
+       "items": [
+        "'bought': 47209"
+       ],
+       "ref": 2
+      },
+      "col": {
+       "r": "'minutes'",
+       "t": "str"
+      },
+      "mean": {
+       "r": "21.096085",
+       "t": "float64"
+      },
+      "sd": {
+       "r": "23.272710287480084",
+       "t": "float64"
+      },
+      "d": {
+       "r": "0.04532365319596868",
+       "t": "float64"
+      },
+      "n": {
+       "r": "47208.80142690781",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "bought 0.117 0.322 47209\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: 17",
+        "cache_fit_res: [1, BrentqExpandingInfo(root=7642.604298410607, iterations=…",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      },
+      "needed": {
+       "r": "{'bought': 47209}",
+       "t": "dict",
+       "items": [
+        "'bought': 47209"
+       ],
+       "ref": 2
+      },
+      "col": {
+       "r": "'minutes'",
+       "t": "str"
+      },
+      "mean": {
+       "r": "21.096085",
+       "t": "float64"
+      },
+      "sd": {
+       "r": "23.272710287480084",
+       "t": "float64"
+      },
+      "d": {
+       "r": "0.04532365319596868",
+       "t": "float64"
+      },
+      "n": {
+       "r": "7642.604298410607",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "bought 0.117 0.322 47209\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: 17",
+        "cache_fit_res: [1, BrentqExpandingInfo(root=7642.604298410607, iterations=…",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      },
+      "needed": {
+       "r": "{'bought': 47209, 'minutes': 7643}",
+       "t": "dict",
+       "items": [
+        "'bought': 47209",
+        "'minutes': 7643"
+       ],
+       "ref": 2
+      },
+      "col": {
+       "r": "'minutes'",
+       "t": "str"
+      },
+      "mean": {
+       "r": "21.096085",
+       "t": "float64"
+      },
+      "sd": {
+       "r": "23.272710287480084",
+       "t": "float64"
+      },
+      "d": {
+       "r": "0.04532365319596868",
+       "t": "float64"
+      },
+      "n": {
+       "r": "7642.604298410607",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "bought 0.117 0.322 47209\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: 17",
+        "cache_fit_res: [1, BrentqExpandingInfo(root=7642.604298410607, iterations=…",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      },
+      "needed": {
+       "r": "{'bought': 47209, 'minutes': 7643}",
+       "t": "dict",
+       "items": [
+        "'bought': 47209",
+        "'minutes': 7643"
+       ],
+       "ref": 2
+      },
+      "col": {
+       "r": "'minutes'",
+       "t": "str"
+      },
+      "mean": {
+       "r": "21.096085",
+       "t": "float64"
+      },
+      "sd": {
+       "r": "23.272710287480084",
+       "t": "float64"
+      },
+      "d": {
+       "r": "0.04532365319596868",
+       "t": "float64"
+      },
+      "n": {
+       "r": "7642.604298410607",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "bought 0.117 0.322 47209\nminutes 21.096 23.273 7643\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: 17",
+        "cache_fit_res: [1, BrentqExpandingInfo(root=7642.604298410607, iterations=…",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      },
+      "needed": {
+       "r": "{'bought': 47209, 'minutes': 7643}",
+       "t": "dict",
+       "items": [
+        "'bought': 47209",
+        "'minutes': 7643"
+       ],
+       "ref": 2
+      },
+      "col": {
+       "r": "'revenue'",
+       "t": "str"
+      },
+      "mean": {
+       "r": "21.096085",
+       "t": "float64"
+      },
+      "sd": {
+       "r": "23.272710287480084",
+       "t": "float64"
+      },
+      "d": {
+       "r": "0.04532365319596868",
+       "t": "float64"
+      },
+      "n": {
+       "r": "7642.604298410607",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "bought 0.117 0.322 47209\nminutes 21.096 23.273 7643\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: 17",
+        "cache_fit_res: [1, BrentqExpandingInfo(root=7642.604298410607, iterations=…",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      },
+      "needed": {
+       "r": "{'bought': 47209, 'minutes': 7643}",
+       "t": "dict",
+       "items": [
+        "'bought': 47209",
+        "'minutes': 7643"
+       ],
+       "ref": 2
+      },
+      "col": {
+       "r": "'revenue'",
+       "t": "str"
+      },
+      "mean": {
+       "r": "11.4130625",
+       "t": "float64"
+      },
+      "sd": {
+       "r": "49.34379600574226",
+       "t": "float64"
+      },
+      "d": {
+       "r": "0.04532365319596868",
+       "t": "float64"
+      },
+      "n": {
+       "r": "7642.604298410607",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "bought 0.117 0.322 47209\nminutes 21.096 23.273 7643\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: 17",
+        "cache_fit_res: [1, BrentqExpandingInfo(root=7642.604298410607, iterations=…",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      },
+      "needed": {
+       "r": "{'bought': 47209, 'minutes': 7643}",
+       "t": "dict",
+       "items": [
+        "'bought': 47209",
+        "'minutes': 7643"
+       ],
+       "ref": 2
+      },
+      "col": {
+       "r": "'revenue'",
+       "t": "str"
+      },
+      "mean": {
+       "r": "11.4130625",
+       "t": "float64"
+      },
+      "sd": {
+       "r": "49.34379600574226",
+       "t": "float64"
+      },
+      "d": {
+       "r": "0.011564840389125955",
+       "t": "float64"
+      },
+      "n": {
+       "r": "7642.604298410607",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "bought 0.117 0.322 47209\nminutes 21.096 23.273 7643\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: 17",
+        "cache_fit_res: [1, BrentqExpandingInfo(root=117371.0185719042, iterations=…",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      },
+      "needed": {
+       "r": "{'bought': 47209, 'minutes': 7643}",
+       "t": "dict",
+       "items": [
+        "'bought': 47209",
+        "'minutes': 7643"
+       ],
+       "ref": 2
+      },
+      "col": {
+       "r": "'revenue'",
+       "t": "str"
+      },
+      "mean": {
+       "r": "11.4130625",
+       "t": "float64"
+      },
+      "sd": {
+       "r": "49.34379600574226",
+       "t": "float64"
+      },
+      "d": {
+       "r": "0.011564840389125955",
+       "t": "float64"
+      },
+      "n": {
+       "r": "117371.0185719042",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "bought 0.117 0.322 47209\nminutes 21.096 23.273 7643\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: 17",
+        "cache_fit_res: [1, BrentqExpandingInfo(root=117371.0185719042, iterations=…",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      },
+      "needed": {
+       "r": "{'bought': 47209, 'minutes': 7643, 'revenue': 117372}",
+       "t": "dict",
+       "items": [
+        "'bought': 47209",
+        "'minutes': 7643",
+        "'revenue': 117372"
+       ],
+       "ref": 2
+      },
+      "col": {
+       "r": "'revenue'",
+       "t": "str"
+      },
+      "mean": {
+       "r": "11.4130625",
+       "t": "float64"
+      },
+      "sd": {
+       "r": "49.34379600574226",
+       "t": "float64"
+      },
+      "d": {
+       "r": "0.011564840389125955",
+       "t": "float64"
+      },
+      "n": {
+       "r": "117371.0185719042",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "bought 0.117 0.322 47209\nminutes 21.096 23.273 7643\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: 17",
+        "cache_fit_res: [1, BrentqExpandingInfo(root=117371.0185719042, iterations=…",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      },
+      "needed": {
+       "r": "{'bought': 47209, 'minutes': 7643, 'revenue': 117372}",
+       "t": "dict",
+       "items": [
+        "'bought': 47209",
+        "'minutes': 7643",
+        "'revenue': 117372"
+       ],
+       "ref": 2
+      },
+      "col": {
+       "r": "'revenue'",
+       "t": "str"
+      },
+      "mean": {
+       "r": "11.4130625",
+       "t": "float64"
+      },
+      "sd": {
+       "r": "49.34379600574226",
+       "t": "float64"
+      },
+      "d": {
+       "r": "0.011564840389125955",
+       "t": "float64"
+      },
+      "n": {
+       "r": "117371.0185719042",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "bought 0.117 0.322 47209\nminutes 21.096 23.273 7643\nrevenue 11.413 49.344 117372\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TTestIndPower": {
+       "r": "TTestIndPower",
+       "t": "class"
+      },
+      "make_user_log": {
+       "r": "make_user_log",
+       "t": "function"
+      },
+      "users": {
+       "r": "DataFrame 20000×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "platform",
+         "sessions",
+         "minutes",
+         "bought",
+         "revenue"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'desktop'",
+          "2",
+          "6.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00002'",
+          "'mobile'",
+          "4",
+          "25.0",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00003'",
+          "'desktop'",
+          "3",
+          "12.7",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00004'",
+          "'desktop'",
+          "4",
+          "38.6",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00005'",
+          "'desktop'",
+          "7",
+          "29.1",
+          "0",
+          "0.0"
+         ],
+         [
+          "'U00006'",
+          "'desktop'",
+          "5",
+          "22.6",
+          "0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "solver": {
+       "r": "TTestIndPower",
+       "t": "TTestIndPower",
+       "items": [
+        "_counter: 17",
+        "cache_fit_res: [1, BrentqExpandingInfo(root=117371.0185719042, iterations=…",
+        "start_ttp: {'effect_size': 0.01, 'nobs': 10.0, 'alpha': 0.15, 'power':…",
+        "start_bqexp: defaultdict(<class 'dict'>, {'nobs': {'low': 2.0, 'start_up…"
+       ],
+       "ref": 1
+      },
+      "needed": {
+       "r": "{'bought': 47209, 'minutes': 7643, 'revenue': 117372}",
+       "t": "dict",
+       "items": [
+        "'bought': 47209",
+        "'minutes': 7643",
+        "'revenue': 117372"
+       ],
+       "ref": 2
+      },
+      "col": {
+       "r": "'revenue'",
+       "t": "str"
+      },
+      "mean": {
+       "r": "11.4130625",
+       "t": "float64"
+      },
+      "sd": {
+       "r": "49.34379600574226",
+       "t": "float64"
+      },
+      "d": {
+       "r": "0.011564840389125955",
+       "t": "float64"
+      },
+      "n": {
+       "r": "117371.0185719042",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "bought 0.117 0.322 47209\nminutes 21.096 23.273 7643\nrevenue 11.413 49.344 117372\n"
+  }
+ ]
+}

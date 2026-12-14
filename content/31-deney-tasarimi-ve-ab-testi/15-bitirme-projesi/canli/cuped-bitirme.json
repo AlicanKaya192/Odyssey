@@ -1,0 +1,2978 @@
+{
+ "paths": [
+  "31-deney-tasarimi-ve-ab-testi/15-bitirme-projesi/exercises/capstone-cuped"
+ ],
+ "setup": [
+  "import numpy as np",
+  "from scipy import stats",
+  "from ab_data import make_capstone",
+  "",
+  "test = make_capstone()"
+ ],
+ "code": [
+  "y = test[\"revenue\"].to_numpy()",
+  "x = test[\"pre_spend\"].to_numpy()",
+  "is_b = (test[\"group\"] == \"B\").to_numpy()",
+  "theta = np.cov(x, y)[0, 1] / x.var(ddof=1)",
+  "adjusted = y - theta * (x - x.mean())",
+  "for values in (y, adjusted):",
+  "    welch = stats.ttest_ind(values[is_b], values[~is_b], equal_var=False)",
+  "    diff = values[is_b].mean() - values[~is_b].mean()",
+  "    print(round(diff, 2), round(welch.pvalue, 4))",
+  "print(round(np.corrcoef(x, y)[0, 1], 2), round(adjusted.var() / y.var(), 3))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`y` her kullanıcının geliridir: 40000 değer. İlk üç kullanıcı 0 TL harcamış, dördüncüsü 216,87 TL.",
+    "en": "`y` is every user's revenue: 40000 values. The first three users spent 0 TL, the fourth 216.87 TL."
+   },
+   "why": {
+    "tr": "`test` hazırlıkta kuruldu: bir mağazanın ücretsiz kargo sınırını düşürme testi. Çoğu kullanıcı hiç harcamıyor, bu yüzden gelir çok gürültülü.",
+    "en": "`test` was set up beforehand: a test of lowering a shop's free-shipping limit. Most users spend nothing, so revenue is very noisy."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`x` her kullanıcının deneyden önceki harcamasıdır (`pre_spend`): ilk üçü 50,90, 109,45 ve 68,31.",
+    "en": "`x` is every user's spending before the experiment (`pre_spend`): the first three are 50.90, 109.45 and 68.31."
+   },
+   "why": {
+    "tr": "Bu bilgi deneyden önce ölçüldü, B'den etkilenemez. Düzeltme için kullanılacak.",
+    "en": "It was measured before the experiment, so B cannot affect it. It will be used for the adjustment."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`is_b` her kullanıcının B grubunda olup olmadığını tutar.",
+    "en": "`is_b` holds whether each user is in group B."
+   },
+   "why": {
+    "tr": "B'dekiler `True`. Sonraki satırlar iki grubu bu diziyle ayıracak.",
+    "en": "Users in B are `True`. The next lines will use this array to separate the two groups."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`theta` yaklaşık 0,0336 olur.",
+    "en": "`theta` becomes about 0.0336."
+   },
+   "why": {
+    "tr": "`theta`, deney öncesi harcama 1 TL artınca gelirin ortalama ne kadar arttığını gösterir. Değer küçük: geçmiş harcama geliri zayıf açıklıyor.",
+    "en": "`theta` shows how much revenue rises on average when the spending before the experiment rises by 1 TL. The value is small: past spending explains revenue weakly."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`adjusted` düzeltilmiş gelirdir: ilk üç değer 2,72, 0,75 ve 2,13.",
+    "en": "`adjusted` is the adjusted revenue: the first three values are 2.72, 0.75 and 2.13."
+   },
+   "why": {
+    "tr": "Her gelirden `theta × (x − ortalama x)` çıkarıldı. İlk kullanıcı 0 TL harcadı ama deney öncesi harcaması ortalamanın (yaklaşık 132 TL) altındaydı; bu yüzden değeri 2,72'ye yukarı çekildi.",
+    "en": "`theta × (x − mean of x)` was subtracted from each revenue. The first user spent 0 TL, but their spending before the experiment was below the average (about 132 TL), so the value was pulled up to 2.72."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Döngü başlar: `values` ilk olarak ham gelir `y` olur.",
+    "en": "The loop starts: `values` first becomes the raw revenue `y`."
+   },
+   "why": {
+    "tr": "Aynı karşılaştırma iki kez yapılacak: ham gelirle ve düzeltilmiş gelirle.",
+    "en": "The same comparison will be made twice: with the raw revenue and with the adjusted revenue."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`welch` B ile A'nın gelir ortalamalarını karşılaştırır: istatistik 3,20, p yaklaşık 0,0014.",
+    "en": "`welch` compares the revenue means of B and A: statistic 3.20, p about 0.0014."
+   },
+   "why": {
+    "tr": "Welch testi iki grubun değişkenliği farklı olsa da çalışır (`equal_var=False`). İstatistik ne kadar büyükse fark o kadar şaşırtıcı.",
+    "en": "The Welch test works even when the two groups vary differently (`equal_var=False`). The larger the statistic, the more surprising the gap."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`diff` yaklaşık 1,014 olur: B'de kullanıcı başına gelir 1,01 TL fazla.",
+    "en": "`diff` becomes about 1.014: revenue per user is 1.01 TL higher in B."
+   },
+   "why": {
+    "tr": "`values[is_b]` B'dekilerin, `values[~is_b]` A'dakilerin gelirini seçer; ortalamalarının farkı alınır.",
+    "en": "`values[is_b]` picks the revenue of those in B and `values[~is_b]` of those in A; the difference of their means is taken."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Ham gelir için `1.01 0.0014` yazılır.",
+    "en": "`1.01 0.0014` is printed for the raw revenue."
+   },
+   "why": {
+    "tr": "Fark 1,01 TL, p 0,0014.",
+    "en": "The difference is 1.01 TL, p is 0.0014."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "İkinci tur: `values` şimdi düzeltilmiş gelir `adjusted`.",
+    "en": "Second pass: `values` is now the adjusted revenue `adjusted`."
+   },
+   "why": {
+    "tr": "Aynı üç satır bu kez düzeltilmiş veriyle çalışacak.",
+    "en": "The same three lines will now run with the adjusted data."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`welch` yeniden hesaplanır: istatistik 3,34, p yaklaşık 0,00085.",
+    "en": "`welch` is worked out again: statistic 3.34, p about 0.00085."
+   },
+   "why": {
+    "tr": "İstatistik 3,20'den 3,34'e çıktı: aynı fark, daha az gürültü.",
+    "en": "The statistic rose from 3.20 to 3.34: the same gap, less noise."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`diff` yaklaşık 1,034 olur.",
+    "en": "`diff` becomes about 1.034."
+   },
+   "why": {
+    "tr": "Fark yaklaşık aynı kaldı. Düzeltme farkın kendisini değil, gürültüyü azaltır.",
+    "en": "The gap stayed about the same. The adjustment reduces the noise, not the gap itself."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Düzeltilmiş gelir için `1.03 0.0009` yazılır.",
+    "en": "`1.03 0.0009` is printed for the adjusted revenue."
+   },
+   "why": {
+    "tr": "p 0,0014'ten 0,0009'a indi: CUPED sonucu biraz daha kesinleştirdi.",
+    "en": "p dropped from 0.0014 to 0.0009: CUPED made the result slightly more certain."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "1.03 0.0009",
+     "1.03 0.0140",
+     "1.01 0.0014"
+    ],
+    "q": {
+     "tr": "Aynı karşılaştırma şimdi düzeltilmiş gelirle yapılıyor. Gürültü biraz azaldı. Ne yazar?",
+     "en": "The same comparison is now made with the adjusted revenue. The noise is slightly lower. What is printed?"
+    },
+    "explain": {
+     "tr": "Fark yaklaşık aynı (1,03), gürültü azaldığı için p küçülür: 0,0009. `1.01 0.0014` ham gelirin sonucuydu, bir önceki turda yazıldı.",
+     "en": "The gap is about the same (1.03), and with less noise p gets smaller: 0.0009. `1.01 0.0014` was the raw revenue's result, printed in the previous pass."
+    }
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`values` listesi bitti, döngü sona erer.",
+    "en": "The tuple of `values` is finished, so the loop ends."
+   },
+   "why": {
+    "tr": "İki karşılaştırma da yapıldı.",
+    "en": "Both comparisons are done."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`0.21 0.957` yazılır: gelir ile geçmiş harcamanın korelasyonu ve düzeltilmiş verinin kalan değişkenlik oranı.",
+    "en": "`0.21 0.957` is printed: the correlation between revenue and past spending, and the remaining variance share of the adjusted data."
+   },
+   "why": {
+    "tr": "Korelasyon zayıf (0,21), bu yüzden CUPED değişkenliğin yalnızca yaklaşık %4,3'ünü siliyor (1 − 0,957). Kazanç küçük ama bedava; gelir yine de ikincil metrik kalır.",
+    "en": "The correlation is weak (0.21), so CUPED removes only about 4.3% of the variance (1 − 0.957). The gain is small but free; revenue still stays a secondary metric."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "0.21 0.957",
+     "0.21 0.437",
+     "0.21 0.043"
+    ],
+    "q": {
+     "tr": "Geçmiş harcama ile gelir arasındaki korelasyon zayıf: yaklaşık 0,21. Birinci sayı korelasyon, ikincisi düzeltilmiş verinin kalan varyans oranı. Ne yazar?",
+     "en": "The correlation between past spending and revenue is weak: about 0.21. The first number is the correlation, the second is the share of variance left in the adjusted data. What is printed?"
+    },
+    "explain": {
+     "tr": "Kalan pay 1 − ρ² ≈ 0,957 (ρ² yaklaşık 0,043): neredeyse hiçbir şey silinmedi. 0,437 ρ = 0,75 gibi güçlü bir ilişkide çıkardı. 0,043 silinen paydır, kalan değil.",
+     "en": "The remaining share is 1 − ρ² ≈ 0.957 (ρ² is about 0.043): almost nothing was removed. 0.437 would come with a strong link such as ρ = 0.75. 0.043 is the removed share, not the remainder."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_capstone": {
+       "r": "make_capstone",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 40000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "pre_spend",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'K00001'",
+          "4",
+          "'B'",
+          "'mobile'",
+          "50.9",
+          "0"
+         ],
+         [
+          "'K00002'",
+          "5",
+          "'B'",
+          "'mobile'",
+          "109.45",
+          "0"
+         ],
+         [
+          "'K00003'",
+          "12",
+          "'A'",
+          "'desktop'",
+          "68.31",
+          "0"
+         ],
+         [
+          "'K00004'",
+          "9",
+          "'B'",
+          "'mobile'",
+          "64.37",
+          "1"
+         ],
+         [
+          "'K00005'",
+          "13",
+          "'A'",
+          "'mobile'",
+          "0.0",
+          "1"
+         ],
+         [
+          "'K00006'",
+          "3",
+          "'B'",
+          "'mobile'",
+          "0.0",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 0., 0., 0.], shape=(40000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "216.87",
+        "56.58",
+        "0.0",
+        "72.45",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_capstone": {
+       "r": "make_capstone",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 40000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "pre_spend",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'K00001'",
+          "4",
+          "'B'",
+          "'mobile'",
+          "50.9",
+          "0"
+         ],
+         [
+          "'K00002'",
+          "5",
+          "'B'",
+          "'mobile'",
+          "109.45",
+          "0"
+         ],
+         [
+          "'K00003'",
+          "12",
+          "'A'",
+          "'desktop'",
+          "68.31",
+          "0"
+         ],
+         [
+          "'K00004'",
+          "9",
+          "'B'",
+          "'mobile'",
+          "64.37",
+          "1"
+         ],
+         [
+          "'K00005'",
+          "13",
+          "'A'",
+          "'mobile'",
+          "0.0",
+          "1"
+         ],
+         [
+          "'K00006'",
+          "3",
+          "'B'",
+          "'mobile'",
+          "0.0",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 0., 0., 0.], shape=(40000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "216.87",
+        "56.58",
+        "0.0",
+        "72.45",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "array([ 50.9 , 109.45, 68.31, ..., 27.65, 34.01, 0. ], shap…",
+       "t": "ndarray",
+       "items": [
+        "50.9",
+        "109.45",
+        "68.31",
+        "64.37",
+        "0.0",
+        "0.0",
+        "490.69",
+        "38.67",
+        "225.11",
+        "126.57",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_capstone": {
+       "r": "make_capstone",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 40000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "pre_spend",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'K00001'",
+          "4",
+          "'B'",
+          "'mobile'",
+          "50.9",
+          "0"
+         ],
+         [
+          "'K00002'",
+          "5",
+          "'B'",
+          "'mobile'",
+          "109.45",
+          "0"
+         ],
+         [
+          "'K00003'",
+          "12",
+          "'A'",
+          "'desktop'",
+          "68.31",
+          "0"
+         ],
+         [
+          "'K00004'",
+          "9",
+          "'B'",
+          "'mobile'",
+          "64.37",
+          "1"
+         ],
+         [
+          "'K00005'",
+          "13",
+          "'A'",
+          "'mobile'",
+          "0.0",
+          "1"
+         ],
+         [
+          "'K00006'",
+          "3",
+          "'B'",
+          "'mobile'",
+          "0.0",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 0., 0., 0.], shape=(40000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "216.87",
+        "56.58",
+        "0.0",
+        "72.45",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "array([ 50.9 , 109.45, 68.31, ..., 27.65, 34.01, 0. ], shap…",
+       "t": "ndarray",
+       "items": [
+        "50.9",
+        "109.45",
+        "68.31",
+        "64.37",
+        "0.0",
+        "0.0",
+        "490.69",
+        "38.67",
+        "225.11",
+        "126.57",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "is_b": {
+       "r": "array([ True, True, False, ..., False, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_capstone": {
+       "r": "make_capstone",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 40000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "pre_spend",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'K00001'",
+          "4",
+          "'B'",
+          "'mobile'",
+          "50.9",
+          "0"
+         ],
+         [
+          "'K00002'",
+          "5",
+          "'B'",
+          "'mobile'",
+          "109.45",
+          "0"
+         ],
+         [
+          "'K00003'",
+          "12",
+          "'A'",
+          "'desktop'",
+          "68.31",
+          "0"
+         ],
+         [
+          "'K00004'",
+          "9",
+          "'B'",
+          "'mobile'",
+          "64.37",
+          "1"
+         ],
+         [
+          "'K00005'",
+          "13",
+          "'A'",
+          "'mobile'",
+          "0.0",
+          "1"
+         ],
+         [
+          "'K00006'",
+          "3",
+          "'B'",
+          "'mobile'",
+          "0.0",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 0., 0., 0.], shape=(40000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "216.87",
+        "56.58",
+        "0.0",
+        "72.45",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "array([ 50.9 , 109.45, 68.31, ..., 27.65, 34.01, 0. ], shap…",
+       "t": "ndarray",
+       "items": [
+        "50.9",
+        "109.45",
+        "68.31",
+        "64.37",
+        "0.0",
+        "0.0",
+        "490.69",
+        "38.67",
+        "225.11",
+        "126.57",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "is_b": {
+       "r": "array([ True, True, False, ..., False, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "theta": {
+       "r": "0.03355963753260802",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_capstone": {
+       "r": "make_capstone",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 40000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "pre_spend",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'K00001'",
+          "4",
+          "'B'",
+          "'mobile'",
+          "50.9",
+          "0"
+         ],
+         [
+          "'K00002'",
+          "5",
+          "'B'",
+          "'mobile'",
+          "109.45",
+          "0"
+         ],
+         [
+          "'K00003'",
+          "12",
+          "'A'",
+          "'desktop'",
+          "68.31",
+          "0"
+         ],
+         [
+          "'K00004'",
+          "9",
+          "'B'",
+          "'mobile'",
+          "64.37",
+          "1"
+         ],
+         [
+          "'K00005'",
+          "13",
+          "'A'",
+          "'mobile'",
+          "0.0",
+          "1"
+         ],
+         [
+          "'K00006'",
+          "3",
+          "'B'",
+          "'mobile'",
+          "0.0",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 0., 0., 0.], shape=(40000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "216.87",
+        "56.58",
+        "0.0",
+        "72.45",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "array([ 50.9 , 109.45, 68.31, ..., 27.65, 34.01, 0. ], shap…",
+       "t": "ndarray",
+       "items": [
+        "50.9",
+        "109.45",
+        "68.31",
+        "64.37",
+        "0.0",
+        "0.0",
+        "490.69",
+        "38.67",
+        "225.11",
+        "126.57",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "is_b": {
+       "r": "array([ True, True, False, ..., False, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "theta": {
+       "r": "0.03355963753260802",
+       "t": "float64"
+      },
+      "adjusted": {
+       "r": "array([2.71831135, 0.75339457, 2.13403806, ..., 3.49857292,…",
+       "t": "ndarray",
+       "items": [
+        "2.7183113517395783",
+        "0.7533945742053784",
+        "2.1340380622968724",
+        "219.13626303417536",
+        "61.00649690214932",
+        "4.426496902149327",
+        "60.4091183612739",
+        "3.1287457187633745",
+        "-3.128113102816066",
+        "0.17885357964712936",
+        "4.426496902149327",
+        "4.426496902149327",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_capstone": {
+       "r": "make_capstone",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 40000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "pre_spend",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'K00001'",
+          "4",
+          "'B'",
+          "'mobile'",
+          "50.9",
+          "0"
+         ],
+         [
+          "'K00002'",
+          "5",
+          "'B'",
+          "'mobile'",
+          "109.45",
+          "0"
+         ],
+         [
+          "'K00003'",
+          "12",
+          "'A'",
+          "'desktop'",
+          "68.31",
+          "0"
+         ],
+         [
+          "'K00004'",
+          "9",
+          "'B'",
+          "'mobile'",
+          "64.37",
+          "1"
+         ],
+         [
+          "'K00005'",
+          "13",
+          "'A'",
+          "'mobile'",
+          "0.0",
+          "1"
+         ],
+         [
+          "'K00006'",
+          "3",
+          "'B'",
+          "'mobile'",
+          "0.0",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 0., 0., 0.], shape=(40000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "216.87",
+        "56.58",
+        "0.0",
+        "72.45",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "array([ 50.9 , 109.45, 68.31, ..., 27.65, 34.01, 0. ], shap…",
+       "t": "ndarray",
+       "items": [
+        "50.9",
+        "109.45",
+        "68.31",
+        "64.37",
+        "0.0",
+        "0.0",
+        "490.69",
+        "38.67",
+        "225.11",
+        "126.57",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "is_b": {
+       "r": "array([ True, True, False, ..., False, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "theta": {
+       "r": "0.03355963753260802",
+       "t": "float64"
+      },
+      "adjusted": {
+       "r": "array([2.71831135, 0.75339457, 2.13403806, ..., 3.49857292,…",
+       "t": "ndarray",
+       "items": [
+        "2.7183113517395783",
+        "0.7533945742053784",
+        "2.1340380622968724",
+        "219.13626303417536",
+        "61.00649690214932",
+        "4.426496902149327",
+        "60.4091183612739",
+        "3.1287457187633745",
+        "-3.128113102816066",
+        "0.17885357964712936",
+        "4.426496902149327",
+        "4.426496902149327",
+        "…"
+       ]
+      },
+      "values": {
+       "r": "array([0., 0., 0., ..., 0., 0., 0.], shape=(40000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "216.87",
+        "56.58",
+        "0.0",
+        "72.45",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_capstone": {
+       "r": "make_capstone",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 40000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "pre_spend",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'K00001'",
+          "4",
+          "'B'",
+          "'mobile'",
+          "50.9",
+          "0"
+         ],
+         [
+          "'K00002'",
+          "5",
+          "'B'",
+          "'mobile'",
+          "109.45",
+          "0"
+         ],
+         [
+          "'K00003'",
+          "12",
+          "'A'",
+          "'desktop'",
+          "68.31",
+          "0"
+         ],
+         [
+          "'K00004'",
+          "9",
+          "'B'",
+          "'mobile'",
+          "64.37",
+          "1"
+         ],
+         [
+          "'K00005'",
+          "13",
+          "'A'",
+          "'mobile'",
+          "0.0",
+          "1"
+         ],
+         [
+          "'K00006'",
+          "3",
+          "'B'",
+          "'mobile'",
+          "0.0",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 0., 0., 0.], shape=(40000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "216.87",
+        "56.58",
+        "0.0",
+        "72.45",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "array([ 50.9 , 109.45, 68.31, ..., 27.65, 34.01, 0. ], shap…",
+       "t": "ndarray",
+       "items": [
+        "50.9",
+        "109.45",
+        "68.31",
+        "64.37",
+        "0.0",
+        "0.0",
+        "490.69",
+        "38.67",
+        "225.11",
+        "126.57",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "is_b": {
+       "r": "array([ True, True, False, ..., False, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "theta": {
+       "r": "0.03355963753260802",
+       "t": "float64"
+      },
+      "adjusted": {
+       "r": "array([2.71831135, 0.75339457, 2.13403806, ..., 3.49857292,…",
+       "t": "ndarray",
+       "items": [
+        "2.7183113517395783",
+        "0.7533945742053784",
+        "2.1340380622968724",
+        "219.13626303417536",
+        "61.00649690214932",
+        "4.426496902149327",
+        "60.4091183612739",
+        "3.1287457187633745",
+        "-3.128113102816066",
+        "0.17885357964712936",
+        "4.426496902149327",
+        "4.426496902149327",
+        "…"
+       ]
+      },
+      "values": {
+       "r": "array([0., 0., 0., ..., 0., 0., 0.], shape=(40000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "216.87",
+        "56.58",
+        "0.0",
+        "72.45",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "welch": {
+       "r": "TtestResult(statistic=np.float64(3.1971481015490206), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "3.1971481015490206",
+        "0.001389017542898555"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_capstone": {
+       "r": "make_capstone",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 40000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "pre_spend",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'K00001'",
+          "4",
+          "'B'",
+          "'mobile'",
+          "50.9",
+          "0"
+         ],
+         [
+          "'K00002'",
+          "5",
+          "'B'",
+          "'mobile'",
+          "109.45",
+          "0"
+         ],
+         [
+          "'K00003'",
+          "12",
+          "'A'",
+          "'desktop'",
+          "68.31",
+          "0"
+         ],
+         [
+          "'K00004'",
+          "9",
+          "'B'",
+          "'mobile'",
+          "64.37",
+          "1"
+         ],
+         [
+          "'K00005'",
+          "13",
+          "'A'",
+          "'mobile'",
+          "0.0",
+          "1"
+         ],
+         [
+          "'K00006'",
+          "3",
+          "'B'",
+          "'mobile'",
+          "0.0",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 0., 0., 0.], shape=(40000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "216.87",
+        "56.58",
+        "0.0",
+        "72.45",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "array([ 50.9 , 109.45, 68.31, ..., 27.65, 34.01, 0. ], shap…",
+       "t": "ndarray",
+       "items": [
+        "50.9",
+        "109.45",
+        "68.31",
+        "64.37",
+        "0.0",
+        "0.0",
+        "490.69",
+        "38.67",
+        "225.11",
+        "126.57",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "is_b": {
+       "r": "array([ True, True, False, ..., False, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "theta": {
+       "r": "0.03355963753260802",
+       "t": "float64"
+      },
+      "adjusted": {
+       "r": "array([2.71831135, 0.75339457, 2.13403806, ..., 3.49857292,…",
+       "t": "ndarray",
+       "items": [
+        "2.7183113517395783",
+        "0.7533945742053784",
+        "2.1340380622968724",
+        "219.13626303417536",
+        "61.00649690214932",
+        "4.426496902149327",
+        "60.4091183612739",
+        "3.1287457187633745",
+        "-3.128113102816066",
+        "0.17885357964712936",
+        "4.426496902149327",
+        "4.426496902149327",
+        "…"
+       ]
+      },
+      "values": {
+       "r": "array([0., 0., 0., ..., 0., 0., 0.], shape=(40000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "216.87",
+        "56.58",
+        "0.0",
+        "72.45",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "welch": {
+       "r": "TtestResult(statistic=np.float64(3.1971481015490206), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "3.1971481015490206",
+        "0.001389017542898555"
+       ]
+      },
+      "diff": {
+       "r": "1.013567711060741",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_capstone": {
+       "r": "make_capstone",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 40000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "pre_spend",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'K00001'",
+          "4",
+          "'B'",
+          "'mobile'",
+          "50.9",
+          "0"
+         ],
+         [
+          "'K00002'",
+          "5",
+          "'B'",
+          "'mobile'",
+          "109.45",
+          "0"
+         ],
+         [
+          "'K00003'",
+          "12",
+          "'A'",
+          "'desktop'",
+          "68.31",
+          "0"
+         ],
+         [
+          "'K00004'",
+          "9",
+          "'B'",
+          "'mobile'",
+          "64.37",
+          "1"
+         ],
+         [
+          "'K00005'",
+          "13",
+          "'A'",
+          "'mobile'",
+          "0.0",
+          "1"
+         ],
+         [
+          "'K00006'",
+          "3",
+          "'B'",
+          "'mobile'",
+          "0.0",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 0., 0., 0.], shape=(40000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "216.87",
+        "56.58",
+        "0.0",
+        "72.45",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "array([ 50.9 , 109.45, 68.31, ..., 27.65, 34.01, 0. ], shap…",
+       "t": "ndarray",
+       "items": [
+        "50.9",
+        "109.45",
+        "68.31",
+        "64.37",
+        "0.0",
+        "0.0",
+        "490.69",
+        "38.67",
+        "225.11",
+        "126.57",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "is_b": {
+       "r": "array([ True, True, False, ..., False, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "theta": {
+       "r": "0.03355963753260802",
+       "t": "float64"
+      },
+      "adjusted": {
+       "r": "array([2.71831135, 0.75339457, 2.13403806, ..., 3.49857292,…",
+       "t": "ndarray",
+       "items": [
+        "2.7183113517395783",
+        "0.7533945742053784",
+        "2.1340380622968724",
+        "219.13626303417536",
+        "61.00649690214932",
+        "4.426496902149327",
+        "60.4091183612739",
+        "3.1287457187633745",
+        "-3.128113102816066",
+        "0.17885357964712936",
+        "4.426496902149327",
+        "4.426496902149327",
+        "…"
+       ]
+      },
+      "values": {
+       "r": "array([0., 0., 0., ..., 0., 0., 0.], shape=(40000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "216.87",
+        "56.58",
+        "0.0",
+        "72.45",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "welch": {
+       "r": "TtestResult(statistic=np.float64(3.1971481015490206), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "3.1971481015490206",
+        "0.001389017542898555"
+       ]
+      },
+      "diff": {
+       "r": "1.013567711060741",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1.01 0.0014\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_capstone": {
+       "r": "make_capstone",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 40000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "pre_spend",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'K00001'",
+          "4",
+          "'B'",
+          "'mobile'",
+          "50.9",
+          "0"
+         ],
+         [
+          "'K00002'",
+          "5",
+          "'B'",
+          "'mobile'",
+          "109.45",
+          "0"
+         ],
+         [
+          "'K00003'",
+          "12",
+          "'A'",
+          "'desktop'",
+          "68.31",
+          "0"
+         ],
+         [
+          "'K00004'",
+          "9",
+          "'B'",
+          "'mobile'",
+          "64.37",
+          "1"
+         ],
+         [
+          "'K00005'",
+          "13",
+          "'A'",
+          "'mobile'",
+          "0.0",
+          "1"
+         ],
+         [
+          "'K00006'",
+          "3",
+          "'B'",
+          "'mobile'",
+          "0.0",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 0., 0., 0.], shape=(40000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "216.87",
+        "56.58",
+        "0.0",
+        "72.45",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "array([ 50.9 , 109.45, 68.31, ..., 27.65, 34.01, 0. ], shap…",
+       "t": "ndarray",
+       "items": [
+        "50.9",
+        "109.45",
+        "68.31",
+        "64.37",
+        "0.0",
+        "0.0",
+        "490.69",
+        "38.67",
+        "225.11",
+        "126.57",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "is_b": {
+       "r": "array([ True, True, False, ..., False, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "theta": {
+       "r": "0.03355963753260802",
+       "t": "float64"
+      },
+      "adjusted": {
+       "r": "array([2.71831135, 0.75339457, 2.13403806, ..., 3.49857292,…",
+       "t": "ndarray",
+       "items": [
+        "2.7183113517395783",
+        "0.7533945742053784",
+        "2.1340380622968724",
+        "219.13626303417536",
+        "61.00649690214932",
+        "4.426496902149327",
+        "60.4091183612739",
+        "3.1287457187633745",
+        "-3.128113102816066",
+        "0.17885357964712936",
+        "4.426496902149327",
+        "4.426496902149327",
+        "…"
+       ]
+      },
+      "values": {
+       "r": "array([2.71831135, 0.75339457, 2.13403806, ..., 3.49857292,…",
+       "t": "ndarray",
+       "items": [
+        "2.7183113517395783",
+        "0.7533945742053784",
+        "2.1340380622968724",
+        "219.13626303417536",
+        "61.00649690214932",
+        "4.426496902149327",
+        "60.4091183612739",
+        "3.1287457187633745",
+        "-3.128113102816066",
+        "0.17885357964712936",
+        "4.426496902149327",
+        "4.426496902149327",
+        "…"
+       ]
+      },
+      "welch": {
+       "r": "TtestResult(statistic=np.float64(3.1971481015490206), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "3.1971481015490206",
+        "0.001389017542898555"
+       ]
+      },
+      "diff": {
+       "r": "1.013567711060741",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1.01 0.0014\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_capstone": {
+       "r": "make_capstone",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 40000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "pre_spend",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'K00001'",
+          "4",
+          "'B'",
+          "'mobile'",
+          "50.9",
+          "0"
+         ],
+         [
+          "'K00002'",
+          "5",
+          "'B'",
+          "'mobile'",
+          "109.45",
+          "0"
+         ],
+         [
+          "'K00003'",
+          "12",
+          "'A'",
+          "'desktop'",
+          "68.31",
+          "0"
+         ],
+         [
+          "'K00004'",
+          "9",
+          "'B'",
+          "'mobile'",
+          "64.37",
+          "1"
+         ],
+         [
+          "'K00005'",
+          "13",
+          "'A'",
+          "'mobile'",
+          "0.0",
+          "1"
+         ],
+         [
+          "'K00006'",
+          "3",
+          "'B'",
+          "'mobile'",
+          "0.0",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 0., 0., 0.], shape=(40000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "216.87",
+        "56.58",
+        "0.0",
+        "72.45",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "array([ 50.9 , 109.45, 68.31, ..., 27.65, 34.01, 0. ], shap…",
+       "t": "ndarray",
+       "items": [
+        "50.9",
+        "109.45",
+        "68.31",
+        "64.37",
+        "0.0",
+        "0.0",
+        "490.69",
+        "38.67",
+        "225.11",
+        "126.57",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "is_b": {
+       "r": "array([ True, True, False, ..., False, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "theta": {
+       "r": "0.03355963753260802",
+       "t": "float64"
+      },
+      "adjusted": {
+       "r": "array([2.71831135, 0.75339457, 2.13403806, ..., 3.49857292,…",
+       "t": "ndarray",
+       "items": [
+        "2.7183113517395783",
+        "0.7533945742053784",
+        "2.1340380622968724",
+        "219.13626303417536",
+        "61.00649690214932",
+        "4.426496902149327",
+        "60.4091183612739",
+        "3.1287457187633745",
+        "-3.128113102816066",
+        "0.17885357964712936",
+        "4.426496902149327",
+        "4.426496902149327",
+        "…"
+       ]
+      },
+      "values": {
+       "r": "array([2.71831135, 0.75339457, 2.13403806, ..., 3.49857292,…",
+       "t": "ndarray",
+       "items": [
+        "2.7183113517395783",
+        "0.7533945742053784",
+        "2.1340380622968724",
+        "219.13626303417536",
+        "61.00649690214932",
+        "4.426496902149327",
+        "60.4091183612739",
+        "3.1287457187633745",
+        "-3.128113102816066",
+        "0.17885357964712936",
+        "4.426496902149327",
+        "4.426496902149327",
+        "…"
+       ]
+      },
+      "welch": {
+       "r": "TtestResult(statistic=np.float64(3.3353365191198594), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "3.3353365191198594",
+        "0.0008527382039265733"
+       ]
+      },
+      "diff": {
+       "r": "1.013567711060741",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1.01 0.0014\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_capstone": {
+       "r": "make_capstone",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 40000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "pre_spend",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'K00001'",
+          "4",
+          "'B'",
+          "'mobile'",
+          "50.9",
+          "0"
+         ],
+         [
+          "'K00002'",
+          "5",
+          "'B'",
+          "'mobile'",
+          "109.45",
+          "0"
+         ],
+         [
+          "'K00003'",
+          "12",
+          "'A'",
+          "'desktop'",
+          "68.31",
+          "0"
+         ],
+         [
+          "'K00004'",
+          "9",
+          "'B'",
+          "'mobile'",
+          "64.37",
+          "1"
+         ],
+         [
+          "'K00005'",
+          "13",
+          "'A'",
+          "'mobile'",
+          "0.0",
+          "1"
+         ],
+         [
+          "'K00006'",
+          "3",
+          "'B'",
+          "'mobile'",
+          "0.0",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 0., 0., 0.], shape=(40000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "216.87",
+        "56.58",
+        "0.0",
+        "72.45",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "array([ 50.9 , 109.45, 68.31, ..., 27.65, 34.01, 0. ], shap…",
+       "t": "ndarray",
+       "items": [
+        "50.9",
+        "109.45",
+        "68.31",
+        "64.37",
+        "0.0",
+        "0.0",
+        "490.69",
+        "38.67",
+        "225.11",
+        "126.57",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "is_b": {
+       "r": "array([ True, True, False, ..., False, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "theta": {
+       "r": "0.03355963753260802",
+       "t": "float64"
+      },
+      "adjusted": {
+       "r": "array([2.71831135, 0.75339457, 2.13403806, ..., 3.49857292,…",
+       "t": "ndarray",
+       "items": [
+        "2.7183113517395783",
+        "0.7533945742053784",
+        "2.1340380622968724",
+        "219.13626303417536",
+        "61.00649690214932",
+        "4.426496902149327",
+        "60.4091183612739",
+        "3.1287457187633745",
+        "-3.128113102816066",
+        "0.17885357964712936",
+        "4.426496902149327",
+        "4.426496902149327",
+        "…"
+       ]
+      },
+      "values": {
+       "r": "array([2.71831135, 0.75339457, 2.13403806, ..., 3.49857292,…",
+       "t": "ndarray",
+       "items": [
+        "2.7183113517395783",
+        "0.7533945742053784",
+        "2.1340380622968724",
+        "219.13626303417536",
+        "61.00649690214932",
+        "4.426496902149327",
+        "60.4091183612739",
+        "3.1287457187633745",
+        "-3.128113102816066",
+        "0.17885357964712936",
+        "4.426496902149327",
+        "4.426496902149327",
+        "…"
+       ]
+      },
+      "welch": {
+       "r": "TtestResult(statistic=np.float64(3.3353365191198594), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "3.3353365191198594",
+        "0.0008527382039265733"
+       ]
+      },
+      "diff": {
+       "r": "1.034202378747345",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1.01 0.0014\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_capstone": {
+       "r": "make_capstone",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 40000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "pre_spend",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'K00001'",
+          "4",
+          "'B'",
+          "'mobile'",
+          "50.9",
+          "0"
+         ],
+         [
+          "'K00002'",
+          "5",
+          "'B'",
+          "'mobile'",
+          "109.45",
+          "0"
+         ],
+         [
+          "'K00003'",
+          "12",
+          "'A'",
+          "'desktop'",
+          "68.31",
+          "0"
+         ],
+         [
+          "'K00004'",
+          "9",
+          "'B'",
+          "'mobile'",
+          "64.37",
+          "1"
+         ],
+         [
+          "'K00005'",
+          "13",
+          "'A'",
+          "'mobile'",
+          "0.0",
+          "1"
+         ],
+         [
+          "'K00006'",
+          "3",
+          "'B'",
+          "'mobile'",
+          "0.0",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 0., 0., 0.], shape=(40000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "216.87",
+        "56.58",
+        "0.0",
+        "72.45",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "array([ 50.9 , 109.45, 68.31, ..., 27.65, 34.01, 0. ], shap…",
+       "t": "ndarray",
+       "items": [
+        "50.9",
+        "109.45",
+        "68.31",
+        "64.37",
+        "0.0",
+        "0.0",
+        "490.69",
+        "38.67",
+        "225.11",
+        "126.57",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "is_b": {
+       "r": "array([ True, True, False, ..., False, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "theta": {
+       "r": "0.03355963753260802",
+       "t": "float64"
+      },
+      "adjusted": {
+       "r": "array([2.71831135, 0.75339457, 2.13403806, ..., 3.49857292,…",
+       "t": "ndarray",
+       "items": [
+        "2.7183113517395783",
+        "0.7533945742053784",
+        "2.1340380622968724",
+        "219.13626303417536",
+        "61.00649690214932",
+        "4.426496902149327",
+        "60.4091183612739",
+        "3.1287457187633745",
+        "-3.128113102816066",
+        "0.17885357964712936",
+        "4.426496902149327",
+        "4.426496902149327",
+        "…"
+       ]
+      },
+      "values": {
+       "r": "array([2.71831135, 0.75339457, 2.13403806, ..., 3.49857292,…",
+       "t": "ndarray",
+       "items": [
+        "2.7183113517395783",
+        "0.7533945742053784",
+        "2.1340380622968724",
+        "219.13626303417536",
+        "61.00649690214932",
+        "4.426496902149327",
+        "60.4091183612739",
+        "3.1287457187633745",
+        "-3.128113102816066",
+        "0.17885357964712936",
+        "4.426496902149327",
+        "4.426496902149327",
+        "…"
+       ]
+      },
+      "welch": {
+       "r": "TtestResult(statistic=np.float64(3.3353365191198594), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "3.3353365191198594",
+        "0.0008527382039265733"
+       ]
+      },
+      "diff": {
+       "r": "1.034202378747345",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1.01 0.0014\n1.03 0.0009\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_capstone": {
+       "r": "make_capstone",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 40000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "pre_spend",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'K00001'",
+          "4",
+          "'B'",
+          "'mobile'",
+          "50.9",
+          "0"
+         ],
+         [
+          "'K00002'",
+          "5",
+          "'B'",
+          "'mobile'",
+          "109.45",
+          "0"
+         ],
+         [
+          "'K00003'",
+          "12",
+          "'A'",
+          "'desktop'",
+          "68.31",
+          "0"
+         ],
+         [
+          "'K00004'",
+          "9",
+          "'B'",
+          "'mobile'",
+          "64.37",
+          "1"
+         ],
+         [
+          "'K00005'",
+          "13",
+          "'A'",
+          "'mobile'",
+          "0.0",
+          "1"
+         ],
+         [
+          "'K00006'",
+          "3",
+          "'B'",
+          "'mobile'",
+          "0.0",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 0., 0., 0.], shape=(40000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "216.87",
+        "56.58",
+        "0.0",
+        "72.45",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "array([ 50.9 , 109.45, 68.31, ..., 27.65, 34.01, 0. ], shap…",
+       "t": "ndarray",
+       "items": [
+        "50.9",
+        "109.45",
+        "68.31",
+        "64.37",
+        "0.0",
+        "0.0",
+        "490.69",
+        "38.67",
+        "225.11",
+        "126.57",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "is_b": {
+       "r": "array([ True, True, False, ..., False, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "theta": {
+       "r": "0.03355963753260802",
+       "t": "float64"
+      },
+      "adjusted": {
+       "r": "array([2.71831135, 0.75339457, 2.13403806, ..., 3.49857292,…",
+       "t": "ndarray",
+       "items": [
+        "2.7183113517395783",
+        "0.7533945742053784",
+        "2.1340380622968724",
+        "219.13626303417536",
+        "61.00649690214932",
+        "4.426496902149327",
+        "60.4091183612739",
+        "3.1287457187633745",
+        "-3.128113102816066",
+        "0.17885357964712936",
+        "4.426496902149327",
+        "4.426496902149327",
+        "…"
+       ]
+      },
+      "values": {
+       "r": "array([2.71831135, 0.75339457, 2.13403806, ..., 3.49857292,…",
+       "t": "ndarray",
+       "items": [
+        "2.7183113517395783",
+        "0.7533945742053784",
+        "2.1340380622968724",
+        "219.13626303417536",
+        "61.00649690214932",
+        "4.426496902149327",
+        "60.4091183612739",
+        "3.1287457187633745",
+        "-3.128113102816066",
+        "0.17885357964712936",
+        "4.426496902149327",
+        "4.426496902149327",
+        "…"
+       ]
+      },
+      "welch": {
+       "r": "TtestResult(statistic=np.float64(3.3353365191198594), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "3.3353365191198594",
+        "0.0008527382039265733"
+       ]
+      },
+      "diff": {
+       "r": "1.034202378747345",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1.01 0.0014\n1.03 0.0009\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_capstone": {
+       "r": "make_capstone",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 40000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "pre_spend",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'K00001'",
+          "4",
+          "'B'",
+          "'mobile'",
+          "50.9",
+          "0"
+         ],
+         [
+          "'K00002'",
+          "5",
+          "'B'",
+          "'mobile'",
+          "109.45",
+          "0"
+         ],
+         [
+          "'K00003'",
+          "12",
+          "'A'",
+          "'desktop'",
+          "68.31",
+          "0"
+         ],
+         [
+          "'K00004'",
+          "9",
+          "'B'",
+          "'mobile'",
+          "64.37",
+          "1"
+         ],
+         [
+          "'K00005'",
+          "13",
+          "'A'",
+          "'mobile'",
+          "0.0",
+          "1"
+         ],
+         [
+          "'K00006'",
+          "3",
+          "'B'",
+          "'mobile'",
+          "0.0",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0., 0., 0., ..., 0., 0., 0.], shape=(40000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.0",
+        "0.0",
+        "216.87",
+        "56.58",
+        "0.0",
+        "72.45",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "array([ 50.9 , 109.45, 68.31, ..., 27.65, 34.01, 0. ], shap…",
+       "t": "ndarray",
+       "items": [
+        "50.9",
+        "109.45",
+        "68.31",
+        "64.37",
+        "0.0",
+        "0.0",
+        "490.69",
+        "38.67",
+        "225.11",
+        "126.57",
+        "0.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "is_b": {
+       "r": "array([ True, True, False, ..., False, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "False",
+        "True",
+        "False",
+        "True",
+        "False",
+        "…"
+       ]
+      },
+      "theta": {
+       "r": "0.03355963753260802",
+       "t": "float64"
+      },
+      "adjusted": {
+       "r": "array([2.71831135, 0.75339457, 2.13403806, ..., 3.49857292,…",
+       "t": "ndarray",
+       "items": [
+        "2.7183113517395783",
+        "0.7533945742053784",
+        "2.1340380622968724",
+        "219.13626303417536",
+        "61.00649690214932",
+        "4.426496902149327",
+        "60.4091183612739",
+        "3.1287457187633745",
+        "-3.128113102816066",
+        "0.17885357964712936",
+        "4.426496902149327",
+        "4.426496902149327",
+        "…"
+       ]
+      },
+      "values": {
+       "r": "array([2.71831135, 0.75339457, 2.13403806, ..., 3.49857292,…",
+       "t": "ndarray",
+       "items": [
+        "2.7183113517395783",
+        "0.7533945742053784",
+        "2.1340380622968724",
+        "219.13626303417536",
+        "61.00649690214932",
+        "4.426496902149327",
+        "60.4091183612739",
+        "3.1287457187633745",
+        "-3.128113102816066",
+        "0.17885357964712936",
+        "4.426496902149327",
+        "4.426496902149327",
+        "…"
+       ]
+      },
+      "welch": {
+       "r": "TtestResult(statistic=np.float64(3.3353365191198594), pvalu…",
+       "t": "TtestResult",
+       "items": [
+        "3.3353365191198594",
+        "0.0008527382039265733"
+       ]
+      },
+      "diff": {
+       "r": "1.034202378747345",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1.01 0.0014\n1.03 0.0009\n0.21 0.957\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "make_capstone": {
+     "r": "make_capstone",
+     "t": "function"
+    },
+    "test": {
+     "r": "DataFrame 40000×8",
+     "t": "DataFrame",
+     "table": {
+      "cols": [
+       "user_id",
+       "day",
+       "group",
+       "platform",
+       "pre_spend",
+       "bought"
+      ],
+      "index": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "4",
+       "5"
+      ],
+      "rows": [
+       [
+        "'K00001'",
+        "4",
+        "'B'",
+        "'mobile'",
+        "50.9",
+        "0"
+       ],
+       [
+        "'K00002'",
+        "5",
+        "'B'",
+        "'mobile'",
+        "109.45",
+        "0"
+       ],
+       [
+        "'K00003'",
+        "12",
+        "'A'",
+        "'desktop'",
+        "68.31",
+        "0"
+       ],
+       [
+        "'K00004'",
+        "9",
+        "'B'",
+        "'mobile'",
+        "64.37",
+        "1"
+       ],
+       [
+        "'K00005'",
+        "13",
+        "'A'",
+        "'mobile'",
+        "0.0",
+        "1"
+       ],
+       [
+        "'K00006'",
+        "3",
+        "'B'",
+        "'mobile'",
+        "0.0",
+        "0"
+       ]
+      ],
+      "more": true
+     }
+    }
+   }
+  }
+ ]
+}

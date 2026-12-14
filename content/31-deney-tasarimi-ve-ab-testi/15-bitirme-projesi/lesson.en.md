@@ -95,6 +95,10 @@ for values in (y, adjusted):
 print(round(np.corrcoef(x, y)[0, 1], 2), round(adjusted.var() / y.var(), 3))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: cuped-bitirme -->
+
 ```text
 1.01 0.0014
 1.03 0.0009

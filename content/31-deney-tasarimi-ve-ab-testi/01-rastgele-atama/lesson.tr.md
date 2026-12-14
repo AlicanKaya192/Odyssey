@@ -26,6 +26,10 @@ print(round(users["sessions"][opted].mean(), 2),
       round(users["sessions"][~opted].mean(), 2))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: secim-yanliligi -->
+
 ```text
 0.185
 0.163 0.107

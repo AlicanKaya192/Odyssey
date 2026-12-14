@@ -38,6 +38,10 @@ def simulate(reps, lift, first_seed):
                      for s in seeds])
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gunluk-p -->
+
 `np.bincount` gives each day's user and purchase counts, `np.cumsum` the
 totals so far; z is the pooled z-test from the Comparing Proportions
 section. `simulate` repeats the same experiment with different seeds and

@@ -92,6 +92,10 @@ for values in (y, adjusted):
 print(round(np.corrcoef(x, y)[0, 1], 2), round(adjusted.var() / y.var(), 3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: cuped-bitirme -->
+
 ```text
 1.01 0.0014
 1.03 0.0009

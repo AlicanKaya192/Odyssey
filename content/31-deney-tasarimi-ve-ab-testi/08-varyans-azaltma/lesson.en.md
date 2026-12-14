@@ -69,6 +69,10 @@ print(round(rho, 3), round(adjusted.var() / minutes.var(), 3))
 print(compare(adjusted, is_b))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: cuped -->
+
 ```text
 0.75 0.437
 (1.04, 0.235, 0.0)

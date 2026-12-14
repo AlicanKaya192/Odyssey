@@ -27,6 +27,10 @@ p = proportions_ztest([k["B"], k["A"]], [n["B"], n["A"]])[1]
 print(f"{p:.1e}")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: basit-ortalama-tuzagi -->
+
 ```text
          mean   size
 group               

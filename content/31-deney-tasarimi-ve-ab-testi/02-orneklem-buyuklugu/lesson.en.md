@@ -27,6 +27,10 @@ for col in ["bought", "minutes", "revenue"]:
     print(col, round(mean, 3), round(sd, 3), needed[col])
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ayni-etki -->
+
 ```text
 bought 0.117 0.322 47209
 minutes 21.096 23.273 7643

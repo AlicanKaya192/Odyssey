@@ -31,6 +31,10 @@ market = make_market()
 print(lift(market, "requested"), lift(market))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ag-etkisi -->
+
 ```text
 0.177 0.181
 ```

@@ -1,0 +1,1824 @@
+{
+ "paths": [
+  "31-deney-tasarimi-ve-ab-testi/08-varyans-azaltma/exercises/cuped-standard-error"
+ ],
+ "setup": [
+  "import numpy as np",
+  "from scipy import stats",
+  "from ab_data import make_engagement_test",
+  "",
+  "test = make_engagement_test()",
+  "is_b = (test[\"group\"] == \"B\").to_numpy()",
+  "minutes = test[\"minutes\"].to_numpy()",
+  "",
+  "",
+  "def compare(y, b):",
+  "    diff = y[b].mean() - y[~b].mean()",
+  "    se = np.sqrt(y[b].var(ddof=1) / b.sum() + y[~b].var(ddof=1) / (~b).sum())",
+  "    p = 2 * stats.norm.sf(abs(diff / se))",
+  "    return round(float(diff), 3), round(float(se), 3), round(float(p), 4)"
+ ],
+ "code": [
+  "pre = test[\"pre_minutes\"].to_numpy()",
+  "",
+  "",
+  "def cuped(y, x):",
+  "    theta = np.cov(x, y)[0, 1] / x.var(ddof=1)",
+  "    return y - theta * (x - x.mean())",
+  "",
+  "",
+  "rho = np.corrcoef(pre, minutes)[0, 1]",
+  "adjusted = cuped(minutes, pre)",
+  "print(round(rho, 3), round(adjusted.var() / minutes.var(), 3))",
+  "print(compare(adjusted, is_b))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`pre` her kullanıcının deneyden önceki iki haftadaki dakikalarını tutar.",
+    "en": "`pre` holds each user's minutes from the two weeks before the experiment."
+   },
+   "why": {
+    "tr": "Bu bilgi deneyden önce ölçüldü; B'den etkilenemez. Hazırlıkta `test`, `is_b`, `minutes` ve `compare` zaten kurulu.",
+    "en": "This was measured before the experiment, so B cannot affect it. `test`, `is_b`, `minutes` and `compare` are already set up."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`cuped` işlevi tanımlanır; henüz çalışmaz.",
+    "en": "The function `cuped` is defined; it does not run yet."
+   },
+   "why": {
+    "tr": "İşlev bir ölçütü (`y`) deney öncesi değerle (`x`) düzeltir. Amaç, kişiden kişiye değişen kısmı çıkarıp gürültüyü azaltmak.",
+    "en": "The function adjusts a metric (`y`) with its value before the experiment (`x`). The aim is to remove the part that differs from person to person and cut the noise."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`rho` yaklaşık 0,75 olur: deney öncesi ve deney sırasındaki dakikaların korelasyonu.",
+    "en": "`rho` becomes about 0.75: the correlation between the minutes before and during the experiment."
+   },
+   "why": {
+    "tr": "1'e yakın korelasyon, eski davranışın yeni davranışı iyi tahmin ettiği anlamına gelir. Çok kullanan kişi deneyde de çok kullanıyor.",
+    "en": "A correlation near 1 means the old behaviour predicts the new one well. Someone who used a lot before also uses a lot during the experiment."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`cuped(minutes, pre)` çağrılır: `y` deney sırasındaki, `x` deney öncesi dakikalardır.",
+    "en": "`cuped(minutes, pre)` is called: `y` is the minutes during the experiment and `x` the minutes before."
+   },
+   "why": {
+    "tr": "İşlev bu iki diziyi alıp her kullanıcı için düzeltilmiş bir değer üretecek.",
+    "en": "The function takes these two arrays and will produce an adjusted value for every user."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`theta` yaklaşık 0,749 olur.",
+    "en": "`theta` becomes about 0.749."
+   },
+   "why": {
+    "tr": "`theta`, deney öncesi dakika 1 artınca deney sırasındaki dakikanın ortalama ne kadar arttığını gösterir (doğrusal bir ilişkinin eğimi). Düzeltme bu oranda yapılır.",
+    "en": "`theta` shows how much the minutes during the experiment rise on average when the minutes before rise by 1 (the slope of a straight-line relation). The adjustment is made in this proportion."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     5,
+     4,
+     11
+    ],
+    "q": {
+     "tr": "`cuped(minutes, pre)` çağrıldı. Python şimdi hangi satıra gider?",
+     "en": "`cuped(minutes, pre)` was called. Which line does Python go to now?"
+    },
+    "explain": {
+     "tr": "İşlevin gövdesinin ilk satırına: 5. satır (`theta`). 4. satır yalnızca tanımdı; 11. satıra işlev bitince dönülür.",
+     "en": "To the first line of the function body: line 5 (`theta`). Line 4 was only the definition; line 11 comes back when the function ends."
+    }
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Her değerden `theta × (x − ortalama x)` çıkarılır.",
+    "en": "`theta × (x − mean of x)` is subtracted from each value."
+   },
+   "why": {
+    "tr": "Deney öncesi ortalamadan çok yukarıda olanın dakikası aşağı, çok aşağıda olanın yukarı çekilir. `x - x.mean()` değerlerinin ortalaması 0 olduğu için genel ortalama değişmez, yalnızca dağılım daralır.",
+    "en": "Someone far above the average before the experiment is pulled down, someone far below is pulled up. Since the values of `x - x.mean()` average 0, the overall mean does not change; only the spread narrows."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "İşlev düzeltilmiş dizisini döndürür; `adjusted` olur. İlk üç değer 14,1, 17,7 ve 41,5.",
+    "en": "The function returns the adjusted array, and it becomes `adjusted`. The first three values are 14.1, 17.7 and 41.5."
+   },
+   "why": {
+    "tr": "İlk kullanıcının dakikası 33,3'ten 14,1'e indi (deney öncesi çok kullanmıştı), ikincinin 6,1'den 17,7'ye çıktı (öncesi çok azdı). Kişiye bağlı fark silindi.",
+    "en": "The first user's minutes dropped from 33.3 to 14.1 (they used a lot before), the second's rose from 6.1 to 17.7 (they used very little before). The difference caused by the person is gone."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`0.75 0.437` yazılır: korelasyon ve düzeltilmiş verinin kalan değişkenliği.",
+    "en": "`0.75 0.437` is printed: the correlation and the remaining variance of the adjusted data."
+   },
+   "why": {
+    "tr": "Düzeltilmiş dakikaların değişkenliği (varyansı) eskisinin yaklaşık %43,7'si. Gürültünün yarıdan fazlası gitti. Aynı güç için gereken kullanıcı sayısı da yaklaşık bu oranda düşer.",
+    "en": "The variance of the adjusted minutes is about 43.7% of the old one. More than half of the noise is gone, and the number of users needed for the same power drops by about the same proportion."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "0.75 0.437",
+     "0.75 0.563",
+     "0.75 0.75"
+    ],
+    "q": {
+     "tr": "`rho` 0,75. Düzeltmeden sonra değişkenliğin ne kadarı (oran olarak) kalır? Kalan pay 1 − ρ² kadardır. Ekrana ne yazar?",
+     "en": "`rho` is 0.75. What share of the variance is left after the adjustment? The remaining share is 1 − ρ². What does it print?"
+    },
+    "explain": {
+     "tr": "ρ² = 0,5625 gürültünün açıklanan payıdır; kalan 1 − 0,5625 ≈ 0,44. 0,563 açıklanan paydır, kalan değil.",
+     "en": "ρ² = 0.5625 is the share of the noise that is explained; what is left is 1 − 0.5625 ≈ 0.44. 0.563 is the explained share, not the remainder."
+    }
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`compare(adjusted, is_b)` bir üçlü döndürür: fark 1,04 dakika, hata payı 0,235, p yaklaşık 0.",
+    "en": "`compare(adjusted, is_b)` returns three numbers: a difference of 1.04 minutes, a margin of error of 0.235 and a p-value of about 0."
+   },
+   "why": {
+    "tr": "Düzeltme farkın kendisini değiştirmez, çünkü `pre` deneyden önce ölçüldü ve iki grupta aynı ortalamaya sahip; yalnızca gürültüyü azaltır. Hata payı küçüldüğü için p çok küçük çıktı. CUPED'in kazancı budur.",
+    "en": "The adjustment does not change the difference itself, because `pre` was measured before the experiment and has the same mean in both groups; it only cuts the noise. With a smaller margin of error, p came out very small. That is the gain of CUPED."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_engagement_test": {
+       "r": "make_engagement_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 20000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pre_minutes",
+         "minutes",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'B'",
+          "52.9",
+          "33.3",
+          "5"
+         ],
+         [
+          "'U00002'",
+          "'B'",
+          "11.8",
+          "6.1",
+          "1"
+         ],
+         [
+          "'U00003'",
+          "'B'",
+          "34.8",
+          "47.1",
+          "7"
+         ],
+         [
+          "'U00004'",
+          "'B'",
+          "32.7",
+          "19.0",
+          "4"
+         ],
+         [
+          "'U00005'",
+          "'A'",
+          "19.4",
+          "19.5",
+          "4"
+         ],
+         [
+          "'U00006'",
+          "'A'",
+          "12.1",
+          "27.6",
+          "3"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "is_b": {
+       "r": "array([ True, True, True, ..., True, True, True], shape=(20…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "True",
+        "True",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      },
+      "minutes": {
+       "r": "array([33.3, 6.1, 47.1, ..., 14.3, 12.4, 37. ], shape=(2000…",
+       "t": "ndarray",
+       "items": [
+        "33.3",
+        "6.1",
+        "47.1",
+        "19.0",
+        "19.5",
+        "27.6",
+        "24.0",
+        "30.6",
+        "79.8",
+        "5.1",
+        "39.4",
+        "39.8",
+        "…"
+       ]
+      },
+      "compare": {
+       "r": "compare",
+       "t": "function"
+      },
+      "pre": {
+       "r": "array([52.9, 11.8, 34.8, ..., 10.6, 19.6, 34.5], shape=(200…",
+       "t": "ndarray",
+       "items": [
+        "52.9",
+        "11.8",
+        "34.8",
+        "32.7",
+        "19.4",
+        "12.1",
+        "10.7",
+        "10.1",
+        "48.5",
+        "3.9",
+        "23.8",
+        "22.6",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_engagement_test": {
+       "r": "make_engagement_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 20000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pre_minutes",
+         "minutes",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'B'",
+          "52.9",
+          "33.3",
+          "5"
+         ],
+         [
+          "'U00002'",
+          "'B'",
+          "11.8",
+          "6.1",
+          "1"
+         ],
+         [
+          "'U00003'",
+          "'B'",
+          "34.8",
+          "47.1",
+          "7"
+         ],
+         [
+          "'U00004'",
+          "'B'",
+          "32.7",
+          "19.0",
+          "4"
+         ],
+         [
+          "'U00005'",
+          "'A'",
+          "19.4",
+          "19.5",
+          "4"
+         ],
+         [
+          "'U00006'",
+          "'A'",
+          "12.1",
+          "27.6",
+          "3"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "is_b": {
+       "r": "array([ True, True, True, ..., True, True, True], shape=(20…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "True",
+        "True",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      },
+      "minutes": {
+       "r": "array([33.3, 6.1, 47.1, ..., 14.3, 12.4, 37. ], shape=(2000…",
+       "t": "ndarray",
+       "items": [
+        "33.3",
+        "6.1",
+        "47.1",
+        "19.0",
+        "19.5",
+        "27.6",
+        "24.0",
+        "30.6",
+        "79.8",
+        "5.1",
+        "39.4",
+        "39.8",
+        "…"
+       ]
+      },
+      "compare": {
+       "r": "compare",
+       "t": "function"
+      },
+      "pre": {
+       "r": "array([52.9, 11.8, 34.8, ..., 10.6, 19.6, 34.5], shape=(200…",
+       "t": "ndarray",
+       "items": [
+        "52.9",
+        "11.8",
+        "34.8",
+        "32.7",
+        "19.4",
+        "12.1",
+        "10.7",
+        "10.1",
+        "48.5",
+        "3.9",
+        "23.8",
+        "22.6",
+        "…"
+       ]
+      },
+      "cuped": {
+       "r": "cuped",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_engagement_test": {
+       "r": "make_engagement_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 20000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pre_minutes",
+         "minutes",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'B'",
+          "52.9",
+          "33.3",
+          "5"
+         ],
+         [
+          "'U00002'",
+          "'B'",
+          "11.8",
+          "6.1",
+          "1"
+         ],
+         [
+          "'U00003'",
+          "'B'",
+          "34.8",
+          "47.1",
+          "7"
+         ],
+         [
+          "'U00004'",
+          "'B'",
+          "32.7",
+          "19.0",
+          "4"
+         ],
+         [
+          "'U00005'",
+          "'A'",
+          "19.4",
+          "19.5",
+          "4"
+         ],
+         [
+          "'U00006'",
+          "'A'",
+          "12.1",
+          "27.6",
+          "3"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "is_b": {
+       "r": "array([ True, True, True, ..., True, True, True], shape=(20…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "True",
+        "True",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      },
+      "minutes": {
+       "r": "array([33.3, 6.1, 47.1, ..., 14.3, 12.4, 37. ], shape=(2000…",
+       "t": "ndarray",
+       "items": [
+        "33.3",
+        "6.1",
+        "47.1",
+        "19.0",
+        "19.5",
+        "27.6",
+        "24.0",
+        "30.6",
+        "79.8",
+        "5.1",
+        "39.4",
+        "39.8",
+        "…"
+       ]
+      },
+      "compare": {
+       "r": "compare",
+       "t": "function"
+      },
+      "pre": {
+       "r": "array([52.9, 11.8, 34.8, ..., 10.6, 19.6, 34.5], shape=(200…",
+       "t": "ndarray",
+       "items": [
+        "52.9",
+        "11.8",
+        "34.8",
+        "32.7",
+        "19.4",
+        "12.1",
+        "10.7",
+        "10.1",
+        "48.5",
+        "3.9",
+        "23.8",
+        "22.6",
+        "…"
+       ]
+      },
+      "cuped": {
+       "r": "cuped",
+       "t": "function"
+      },
+      "rho": {
+       "r": "0.7500280209970438",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_engagement_test": {
+       "r": "make_engagement_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 20000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pre_minutes",
+         "minutes",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'B'",
+          "52.9",
+          "33.3",
+          "5"
+         ],
+         [
+          "'U00002'",
+          "'B'",
+          "11.8",
+          "6.1",
+          "1"
+         ],
+         [
+          "'U00003'",
+          "'B'",
+          "34.8",
+          "47.1",
+          "7"
+         ],
+         [
+          "'U00004'",
+          "'B'",
+          "32.7",
+          "19.0",
+          "4"
+         ],
+         [
+          "'U00005'",
+          "'A'",
+          "19.4",
+          "19.5",
+          "4"
+         ],
+         [
+          "'U00006'",
+          "'A'",
+          "12.1",
+          "27.6",
+          "3"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "is_b": {
+       "r": "array([ True, True, True, ..., True, True, True], shape=(20…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "True",
+        "True",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      },
+      "minutes": {
+       "r": "array([33.3, 6.1, 47.1, ..., 14.3, 12.4, 37. ], shape=(2000…",
+       "t": "ndarray",
+       "items": [
+        "33.3",
+        "6.1",
+        "47.1",
+        "19.0",
+        "19.5",
+        "27.6",
+        "24.0",
+        "30.6",
+        "79.8",
+        "5.1",
+        "39.4",
+        "39.8",
+        "…"
+       ]
+      },
+      "compare": {
+       "r": "compare",
+       "t": "function"
+      },
+      "pre": {
+       "r": "array([52.9, 11.8, 34.8, ..., 10.6, 19.6, 34.5], shape=(200…",
+       "t": "ndarray",
+       "items": [
+        "52.9",
+        "11.8",
+        "34.8",
+        "32.7",
+        "19.4",
+        "12.1",
+        "10.7",
+        "10.1",
+        "48.5",
+        "3.9",
+        "23.8",
+        "22.6",
+        "…"
+       ]
+      },
+      "cuped": {
+       "r": "cuped",
+       "t": "function"
+      },
+      "rho": {
+       "r": "0.7500280209970438",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "cuped",
+     "vars": {
+      "y": {
+       "r": "array([33.3, 6.1, 47.1, ..., 14.3, 12.4, 37. ], shape=(2000…",
+       "t": "ndarray",
+       "items": [
+        "33.3",
+        "6.1",
+        "47.1",
+        "19.0",
+        "19.5",
+        "27.6",
+        "24.0",
+        "30.6",
+        "79.8",
+        "5.1",
+        "39.4",
+        "39.8",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "array([52.9, 11.8, 34.8, ..., 10.6, 19.6, 34.5], shape=(200…",
+       "t": "ndarray",
+       "items": [
+        "52.9",
+        "11.8",
+        "34.8",
+        "32.7",
+        "19.4",
+        "12.1",
+        "10.7",
+        "10.1",
+        "48.5",
+        "3.9",
+        "23.8",
+        "22.6",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_engagement_test": {
+       "r": "make_engagement_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 20000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pre_minutes",
+         "minutes",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'B'",
+          "52.9",
+          "33.3",
+          "5"
+         ],
+         [
+          "'U00002'",
+          "'B'",
+          "11.8",
+          "6.1",
+          "1"
+         ],
+         [
+          "'U00003'",
+          "'B'",
+          "34.8",
+          "47.1",
+          "7"
+         ],
+         [
+          "'U00004'",
+          "'B'",
+          "32.7",
+          "19.0",
+          "4"
+         ],
+         [
+          "'U00005'",
+          "'A'",
+          "19.4",
+          "19.5",
+          "4"
+         ],
+         [
+          "'U00006'",
+          "'A'",
+          "12.1",
+          "27.6",
+          "3"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "is_b": {
+       "r": "array([ True, True, True, ..., True, True, True], shape=(20…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "True",
+        "True",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      },
+      "minutes": {
+       "r": "array([33.3, 6.1, 47.1, ..., 14.3, 12.4, 37. ], shape=(2000…",
+       "t": "ndarray",
+       "items": [
+        "33.3",
+        "6.1",
+        "47.1",
+        "19.0",
+        "19.5",
+        "27.6",
+        "24.0",
+        "30.6",
+        "79.8",
+        "5.1",
+        "39.4",
+        "39.8",
+        "…"
+       ]
+      },
+      "compare": {
+       "r": "compare",
+       "t": "function"
+      },
+      "pre": {
+       "r": "array([52.9, 11.8, 34.8, ..., 10.6, 19.6, 34.5], shape=(200…",
+       "t": "ndarray",
+       "items": [
+        "52.9",
+        "11.8",
+        "34.8",
+        "32.7",
+        "19.4",
+        "12.1",
+        "10.7",
+        "10.1",
+        "48.5",
+        "3.9",
+        "23.8",
+        "22.6",
+        "…"
+       ]
+      },
+      "cuped": {
+       "r": "cuped",
+       "t": "function"
+      },
+      "rho": {
+       "r": "0.7500280209970438",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "cuped",
+     "vars": {
+      "y": {
+       "r": "array([33.3, 6.1, 47.1, ..., 14.3, 12.4, 37. ], shape=(2000…",
+       "t": "ndarray",
+       "items": [
+        "33.3",
+        "6.1",
+        "47.1",
+        "19.0",
+        "19.5",
+        "27.6",
+        "24.0",
+        "30.6",
+        "79.8",
+        "5.1",
+        "39.4",
+        "39.8",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "array([52.9, 11.8, 34.8, ..., 10.6, 19.6, 34.5], shape=(200…",
+       "t": "ndarray",
+       "items": [
+        "52.9",
+        "11.8",
+        "34.8",
+        "32.7",
+        "19.4",
+        "12.1",
+        "10.7",
+        "10.1",
+        "48.5",
+        "3.9",
+        "23.8",
+        "22.6",
+        "…"
+       ]
+      },
+      "theta": {
+       "r": "0.7487852907768779",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_engagement_test": {
+       "r": "make_engagement_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 20000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pre_minutes",
+         "minutes",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'B'",
+          "52.9",
+          "33.3",
+          "5"
+         ],
+         [
+          "'U00002'",
+          "'B'",
+          "11.8",
+          "6.1",
+          "1"
+         ],
+         [
+          "'U00003'",
+          "'B'",
+          "34.8",
+          "47.1",
+          "7"
+         ],
+         [
+          "'U00004'",
+          "'B'",
+          "32.7",
+          "19.0",
+          "4"
+         ],
+         [
+          "'U00005'",
+          "'A'",
+          "19.4",
+          "19.5",
+          "4"
+         ],
+         [
+          "'U00006'",
+          "'A'",
+          "12.1",
+          "27.6",
+          "3"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "is_b": {
+       "r": "array([ True, True, True, ..., True, True, True], shape=(20…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "True",
+        "True",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      },
+      "minutes": {
+       "r": "array([33.3, 6.1, 47.1, ..., 14.3, 12.4, 37. ], shape=(2000…",
+       "t": "ndarray",
+       "items": [
+        "33.3",
+        "6.1",
+        "47.1",
+        "19.0",
+        "19.5",
+        "27.6",
+        "24.0",
+        "30.6",
+        "79.8",
+        "5.1",
+        "39.4",
+        "39.8",
+        "…"
+       ]
+      },
+      "compare": {
+       "r": "compare",
+       "t": "function"
+      },
+      "pre": {
+       "r": "array([52.9, 11.8, 34.8, ..., 10.6, 19.6, 34.5], shape=(200…",
+       "t": "ndarray",
+       "items": [
+        "52.9",
+        "11.8",
+        "34.8",
+        "32.7",
+        "19.4",
+        "12.1",
+        "10.7",
+        "10.1",
+        "48.5",
+        "3.9",
+        "23.8",
+        "22.6",
+        "…"
+       ]
+      },
+      "cuped": {
+       "r": "cuped",
+       "t": "function"
+      },
+      "rho": {
+       "r": "0.7500280209970438",
+       "t": "float64"
+      }
+     }
+    },
+    {
+     "func": "cuped",
+     "vars": {
+      "y": {
+       "r": "array([33.3, 6.1, 47.1, ..., 14.3, 12.4, 37. ], shape=(2000…",
+       "t": "ndarray",
+       "items": [
+        "33.3",
+        "6.1",
+        "47.1",
+        "19.0",
+        "19.5",
+        "27.6",
+        "24.0",
+        "30.6",
+        "79.8",
+        "5.1",
+        "39.4",
+        "39.8",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "array([52.9, 11.8, 34.8, ..., 10.6, 19.6, 34.5], shape=(200…",
+       "t": "ndarray",
+       "items": [
+        "52.9",
+        "11.8",
+        "34.8",
+        "32.7",
+        "19.4",
+        "12.1",
+        "10.7",
+        "10.1",
+        "48.5",
+        "3.9",
+        "23.8",
+        "22.6",
+        "…"
+       ]
+      },
+      "theta": {
+       "r": "0.7487852907768779",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "array([14.10650645, 17.6815819 , 41.45952021, ..., 26.78012…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_engagement_test": {
+       "r": "make_engagement_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 20000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pre_minutes",
+         "minutes",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'B'",
+          "52.9",
+          "33.3",
+          "5"
+         ],
+         [
+          "'U00002'",
+          "'B'",
+          "11.8",
+          "6.1",
+          "1"
+         ],
+         [
+          "'U00003'",
+          "'B'",
+          "34.8",
+          "47.1",
+          "7"
+         ],
+         [
+          "'U00004'",
+          "'B'",
+          "32.7",
+          "19.0",
+          "4"
+         ],
+         [
+          "'U00005'",
+          "'A'",
+          "19.4",
+          "19.5",
+          "4"
+         ],
+         [
+          "'U00006'",
+          "'A'",
+          "12.1",
+          "27.6",
+          "3"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "is_b": {
+       "r": "array([ True, True, True, ..., True, True, True], shape=(20…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "True",
+        "True",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      },
+      "minutes": {
+       "r": "array([33.3, 6.1, 47.1, ..., 14.3, 12.4, 37. ], shape=(2000…",
+       "t": "ndarray",
+       "items": [
+        "33.3",
+        "6.1",
+        "47.1",
+        "19.0",
+        "19.5",
+        "27.6",
+        "24.0",
+        "30.6",
+        "79.8",
+        "5.1",
+        "39.4",
+        "39.8",
+        "…"
+       ]
+      },
+      "compare": {
+       "r": "compare",
+       "t": "function"
+      },
+      "pre": {
+       "r": "array([52.9, 11.8, 34.8, ..., 10.6, 19.6, 34.5], shape=(200…",
+       "t": "ndarray",
+       "items": [
+        "52.9",
+        "11.8",
+        "34.8",
+        "32.7",
+        "19.4",
+        "12.1",
+        "10.7",
+        "10.1",
+        "48.5",
+        "3.9",
+        "23.8",
+        "22.6",
+        "…"
+       ]
+      },
+      "cuped": {
+       "r": "cuped",
+       "t": "function"
+      },
+      "rho": {
+       "r": "0.7500280209970438",
+       "t": "float64"
+      },
+      "adjusted": {
+       "r": "array([14.10650645, 17.6815819 , 41.45952021, ..., 26.78012…",
+       "t": "ndarray",
+       "items": [
+        "14.106506447162808",
+        "17.681581898092492",
+        "41.459520210224305",
+        "14.931969320855742",
+        "25.39081368818822",
+        "38.95694631085943",
+        "36.40524571794706",
+        "43.45451689241319",
+        "63.901161726581066",
+        "22.596985695229833",
+        "41.99615840876996",
+        "43.29470075770221",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_engagement_test": {
+       "r": "make_engagement_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 20000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pre_minutes",
+         "minutes",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'B'",
+          "52.9",
+          "33.3",
+          "5"
+         ],
+         [
+          "'U00002'",
+          "'B'",
+          "11.8",
+          "6.1",
+          "1"
+         ],
+         [
+          "'U00003'",
+          "'B'",
+          "34.8",
+          "47.1",
+          "7"
+         ],
+         [
+          "'U00004'",
+          "'B'",
+          "32.7",
+          "19.0",
+          "4"
+         ],
+         [
+          "'U00005'",
+          "'A'",
+          "19.4",
+          "19.5",
+          "4"
+         ],
+         [
+          "'U00006'",
+          "'A'",
+          "12.1",
+          "27.6",
+          "3"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "is_b": {
+       "r": "array([ True, True, True, ..., True, True, True], shape=(20…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "True",
+        "True",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      },
+      "minutes": {
+       "r": "array([33.3, 6.1, 47.1, ..., 14.3, 12.4, 37. ], shape=(2000…",
+       "t": "ndarray",
+       "items": [
+        "33.3",
+        "6.1",
+        "47.1",
+        "19.0",
+        "19.5",
+        "27.6",
+        "24.0",
+        "30.6",
+        "79.8",
+        "5.1",
+        "39.4",
+        "39.8",
+        "…"
+       ]
+      },
+      "compare": {
+       "r": "compare",
+       "t": "function"
+      },
+      "pre": {
+       "r": "array([52.9, 11.8, 34.8, ..., 10.6, 19.6, 34.5], shape=(200…",
+       "t": "ndarray",
+       "items": [
+        "52.9",
+        "11.8",
+        "34.8",
+        "32.7",
+        "19.4",
+        "12.1",
+        "10.7",
+        "10.1",
+        "48.5",
+        "3.9",
+        "23.8",
+        "22.6",
+        "…"
+       ]
+      },
+      "cuped": {
+       "r": "cuped",
+       "t": "function"
+      },
+      "rho": {
+       "r": "0.7500280209970438",
+       "t": "float64"
+      },
+      "adjusted": {
+       "r": "array([14.10650645, 17.6815819 , 41.45952021, ..., 26.78012…",
+       "t": "ndarray",
+       "items": [
+        "14.106506447162808",
+        "17.681581898092492",
+        "41.459520210224305",
+        "14.931969320855742",
+        "25.39081368818822",
+        "38.95694631085943",
+        "36.40524571794706",
+        "43.45451689241319",
+        "63.901161726581066",
+        "22.596985695229833",
+        "41.99615840876996",
+        "43.29470075770221",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.75 0.437\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_engagement_test": {
+       "r": "make_engagement_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 20000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "group",
+         "pre_minutes",
+         "minutes",
+         "sessions"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'U00001'",
+          "'B'",
+          "52.9",
+          "33.3",
+          "5"
+         ],
+         [
+          "'U00002'",
+          "'B'",
+          "11.8",
+          "6.1",
+          "1"
+         ],
+         [
+          "'U00003'",
+          "'B'",
+          "34.8",
+          "47.1",
+          "7"
+         ],
+         [
+          "'U00004'",
+          "'B'",
+          "32.7",
+          "19.0",
+          "4"
+         ],
+         [
+          "'U00005'",
+          "'A'",
+          "19.4",
+          "19.5",
+          "4"
+         ],
+         [
+          "'U00006'",
+          "'A'",
+          "12.1",
+          "27.6",
+          "3"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "is_b": {
+       "r": "array([ True, True, True, ..., True, True, True], shape=(20…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "True",
+        "True",
+        "True",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      },
+      "minutes": {
+       "r": "array([33.3, 6.1, 47.1, ..., 14.3, 12.4, 37. ], shape=(2000…",
+       "t": "ndarray",
+       "items": [
+        "33.3",
+        "6.1",
+        "47.1",
+        "19.0",
+        "19.5",
+        "27.6",
+        "24.0",
+        "30.6",
+        "79.8",
+        "5.1",
+        "39.4",
+        "39.8",
+        "…"
+       ]
+      },
+      "compare": {
+       "r": "compare",
+       "t": "function"
+      },
+      "pre": {
+       "r": "array([52.9, 11.8, 34.8, ..., 10.6, 19.6, 34.5], shape=(200…",
+       "t": "ndarray",
+       "items": [
+        "52.9",
+        "11.8",
+        "34.8",
+        "32.7",
+        "19.4",
+        "12.1",
+        "10.7",
+        "10.1",
+        "48.5",
+        "3.9",
+        "23.8",
+        "22.6",
+        "…"
+       ]
+      },
+      "cuped": {
+       "r": "cuped",
+       "t": "function"
+      },
+      "rho": {
+       "r": "0.7500280209970438",
+       "t": "float64"
+      },
+      "adjusted": {
+       "r": "array([14.10650645, 17.6815819 , 41.45952021, ..., 26.78012…",
+       "t": "ndarray",
+       "items": [
+        "14.106506447162808",
+        "17.681581898092492",
+        "41.459520210224305",
+        "14.931969320855742",
+        "25.39081368818822",
+        "38.95694631085943",
+        "36.40524571794706",
+        "43.45451689241319",
+        "63.901161726581066",
+        "22.596985695229833",
+        "41.99615840876996",
+        "43.29470075770221",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.75 0.437\n(1.04, 0.235, 0.0)\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "make_engagement_test": {
+     "r": "make_engagement_test",
+     "t": "function"
+    },
+    "test": {
+     "r": "DataFrame 20000×5",
+     "t": "DataFrame",
+     "table": {
+      "cols": [
+       "user_id",
+       "group",
+       "pre_minutes",
+       "minutes",
+       "sessions"
+      ],
+      "index": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "4",
+       "5"
+      ],
+      "rows": [
+       [
+        "'U00001'",
+        "'B'",
+        "52.9",
+        "33.3",
+        "5"
+       ],
+       [
+        "'U00002'",
+        "'B'",
+        "11.8",
+        "6.1",
+        "1"
+       ],
+       [
+        "'U00003'",
+        "'B'",
+        "34.8",
+        "47.1",
+        "7"
+       ],
+       [
+        "'U00004'",
+        "'B'",
+        "32.7",
+        "19.0",
+        "4"
+       ],
+       [
+        "'U00005'",
+        "'A'",
+        "19.4",
+        "19.5",
+        "4"
+       ],
+       [
+        "'U00006'",
+        "'A'",
+        "12.1",
+        "27.6",
+        "3"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "is_b": {
+     "r": "array([ True, True, True, ..., True, True, True], shape=(20…",
+     "t": "ndarray",
+     "items": [
+      "True",
+      "True",
+      "True",
+      "True",
+      "False",
+      "False",
+      "True",
+      "True",
+      "False",
+      "False",
+      "False",
+      "False",
+      "…"
+     ]
+    },
+    "minutes": {
+     "r": "array([33.3, 6.1, 47.1, ..., 14.3, 12.4, 37. ], shape=(2000…",
+     "t": "ndarray",
+     "items": [
+      "33.3",
+      "6.1",
+      "47.1",
+      "19.0",
+      "19.5",
+      "27.6",
+      "24.0",
+      "30.6",
+      "79.8",
+      "5.1",
+      "39.4",
+      "39.8",
+      "…"
+     ]
+    },
+    "compare": {
+     "r": "compare",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

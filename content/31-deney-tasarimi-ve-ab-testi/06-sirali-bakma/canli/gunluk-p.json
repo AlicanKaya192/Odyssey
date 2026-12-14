@@ -1,0 +1,4206 @@
+{
+ "paths": [
+  "31-deney-tasarimi-ve-ab-testi/06-sirali-bakma/exercises/calibrated-threshold"
+ ],
+ "code": [
+  "import numpy as np",
+  "from scipy import stats",
+  "from ab_data import make_experiment",
+  "",
+  "",
+  "def daily_p(test, days=14):",
+  "    is_b = (test[\"group\"] == \"B\").to_numpy()",
+  "    day = test[\"day\"].to_numpy()",
+  "    bought = test[\"bought\"].to_numpy().astype(float)",
+  "    size = days + 1",
+  "    n_a = np.cumsum(np.bincount(day[~is_b], minlength=size))[1:]",
+  "    n_b = np.cumsum(np.bincount(day[is_b], minlength=size))[1:]",
+  "    k_a = np.cumsum(np.bincount(day[~is_b], bought[~is_b], size))[1:]",
+  "    k_b = np.cumsum(np.bincount(day[is_b], bought[is_b], size))[1:]",
+  "    pooled = (k_a + k_b) / (n_a + n_b)",
+  "    se = np.sqrt(pooled * (1 - pooled) * (1 / n_a + 1 / n_b))",
+  "    z = (k_b / n_b - k_a / n_a) / se",
+  "    return 2 * stats.norm.sf(np.abs(z))",
+  "",
+  "",
+  "def simulate(reps, lift, first_seed):",
+  "    seeds = range(first_seed, first_seed + reps)",
+  "    return np.array([daily_p(make_experiment(n=14000, seed=s, lift=lift))",
+  "                     for s in seeds])"
+ ],
+ "extra": [
+  "test = make_experiment(n=14000, seed=1000, lift=0.0)",
+  "print(daily_p(test).round(3))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`numpy` içe aktarılır.",
+    "en": "`numpy` is imported."
+   },
+   "why": {
+    "tr": "Günlük toplamları hesaplamak için `np.bincount` ve `np.cumsum` kullanılacak.",
+    "en": "`np.bincount` and `np.cumsum` will be used to work out the daily totals."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`scipy`'nin `stats` birimi içe aktarılır.",
+    "en": "`stats` from `scipy` is imported."
+   },
+   "why": {
+    "tr": "p değeri için normal dağılım gerekecek; o `stats.norm` içinde.",
+    "en": "The p-value needs the normal distribution, which lives in `stats.norm`."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Deney verisini üreten `make_experiment` içe aktarılır.",
+    "en": "`make_experiment`, which builds the experiment data, is imported."
+   },
+   "why": {
+    "tr": "Bölümün örnek deneyi bu işlevden gelir: 14 günlük bir A/B testi.",
+    "en": "The example experiment of this section comes from this function: a 14-day A/B test."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`daily_p` işlevi tanımlanır; henüz çalışmaz.",
+    "en": "The function `daily_p` is defined; it does not run yet."
+   },
+   "why": {
+    "tr": "İşlev, deneyin her gününün sonunda o güne kadar toplanan kullanıcılarla bir z testi yapar ve 14 p değeri döndürür.",
+    "en": "At the end of each day of the experiment, the function runs a z-test on the users collected so far and returns 14 p-values."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`simulate` işlevi tanımlanır; bu şemada çağrılmaz.",
+    "en": "The function `simulate` is defined; it is not called in this diagram."
+   },
+   "why": {
+    "tr": "Aynı deneyi farklı tohumlarla tekrarlar. Dersin sonraki kodlarında kullanılıyor; burada yalnızca tanımlanır.",
+    "en": "It repeats the same experiment with different seeds. The lesson uses it in later code; here it is only defined."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`test` kurulur: 14000 kullanıcılık bir deney. `lift=0.0`, B'nin gerçek etkisinin sıfır olduğunu söyler.",
+    "en": "`test` is created: an experiment with 14000 users. `lift=0.0` says B has no real effect."
+   },
+   "why": {
+    "tr": "Etkisi olmayan bir testte bile günlük p değerinin dalgalandığını görmek için. Bu ve sonraki satır dersin parçası değil, `daily_p`'yi denemek için eklendi.",
+    "en": "This shows that even in a test with no effect the daily p-value wanders. This line and the next one are not part of the lesson; they were added to try `daily_p`."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "`daily_p(test)` çağrılır: işlev `test`'i alır, `days` kendiliğinden 14 olur.",
+    "en": "`daily_p(test)` is called: the function receives `test`, and `days` becomes 14 by itself."
+   },
+   "why": {
+    "tr": "`days=14` varsayılan değerdir: parametreye değer verilmediği için tanımdaki 14 kullanılır.",
+    "en": "`days=14` is a default value: since no value was given, the 14 from the definition is used."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`is_b` her kullanıcı için B grubunda mı diye doğru ya da yanlış tutar.",
+    "en": "`is_b` holds, for every user, true or false: is this user in group B?"
+   },
+   "why": {
+    "tr": "B'dekiler `True`, A'dakiler `False`. Sonraki satırlar bu diziyle iki grubu ayırıyor.",
+    "en": "Users in B are `True`, users in A are `False`. The next lines use this array to tell the two groups apart."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     6,
+     7,
+     26
+    ],
+    "q": {
+     "tr": "`daily_p(test)` çağrıldı. Şimdi hangi satır çalışır?",
+     "en": "`daily_p(test)` was called. Which line runs now?"
+    },
+    "explain": {
+     "tr": "Çağrılınca Python işlevin gövdesine girer ve ilk satırı çalıştırır: 7. satır. 6. satır yalnızca tanımdı, 26. satıra işlev bitince dönülür.",
+     "en": "On a call Python enters the body of the function and runs its first line: line 7. Line 6 was only the definition, and line 26 comes back when the function ends."
+    }
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`day` her kullanıcının deneye girdiği günü tutar: 1 ile 14 arası.",
+    "en": "`day` holds the day each user entered the experiment: from 1 to 14."
+   },
+   "why": {
+    "tr": "Kullanıcılar günler içinde sırayla deneye giriyor; bu yüzden dizi 1'lerle başlar, 14'lerle biter.",
+    "en": "Users enter the experiment day by day, so the array starts with 1s and ends with 14s."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`bought` satın aldı mı bilgisini 1,0 ya da 0,0 olarak tutar.",
+    "en": "`bought` holds whether the user bought as 1.0 or 0.0."
+   },
+   "why": {
+    "tr": "Satın almalar toplanacağı için sayılar ondalık sayıya çevrildi.",
+    "en": "The numbers were converted to decimals because the purchases are going to be added up."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`size` 15 olur: `days + 1`.",
+    "en": "`size` becomes 15: `days + 1`."
+   },
+   "why": {
+    "tr": "`bincount` saymaya 0'dan başlar. Gün numaraları 1–14 olduğu için 0. gün de bir kutu ister; 14 gün için 15 kutu gerekir.",
+    "en": "`bincount` starts counting at 0. Day numbers are 1–14, so day 0 also gets a bin; 14 days need 15 bins."
+   },
+   "ask": {
+    "type": "value",
+    "var": "size",
+    "choices": [
+     "15",
+     "14",
+     "1"
+    ],
+    "q": {
+     "tr": "`days` 14. Bu satırdan sonra `size` kaç olur?",
+     "en": "`days` is 14. What is `size` after this line?"
+    },
+    "explain": {
+     "tr": "`days + 1`, yani 14 + 1 = 15. 14 yanlış olurdu: sayma 0'dan başladığı için kutular 0'dan 14'e kadar, toplam 15 tane.",
+     "en": "`days + 1` is 14 + 1 = 15. 14 would be wrong: counting starts at 0, so the bins run from 0 to 14, which makes 15."
+    }
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`n_a`, A grubunun birikmiş kullanıcı sayısıdır: 1. günün sonunda 492, 2. günün sonunda 954, 3. günün sonunda 1444...",
+    "en": "`n_a` is the running total of users in group A: 492 after day 1, 954 after day 2, 1444 after day 3..."
+   },
+   "why": {
+    "tr": "`bincount` her günün kullanıcı sayısını verir, `cumsum` bunları üst üste toplar. `[1:]` 0. günü atar. Sonuç 14 değer: her günün sonunda o güne kadarki toplam.",
+    "en": "`bincount` gives each day's user count and `cumsum` adds them up as it goes. `[1:]` drops day 0. The result is 14 values: the total so far at the end of each day."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`n_b`, B grubu için aynı toplamdır: 516, 1024, 1523...",
+    "en": "`n_b` is the same running total for group B: 516, 1024, 1523..."
+   },
+   "why": {
+    "tr": "Kullanıcılar yaklaşık yarı yarıya iki gruba bölünmüş: her gün iki sayı birbirine yakın.",
+    "en": "Users were split roughly half and half, so the two numbers stay close every day."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`k_a`, A grubunda birikmiş alıcı sayısıdır: 51, 113, 169...",
+    "en": "`k_a` is the running number of buyers in group A: 51, 113, 169..."
+   },
+   "why": {
+    "tr": "`bincount`'a ağırlık olarak `bought` verildiği için her günün satın alma sayısı bulunur; `cumsum` onları biriktirir.",
+    "en": "Because `bought` is given to `bincount` as weights, it finds each day's number of purchases, and `cumsum` adds them up."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`k_b`, B grubu için aynı toplamdır: 71, 124, 184...",
+    "en": "`k_b` is the same running total for group B: 71, 124, 184..."
+   },
+   "why": {
+    "tr": "İlk günde B'de 71, A'da 51 alıcı var: B'nin önde olması şans, çünkü gerçek etkisi sıfır.",
+    "en": "On day 1 there are 71 buyers in B against 51 in A: B being ahead is luck, since its real effect is zero."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`pooled` iki grubun birleşik satın alma oranıdır: ilk gün 0,121, ikinci gün 0,120...",
+    "en": "`pooled` is the buying rate of the two groups together: 0.121 on day 1, 0.120 on day 2..."
+   },
+   "why": {
+    "tr": "Aradaki gerçek fark sıfır sayıldığında iki grubun oranı aynıdır; testin hata payı bu ortak oranla hesaplanır.",
+    "en": "If the real difference is taken as zero, both groups share the same rate; the test's margin of error is worked out with this shared rate."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`se` (hata payı) birikmiş sayılarla hesaplanır: ilk gün 0,0206, ikinci gün 0,0146, dördüncü gün 0,0103...",
+    "en": "`se` (the margin of error) is worked out from the running counts: 0.0206 on day 1, 0.0146 on day 2, 0.0103 on day 4..."
+   },
+   "why": {
+    "tr": "Kullanıcı sayısı arttıkça hata payı küçülür; bu yüzden aynı fark ilerleyen günlerde daha 'anlamlı' görünebilir.",
+    "en": "The more users there are, the smaller the margin of error, so the same gap can look more \"significant\" on later days."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`z` iki grubun oranı arasındaki farkı hata payına böler: ilk gün 1,65, ikinci gün 0,18, üçüncü gün 0,32...",
+    "en": "`z` divides the gap between the two rates by the margin of error: 1.65 on day 1, 0.18 on day 2, 0.32 on day 3..."
+   },
+   "why": {
+    "tr": "z sıfırdan ne kadar uzaksa fark o kadar şaşırtıcıdır. Etki olmadığı halde z günden güne iniyor çıkıyor.",
+    "en": "The further z is from zero, the more surprising the gap. Even with no effect, z moves up and down from day to day."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "Her gün için iki yönlü p değeri hesaplanır.",
+    "en": "A two-sided p-value is worked out for every day."
+   },
+   "why": {
+    "tr": "`stats.norm.sf(np.abs(z))`, normal dağılımda |z|'den büyük bir değer görme olasılığıdır; 2 ile çarpınca iki yönlü olur (B hem iyi hem kötü olabilirdi).",
+    "en": "`stats.norm.sf(np.abs(z))` is the chance of seeing a value larger than |z| in the normal distribution; times 2 makes it two-sided (B could be better or worse)."
+   }
+  },
+  {
+   "line": 18,
+   "kind": "return",
+   "what": {
+    "tr": "İşlev 14 p değerini döndürür ve `print` yazar: 0.099, 0.856, 0.751, 0.643... son değer 0.029.",
+    "en": "The function returns 14 p-values and `print` shows them: 0.099, 0.856, 0.751, 0.643... the last is 0.029."
+   },
+   "why": {
+    "tr": "B'nin gerçek etkisi sıfır olduğu halde p, 11., 12. ve 14. günlerde 0,05'in altında. O günlerde bakan biri 'anlamlı' derdi. Buna sık sık bakma tuzağı denir.",
+    "en": "Although B's real effect is zero, p is below 0.05 on days 11, 12 and 14. Someone looking on those days would say \"significant\". This is the peeking trap."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "daily_p": {
+       "r": "daily_p",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "daily_p": {
+       "r": "daily_p",
+       "t": "function"
+      },
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "daily_p": {
+       "r": "daily_p",
+       "t": "function"
+      },
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "daily_p": {
+       "r": "daily_p",
+       "t": "function"
+      },
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    },
+    {
+     "func": "daily_p",
+     "vars": {
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "days": {
+       "r": "14",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "daily_p": {
+       "r": "daily_p",
+       "t": "function"
+      },
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    },
+    {
+     "func": "daily_p",
+     "vars": {
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "days": {
+       "r": "14",
+       "t": "int"
+      },
+      "is_b": {
+       "r": "array([ True, False, False, ..., True, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "daily_p": {
+       "r": "daily_p",
+       "t": "function"
+      },
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    },
+    {
+     "func": "daily_p",
+     "vars": {
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "days": {
+       "r": "14",
+       "t": "int"
+      },
+      "is_b": {
+       "r": "array([ True, False, False, ..., True, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "…"
+       ]
+      },
+      "day": {
+       "r": "array([ 1, 1, 1, ..., 14, 14, 14], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "daily_p": {
+       "r": "daily_p",
+       "t": "function"
+      },
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    },
+    {
+     "func": "daily_p",
+     "vars": {
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "days": {
+       "r": "14",
+       "t": "int"
+      },
+      "is_b": {
+       "r": "array([ True, False, False, ..., True, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "…"
+       ]
+      },
+      "day": {
+       "r": "array([ 1, 1, 1, ..., 14, 14, 14], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0., 1., 0., ..., 0., 1., 0.], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "daily_p": {
+       "r": "daily_p",
+       "t": "function"
+      },
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    },
+    {
+     "func": "daily_p",
+     "vars": {
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "days": {
+       "r": "14",
+       "t": "int"
+      },
+      "is_b": {
+       "r": "array([ True, False, False, ..., True, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "…"
+       ]
+      },
+      "day": {
+       "r": "array([ 1, 1, 1, ..., 14, 14, 14], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0., 1., 0., ..., 0., 1., 0.], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "size": {
+       "r": "15",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "daily_p": {
+       "r": "daily_p",
+       "t": "function"
+      },
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    },
+    {
+     "func": "daily_p",
+     "vars": {
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "days": {
+       "r": "14",
+       "t": "int"
+      },
+      "is_b": {
+       "r": "array([ True, False, False, ..., True, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "…"
+       ]
+      },
+      "day": {
+       "r": "array([ 1, 1, 1, ..., 14, 14, 14], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0., 1., 0., ..., 0., 1., 0.], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "size": {
+       "r": "15",
+       "t": "int"
+      },
+      "n_a": {
+       "r": "array([ 492, 954, 1444, 1909, 2416, 2922, 3437, 3954, 4409,…",
+       "t": "ndarray",
+       "items": [
+        "492",
+        "954",
+        "1444",
+        "1909",
+        "2416",
+        "2922",
+        "3437",
+        "3954",
+        "4409",
+        "4915",
+        "5446",
+        "5948",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "daily_p": {
+       "r": "daily_p",
+       "t": "function"
+      },
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    },
+    {
+     "func": "daily_p",
+     "vars": {
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "days": {
+       "r": "14",
+       "t": "int"
+      },
+      "is_b": {
+       "r": "array([ True, False, False, ..., True, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "…"
+       ]
+      },
+      "day": {
+       "r": "array([ 1, 1, 1, ..., 14, 14, 14], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0., 1., 0., ..., 0., 1., 0.], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "size": {
+       "r": "15",
+       "t": "int"
+      },
+      "n_a": {
+       "r": "array([ 492, 954, 1444, 1909, 2416, 2922, 3437, 3954, 4409,…",
+       "t": "ndarray",
+       "items": [
+        "492",
+        "954",
+        "1444",
+        "1909",
+        "2416",
+        "2922",
+        "3437",
+        "3954",
+        "4409",
+        "4915",
+        "5446",
+        "5948",
+        "…"
+       ]
+      },
+      "n_b": {
+       "r": "array([ 516, 1024, 1523, 2056, 2542, 3047, 3562, 4086, 4569…",
+       "t": "ndarray",
+       "items": [
+        "516",
+        "1024",
+        "1523",
+        "2056",
+        "2542",
+        "3047",
+        "3562",
+        "4086",
+        "4569",
+        "5062",
+        "5570",
+        "6066",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "daily_p": {
+       "r": "daily_p",
+       "t": "function"
+      },
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    },
+    {
+     "func": "daily_p",
+     "vars": {
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "days": {
+       "r": "14",
+       "t": "int"
+      },
+      "is_b": {
+       "r": "array([ True, False, False, ..., True, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "…"
+       ]
+      },
+      "day": {
+       "r": "array([ 1, 1, 1, ..., 14, 14, 14], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0., 1., 0., ..., 0., 1., 0.], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "size": {
+       "r": "15",
+       "t": "int"
+      },
+      "n_a": {
+       "r": "array([ 492, 954, 1444, 1909, 2416, 2922, 3437, 3954, 4409,…",
+       "t": "ndarray",
+       "items": [
+        "492",
+        "954",
+        "1444",
+        "1909",
+        "2416",
+        "2922",
+        "3437",
+        "3954",
+        "4409",
+        "4915",
+        "5446",
+        "5948",
+        "…"
+       ]
+      },
+      "n_b": {
+       "r": "array([ 516, 1024, 1523, 2056, 2542, 3047, 3562, 4086, 4569…",
+       "t": "ndarray",
+       "items": [
+        "516",
+        "1024",
+        "1523",
+        "2056",
+        "2542",
+        "3047",
+        "3562",
+        "4086",
+        "4569",
+        "5062",
+        "5570",
+        "6066",
+        "…"
+       ]
+      },
+      "k_a": {
+       "r": "array([ 51., 113., 169., 231., 290., 359., 419., 480., 535.…",
+       "t": "ndarray",
+       "items": [
+        "51.0",
+        "113.0",
+        "169.0",
+        "231.0",
+        "290.0",
+        "359.0",
+        "419.0",
+        "480.0",
+        "535.0",
+        "596.0",
+        "663.0",
+        "734.0",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "daily_p": {
+       "r": "daily_p",
+       "t": "function"
+      },
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    },
+    {
+     "func": "daily_p",
+     "vars": {
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "days": {
+       "r": "14",
+       "t": "int"
+      },
+      "is_b": {
+       "r": "array([ True, False, False, ..., True, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "…"
+       ]
+      },
+      "day": {
+       "r": "array([ 1, 1, 1, ..., 14, 14, 14], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0., 1., 0., ..., 0., 1., 0.], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "size": {
+       "r": "15",
+       "t": "int"
+      },
+      "n_a": {
+       "r": "array([ 492, 954, 1444, 1909, 2416, 2922, 3437, 3954, 4409,…",
+       "t": "ndarray",
+       "items": [
+        "492",
+        "954",
+        "1444",
+        "1909",
+        "2416",
+        "2922",
+        "3437",
+        "3954",
+        "4409",
+        "4915",
+        "5446",
+        "5948",
+        "…"
+       ]
+      },
+      "n_b": {
+       "r": "array([ 516, 1024, 1523, 2056, 2542, 3047, 3562, 4086, 4569…",
+       "t": "ndarray",
+       "items": [
+        "516",
+        "1024",
+        "1523",
+        "2056",
+        "2542",
+        "3047",
+        "3562",
+        "4086",
+        "4569",
+        "5062",
+        "5570",
+        "6066",
+        "…"
+       ]
+      },
+      "k_a": {
+       "r": "array([ 51., 113., 169., 231., 290., 359., 419., 480., 535.…",
+       "t": "ndarray",
+       "items": [
+        "51.0",
+        "113.0",
+        "169.0",
+        "231.0",
+        "290.0",
+        "359.0",
+        "419.0",
+        "480.0",
+        "535.0",
+        "596.0",
+        "663.0",
+        "734.0",
+        "…"
+       ]
+      },
+      "k_b": {
+       "r": "array([ 71., 124., 184., 239., 289., 339., 409., 461., 511.…",
+       "t": "ndarray",
+       "items": [
+        "71.0",
+        "124.0",
+        "184.0",
+        "239.0",
+        "289.0",
+        "339.0",
+        "409.0",
+        "461.0",
+        "511.0",
+        "569.0",
+        "611.0",
+        "672.0",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "daily_p": {
+       "r": "daily_p",
+       "t": "function"
+      },
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    },
+    {
+     "func": "daily_p",
+     "vars": {
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "days": {
+       "r": "14",
+       "t": "int"
+      },
+      "is_b": {
+       "r": "array([ True, False, False, ..., True, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "…"
+       ]
+      },
+      "day": {
+       "r": "array([ 1, 1, 1, ..., 14, 14, 14], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0., 1., 0., ..., 0., 1., 0.], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "size": {
+       "r": "15",
+       "t": "int"
+      },
+      "n_a": {
+       "r": "array([ 492, 954, 1444, 1909, 2416, 2922, 3437, 3954, 4409,…",
+       "t": "ndarray",
+       "items": [
+        "492",
+        "954",
+        "1444",
+        "1909",
+        "2416",
+        "2922",
+        "3437",
+        "3954",
+        "4409",
+        "4915",
+        "5446",
+        "5948",
+        "…"
+       ]
+      },
+      "n_b": {
+       "r": "array([ 516, 1024, 1523, 2056, 2542, 3047, 3562, 4086, 4569…",
+       "t": "ndarray",
+       "items": [
+        "516",
+        "1024",
+        "1523",
+        "2056",
+        "2542",
+        "3047",
+        "3562",
+        "4086",
+        "4569",
+        "5062",
+        "5570",
+        "6066",
+        "…"
+       ]
+      },
+      "k_a": {
+       "r": "array([ 51., 113., 169., 231., 290., 359., 419., 480., 535.…",
+       "t": "ndarray",
+       "items": [
+        "51.0",
+        "113.0",
+        "169.0",
+        "231.0",
+        "290.0",
+        "359.0",
+        "419.0",
+        "480.0",
+        "535.0",
+        "596.0",
+        "663.0",
+        "734.0",
+        "…"
+       ]
+      },
+      "k_b": {
+       "r": "array([ 71., 124., 184., 239., 289., 339., 409., 461., 511.…",
+       "t": "ndarray",
+       "items": [
+        "71.0",
+        "124.0",
+        "184.0",
+        "239.0",
+        "289.0",
+        "339.0",
+        "409.0",
+        "461.0",
+        "511.0",
+        "569.0",
+        "611.0",
+        "672.0",
+        "…"
+       ]
+      },
+      "pooled": {
+       "r": "array([0.12103175, 0.119818 , 0.1189754 , 0.1185372 , 0.116…",
+       "t": "ndarray",
+       "items": [
+        "0.12103174603174603",
+        "0.1198179979777553",
+        "0.11897539602291878",
+        "0.11853720050441362",
+        "0.11678096006454215",
+        "0.11693751047076562",
+        "0.11830261465923704",
+        "0.11703980099502488",
+        "0.11650701715304077",
+        "0.11676856770572316",
+        "0.11564996368917937",
+        "0.11703013151323456",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "daily_p": {
+       "r": "daily_p",
+       "t": "function"
+      },
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    },
+    {
+     "func": "daily_p",
+     "vars": {
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "days": {
+       "r": "14",
+       "t": "int"
+      },
+      "is_b": {
+       "r": "array([ True, False, False, ..., True, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "…"
+       ]
+      },
+      "day": {
+       "r": "array([ 1, 1, 1, ..., 14, 14, 14], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0., 1., 0., ..., 0., 1., 0.], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "size": {
+       "r": "15",
+       "t": "int"
+      },
+      "n_a": {
+       "r": "array([ 492, 954, 1444, 1909, 2416, 2922, 3437, 3954, 4409,…",
+       "t": "ndarray",
+       "items": [
+        "492",
+        "954",
+        "1444",
+        "1909",
+        "2416",
+        "2922",
+        "3437",
+        "3954",
+        "4409",
+        "4915",
+        "5446",
+        "5948",
+        "…"
+       ]
+      },
+      "n_b": {
+       "r": "array([ 516, 1024, 1523, 2056, 2542, 3047, 3562, 4086, 4569…",
+       "t": "ndarray",
+       "items": [
+        "516",
+        "1024",
+        "1523",
+        "2056",
+        "2542",
+        "3047",
+        "3562",
+        "4086",
+        "4569",
+        "5062",
+        "5570",
+        "6066",
+        "…"
+       ]
+      },
+      "k_a": {
+       "r": "array([ 51., 113., 169., 231., 290., 359., 419., 480., 535.…",
+       "t": "ndarray",
+       "items": [
+        "51.0",
+        "113.0",
+        "169.0",
+        "231.0",
+        "290.0",
+        "359.0",
+        "419.0",
+        "480.0",
+        "535.0",
+        "596.0",
+        "663.0",
+        "734.0",
+        "…"
+       ]
+      },
+      "k_b": {
+       "r": "array([ 71., 124., 184., 239., 289., 339., 409., 461., 511.…",
+       "t": "ndarray",
+       "items": [
+        "71.0",
+        "124.0",
+        "184.0",
+        "239.0",
+        "289.0",
+        "339.0",
+        "409.0",
+        "461.0",
+        "511.0",
+        "569.0",
+        "611.0",
+        "672.0",
+        "…"
+       ]
+      },
+      "pooled": {
+       "r": "array([0.12103175, 0.119818 , 0.1189754 , 0.1185372 , 0.116…",
+       "t": "ndarray",
+       "items": [
+        "0.12103174603174603",
+        "0.1198179979777553",
+        "0.11897539602291878",
+        "0.11853720050441362",
+        "0.11678096006454215",
+        "0.11693751047076562",
+        "0.11830261465923704",
+        "0.11703980099502488",
+        "0.11650701715304077",
+        "0.11676856770572316",
+        "0.11564996368917937",
+        "0.11703013151323456",
+        "…"
+       ]
+      },
+      "se": {
+       "r": "array([0.02055224, 0.01461289, 0.01189181, 0.01027393, 0.00…",
+       "t": "ndarray",
+       "items": [
+        "0.02055223740864454",
+        "0.014612894513898791",
+        "0.011891806198673619",
+        "0.010273925302519537",
+        "0.00912509207172507",
+        "0.008320455401217463",
+        "0.007722149783532723",
+        "0.007171299519229933",
+        "0.006773088745507861",
+        "0.006430983411195843",
+        "0.006094392163871044",
+        "0.0058658225280611345",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "daily_p": {
+       "r": "daily_p",
+       "t": "function"
+      },
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    },
+    {
+     "func": "daily_p",
+     "vars": {
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "days": {
+       "r": "14",
+       "t": "int"
+      },
+      "is_b": {
+       "r": "array([ True, False, False, ..., True, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "…"
+       ]
+      },
+      "day": {
+       "r": "array([ 1, 1, 1, ..., 14, 14, 14], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0., 1., 0., ..., 0., 1., 0.], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "size": {
+       "r": "15",
+       "t": "int"
+      },
+      "n_a": {
+       "r": "array([ 492, 954, 1444, 1909, 2416, 2922, 3437, 3954, 4409,…",
+       "t": "ndarray",
+       "items": [
+        "492",
+        "954",
+        "1444",
+        "1909",
+        "2416",
+        "2922",
+        "3437",
+        "3954",
+        "4409",
+        "4915",
+        "5446",
+        "5948",
+        "…"
+       ]
+      },
+      "n_b": {
+       "r": "array([ 516, 1024, 1523, 2056, 2542, 3047, 3562, 4086, 4569…",
+       "t": "ndarray",
+       "items": [
+        "516",
+        "1024",
+        "1523",
+        "2056",
+        "2542",
+        "3047",
+        "3562",
+        "4086",
+        "4569",
+        "5062",
+        "5570",
+        "6066",
+        "…"
+       ]
+      },
+      "k_a": {
+       "r": "array([ 51., 113., 169., 231., 290., 359., 419., 480., 535.…",
+       "t": "ndarray",
+       "items": [
+        "51.0",
+        "113.0",
+        "169.0",
+        "231.0",
+        "290.0",
+        "359.0",
+        "419.0",
+        "480.0",
+        "535.0",
+        "596.0",
+        "663.0",
+        "734.0",
+        "…"
+       ]
+      },
+      "k_b": {
+       "r": "array([ 71., 124., 184., 239., 289., 339., 409., 461., 511.…",
+       "t": "ndarray",
+       "items": [
+        "71.0",
+        "124.0",
+        "184.0",
+        "239.0",
+        "289.0",
+        "339.0",
+        "409.0",
+        "461.0",
+        "511.0",
+        "569.0",
+        "611.0",
+        "672.0",
+        "…"
+       ]
+      },
+      "pooled": {
+       "r": "array([0.12103175, 0.119818 , 0.1189754 , 0.1185372 , 0.116…",
+       "t": "ndarray",
+       "items": [
+        "0.12103174603174603",
+        "0.1198179979777553",
+        "0.11897539602291878",
+        "0.11853720050441362",
+        "0.11678096006454215",
+        "0.11693751047076562",
+        "0.11830261465923704",
+        "0.11703980099502488",
+        "0.11650701715304077",
+        "0.11676856770572316",
+        "0.11564996368917937",
+        "0.11703013151323456",
+        "…"
+       ]
+      },
+      "se": {
+       "r": "array([0.02055224, 0.01461289, 0.01189181, 0.01027393, 0.00…",
+       "t": "ndarray",
+       "items": [
+        "0.02055223740864454",
+        "0.014612894513898791",
+        "0.011891806198673619",
+        "0.010273925302519537",
+        "0.00912509207172507",
+        "0.008320455401217463",
+        "0.007722149783532723",
+        "0.007171299519229933",
+        "0.006773088745507861",
+        "0.006430983411195843",
+        "0.006094392163871044",
+        "0.0058658225280611345",
+        "…"
+       ]
+      },
+      "z": {
+       "r": "array([ 1.65132204, 0.18101223, 0.31771216, -0.46336973, -0…",
+       "t": "ndarray",
+       "items": [
+        "1.651322041714321",
+        "0.1810122341554103",
+        "0.3177121617202627",
+        "-0.46336972989413133",
+        "-0.6951277494081984",
+        "-1.3946448169167",
+        "-0.917556429779632",
+        "-1.195289163801254",
+        "-1.4029113009787757",
+        "-1.3769715173498938",
+        "-1.9765602997771423",
+        "-2.1516879974610656",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "daily_p": {
+       "r": "daily_p",
+       "t": "function"
+      },
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    },
+    {
+     "func": "daily_p",
+     "vars": {
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "days": {
+       "r": "14",
+       "t": "int"
+      },
+      "is_b": {
+       "r": "array([ True, False, False, ..., True, False, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "True",
+        "False",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "False",
+        "False",
+        "False",
+        "True",
+        "True",
+        "…"
+       ]
+      },
+      "day": {
+       "r": "array([ 1, 1, 1, ..., 14, 14, 14], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "bought": {
+       "r": "array([0., 1., 0., ..., 0., 1., 0.], shape=(14000,))",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "…"
+       ]
+      },
+      "size": {
+       "r": "15",
+       "t": "int"
+      },
+      "n_a": {
+       "r": "array([ 492, 954, 1444, 1909, 2416, 2922, 3437, 3954, 4409,…",
+       "t": "ndarray",
+       "items": [
+        "492",
+        "954",
+        "1444",
+        "1909",
+        "2416",
+        "2922",
+        "3437",
+        "3954",
+        "4409",
+        "4915",
+        "5446",
+        "5948",
+        "…"
+       ]
+      },
+      "n_b": {
+       "r": "array([ 516, 1024, 1523, 2056, 2542, 3047, 3562, 4086, 4569…",
+       "t": "ndarray",
+       "items": [
+        "516",
+        "1024",
+        "1523",
+        "2056",
+        "2542",
+        "3047",
+        "3562",
+        "4086",
+        "4569",
+        "5062",
+        "5570",
+        "6066",
+        "…"
+       ]
+      },
+      "k_a": {
+       "r": "array([ 51., 113., 169., 231., 290., 359., 419., 480., 535.…",
+       "t": "ndarray",
+       "items": [
+        "51.0",
+        "113.0",
+        "169.0",
+        "231.0",
+        "290.0",
+        "359.0",
+        "419.0",
+        "480.0",
+        "535.0",
+        "596.0",
+        "663.0",
+        "734.0",
+        "…"
+       ]
+      },
+      "k_b": {
+       "r": "array([ 71., 124., 184., 239., 289., 339., 409., 461., 511.…",
+       "t": "ndarray",
+       "items": [
+        "71.0",
+        "124.0",
+        "184.0",
+        "239.0",
+        "289.0",
+        "339.0",
+        "409.0",
+        "461.0",
+        "511.0",
+        "569.0",
+        "611.0",
+        "672.0",
+        "…"
+       ]
+      },
+      "pooled": {
+       "r": "array([0.12103175, 0.119818 , 0.1189754 , 0.1185372 , 0.116…",
+       "t": "ndarray",
+       "items": [
+        "0.12103174603174603",
+        "0.1198179979777553",
+        "0.11897539602291878",
+        "0.11853720050441362",
+        "0.11678096006454215",
+        "0.11693751047076562",
+        "0.11830261465923704",
+        "0.11703980099502488",
+        "0.11650701715304077",
+        "0.11676856770572316",
+        "0.11564996368917937",
+        "0.11703013151323456",
+        "…"
+       ]
+      },
+      "se": {
+       "r": "array([0.02055224, 0.01461289, 0.01189181, 0.01027393, 0.00…",
+       "t": "ndarray",
+       "items": [
+        "0.02055223740864454",
+        "0.014612894513898791",
+        "0.011891806198673619",
+        "0.010273925302519537",
+        "0.00912509207172507",
+        "0.008320455401217463",
+        "0.007722149783532723",
+        "0.007171299519229933",
+        "0.006773088745507861",
+        "0.006430983411195843",
+        "0.006094392163871044",
+        "0.0058658225280611345",
+        "…"
+       ]
+      },
+      "z": {
+       "r": "array([ 1.65132204, 0.18101223, 0.31771216, -0.46336973, -0…",
+       "t": "ndarray",
+       "items": [
+        "1.651322041714321",
+        "0.1810122341554103",
+        "0.3177121617202627",
+        "-0.46336972989413133",
+        "-0.6951277494081984",
+        "-1.3946448169167",
+        "-0.917556429779632",
+        "-1.195289163801254",
+        "-1.4029113009787757",
+        "-1.3769715173498938",
+        "-1.9765602997771423",
+        "-2.1516879974610656",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "kind": "return",
+   "value": "array([0.09867283, 0.85635797, 0.75070329, 0.64309937, 0.48…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_experiment": {
+       "r": "make_experiment",
+       "t": "function"
+      },
+      "daily_p": {
+       "r": "daily_p",
+       "t": "function"
+      },
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 14000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "user_id",
+         "day",
+         "group",
+         "platform",
+         "sessions",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'E00001'",
+          "1",
+          "'B'",
+          "'desktop'",
+          "4",
+          "0"
+         ],
+         [
+          "'E00002'",
+          "1",
+          "'A'",
+          "'desktop'",
+          "3",
+          "1"
+         ],
+         [
+          "'E00003'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00004'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "3",
+          "0"
+         ],
+         [
+          "'E00005'",
+          "1",
+          "'A'",
+          "'mobile'",
+          "1",
+          "0"
+         ],
+         [
+          "'E00006'",
+          "1",
+          "'B'",
+          "'mobile'",
+          "3",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "[0.099 0.856 0.751 0.643 0.487 0.163 0.359 0.232 0.161 0.169 0.048 0.031\n 0.05  0.029]\n"
+  }
+ ]
+}

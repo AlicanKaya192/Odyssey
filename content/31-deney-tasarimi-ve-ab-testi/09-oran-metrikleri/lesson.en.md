@@ -92,6 +92,10 @@ def delta_test(table):
 print(delta_test(views))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: delta-yontemi -->
+
 ```text
 (0.00278, 0.8116)
 ```

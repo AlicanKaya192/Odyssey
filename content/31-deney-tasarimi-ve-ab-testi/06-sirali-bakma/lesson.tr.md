@@ -38,6 +38,10 @@ def simulate(reps, lift, first_seed):
                      for s in seeds])
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: gunluk-p -->
+
 `np.bincount` her günün kullanıcı ve satın alma sayısını, `np.cumsum` o
 güne kadarki toplamı veriyor; z, Oranları Karşılaştırmak bölümündeki
 birleşik oranlı z-testi. `simulate` aynı deneyi farklı tohumlarla

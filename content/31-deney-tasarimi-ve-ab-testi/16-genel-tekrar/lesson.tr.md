@@ -89,6 +89,10 @@ for lift in [0.15, 0.0, -0.15]:
     print(lift, analyse(make_experiment(seed=161, lift=lift)))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: karar-fonksiyonu -->
+
 ```text
 0.15 ship
 0.0 inconclusive

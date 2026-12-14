@@ -27,6 +27,10 @@ p = proportions_ztest([k["B"], k["A"]], [n["B"], n["A"]])[1]
 print(f"{p:.1e}")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: basit-ortalama-tuzagi -->
+
 ```text
          mean   size
 group               

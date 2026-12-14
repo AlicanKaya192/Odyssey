@@ -71,6 +71,10 @@ print(round(p, 4))
 print(round(low, 4), round(high, 4))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ilk-ab-analizi -->
+
 ```text
 {'A': 0.1174, 'B': 0.1297}
 0.0012

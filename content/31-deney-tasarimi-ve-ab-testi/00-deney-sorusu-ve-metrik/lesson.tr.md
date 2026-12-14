@@ -61,6 +61,10 @@ buyers = users[users["bought"] == 1]
 print("refund rate", round(buyers["refunded"].mean(), 3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ortalama-iade -->
+
 ```text
 sessions 3.753
 minutes 21.096
