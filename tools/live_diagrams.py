@@ -21,7 +21,9 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import re
 import sys
+import types
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,8 +43,13 @@ MAX_ITEMS = 12
 MAX_ROWS, MAX_COLS = 6, 6
 
 
+_ADDRESS = re.compile(r" at 0x[0-9a-fA-F]+")
+
+
 def _short(metin: str) -> str:
-    metin = " ".join(metin.split())
+    # Bellek adresi her çalıştırmada değişir (`<sqlite3.Connection object at 0x...>`,
+    # `functools.partial(<function f at 0x...>)`); şema aynı kalsın diye atılır.
+    metin = _ADDRESS.sub("", " ".join(metin.split()))
     return metin if len(metin) <= REPR_CHARS else metin[: REPR_CHARS - 1] + "…"
 
 
@@ -162,7 +169,9 @@ def _frame_vars(names: dict, refs: dict[int, int]) -> dict:
 # İzlenmeyen iç çerçeveler: üreteç ifadesi ve `lambda` satırın bir parçası;
 # içlerine girmek aynı satır için onlarca adım ve bellek adresi taşıyan
 # (`.0=<list_iterator at 0x...>`) değişken üretiyordu.
-INNER_FRAMES = {"<genexpr>", "<lambda>", "<listcomp>", "<dictcomp>", "<setcomp>"}
+# Python 3.14'te anotasyonlar `__annotate__` adlı gizli bir fonksiyonla
+# hesaplanıyor; o da şemanın parçası değil.
+INNER_FRAMES = {"<genexpr>", "<lambda>", "<listcomp>", "<dictcomp>", "<setcomp>", "__annotate__"}
 
 
 def statement_lines(code: str) -> dict[int, int]:
@@ -185,10 +194,12 @@ def statement_lines(code: str) -> dict[int, int]:
         else:
             son = node.end_lineno or node.lineno
         son = max(son, node.lineno)
-        for satir in range(node.lineno, son + 1):
-            boy = son - node.lineno
+        # Dekoratör (`@dataclass`) tanımın parçası: tanımla aynı adım.
+        bas = min([node.lineno] + [d.lineno for d in getattr(node, "decorator_list", [])])
+        for satir in range(bas, son + 1):
+            boy = son - bas
             if satir not in harita or boy < harita[satir][0]:
-                harita[satir] = (boy, node.lineno)
+                harita[satir] = (boy, bas)
     return {satir: ilk for satir, (_, ilk) in harita.items()}
 
 
@@ -205,7 +216,19 @@ def trace(code: str, setup: str = "") -> tuple[list[dict], list[dict]]:
     dersin bloğudur. Başlangıç çerçevesi hazırlığın bıraktığı adlardır.
     """
     derlenmis = compile(code, SOURCE_NAME, "exec")
-    namespace: dict = {"__name__": "__main__"}
+    # Kod gerçek bir `__main__` modülünde çalışır: `pickle` ve
+    # `patch("__main__.x")` sınıfları ve adları orada arıyor.
+    modul = types.ModuleType("__main__")
+    namespace: dict = modul.__dict__
+    asil_main = sys.modules.get("__main__")
+    sys.modules["__main__"] = modul
+    try:
+        return _trace_in(derlenmis, code, setup, namespace)
+    finally:
+        sys.modules["__main__"] = asil_main
+
+
+def _trace_in(derlenmis, code: str, setup: str, namespace: dict) -> tuple[list[dict], list[dict]]:
     out = io.StringIO()
     refs: dict[int, int] = {}
     olaylar: list[dict] = []
