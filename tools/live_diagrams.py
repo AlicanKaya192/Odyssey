@@ -234,7 +234,10 @@ def _library_value(value) -> dict | None:
         return {"r": f"Series ({len(value)})", "t": ad,
                 "items": etiketler + (["…"] if len(value) > MAX_ITEMS else [])}
     if modul == "torch" and ad in ("Tensor", "Parameter"):
-        return _tensor_value(value, ad)
+        try:
+            return _tensor_value(value, ad)
+        except Exception:  # noqa: BLE001 - `torch.export`'un sahte (sembolik) tensörü sayıya çevrilemiyor
+            return {"r": _safe_repr(value), "t": ad}
     if modul == "numpy" and getattr(value, "ndim", None) == 0:
         # numpy sayısı: `np.float64(5.0)` yerine `5.0`.
         return {"r": _short(str(value)), "t": ad}
@@ -477,11 +480,14 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict,
                 return yerel
             kaydet(frame, {"line": satir, "_f": id(frame)}, (frame.f_code, satir))
         elif olay == "return" and frame.f_code.co_name != "<module>":
-            # Özyinelemenin en dıştaki dönüşü hiç katlanmaz: sonuç ve sondaki
-            # çıktı şemada kalsın.
-            ic = frame.f_back is not None and frame.f_back.f_code is frame.f_code
+            # Çağıran satır gösterildiyse dönüş de gösterilir (özyinelemenin
+            # en dıştaki dönüşü, sonuç ve sondaki çıktı kaybolmasın); çağıran
+            # satır katlandıysa dönüş de katlanır.
+            cagiran = frame.f_back
+            goster = (cagiran is not None and cagiran.f_code is not frame.f_code and fold
+                      and gorulen.get((cagiran.f_code, komut.get(cagiran.f_lineno, cagiran.f_lineno)), 0) <= fold)
             kaydet(frame, {"line": komut.get(frame.f_lineno, frame.f_lineno), "kind": "return",
-                           "value": _value(arg, {})["r"]}, (frame.f_code, "return") if ic else None)
+                           "value": _value(arg, {})["r"]}, None if goster else (frame.f_code, "return"))
         return yerel
 
     def kaydet(frame, olay: dict, anahtar) -> None:
