@@ -435,7 +435,7 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict,
     # atlanır; 2000 turluk döngü ya da 2000 kez çağrılan fonksiyon şemaya
     # sığar. Atlanan adım sayısı bir sonraki gösterilen adıma yazılır.
     gorulen: dict = {}
-    atla = {"n": 0, "acik": False, "son": None}   # son: en son olay (atlanan da)
+    atla = {"n": 0, "acik": False}
     if setup:
         with contextlib.redirect_stdout(io.StringIO()):
             exec(compile(setup, "<hazirlik>", "exec", dont_inherit=True), namespace)
@@ -474,9 +474,13 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict,
             # Çok satırlı bir komutun ara satırları da aynı adım: satır,
             # komutun ilk satırına çevrilir.
             satir = komut.get(frame.f_lineno, frame.f_lineno)
-            # Kıyas en son olayla (atlananlar dahil): yoksa katlanan döngüde
-            # aynı satırın sonraki turları "tekrar" sanılıp sayılmıyordu.
-            if atla["son"] == (satir, id(frame)):
+            onceki = olaylar[-1] if olaylar else None
+            if (onceki is not None and "kind" not in onceki
+                    and onceki["line"] == satir and onceki["_f"] == id(frame)):
+                # Katlanmış bir satırın tekrarı da atlanan adım sayılır;
+                # yoksa "önceki N adım geçildi" eksik çıkıyordu.
+                if fold and gorulen.get((frame.f_code, satir), 0) >= fold:
+                    atla["n"] += 1
                 return yerel
             kaydet(frame, {"line": satir, "_f": id(frame)}, (frame.f_code, satir))
         elif olay == "return" and frame.f_code.co_name != "<module>":
@@ -484,22 +488,21 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict,
             # en dıştaki dönüşü, sonuç ve sondaki çıktı kaybolmasın); çağıran
             # satır katlandıysa dönüş de katlanır.
             cagiran = frame.f_back
-            goster = (cagiran is not None and cagiran.f_code is not frame.f_code and fold
+            goster = (cagiran is not None and cagiran.f_code.co_name == "<module>" and fold
                       and gorulen.get((cagiran.f_code, komut.get(cagiran.f_lineno, cagiran.f_lineno)), 0) <= fold)
             kaydet(frame, {"line": komut.get(frame.f_lineno, frame.f_lineno), "kind": "return",
-                           "value": _value(arg, {})["r"]}, None if goster else (frame.f_code, "return"))
+                           "value": _value(arg, {})["r"]}, (frame.f_code, "return"), zorla=bool(goster))
         return yerel
 
-    def kaydet(frame, olay: dict, anahtar) -> None:
+    def kaydet(frame, olay: dict, anahtar, zorla: bool = False) -> None:
         # Bir önceki adım sonucunu bu olaydan alır (Python satırı çalıştırmadan
         # önce haber veriyor); atlanan ilk olay da öncekinin sonucunu kapatır.
         if atla["acik"]:
             sonralar.append(anlik(frame))
             atla["acik"] = False
-        atla["son"] = (olay["line"], id(frame)) if "kind" not in olay else None
         if fold and anahtar is not None:
             gorulen[anahtar] = gorulen.get(anahtar, 0) + 1
-            if gorulen[anahtar] > fold:
+            if gorulen[anahtar] > fold and not zorla:
                 atla["n"] += 1
                 return
         if atla["n"]:
