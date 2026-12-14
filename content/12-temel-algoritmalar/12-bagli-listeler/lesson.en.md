@@ -87,6 +87,10 @@ def reverse(head):
 print(to_list(reverse(head)))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: reverse -->
+
 ```text
 [3, 2, 1, 0]
 ```

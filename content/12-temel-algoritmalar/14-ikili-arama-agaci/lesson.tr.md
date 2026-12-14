@@ -109,6 +109,10 @@ print(search(root, 6))
 print(search(root, 5))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: search -->
+
 ```text
 (True, [8, 3, 6])
 (False, [8, 3, 6, 4])

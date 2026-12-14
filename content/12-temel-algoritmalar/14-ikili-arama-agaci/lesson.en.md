@@ -111,6 +111,10 @@ print(search(root, 6))
 print(search(root, 5))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: search -->
+
 ```text
 (True, [8, 3, 6])
 (False, [8, 3, 6, 4])

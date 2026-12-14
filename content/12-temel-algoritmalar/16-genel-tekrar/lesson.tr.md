@@ -119,6 +119,10 @@ for i, x in enumerate(nums):         # two-sum: tümleyeni sözlükte ara
     seen[x] = i
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: two-sum -->
+
 ## 7. Yığın, kuyruk, bağlı liste (Bölüm 11–12)
 
 - **Yığın** (LIFO): liste ile `append` / `pop`. Parantez denetimi, geri alma,

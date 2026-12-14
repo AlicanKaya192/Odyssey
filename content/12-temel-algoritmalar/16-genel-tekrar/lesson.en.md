@@ -123,6 +123,10 @@ for i, x in enumerate(nums):         # two-sum: look for the complement
     seen[x] = i
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: two-sum -->
+
 ## 7. Stacks, queues, linked lists (Sections 11–12)
 
 - **Stack** (LIFO): a list with `append` / `pop`. Bracket checking, undo,

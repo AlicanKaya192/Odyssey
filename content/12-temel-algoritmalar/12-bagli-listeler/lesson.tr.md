@@ -87,6 +87,10 @@ def reverse(head):
 print(to_list(reverse(head)))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: reverse -->
+
 ```text
 [3, 2, 1, 0]
 ```
