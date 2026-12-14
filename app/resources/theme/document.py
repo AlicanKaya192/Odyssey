@@ -749,6 +749,8 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
     margin-top: 10px; padding: 10px 12px; border-radius: 10px;
     background: {p['surface_alt']}; border: 1px solid {p['border']};
 }}
+/* Otomatik oynatma cevabı bekliyor: soru kutusu belirginleşir. */
+.canli-anlatim .soru.bekliyor {{ border-color: {p['accent']}; box-shadow: 0 0 0 3px {p['accent_soft']}; }}
 .canli-anlatim .soru .q {{ font-weight: 650; margin-bottom: 8px; }}
 .canli-anlatim .secenek {{ display: flex; flex-wrap: wrap; gap: 8px; }}
 .canli button {{

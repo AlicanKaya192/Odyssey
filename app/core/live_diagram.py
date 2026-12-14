@@ -174,9 +174,25 @@ PLAYER_SCRIPT = """
     var soruEl = box.querySelector('.soru');
     var sayac = box.querySelector('.sayac');
     var oynatBtn = box.querySelector('.oynat');
-    var index = -1, timer = null, answered = {};
-    // Otomatik oynatmada adım başına süre: iki satırlık açıklama okunabilsin.
-    var STEP_MS = 2600;
+    var index = -1, timer = null, auto = false, answered = {};
+    // Otomatik oynatmada adım başına süre (Alican 14 Aralık: 2,6 sn yavaştı).
+    // Bir soru cevaplanınca açıklama okunsun diye biraz daha beklenir.
+    var STEP_MS = 1700, AFTER_ANSWER_MS = 2600;
+    // Durum sayfa yeniden yüklense de (dil değişimi, tema, ilerleme) kalsın:
+    // `window.name` aynı sekmede yüklemeler arasında korunuyor. Anahtar
+    // şemanın adı ve adım sayısı; içerik değişince eski durum geçersiz.
+    var KEY = box.dataset.name + ':' + steps.length, PREFIX = 'odyssey-canli:';
+    function loadAll() {
+      try {
+        if (window.name.indexOf(PREFIX) === 0) return JSON.parse(window.name.slice(PREFIX.length));
+      } catch (err) {}
+      return {};
+    }
+    function save() {
+      var all = loadAll();
+      all[KEY] = {i: index, a: answered, p: auto};
+      window.name = PREFIX + JSON.stringify(all);
+    }
 
     // Adımdan sonra görünen çerçeveler: en dıştaki program, içteki
     // çağrılar sırayla. Her çerçevede aynı listeyi gösteren adlar birlikte.
@@ -294,6 +310,9 @@ PLAYER_SCRIPT = """
       soruEl.querySelector('.sonuc').innerHTML =
         (head ? '<b>' + esc(head) + '</b> ' : '') + a.explain;
       reveal(i);
+      soruEl.classList.remove('bekliyor');
+      save();
+      if (auto) schedule(AFTER_ANSWER_MS);
     }
 
     function reveal(i) {
@@ -310,6 +329,11 @@ PLAYER_SCRIPT = """
     }
 
     function go(i) {
+      show(i);
+      save();
+    }
+
+    function show(i) {
       index = Math.max(-1, Math.min(steps.length - 1, i));
       sayac.textContent = index < 0 ? '' : fill(T.step, {n: index + 1, total: steps.length});
       soruEl.hidden = true;
@@ -319,8 +343,9 @@ PLAYER_SCRIPT = """
         return;
       }
       if (pending(index)) {
-        // Sonuç gizli: bir önceki adımın görüntüsü, soru açık.
-        stop();
+        // Sonuç gizli: bir önceki adımın görüntüsü, soru açık. Otomatik
+        // oynatma sürüyorsa cevabı bekler, cevaptan sonra kendisi devam eder.
+        soruEl.classList.toggle('bekliyor', auto);
         var a = notes[index].ask;
         drawLine(a.type === 'line' ? 0 : steps[index].line);
         drawVars(index - 1, index - 1);
@@ -339,22 +364,41 @@ PLAYER_SCRIPT = """
       reveal(index);
     }
 
+    function setButton() {
+      oynatBtn.textContent = auto ? '❚❚' : '▶';
+      oynatBtn.title = auto ? T.pause : T.play;
+    }
+    function schedule(ms) {
+      clearTimeout(timer);
+      timer = auto ? setTimeout(tick, ms || STEP_MS) : null;
+    }
+    function tick() {
+      timer = null;
+      if (!auto || pending(index)) return;   // soru açık: cevap bekleniyor
+      if (index >= steps.length - 1) { stop(); return; }
+      go(index + 1);
+      if (!pending(index)) schedule();
+    }
     function stop() {
-      if (timer) { clearInterval(timer); timer = null; }
-      oynatBtn.textContent = '▶';
-      oynatBtn.title = T.play;
+      auto = false;
+      clearTimeout(timer);
+      timer = null;
+      soruEl.classList.remove('bekliyor');
+      setButton();
+      save();
     }
     function play() {
-      // Soru açıkken oynatma başlamaz; önce cevap ya da "Göster".
-      if (pending(index)) return;
+      auto = true;
+      setButton();
       if (index >= steps.length - 1) go(-1);
-      oynatBtn.textContent = '❚❚';
-      oynatBtn.title = T.pause;
-      timer = setInterval(function () {
-        if (pending(index) || index >= steps.length - 1) { stop(); return; }
-        go(index + 1);
-      }, STEP_MS);
-      if (!pending(index)) go(index + 1);
+      if (pending(index)) {
+        // Soru açıkken ▶: oynatma açılır, cevaptan sonra devam eder.
+        soruEl.classList.add('bekliyor');
+        save();
+        return;
+      }
+      go(index + 1);
+      if (!pending(index)) schedule();
     }
 
     // Baştan izleyen kişiye sorular yeniden soruluyor.
@@ -363,7 +407,7 @@ PLAYER_SCRIPT = """
     box.querySelector('.ileri').addEventListener('click', function () {
       stop(); if (!pending(index)) go(index + 1);
     });
-    oynatBtn.addEventListener('click', function () { timer ? stop() : play(); });
+    oynatBtn.addEventListener('click', function () { auto ? stop() : play(); });
     box.addEventListener('keydown', function (e) {
       if (e.target.closest('.soru')) return;
       // Odak bir düğmedeyse boşluk o düğmeye basar; ikinci kez işlenmesin.
@@ -371,15 +415,30 @@ PLAYER_SCRIPT = """
       if (e.key === 'ArrowRight') { e.preventDefault(); stop(); if (!pending(index)) go(index + 1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); stop(); go(index - 1); }
       else if (e.key === 'Home') { e.preventDefault(); stop(); answered = {}; go(-1); }
-      else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+      else if (e.key === ' ') { e.preventDefault(); auto ? stop() : play(); }
     });
     box._canli = {go: go, choose: function (c) {
       var b = [].filter.call(soruEl.querySelectorAll('.secenek button'), function (x) {
         return x.textContent === String(c) || x.textContent === fill(T.line, {n: c});
       })[0];
       if (b) b.click();
-    }, state: function () { return {index: index, pending: pending(index), answered: answered}; }};
-    go(-1);
+    }, state: function () {
+      return {index: index, pending: pending(index), answered: answered, playing: auto};
+    }};
+
+    var saved = loadAll()[KEY];
+    if (saved) {
+      answered = saved.a || {};
+      show(saved.i);
+      if (saved.p) {
+        auto = true;
+        setButton();
+        if (pending(index)) soruEl.classList.add('bekliyor');
+        else schedule();
+      }
+    } else {
+      go(-1);
+    }
   }
 
   document.querySelectorAll('.canli').forEach(function (box) {
