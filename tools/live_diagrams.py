@@ -87,6 +87,15 @@ def _set_text(value) -> str:
     return ac + ", ".join(sorted(_text(v) for v in value)) + kapa
 
 
+def _dict_items(value: dict) -> list[str]:
+    """Sözlüğün çiftleri. Anahtarlar kümeyse (`frozenset`) sıra her çalıştırmada
+    değişebiliyor (genelde bir kümeyi gezerek doluyor); o zaman sıralı."""
+    ciftler = [f"{_text(k)}: {_text(v)}" for k, v in value.items()]
+    if any(isinstance(k, (set, frozenset)) for k in value):
+        ciftler.sort()
+    return ciftler
+
+
 def _text(value) -> str:
     """Bir elemanın kısa metni; kendi sınıfımızın nesnesi yalnızca sınıf adıyla."""
     if _plain_object(value):
@@ -104,7 +113,7 @@ def _text(value) -> str:
     # Yalnızca düz kaplar; `Counter`, `namedtuple` gibi türetilmişler kendi
     # gösterimini korur.
     if type(value) is dict:
-        return _short("{" + ", ".join(f"{k!r}: {_text(v)}" for k, v in value.items()) + "}")
+        return _short("{" + ", ".join(_dict_items(value)) + "}")
     if type(value) in (list, tuple):
         ic = ", ".join(_text(v) for v in value)
         return _short(f"[{ic}]" if isinstance(value, list) else f"({ic}{',' if len(value) == 1 else ''})")
@@ -172,7 +181,7 @@ def _value(value, refs: dict[int, int]) -> dict:
     elif isinstance(value, (set, frozenset)):
         sonuc["items"] = sorted(_text(v) for v in value)[:MAX_ITEMS] + (["…"] if len(value) > MAX_ITEMS else [])
     elif isinstance(value, dict):
-        sonuc["items"] = [f"{key!r}: {_text(item)}" for key, item in list(value.items())[:MAX_ITEMS]]
+        sonuc["items"] = _dict_items(value)[:MAX_ITEMS]
         if len(value) > MAX_ITEMS:
             sonuc["items"].append("…")
     # Değişebilir kaplar kimlik alır: iki ad aynı listeyi gösteriyorsa
