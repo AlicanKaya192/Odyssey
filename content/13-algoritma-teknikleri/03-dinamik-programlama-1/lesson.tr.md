@@ -235,6 +235,10 @@ def kadane(values):
 print(kadane([2, -5, 6, -2, 3, -8, 4]))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kadane -->
+
 ```text
 7
 ```

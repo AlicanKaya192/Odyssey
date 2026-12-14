@@ -238,6 +238,10 @@ def kadane(values):
 print(kadane([2, -5, 6, -2, 3, -8, 4]))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kadane -->
+
 ```text
 7
 ```

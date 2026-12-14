@@ -27,6 +27,10 @@ def h(item, seed):
 print(h("data", 0), h("data", 0) == h("data", 0), h("data", 1) == h("data", 0))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: hash -->
+
 ```text
 6802316569817657998 True False
 ```

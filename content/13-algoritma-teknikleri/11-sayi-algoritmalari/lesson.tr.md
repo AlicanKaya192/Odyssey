@@ -174,6 +174,10 @@ words = "the cat sat on mat".split()
 print([zlib.crc32(w.encode()) % 8 for w in words])
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: karma -->
+
 ```text
 [3, 0, 1, 0, 0, 0, 2, 0]
 [6, 0, 0, 0, 2]
