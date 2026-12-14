@@ -291,6 +291,10 @@ n = pd.Series([1, 2, None, 4], dtype="Int8")
 print(n.dtype, n.tolist())
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bos-deger -->
+
 ```text
 float64 [1.0, 2.0, nan, 4.0]
 Int8 [1, 2, <NA>, 4]

@@ -99,6 +99,10 @@ for key, value in pairs:
 print(dict(groups))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gruplama -->
+
 ```text
 {'the': [1, 1, 1], 'cat': [1, 1], 'sat': [1, 1], 'dog': [1], 'ran': [1]}
 ```

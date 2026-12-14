@@ -119,6 +119,10 @@ print(size / 1024**2, "MB")
 print(round(size / 1024**3, 2), "GB")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: boyut -->
+
 ```text
 457.763671875 MB
 0.45 GB
