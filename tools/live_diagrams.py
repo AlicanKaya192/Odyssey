@@ -29,7 +29,7 @@ CONTENT = ROOT / "content"
 SOURCE_NAME = "<canli>"
 LANGUAGES = ("tr", "en")
 # Uzun bir şema okuyanı yorar; bu sınırı aşan örnek kısaltılmalı.
-MAX_STEPS = 40
+MAX_STEPS = 80
 # Hazırlık (önceki bloklardaki tanımlar) kısa kalmalı.
 MAX_SETUP_LINES = 25
 REPR_CHARS = 60
@@ -55,9 +55,29 @@ def _plain_object(value) -> bool:
     return " object at 0x" in object.__repr__(value) and type(value).__repr__ is object.__repr__
 
 
+def _set_text(value) -> str:
+    """Küme sıralı yazılır: Python metin kümelerini her çalıştırmada başka
+    sırayla gösteriyor (hash tohumu); şema her seferinde aynı çıkmalı."""
+    ac, kapa = ("frozenset({", "})") if isinstance(value, frozenset) else ("{", "}")
+    if not value:
+        return "set()" if isinstance(value, set) else "frozenset()"
+    return ac + ", ".join(sorted(_text(v) for v in value)) + kapa
+
+
 def _text(value) -> str:
     """Bir elemanın kısa metni; kendi sınıfımızın nesnesi yalnızca sınıf adıyla."""
-    return type(value).__name__ if _plain_object(value) else _short(repr(value))
+    if _plain_object(value):
+        return type(value).__name__
+    if isinstance(value, (set, frozenset)):
+        return _short(_set_text(value))
+    # Yalnızca düz kaplar; `Counter`, `namedtuple` gibi türetilmişler kendi
+    # gösterimini korur.
+    if type(value) is dict:
+        return _short("{" + ", ".join(f"{k!r}: {_text(v)}" for k, v in value.items()) + "}")
+    if type(value) in (list, tuple):
+        ic = ", ".join(_text(v) for v in value)
+        return _short(f"[{ic}]" if isinstance(value, list) else f"({ic}{',' if len(value) == 1 else ''})")
+    return _short(repr(value))
 
 
 def _items(values) -> list[str]:
@@ -115,9 +135,11 @@ def _value(value, refs: dict[int, int]) -> dict:
                  "items": [f"{ad}: {_text(v)}" for ad, v in list(alanlar.items())[:MAX_ITEMS]]}
         sonuc["ref"] = refs.setdefault(id(value), len(refs) + 1)
         return sonuc
-    sonuc = {"r": _short(repr(value)), "t": type(value).__name__}
+    sonuc = {"r": _text(value), "t": type(value).__name__}
     if isinstance(value, (list, tuple)):
         sonuc["items"] = _items(value)
+    elif isinstance(value, (set, frozenset)):
+        sonuc["items"] = sorted(_text(v) for v in value)[:MAX_ITEMS] + (["…"] if len(value) > MAX_ITEMS else [])
     elif isinstance(value, dict):
         sonuc["items"] = [f"{key!r}: {_text(item)}" for key, item in list(value.items())[:MAX_ITEMS]]
         if len(value) > MAX_ITEMS:
