@@ -66,6 +66,10 @@ for leaf in [1, 5, 20, 50]:
     print(leaf, model.fit(X_train, y_train).get_n_leaves(), round(score, 3))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yaprak-boyutu -->
+
 ```text
 1 48 0.82
 5 30 0.862

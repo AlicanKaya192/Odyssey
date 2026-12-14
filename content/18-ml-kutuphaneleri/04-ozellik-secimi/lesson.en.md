@@ -139,6 +139,10 @@ for k in [2, 4, 10, 20]:
     print(k, round(cross_val_score(pipe, X, y, cv=5).mean(), 3))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: k-secimi -->
+
 ```text
 2 0.868
 4 0.87

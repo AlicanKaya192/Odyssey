@@ -28,6 +28,10 @@ print(round(search.best_score_, 3), round(search.score(X_test, y_test), 3))
 print(len(search.cv_results_["params"]))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: izgara-arama -->
+
 ```text
 {'logisticregression__C': 1.0, 'selectkbest__k': 5}
 0.853 0.867

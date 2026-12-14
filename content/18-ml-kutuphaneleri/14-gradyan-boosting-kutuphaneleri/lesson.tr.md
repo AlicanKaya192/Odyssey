@@ -114,6 +114,10 @@ for name, model in [("stopped", stopped), ("full", full)]:
 print(stopped.best_iteration_)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: erken-durdurma -->
+
 ```text
 stopped 0.828 0.439
 full 0.817 1.195

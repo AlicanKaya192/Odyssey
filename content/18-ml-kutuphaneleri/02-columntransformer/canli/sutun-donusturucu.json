@@ -1,0 +1,1603 @@
+{
+ "setup": [
+  "import numpy as np",
+  "import pandas as pd",
+  "",
+  "homes = pd.DataFrame({",
+  "    \"size\": [80.0, 120.0, np.nan, 95.0, 150.0],",
+  "    \"rooms\": [2, 3, 3, 2, 4],",
+  "    \"city\": [\"Izmir\", \"Ankara\", \"Izmir\", \"Bursa\", \"Ankara\"],",
+  "    \"heating\": [\"gas\", \"gas\", \"electric\", None, \"gas\"],",
+  "    \"id\": [101, 102, 103, 104, 105],",
+  "})"
+ ],
+ "code": [
+  "from sklearn.compose import ColumnTransformer",
+  "from sklearn.impute import SimpleImputer",
+  "from sklearn.pipeline import make_pipeline",
+  "from sklearn.preprocessing import OneHotEncoder, StandardScaler",
+  "",
+  "numeric = make_pipeline(SimpleImputer(strategy=\"median\"), StandardScaler())",
+  "onehot = OneHotEncoder(handle_unknown=\"ignore\", sparse_output=False)",
+  "categorical = make_pipeline(SimpleImputer(strategy=\"most_frequent\"), onehot)",
+  "prep = ColumnTransformer([(\"num\", numeric, [\"size\", \"rooms\"]),",
+  "                          (\"cat\", categorical, [\"city\", \"heating\"])])",
+  "out = prep.fit_transform(homes)",
+  "print(out.shape)",
+  "print(*prep.get_feature_names_out(), sep=\"\\n\")",
+  "print(out[2].round(2).tolist())"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`ColumnTransformer` yüklenir.",
+    "en": "`ColumnTransformer` is loaded."
+   },
+   "why": {
+    "tr": "Her sütun grubuna ayrı bir işlem bağlar ve hepsini tek bir dönüştürücü gibi çalıştırır.",
+    "en": "It attaches a separate step to each group of columns and runs them all as one transformer."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`SimpleImputer` yüklenir.",
+    "en": "`SimpleImputer` is loaded."
+   },
+   "why": {
+    "tr": "Eksik (boş) değerleri bir yöntemle doldurur: ortanca, en sık değer gibi.",
+    "en": "It fills in missing (empty) values with a method such as the median or the most frequent value."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`make_pipeline` yüklenir.",
+    "en": "`make_pipeline` is loaded."
+   },
+   "why": {
+    "tr": "Dönüştürücüleri arka arkaya bağlayan bir boru hattı (pipeline) kurar.",
+    "en": "It builds a pipeline that chains transformers one after another."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`OneHotEncoder` ve `StandardScaler` yüklenir.",
+    "en": "`OneHotEncoder` and `StandardScaler` are loaded."
+   },
+   "why": {
+    "tr": "`OneHotEncoder` her kategori için bir 0/1 sütunu üretir. `StandardScaler` sayıları ölçekler.",
+    "en": "`OneHotEncoder` makes a 0/1 column for each category. `StandardScaler` rescales numbers."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`numeric` iki adımlı bir hat olur: önce eksikler ortancayla doldurulur, sonra sayılar ölçeklenir.",
+    "en": "`numeric` becomes a two-step chain: first the gaps are filled with the median, then the numbers are scaled."
+   },
+   "why": {
+    "tr": "Sıra önemli: boş değer varken ölçekleme yapılırsa sonuç bozulur. Önce doldurulur.",
+    "en": "The order matters: scaling with empty values around would spoil the result. So filling comes first."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`onehot` kurulur; yeni bir kategori gelirse hata vermez.",
+    "en": "`onehot` is built; it does not raise an error if a new category appears."
+   },
+   "why": {
+    "tr": "`handle_unknown=\"ignore\"` eğitimde görülmemiş bir şehri 0'larla gösterir. `sparse_output=False` sonucu sıradan bir tablo yapar.",
+    "en": "`handle_unknown=\"ignore\"` shows a city not seen in training as all zeros. `sparse_output=False` makes the result an ordinary table."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`categorical` kurulur: önce eksikler en sık değerle doldurulur, sonra kategoriler one-hot kodlanır.",
+    "en": "`categorical` is built: first the gaps are filled with the most frequent value, then the categories are one-hot encoded."
+   },
+   "why": {
+    "tr": "Metin sütunları için ortanca anlamsız olduğundan `most_frequent` seçildi. `heating` sütununda bir boş değer var.",
+    "en": "A median makes no sense for text columns, so `most_frequent` was chosen. The `heating` column has one empty value."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`prep` iki grubu bağlar: `num` hattı `size` ve `rooms` sütunlarına, `cat` hattı `city` ve `heating` sütunlarına.",
+    "en": "`prep` connects two groups: the `num` chain to the `size` and `rooms` columns, the `cat` chain to the `city` and `heating` columns."
+   },
+   "why": {
+    "tr": "`id` hiçbir gruba yazılmadı. Varsayılan olarak yazılmayan sütunlar atılır; kimlik numarası modele girmesin istiyoruz.",
+    "en": "`id` was not given to any group. By default unlisted columns are dropped; we do not want the id number to reach the model."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`out`, dönüşmüş tablo olur: 5 satır ve 7 sütun.",
+    "en": "`out` becomes the transformed table: 5 rows and 7 columns."
+   },
+   "why": {
+    "tr": "`fit_transform` her grubu `homes` üzerinde öğretip dönüştürür, sonra sonuçları yan yana yapıştırır. Sütun sırası karışmaz.",
+    "en": "`fit_transform` teaches each group on `homes` and transforms it, then places the results side by side. The column order does not get mixed up."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Ekrana `(5, 7)` yazılır.",
+    "en": "`(5, 7)` is printed."
+   },
+   "why": {
+    "tr": "2 sayı sütunu, 3 şehir ve 2 ısıtma türü: 2 + 3 + 2 = 7. Kategori sütunu, her değeri için bir sütuna açıldı.",
+    "en": "2 number columns, 3 cities and 2 heating types: 2 + 3 + 2 = 7. A category column was expanded into one column per value."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "(5, 7)",
+     "(5, 5)",
+     "(5, 4)"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar? (Ham tabloda 5 sütun var; biri `id`.)",
+     "en": "What does it print? (The raw table has 5 columns; one is `id`.)"
+    },
+    "explain": {
+     "tr": "`id` atılır (5 - 1 = 4 sütun kalır), ama `city` 3 ve `heating` 2 sütuna açılır. Toplam 2 + 3 + 2 = 7.",
+     "en": "`id` is dropped (4 columns left), but `city` expands into 3 and `heating` into 2. Total: 2 + 3 + 2 = 7."
+    }
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Yedi sütunun adı alt alta yazılır: `num__size`, `num__rooms`, üç `cat__city_...` ve iki `cat__heating_...`.",
+    "en": "The names of the seven columns are printed one under another: `num__size`, `num__rooms`, three `cat__city_...` and two `cat__heating_...`."
+   },
+   "why": {
+    "tr": "Ön ek (`num__`, `cat__`) sütunu hangi grubun ürettiğini gösterir. Listede `id` yok.",
+    "en": "The prefix (`num__`, `cat__`) shows which group produced the column. `id` is not in the list."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "Ekrana `[-0.13, 0.27, 0.0, 0.0, 1.0, 1.0, 0.0]` yazılır: 3. satırın dönüşmüş hâli.",
+    "en": "`[-0.13, 0.27, 0.0, 0.0, 1.0, 1.0, 0.0]` is printed: the transformed form of the third row."
+   },
+   "why": {
+    "tr": "3. evin `size` değeri boştu; ortancayla dolduruldu, sonra ölçeklendi (-0.13). `city` İzmir ve `heating` elektrikli olduğu için ilgili 0/1 sütunları 1.",
+    "en": "The `size` of the third home was empty; it was filled with the median, then scaled (-0.13). Its `city` is Izmir and `heating` is electric, so those 0/1 columns are 1."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[-0.13, 0.27, 0.0, 0.0, 1.0, 1.0, 0.0]",
+     "[nan, 0.27, 0.0, 0.0, 1.0, 1.0, 0.0]",
+     "[107.5, 3.0, 0.0, 0.0, 1.0, 1.0, 0.0]"
+    ],
+    "q": {
+     "tr": "3. evin `size` değeri `nan` (boş) idi. Ekrana ne yazar?",
+     "en": "The `size` of the third home was `nan` (empty). What does it print?"
+    },
+    "explain": {
+     "tr": "Doldurma hattın ilk adımı: `nan` ortancayla dolar, sonra ölçeklenir. Çıktıda boş değer ya da ham değer kalmaz.",
+     "en": "Filling is the first step of the chain: `nan` is filled with the median, then scaled. No empty or raw value is left in the output."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "homes": {
+       "r": "DataFrame 5×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "size",
+         "rooms",
+         "city",
+         "heating",
+         "id"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4"
+        ],
+        "rows": [
+         [
+          "80.0",
+          "2",
+          "'Izmir'",
+          "'gas'",
+          "101"
+         ],
+         [
+          "120.0",
+          "3",
+          "'Ankara'",
+          "'gas'",
+          "102"
+         ],
+         [
+          "nan",
+          "3",
+          "'Izmir'",
+          "'electric'",
+          "103"
+         ],
+         [
+          "95.0",
+          "2",
+          "'Bursa'",
+          "nan",
+          "104"
+         ],
+         [
+          "150.0",
+          "4",
+          "'Ankara'",
+          "'gas'",
+          "105"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "ColumnTransformer": {
+       "r": "ColumnTransformer",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "homes": {
+       "r": "DataFrame 5×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "size",
+         "rooms",
+         "city",
+         "heating",
+         "id"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4"
+        ],
+        "rows": [
+         [
+          "80.0",
+          "2",
+          "'Izmir'",
+          "'gas'",
+          "101"
+         ],
+         [
+          "120.0",
+          "3",
+          "'Ankara'",
+          "'gas'",
+          "102"
+         ],
+         [
+          "nan",
+          "3",
+          "'Izmir'",
+          "'electric'",
+          "103"
+         ],
+         [
+          "95.0",
+          "2",
+          "'Bursa'",
+          "nan",
+          "104"
+         ],
+         [
+          "150.0",
+          "4",
+          "'Ankara'",
+          "'gas'",
+          "105"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "ColumnTransformer": {
+       "r": "ColumnTransformer",
+       "t": "class"
+      },
+      "SimpleImputer": {
+       "r": "SimpleImputer",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "homes": {
+       "r": "DataFrame 5×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "size",
+         "rooms",
+         "city",
+         "heating",
+         "id"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4"
+        ],
+        "rows": [
+         [
+          "80.0",
+          "2",
+          "'Izmir'",
+          "'gas'",
+          "101"
+         ],
+         [
+          "120.0",
+          "3",
+          "'Ankara'",
+          "'gas'",
+          "102"
+         ],
+         [
+          "nan",
+          "3",
+          "'Izmir'",
+          "'electric'",
+          "103"
+         ],
+         [
+          "95.0",
+          "2",
+          "'Bursa'",
+          "nan",
+          "104"
+         ],
+         [
+          "150.0",
+          "4",
+          "'Ankara'",
+          "'gas'",
+          "105"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "ColumnTransformer": {
+       "r": "ColumnTransformer",
+       "t": "class"
+      },
+      "SimpleImputer": {
+       "r": "SimpleImputer",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "homes": {
+       "r": "DataFrame 5×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "size",
+         "rooms",
+         "city",
+         "heating",
+         "id"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4"
+        ],
+        "rows": [
+         [
+          "80.0",
+          "2",
+          "'Izmir'",
+          "'gas'",
+          "101"
+         ],
+         [
+          "120.0",
+          "3",
+          "'Ankara'",
+          "'gas'",
+          "102"
+         ],
+         [
+          "nan",
+          "3",
+          "'Izmir'",
+          "'electric'",
+          "103"
+         ],
+         [
+          "95.0",
+          "2",
+          "'Bursa'",
+          "nan",
+          "104"
+         ],
+         [
+          "150.0",
+          "4",
+          "'Ankara'",
+          "'gas'",
+          "105"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "ColumnTransformer": {
+       "r": "ColumnTransformer",
+       "t": "class"
+      },
+      "SimpleImputer": {
+       "r": "SimpleImputer",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "OneHotEncoder": {
+       "r": "OneHotEncoder",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "homes": {
+       "r": "DataFrame 5×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "size",
+         "rooms",
+         "city",
+         "heating",
+         "id"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4"
+        ],
+        "rows": [
+         [
+          "80.0",
+          "2",
+          "'Izmir'",
+          "'gas'",
+          "101"
+         ],
+         [
+          "120.0",
+          "3",
+          "'Ankara'",
+          "'gas'",
+          "102"
+         ],
+         [
+          "nan",
+          "3",
+          "'Izmir'",
+          "'electric'",
+          "103"
+         ],
+         [
+          "95.0",
+          "2",
+          "'Bursa'",
+          "nan",
+          "104"
+         ],
+         [
+          "150.0",
+          "4",
+          "'Ankara'",
+          "'gas'",
+          "105"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "ColumnTransformer": {
+       "r": "ColumnTransformer",
+       "t": "class"
+      },
+      "SimpleImputer": {
+       "r": "SimpleImputer",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "OneHotEncoder": {
+       "r": "OneHotEncoder",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "numeric": {
+       "r": "Pipeline(steps=[('simpleimputer', SimpleImputer(strategy='m…",
+       "t": "Pipeline"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "homes": {
+       "r": "DataFrame 5×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "size",
+         "rooms",
+         "city",
+         "heating",
+         "id"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4"
+        ],
+        "rows": [
+         [
+          "80.0",
+          "2",
+          "'Izmir'",
+          "'gas'",
+          "101"
+         ],
+         [
+          "120.0",
+          "3",
+          "'Ankara'",
+          "'gas'",
+          "102"
+         ],
+         [
+          "nan",
+          "3",
+          "'Izmir'",
+          "'electric'",
+          "103"
+         ],
+         [
+          "95.0",
+          "2",
+          "'Bursa'",
+          "nan",
+          "104"
+         ],
+         [
+          "150.0",
+          "4",
+          "'Ankara'",
+          "'gas'",
+          "105"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "ColumnTransformer": {
+       "r": "ColumnTransformer",
+       "t": "class"
+      },
+      "SimpleImputer": {
+       "r": "SimpleImputer",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "OneHotEncoder": {
+       "r": "OneHotEncoder",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "numeric": {
+       "r": "Pipeline(steps=[('simpleimputer', SimpleImputer(strategy='m…",
+       "t": "Pipeline"
+      },
+      "onehot": {
+       "r": "OneHotEncoder(handle_unknown='ignore', sparse_output=False)",
+       "t": "OneHotEncoder"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "homes": {
+       "r": "DataFrame 5×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "size",
+         "rooms",
+         "city",
+         "heating",
+         "id"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4"
+        ],
+        "rows": [
+         [
+          "80.0",
+          "2",
+          "'Izmir'",
+          "'gas'",
+          "101"
+         ],
+         [
+          "120.0",
+          "3",
+          "'Ankara'",
+          "'gas'",
+          "102"
+         ],
+         [
+          "nan",
+          "3",
+          "'Izmir'",
+          "'electric'",
+          "103"
+         ],
+         [
+          "95.0",
+          "2",
+          "'Bursa'",
+          "nan",
+          "104"
+         ],
+         [
+          "150.0",
+          "4",
+          "'Ankara'",
+          "'gas'",
+          "105"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "ColumnTransformer": {
+       "r": "ColumnTransformer",
+       "t": "class"
+      },
+      "SimpleImputer": {
+       "r": "SimpleImputer",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "OneHotEncoder": {
+       "r": "OneHotEncoder",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "numeric": {
+       "r": "Pipeline(steps=[('simpleimputer', SimpleImputer(strategy='m…",
+       "t": "Pipeline"
+      },
+      "onehot": {
+       "r": "OneHotEncoder(handle_unknown='ignore', sparse_output=False)",
+       "t": "OneHotEncoder"
+      },
+      "categorical": {
+       "r": "Pipeline(steps=[('simpleimputer', SimpleImputer(strategy='m…",
+       "t": "Pipeline"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "homes": {
+       "r": "DataFrame 5×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "size",
+         "rooms",
+         "city",
+         "heating",
+         "id"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4"
+        ],
+        "rows": [
+         [
+          "80.0",
+          "2",
+          "'Izmir'",
+          "'gas'",
+          "101"
+         ],
+         [
+          "120.0",
+          "3",
+          "'Ankara'",
+          "'gas'",
+          "102"
+         ],
+         [
+          "nan",
+          "3",
+          "'Izmir'",
+          "'electric'",
+          "103"
+         ],
+         [
+          "95.0",
+          "2",
+          "'Bursa'",
+          "nan",
+          "104"
+         ],
+         [
+          "150.0",
+          "4",
+          "'Ankara'",
+          "'gas'",
+          "105"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "ColumnTransformer": {
+       "r": "ColumnTransformer",
+       "t": "class"
+      },
+      "SimpleImputer": {
+       "r": "SimpleImputer",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "OneHotEncoder": {
+       "r": "OneHotEncoder",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "numeric": {
+       "r": "Pipeline(steps=[('simpleimputer', SimpleImputer(strategy='m…",
+       "t": "Pipeline"
+      },
+      "onehot": {
+       "r": "OneHotEncoder(handle_unknown='ignore', sparse_output=False)",
+       "t": "OneHotEncoder"
+      },
+      "categorical": {
+       "r": "Pipeline(steps=[('simpleimputer', SimpleImputer(strategy='m…",
+       "t": "Pipeline"
+      },
+      "prep": {
+       "r": "ColumnTransformer(transformers=[('num', Pipeline(steps=[('s…",
+       "t": "ColumnTransformer"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "homes": {
+       "r": "DataFrame 5×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "size",
+         "rooms",
+         "city",
+         "heating",
+         "id"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4"
+        ],
+        "rows": [
+         [
+          "80.0",
+          "2",
+          "'Izmir'",
+          "'gas'",
+          "101"
+         ],
+         [
+          "120.0",
+          "3",
+          "'Ankara'",
+          "'gas'",
+          "102"
+         ],
+         [
+          "nan",
+          "3",
+          "'Izmir'",
+          "'electric'",
+          "103"
+         ],
+         [
+          "95.0",
+          "2",
+          "'Bursa'",
+          "nan",
+          "104"
+         ],
+         [
+          "150.0",
+          "4",
+          "'Ankara'",
+          "'gas'",
+          "105"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "ColumnTransformer": {
+       "r": "ColumnTransformer",
+       "t": "class"
+      },
+      "SimpleImputer": {
+       "r": "SimpleImputer",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "OneHotEncoder": {
+       "r": "OneHotEncoder",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "numeric": {
+       "r": "Pipeline(steps=[('simpleimputer', SimpleImputer(strategy='m…",
+       "t": "Pipeline"
+      },
+      "onehot": {
+       "r": "OneHotEncoder(handle_unknown='ignore', sparse_output=False)",
+       "t": "OneHotEncoder"
+      },
+      "categorical": {
+       "r": "Pipeline(steps=[('simpleimputer', SimpleImputer(strategy='m…",
+       "t": "Pipeline"
+      },
+      "prep": {
+       "r": "ColumnTransformer(transformers=[('num', Pipeline(steps=[('s…",
+       "t": "ColumnTransformer"
+      },
+      "out": {
+       "r": "array 5×7",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-1.2820106227130557",
+          "-1.0690449676496974",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.39931478412373866",
+          "0.2672612419124246",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "-0.12609940551275958",
+          "0.2672612419124246",
+          "0.0",
+          "0.0",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.6515135951492578",
+          "-1.0690449676496974",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.6603088392513343",
+          "1.6035674514745466",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "homes": {
+       "r": "DataFrame 5×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "size",
+         "rooms",
+         "city",
+         "heating",
+         "id"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4"
+        ],
+        "rows": [
+         [
+          "80.0",
+          "2",
+          "'Izmir'",
+          "'gas'",
+          "101"
+         ],
+         [
+          "120.0",
+          "3",
+          "'Ankara'",
+          "'gas'",
+          "102"
+         ],
+         [
+          "nan",
+          "3",
+          "'Izmir'",
+          "'electric'",
+          "103"
+         ],
+         [
+          "95.0",
+          "2",
+          "'Bursa'",
+          "nan",
+          "104"
+         ],
+         [
+          "150.0",
+          "4",
+          "'Ankara'",
+          "'gas'",
+          "105"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "ColumnTransformer": {
+       "r": "ColumnTransformer",
+       "t": "class"
+      },
+      "SimpleImputer": {
+       "r": "SimpleImputer",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "OneHotEncoder": {
+       "r": "OneHotEncoder",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "numeric": {
+       "r": "Pipeline(steps=[('simpleimputer', SimpleImputer(strategy='m…",
+       "t": "Pipeline"
+      },
+      "onehot": {
+       "r": "OneHotEncoder(handle_unknown='ignore', sparse_output=False)",
+       "t": "OneHotEncoder"
+      },
+      "categorical": {
+       "r": "Pipeline(steps=[('simpleimputer', SimpleImputer(strategy='m…",
+       "t": "Pipeline"
+      },
+      "prep": {
+       "r": "ColumnTransformer(transformers=[('num', Pipeline(steps=[('s…",
+       "t": "ColumnTransformer"
+      },
+      "out": {
+       "r": "array 5×7",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-1.2820106227130557",
+          "-1.0690449676496974",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.39931478412373866",
+          "0.2672612419124246",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "-0.12609940551275958",
+          "0.2672612419124246",
+          "0.0",
+          "0.0",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.6515135951492578",
+          "-1.0690449676496974",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.6603088392513343",
+          "1.6035674514745466",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "(5, 7)\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "homes": {
+       "r": "DataFrame 5×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "size",
+         "rooms",
+         "city",
+         "heating",
+         "id"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4"
+        ],
+        "rows": [
+         [
+          "80.0",
+          "2",
+          "'Izmir'",
+          "'gas'",
+          "101"
+         ],
+         [
+          "120.0",
+          "3",
+          "'Ankara'",
+          "'gas'",
+          "102"
+         ],
+         [
+          "nan",
+          "3",
+          "'Izmir'",
+          "'electric'",
+          "103"
+         ],
+         [
+          "95.0",
+          "2",
+          "'Bursa'",
+          "nan",
+          "104"
+         ],
+         [
+          "150.0",
+          "4",
+          "'Ankara'",
+          "'gas'",
+          "105"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "ColumnTransformer": {
+       "r": "ColumnTransformer",
+       "t": "class"
+      },
+      "SimpleImputer": {
+       "r": "SimpleImputer",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "OneHotEncoder": {
+       "r": "OneHotEncoder",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "numeric": {
+       "r": "Pipeline(steps=[('simpleimputer', SimpleImputer(strategy='m…",
+       "t": "Pipeline"
+      },
+      "onehot": {
+       "r": "OneHotEncoder(handle_unknown='ignore', sparse_output=False)",
+       "t": "OneHotEncoder"
+      },
+      "categorical": {
+       "r": "Pipeline(steps=[('simpleimputer', SimpleImputer(strategy='m…",
+       "t": "Pipeline"
+      },
+      "prep": {
+       "r": "ColumnTransformer(transformers=[('num', Pipeline(steps=[('s…",
+       "t": "ColumnTransformer"
+      },
+      "out": {
+       "r": "array 5×7",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-1.2820106227130557",
+          "-1.0690449676496974",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.39931478412373866",
+          "0.2672612419124246",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "-0.12609940551275958",
+          "0.2672612419124246",
+          "0.0",
+          "0.0",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.6515135951492578",
+          "-1.0690449676496974",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.6603088392513343",
+          "1.6035674514745466",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "(5, 7)\nnum__size\nnum__rooms\ncat__city_Ankara\ncat__city_Bursa\ncat__city_Izmir\ncat__heating_electric\ncat__heating_gas\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "homes": {
+       "r": "DataFrame 5×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "size",
+         "rooms",
+         "city",
+         "heating",
+         "id"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4"
+        ],
+        "rows": [
+         [
+          "80.0",
+          "2",
+          "'Izmir'",
+          "'gas'",
+          "101"
+         ],
+         [
+          "120.0",
+          "3",
+          "'Ankara'",
+          "'gas'",
+          "102"
+         ],
+         [
+          "nan",
+          "3",
+          "'Izmir'",
+          "'electric'",
+          "103"
+         ],
+         [
+          "95.0",
+          "2",
+          "'Bursa'",
+          "nan",
+          "104"
+         ],
+         [
+          "150.0",
+          "4",
+          "'Ankara'",
+          "'gas'",
+          "105"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "ColumnTransformer": {
+       "r": "ColumnTransformer",
+       "t": "class"
+      },
+      "SimpleImputer": {
+       "r": "SimpleImputer",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "OneHotEncoder": {
+       "r": "OneHotEncoder",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "numeric": {
+       "r": "Pipeline(steps=[('simpleimputer', SimpleImputer(strategy='m…",
+       "t": "Pipeline"
+      },
+      "onehot": {
+       "r": "OneHotEncoder(handle_unknown='ignore', sparse_output=False)",
+       "t": "OneHotEncoder"
+      },
+      "categorical": {
+       "r": "Pipeline(steps=[('simpleimputer', SimpleImputer(strategy='m…",
+       "t": "Pipeline"
+      },
+      "prep": {
+       "r": "ColumnTransformer(transformers=[('num', Pipeline(steps=[('s…",
+       "t": "ColumnTransformer"
+      },
+      "out": {
+       "r": "array 5×7",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-1.2820106227130557",
+          "-1.0690449676496974",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "0.39931478412373866",
+          "0.2672612419124246",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "-0.12609940551275958",
+          "0.2672612419124246",
+          "0.0",
+          "0.0",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.6515135951492578",
+          "-1.0690449676496974",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.6603088392513343",
+          "1.6035674514745466",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "(5, 7)\nnum__size\nnum__rooms\ncat__city_Ankara\ncat__city_Bursa\ncat__city_Izmir\ncat__heating_electric\ncat__heating_gas\n[-0.13, 0.27, 0.0, 0.0, 1.0, 1.0, 0.0]\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "homes": {
+     "r": "DataFrame 5×5",
+     "t": "DataFrame",
+     "table": {
+      "cols": [
+       "size",
+       "rooms",
+       "city",
+       "heating",
+       "id"
+      ],
+      "index": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "4"
+      ],
+      "rows": [
+       [
+        "80.0",
+        "2",
+        "'Izmir'",
+        "'gas'",
+        "101"
+       ],
+       [
+        "120.0",
+        "3",
+        "'Ankara'",
+        "'gas'",
+        "102"
+       ],
+       [
+        "nan",
+        "3",
+        "'Izmir'",
+        "'electric'",
+        "103"
+       ],
+       [
+        "95.0",
+        "2",
+        "'Bursa'",
+        "nan",
+        "104"
+       ],
+       [
+        "150.0",
+        "4",
+        "'Ankara'",
+        "'gas'",
+        "105"
+       ]
+      ],
+      "more": false
+     }
+    }
+   }
+  }
+ ]
+}

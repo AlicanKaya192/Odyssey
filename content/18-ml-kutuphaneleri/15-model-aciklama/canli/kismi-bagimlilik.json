@@ -1,0 +1,4088 @@
+{
+ "setup": [
+  "import numpy as np",
+  "import pandas as pd",
+  "from sklearn.ensemble import RandomForestRegressor",
+  "from sklearn.inspection import permutation_importance",
+  "from sklearn.model_selection import train_test_split",
+  "",
+  "rng = np.random.default_rng(0)",
+  "df = pd.DataFrame({",
+  "    \"area\": rng.uniform(40, 200, 2000),",
+  "    \"age\": rng.uniform(0, 50, 2000),",
+  "    \"floor\": rng.integers(0, 15, 2000),",
+  "    \"row_id\": rng.permutation(2000),           # meaningless",
+  "    \"coin\": rng.integers(0, 2, 2000),          # meaningless",
+  "})",
+  "df[\"price\"] = (df[\"area\"] - 0.1 * (df[\"age\"] - 25) ** 2",
+  "               + 8 * np.minimum(df[\"floor\"], 8) + rng.normal(0, 15, 2000)).round()",
+  "X, y = df.drop(columns=\"price\"), df[\"price\"]",
+  "X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0)",
+  "rf = RandomForestRegressor(n_estimators=200, random_state=0, n_jobs=-1)",
+  "rf.fit(X_train, y_train)"
+ ],
+ "code": [
+  "from sklearn.inspection import partial_dependence",
+  "",
+  "try:",
+  "    partial_dependence(rf, X_test, [\"floor\"])",
+  "except ValueError as err:",
+  "    print(str(err).split(\".\")[0])",
+  "X_float = X_test.astype({\"floor\": float})",
+  "result = partial_dependence(rf, X_float, [\"floor\"], grid_resolution=15)",
+  "print(result[\"grid_values\"][0].astype(int).tolist())",
+  "print(result[\"average\"][0].round().astype(int).tolist())"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`partial_dependence` yüklenir.",
+    "en": "`partial_dependence` is loaded."
+   },
+   "why": {
+    "tr": "Kısmi bağımlılık, bir sütunu sırayla belirli değerlere ayarlayıp tahminlerin ortalamasına bakar: \"bu sütun değişince tahmin nasıl değişir?\". `rf`, ev fiyatını tahmin eden eğitilmiş bir orman; hazırlıkta kuruldu.",
+    "en": "Partial dependence sets one column to certain values in turn and looks at the average of the predictions: \"how does the prediction change when this column changes?\". `rf` is a trained forest that predicts home prices; it was built in the setup."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`try` bloğu başlar.",
+    "en": "The `try` block starts."
+   },
+   "why": {
+    "tr": "`try` içindeki satırda hata çıkarsa program çökmez, `except` satırına geçer.",
+    "en": "If the line inside `try` raises an error, the program does not crash but jumps to the `except` line."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`floor` sütunu tam sayı olduğu için `partial_dependence` hata verir.",
+    "en": "`partial_dependence` raises an error because the `floor` column holds whole numbers."
+   },
+   "why": {
+    "tr": "Bu sürüm tam sayı sütunlarını kabul etmiyor; yuvarlama sorunlarından kaçınmak için.",
+    "en": "This version does not accept whole-number columns; to avoid rounding problems."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`except` hatayı yakalar: `err` hata nesnesi olur.",
+    "en": "`except` catches the error: `err` becomes the error object."
+   },
+   "why": {
+    "tr": "Hata bir `ValueError`; `except ValueError` tam onu bekliyordu.",
+    "en": "The error is a `ValueError`; `except ValueError` was waiting for exactly that."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     5,
+     6,
+     7
+    ],
+    "q": {
+     "tr": "Hata çıktı. Şimdi hangi satır çalışır?",
+     "en": "An error occurred. Which line runs now?"
+    },
+    "explain": {
+     "tr": "Hata olunca program `try` içinde kalan satırlara bakmadan doğrudan `except` satırına (5. satır) geçer.",
+     "en": "When an error occurs the program skips to the `except` line (line 5) without running the rest of `try`."
+    }
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `The column 'floor' contains integer data` yazılır.",
+    "en": "`The column 'floor' contains integer data` is printed."
+   },
+   "why": {
+    "tr": "`split(\".\")[0]` hata mesajının yalnızca ilk cümlesini alır. Mesaj sorunu söylüyor: sütun tam sayı.",
+    "en": "`split(\".\")[0]` takes only the first sentence of the error message. The message states the problem: the column is whole numbers."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`X_float`, `X_test`'in kopyası olur; yalnızca `floor` sütunu ondalıklı sayıya çevrilir.",
+    "en": "`X_float` becomes a copy of `X_test` in which only the `floor` column is turned into decimal numbers."
+   },
+   "why": {
+    "tr": "Çare bu: sütunun türünü `float` yapmak. Değerler aynı kalır (3 yerine 3.0).",
+    "en": "This is the fix: making the column type `float`. The values stay the same (3.0 instead of 3)."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`result`, kısmi bağımlılık sonuçlarını taşıyan bir sözlük olur.",
+    "en": "`result` becomes a dictionary that holds the partial dependence results."
+   },
+   "why": {
+    "tr": "Bu kez hata yok. `grid_resolution=15` en çok 15 değer denenmesini söyler: kat sayısı 15 olduğu için hepsi.",
+    "en": "No error this time. `grid_resolution=15` asks for at most 15 values to be tried; as there are 15 floors, that is all of them."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Ekrana `[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]` yazılır: denenen katlar.",
+    "en": "`[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]` is printed: the floors that were tried."
+   },
+   "why": {
+    "tr": "Her kat için bütün test satırlarında `floor` o değere ayarlanıp tahmin yapıldı.",
+    "en": "For each floor, `floor` was set to that value in all the test rows and a prediction was made."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]",
+     "[0, 2, 4, 6, 8, 10, 12, 14]",
+     "[0, 7, 14]"
+    ],
+    "q": {
+     "tr": "Katlar 0'dan 14'e kadar ve `grid_resolution=15`. Izgara hangi katlara bakar?",
+     "en": "The floors run from 0 to 14 and `grid_resolution=15`. Which floors does the grid look at?"
+    },
+    "explain": {
+     "tr": "15 değer, 15 katın hepsine yeter: 0'dan 14'e her kat.",
+     "en": "15 values are enough for all 15 floors: every floor from 0 to 14."
+    }
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "Ekrana ortalama tahminler yazılır: 106'dan başlar, 162'ye çıkar ve 163 civarında kalır.",
+    "en": "The average predictions are printed: they start at 106, rise to 162 and stay around 163."
+   },
+   "why": {
+    "tr": "Kat arttıkça fiyat 8. kata kadar yükseliyor, sonra düzleşiyor. Model \"8. kattan sonra kat fark etmez\" kuralını veriden kendisi öğrenmiş.",
+    "en": "The price rises with the floor up to the 8th floor, then flattens. The model learned the rule \"after the 8th floor the floor does not matter\" from the data by itself."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RandomForestRegressor": {
+       "r": "RandomForestRegressor",
+       "t": "class"
+      },
+      "permutation_importance": {
+       "r": "permutation_importance",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "df": {
+       "r": "DataFrame 2000×6",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin",
+         "price"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "141.9138699714327",
+          "48.86405331095314",
+          "8",
+          "1855",
+          "1",
+          "142.0"
+         ],
+         [
+          "83.16587420221924",
+          "3.002062878118661",
+          "9",
+          "1641",
+          "1",
+          "106.0"
+         ],
+         [
+          "46.55576382979115",
+          "45.89530527344829",
+          "8",
+          "1221",
+          "0",
+          "33.0"
+         ],
+         [
+          "42.644421684564655",
+          "13.975522449985544",
+          "7",
+          "359",
+          "0",
+          "85.0"
+         ],
+         [
+          "170.12323827204358",
+          "3.8943550549516646",
+          "13",
+          "1763",
+          "1",
+          "202.0"
+         ],
+         [
+          "186.04089236443548",
+          "31.232290360749133",
+          "6",
+          "1536",
+          "0",
+          "237.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X": {
+       "r": "DataFrame 2000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "141.9138699714327",
+          "48.86405331095314",
+          "8",
+          "1855",
+          "1"
+         ],
+         [
+          "83.16587420221924",
+          "3.002062878118661",
+          "9",
+          "1641",
+          "1"
+         ],
+         [
+          "46.55576382979115",
+          "45.89530527344829",
+          "8",
+          "1221",
+          "0"
+         ],
+         [
+          "42.644421684564655",
+          "13.975522449985544",
+          "7",
+          "359",
+          "0"
+         ],
+         [
+          "170.12323827204358",
+          "3.8943550549516646",
+          "13",
+          "1763",
+          "1"
+         ],
+         [
+          "186.04089236443548",
+          "31.232290360749133",
+          "6",
+          "1536",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "Series (2000)",
+       "t": "Series",
+       "items": [
+        "0: 142.0",
+        "1: 106.0",
+        "2: 33.0",
+        "3: 85.0",
+        "4: 202.0",
+        "5: 237.0",
+        "6: 149.0",
+        "7: 218.0",
+        "8: 174.0",
+        "9: 250.0",
+        "10: 194.0",
+        "11: 30.0",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "DataFrame 1500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "1045",
+         "937",
+         "1658",
+         "529",
+         "895",
+         "1191"
+        ],
+        "rows": [
+         [
+          "134.51435710477915",
+          "48.29318079210789",
+          "12",
+          "475",
+          "0"
+         ],
+         [
+          "87.01175430207303",
+          "49.62155252405045",
+          "3",
+          "1541",
+          "1"
+         ],
+         [
+          "183.51034271838836",
+          "23.318402323090847",
+          "5",
+          "83",
+          "0"
+         ],
+         [
+          "117.52234129757973",
+          "11.501978407837015",
+          "0",
+          "22",
+          "1"
+         ],
+         [
+          "176.52957685366314",
+          "23.603937459036505",
+          "7",
+          "1788",
+          "0"
+         ],
+         [
+          "127.24055271507851",
+          "34.08443913556086",
+          "1",
+          "149",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "DataFrame 500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "405",
+         "1190",
+         "1132",
+         "731",
+         "1754",
+         "1178"
+        ],
+        "rows": [
+         [
+          "198.51915491859552",
+          "47.35869656440681",
+          "6",
+          "221",
+          "1"
+         ],
+         [
+          "49.85576718358285",
+          "20.635715617347884",
+          "11",
+          "441",
+          "0"
+         ],
+         [
+          "198.15454549993075",
+          "41.82040165159412",
+          "13",
+          "1874",
+          "0"
+         ],
+         [
+          "114.39876802807635",
+          "15.669870801658758",
+          "12",
+          "1826",
+          "1"
+         ],
+         [
+          "144.88955467067356",
+          "2.950457119635036",
+          "1",
+          "1226",
+          "1"
+         ],
+         [
+          "81.63119625962858",
+          "15.26839575448306",
+          "10",
+          "457",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_train": {
+       "r": "Series (1500)",
+       "t": "Series",
+       "items": [
+        "1045: 155.0",
+        "937: 47.0",
+        "1658: 214.0",
+        "529: 132.0",
+        "895: 262.0",
+        "1191: 139.0",
+        "1128: 18.0",
+        "953: 76.0",
+        "596: 123.0",
+        "302: 44.0",
+        "676: 208.0",
+        "1052: 84.0",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "Series (500)",
+       "t": "Series",
+       "items": [
+        "405: 191.0",
+        "1190: 114.0",
+        "1132: 231.0",
+        "731: 166.0",
+        "1754: 96.0",
+        "1178: 116.0",
+        "1533: 142.0",
+        "1303: 174.0",
+        "1857: 181.0",
+        "18: 86.0",
+        "1266: 155.0",
+        "1543: 105.0",
+        "…"
+       ]
+      },
+      "rf": {
+       "r": "RandomForestRegressor(n_estimators=200, n_jobs=-1, random_s…",
+       "t": "RandomForestRegressor"
+      },
+      "partial_dependence": {
+       "r": "partial_dependence",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RandomForestRegressor": {
+       "r": "RandomForestRegressor",
+       "t": "class"
+      },
+      "permutation_importance": {
+       "r": "permutation_importance",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "df": {
+       "r": "DataFrame 2000×6",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin",
+         "price"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "141.9138699714327",
+          "48.86405331095314",
+          "8",
+          "1855",
+          "1",
+          "142.0"
+         ],
+         [
+          "83.16587420221924",
+          "3.002062878118661",
+          "9",
+          "1641",
+          "1",
+          "106.0"
+         ],
+         [
+          "46.55576382979115",
+          "45.89530527344829",
+          "8",
+          "1221",
+          "0",
+          "33.0"
+         ],
+         [
+          "42.644421684564655",
+          "13.975522449985544",
+          "7",
+          "359",
+          "0",
+          "85.0"
+         ],
+         [
+          "170.12323827204358",
+          "3.8943550549516646",
+          "13",
+          "1763",
+          "1",
+          "202.0"
+         ],
+         [
+          "186.04089236443548",
+          "31.232290360749133",
+          "6",
+          "1536",
+          "0",
+          "237.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X": {
+       "r": "DataFrame 2000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "141.9138699714327",
+          "48.86405331095314",
+          "8",
+          "1855",
+          "1"
+         ],
+         [
+          "83.16587420221924",
+          "3.002062878118661",
+          "9",
+          "1641",
+          "1"
+         ],
+         [
+          "46.55576382979115",
+          "45.89530527344829",
+          "8",
+          "1221",
+          "0"
+         ],
+         [
+          "42.644421684564655",
+          "13.975522449985544",
+          "7",
+          "359",
+          "0"
+         ],
+         [
+          "170.12323827204358",
+          "3.8943550549516646",
+          "13",
+          "1763",
+          "1"
+         ],
+         [
+          "186.04089236443548",
+          "31.232290360749133",
+          "6",
+          "1536",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "Series (2000)",
+       "t": "Series",
+       "items": [
+        "0: 142.0",
+        "1: 106.0",
+        "2: 33.0",
+        "3: 85.0",
+        "4: 202.0",
+        "5: 237.0",
+        "6: 149.0",
+        "7: 218.0",
+        "8: 174.0",
+        "9: 250.0",
+        "10: 194.0",
+        "11: 30.0",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "DataFrame 1500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "1045",
+         "937",
+         "1658",
+         "529",
+         "895",
+         "1191"
+        ],
+        "rows": [
+         [
+          "134.51435710477915",
+          "48.29318079210789",
+          "12",
+          "475",
+          "0"
+         ],
+         [
+          "87.01175430207303",
+          "49.62155252405045",
+          "3",
+          "1541",
+          "1"
+         ],
+         [
+          "183.51034271838836",
+          "23.318402323090847",
+          "5",
+          "83",
+          "0"
+         ],
+         [
+          "117.52234129757973",
+          "11.501978407837015",
+          "0",
+          "22",
+          "1"
+         ],
+         [
+          "176.52957685366314",
+          "23.603937459036505",
+          "7",
+          "1788",
+          "0"
+         ],
+         [
+          "127.24055271507851",
+          "34.08443913556086",
+          "1",
+          "149",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "DataFrame 500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "405",
+         "1190",
+         "1132",
+         "731",
+         "1754",
+         "1178"
+        ],
+        "rows": [
+         [
+          "198.51915491859552",
+          "47.35869656440681",
+          "6",
+          "221",
+          "1"
+         ],
+         [
+          "49.85576718358285",
+          "20.635715617347884",
+          "11",
+          "441",
+          "0"
+         ],
+         [
+          "198.15454549993075",
+          "41.82040165159412",
+          "13",
+          "1874",
+          "0"
+         ],
+         [
+          "114.39876802807635",
+          "15.669870801658758",
+          "12",
+          "1826",
+          "1"
+         ],
+         [
+          "144.88955467067356",
+          "2.950457119635036",
+          "1",
+          "1226",
+          "1"
+         ],
+         [
+          "81.63119625962858",
+          "15.26839575448306",
+          "10",
+          "457",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_train": {
+       "r": "Series (1500)",
+       "t": "Series",
+       "items": [
+        "1045: 155.0",
+        "937: 47.0",
+        "1658: 214.0",
+        "529: 132.0",
+        "895: 262.0",
+        "1191: 139.0",
+        "1128: 18.0",
+        "953: 76.0",
+        "596: 123.0",
+        "302: 44.0",
+        "676: 208.0",
+        "1052: 84.0",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "Series (500)",
+       "t": "Series",
+       "items": [
+        "405: 191.0",
+        "1190: 114.0",
+        "1132: 231.0",
+        "731: 166.0",
+        "1754: 96.0",
+        "1178: 116.0",
+        "1533: 142.0",
+        "1303: 174.0",
+        "1857: 181.0",
+        "18: 86.0",
+        "1266: 155.0",
+        "1543: 105.0",
+        "…"
+       ]
+      },
+      "rf": {
+       "r": "RandomForestRegressor(n_estimators=200, n_jobs=-1, random_s…",
+       "t": "RandomForestRegressor"
+      },
+      "partial_dependence": {
+       "r": "partial_dependence",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RandomForestRegressor": {
+       "r": "RandomForestRegressor",
+       "t": "class"
+      },
+      "permutation_importance": {
+       "r": "permutation_importance",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "df": {
+       "r": "DataFrame 2000×6",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin",
+         "price"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "141.9138699714327",
+          "48.86405331095314",
+          "8",
+          "1855",
+          "1",
+          "142.0"
+         ],
+         [
+          "83.16587420221924",
+          "3.002062878118661",
+          "9",
+          "1641",
+          "1",
+          "106.0"
+         ],
+         [
+          "46.55576382979115",
+          "45.89530527344829",
+          "8",
+          "1221",
+          "0",
+          "33.0"
+         ],
+         [
+          "42.644421684564655",
+          "13.975522449985544",
+          "7",
+          "359",
+          "0",
+          "85.0"
+         ],
+         [
+          "170.12323827204358",
+          "3.8943550549516646",
+          "13",
+          "1763",
+          "1",
+          "202.0"
+         ],
+         [
+          "186.04089236443548",
+          "31.232290360749133",
+          "6",
+          "1536",
+          "0",
+          "237.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X": {
+       "r": "DataFrame 2000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "141.9138699714327",
+          "48.86405331095314",
+          "8",
+          "1855",
+          "1"
+         ],
+         [
+          "83.16587420221924",
+          "3.002062878118661",
+          "9",
+          "1641",
+          "1"
+         ],
+         [
+          "46.55576382979115",
+          "45.89530527344829",
+          "8",
+          "1221",
+          "0"
+         ],
+         [
+          "42.644421684564655",
+          "13.975522449985544",
+          "7",
+          "359",
+          "0"
+         ],
+         [
+          "170.12323827204358",
+          "3.8943550549516646",
+          "13",
+          "1763",
+          "1"
+         ],
+         [
+          "186.04089236443548",
+          "31.232290360749133",
+          "6",
+          "1536",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "Series (2000)",
+       "t": "Series",
+       "items": [
+        "0: 142.0",
+        "1: 106.0",
+        "2: 33.0",
+        "3: 85.0",
+        "4: 202.0",
+        "5: 237.0",
+        "6: 149.0",
+        "7: 218.0",
+        "8: 174.0",
+        "9: 250.0",
+        "10: 194.0",
+        "11: 30.0",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "DataFrame 1500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "1045",
+         "937",
+         "1658",
+         "529",
+         "895",
+         "1191"
+        ],
+        "rows": [
+         [
+          "134.51435710477915",
+          "48.29318079210789",
+          "12",
+          "475",
+          "0"
+         ],
+         [
+          "87.01175430207303",
+          "49.62155252405045",
+          "3",
+          "1541",
+          "1"
+         ],
+         [
+          "183.51034271838836",
+          "23.318402323090847",
+          "5",
+          "83",
+          "0"
+         ],
+         [
+          "117.52234129757973",
+          "11.501978407837015",
+          "0",
+          "22",
+          "1"
+         ],
+         [
+          "176.52957685366314",
+          "23.603937459036505",
+          "7",
+          "1788",
+          "0"
+         ],
+         [
+          "127.24055271507851",
+          "34.08443913556086",
+          "1",
+          "149",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "DataFrame 500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "405",
+         "1190",
+         "1132",
+         "731",
+         "1754",
+         "1178"
+        ],
+        "rows": [
+         [
+          "198.51915491859552",
+          "47.35869656440681",
+          "6",
+          "221",
+          "1"
+         ],
+         [
+          "49.85576718358285",
+          "20.635715617347884",
+          "11",
+          "441",
+          "0"
+         ],
+         [
+          "198.15454549993075",
+          "41.82040165159412",
+          "13",
+          "1874",
+          "0"
+         ],
+         [
+          "114.39876802807635",
+          "15.669870801658758",
+          "12",
+          "1826",
+          "1"
+         ],
+         [
+          "144.88955467067356",
+          "2.950457119635036",
+          "1",
+          "1226",
+          "1"
+         ],
+         [
+          "81.63119625962858",
+          "15.26839575448306",
+          "10",
+          "457",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_train": {
+       "r": "Series (1500)",
+       "t": "Series",
+       "items": [
+        "1045: 155.0",
+        "937: 47.0",
+        "1658: 214.0",
+        "529: 132.0",
+        "895: 262.0",
+        "1191: 139.0",
+        "1128: 18.0",
+        "953: 76.0",
+        "596: 123.0",
+        "302: 44.0",
+        "676: 208.0",
+        "1052: 84.0",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "Series (500)",
+       "t": "Series",
+       "items": [
+        "405: 191.0",
+        "1190: 114.0",
+        "1132: 231.0",
+        "731: 166.0",
+        "1754: 96.0",
+        "1178: 116.0",
+        "1533: 142.0",
+        "1303: 174.0",
+        "1857: 181.0",
+        "18: 86.0",
+        "1266: 155.0",
+        "1543: 105.0",
+        "…"
+       ]
+      },
+      "rf": {
+       "r": "RandomForestRegressor(n_estimators=200, n_jobs=-1, random_s…",
+       "t": "RandomForestRegressor"
+      },
+      "partial_dependence": {
+       "r": "partial_dependence",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RandomForestRegressor": {
+       "r": "RandomForestRegressor",
+       "t": "class"
+      },
+      "permutation_importance": {
+       "r": "permutation_importance",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "df": {
+       "r": "DataFrame 2000×6",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin",
+         "price"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "141.9138699714327",
+          "48.86405331095314",
+          "8",
+          "1855",
+          "1",
+          "142.0"
+         ],
+         [
+          "83.16587420221924",
+          "3.002062878118661",
+          "9",
+          "1641",
+          "1",
+          "106.0"
+         ],
+         [
+          "46.55576382979115",
+          "45.89530527344829",
+          "8",
+          "1221",
+          "0",
+          "33.0"
+         ],
+         [
+          "42.644421684564655",
+          "13.975522449985544",
+          "7",
+          "359",
+          "0",
+          "85.0"
+         ],
+         [
+          "170.12323827204358",
+          "3.8943550549516646",
+          "13",
+          "1763",
+          "1",
+          "202.0"
+         ],
+         [
+          "186.04089236443548",
+          "31.232290360749133",
+          "6",
+          "1536",
+          "0",
+          "237.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X": {
+       "r": "DataFrame 2000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "141.9138699714327",
+          "48.86405331095314",
+          "8",
+          "1855",
+          "1"
+         ],
+         [
+          "83.16587420221924",
+          "3.002062878118661",
+          "9",
+          "1641",
+          "1"
+         ],
+         [
+          "46.55576382979115",
+          "45.89530527344829",
+          "8",
+          "1221",
+          "0"
+         ],
+         [
+          "42.644421684564655",
+          "13.975522449985544",
+          "7",
+          "359",
+          "0"
+         ],
+         [
+          "170.12323827204358",
+          "3.8943550549516646",
+          "13",
+          "1763",
+          "1"
+         ],
+         [
+          "186.04089236443548",
+          "31.232290360749133",
+          "6",
+          "1536",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "Series (2000)",
+       "t": "Series",
+       "items": [
+        "0: 142.0",
+        "1: 106.0",
+        "2: 33.0",
+        "3: 85.0",
+        "4: 202.0",
+        "5: 237.0",
+        "6: 149.0",
+        "7: 218.0",
+        "8: 174.0",
+        "9: 250.0",
+        "10: 194.0",
+        "11: 30.0",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "DataFrame 1500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "1045",
+         "937",
+         "1658",
+         "529",
+         "895",
+         "1191"
+        ],
+        "rows": [
+         [
+          "134.51435710477915",
+          "48.29318079210789",
+          "12",
+          "475",
+          "0"
+         ],
+         [
+          "87.01175430207303",
+          "49.62155252405045",
+          "3",
+          "1541",
+          "1"
+         ],
+         [
+          "183.51034271838836",
+          "23.318402323090847",
+          "5",
+          "83",
+          "0"
+         ],
+         [
+          "117.52234129757973",
+          "11.501978407837015",
+          "0",
+          "22",
+          "1"
+         ],
+         [
+          "176.52957685366314",
+          "23.603937459036505",
+          "7",
+          "1788",
+          "0"
+         ],
+         [
+          "127.24055271507851",
+          "34.08443913556086",
+          "1",
+          "149",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "DataFrame 500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "405",
+         "1190",
+         "1132",
+         "731",
+         "1754",
+         "1178"
+        ],
+        "rows": [
+         [
+          "198.51915491859552",
+          "47.35869656440681",
+          "6",
+          "221",
+          "1"
+         ],
+         [
+          "49.85576718358285",
+          "20.635715617347884",
+          "11",
+          "441",
+          "0"
+         ],
+         [
+          "198.15454549993075",
+          "41.82040165159412",
+          "13",
+          "1874",
+          "0"
+         ],
+         [
+          "114.39876802807635",
+          "15.669870801658758",
+          "12",
+          "1826",
+          "1"
+         ],
+         [
+          "144.88955467067356",
+          "2.950457119635036",
+          "1",
+          "1226",
+          "1"
+         ],
+         [
+          "81.63119625962858",
+          "15.26839575448306",
+          "10",
+          "457",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_train": {
+       "r": "Series (1500)",
+       "t": "Series",
+       "items": [
+        "1045: 155.0",
+        "937: 47.0",
+        "1658: 214.0",
+        "529: 132.0",
+        "895: 262.0",
+        "1191: 139.0",
+        "1128: 18.0",
+        "953: 76.0",
+        "596: 123.0",
+        "302: 44.0",
+        "676: 208.0",
+        "1052: 84.0",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "Series (500)",
+       "t": "Series",
+       "items": [
+        "405: 191.0",
+        "1190: 114.0",
+        "1132: 231.0",
+        "731: 166.0",
+        "1754: 96.0",
+        "1178: 116.0",
+        "1533: 142.0",
+        "1303: 174.0",
+        "1857: 181.0",
+        "18: 86.0",
+        "1266: 155.0",
+        "1543: 105.0",
+        "…"
+       ]
+      },
+      "rf": {
+       "r": "RandomForestRegressor(n_estimators=200, n_jobs=-1, random_s…",
+       "t": "RandomForestRegressor"
+      },
+      "partial_dependence": {
+       "r": "partial_dependence",
+       "t": "function"
+      },
+      "err": {
+       "r": "ValueError(\"The column 'floor' contains integer data. Parti…",
+       "t": "ValueError"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RandomForestRegressor": {
+       "r": "RandomForestRegressor",
+       "t": "class"
+      },
+      "permutation_importance": {
+       "r": "permutation_importance",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "df": {
+       "r": "DataFrame 2000×6",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin",
+         "price"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "141.9138699714327",
+          "48.86405331095314",
+          "8",
+          "1855",
+          "1",
+          "142.0"
+         ],
+         [
+          "83.16587420221924",
+          "3.002062878118661",
+          "9",
+          "1641",
+          "1",
+          "106.0"
+         ],
+         [
+          "46.55576382979115",
+          "45.89530527344829",
+          "8",
+          "1221",
+          "0",
+          "33.0"
+         ],
+         [
+          "42.644421684564655",
+          "13.975522449985544",
+          "7",
+          "359",
+          "0",
+          "85.0"
+         ],
+         [
+          "170.12323827204358",
+          "3.8943550549516646",
+          "13",
+          "1763",
+          "1",
+          "202.0"
+         ],
+         [
+          "186.04089236443548",
+          "31.232290360749133",
+          "6",
+          "1536",
+          "0",
+          "237.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X": {
+       "r": "DataFrame 2000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "141.9138699714327",
+          "48.86405331095314",
+          "8",
+          "1855",
+          "1"
+         ],
+         [
+          "83.16587420221924",
+          "3.002062878118661",
+          "9",
+          "1641",
+          "1"
+         ],
+         [
+          "46.55576382979115",
+          "45.89530527344829",
+          "8",
+          "1221",
+          "0"
+         ],
+         [
+          "42.644421684564655",
+          "13.975522449985544",
+          "7",
+          "359",
+          "0"
+         ],
+         [
+          "170.12323827204358",
+          "3.8943550549516646",
+          "13",
+          "1763",
+          "1"
+         ],
+         [
+          "186.04089236443548",
+          "31.232290360749133",
+          "6",
+          "1536",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "Series (2000)",
+       "t": "Series",
+       "items": [
+        "0: 142.0",
+        "1: 106.0",
+        "2: 33.0",
+        "3: 85.0",
+        "4: 202.0",
+        "5: 237.0",
+        "6: 149.0",
+        "7: 218.0",
+        "8: 174.0",
+        "9: 250.0",
+        "10: 194.0",
+        "11: 30.0",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "DataFrame 1500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "1045",
+         "937",
+         "1658",
+         "529",
+         "895",
+         "1191"
+        ],
+        "rows": [
+         [
+          "134.51435710477915",
+          "48.29318079210789",
+          "12",
+          "475",
+          "0"
+         ],
+         [
+          "87.01175430207303",
+          "49.62155252405045",
+          "3",
+          "1541",
+          "1"
+         ],
+         [
+          "183.51034271838836",
+          "23.318402323090847",
+          "5",
+          "83",
+          "0"
+         ],
+         [
+          "117.52234129757973",
+          "11.501978407837015",
+          "0",
+          "22",
+          "1"
+         ],
+         [
+          "176.52957685366314",
+          "23.603937459036505",
+          "7",
+          "1788",
+          "0"
+         ],
+         [
+          "127.24055271507851",
+          "34.08443913556086",
+          "1",
+          "149",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "DataFrame 500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "405",
+         "1190",
+         "1132",
+         "731",
+         "1754",
+         "1178"
+        ],
+        "rows": [
+         [
+          "198.51915491859552",
+          "47.35869656440681",
+          "6",
+          "221",
+          "1"
+         ],
+         [
+          "49.85576718358285",
+          "20.635715617347884",
+          "11",
+          "441",
+          "0"
+         ],
+         [
+          "198.15454549993075",
+          "41.82040165159412",
+          "13",
+          "1874",
+          "0"
+         ],
+         [
+          "114.39876802807635",
+          "15.669870801658758",
+          "12",
+          "1826",
+          "1"
+         ],
+         [
+          "144.88955467067356",
+          "2.950457119635036",
+          "1",
+          "1226",
+          "1"
+         ],
+         [
+          "81.63119625962858",
+          "15.26839575448306",
+          "10",
+          "457",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_train": {
+       "r": "Series (1500)",
+       "t": "Series",
+       "items": [
+        "1045: 155.0",
+        "937: 47.0",
+        "1658: 214.0",
+        "529: 132.0",
+        "895: 262.0",
+        "1191: 139.0",
+        "1128: 18.0",
+        "953: 76.0",
+        "596: 123.0",
+        "302: 44.0",
+        "676: 208.0",
+        "1052: 84.0",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "Series (500)",
+       "t": "Series",
+       "items": [
+        "405: 191.0",
+        "1190: 114.0",
+        "1132: 231.0",
+        "731: 166.0",
+        "1754: 96.0",
+        "1178: 116.0",
+        "1533: 142.0",
+        "1303: 174.0",
+        "1857: 181.0",
+        "18: 86.0",
+        "1266: 155.0",
+        "1543: 105.0",
+        "…"
+       ]
+      },
+      "rf": {
+       "r": "RandomForestRegressor(n_estimators=200, n_jobs=-1, random_s…",
+       "t": "RandomForestRegressor"
+      },
+      "partial_dependence": {
+       "r": "partial_dependence",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "The column 'floor' contains integer data\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RandomForestRegressor": {
+       "r": "RandomForestRegressor",
+       "t": "class"
+      },
+      "permutation_importance": {
+       "r": "permutation_importance",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "df": {
+       "r": "DataFrame 2000×6",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin",
+         "price"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "141.9138699714327",
+          "48.86405331095314",
+          "8",
+          "1855",
+          "1",
+          "142.0"
+         ],
+         [
+          "83.16587420221924",
+          "3.002062878118661",
+          "9",
+          "1641",
+          "1",
+          "106.0"
+         ],
+         [
+          "46.55576382979115",
+          "45.89530527344829",
+          "8",
+          "1221",
+          "0",
+          "33.0"
+         ],
+         [
+          "42.644421684564655",
+          "13.975522449985544",
+          "7",
+          "359",
+          "0",
+          "85.0"
+         ],
+         [
+          "170.12323827204358",
+          "3.8943550549516646",
+          "13",
+          "1763",
+          "1",
+          "202.0"
+         ],
+         [
+          "186.04089236443548",
+          "31.232290360749133",
+          "6",
+          "1536",
+          "0",
+          "237.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X": {
+       "r": "DataFrame 2000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "141.9138699714327",
+          "48.86405331095314",
+          "8",
+          "1855",
+          "1"
+         ],
+         [
+          "83.16587420221924",
+          "3.002062878118661",
+          "9",
+          "1641",
+          "1"
+         ],
+         [
+          "46.55576382979115",
+          "45.89530527344829",
+          "8",
+          "1221",
+          "0"
+         ],
+         [
+          "42.644421684564655",
+          "13.975522449985544",
+          "7",
+          "359",
+          "0"
+         ],
+         [
+          "170.12323827204358",
+          "3.8943550549516646",
+          "13",
+          "1763",
+          "1"
+         ],
+         [
+          "186.04089236443548",
+          "31.232290360749133",
+          "6",
+          "1536",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "Series (2000)",
+       "t": "Series",
+       "items": [
+        "0: 142.0",
+        "1: 106.0",
+        "2: 33.0",
+        "3: 85.0",
+        "4: 202.0",
+        "5: 237.0",
+        "6: 149.0",
+        "7: 218.0",
+        "8: 174.0",
+        "9: 250.0",
+        "10: 194.0",
+        "11: 30.0",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "DataFrame 1500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "1045",
+         "937",
+         "1658",
+         "529",
+         "895",
+         "1191"
+        ],
+        "rows": [
+         [
+          "134.51435710477915",
+          "48.29318079210789",
+          "12",
+          "475",
+          "0"
+         ],
+         [
+          "87.01175430207303",
+          "49.62155252405045",
+          "3",
+          "1541",
+          "1"
+         ],
+         [
+          "183.51034271838836",
+          "23.318402323090847",
+          "5",
+          "83",
+          "0"
+         ],
+         [
+          "117.52234129757973",
+          "11.501978407837015",
+          "0",
+          "22",
+          "1"
+         ],
+         [
+          "176.52957685366314",
+          "23.603937459036505",
+          "7",
+          "1788",
+          "0"
+         ],
+         [
+          "127.24055271507851",
+          "34.08443913556086",
+          "1",
+          "149",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "DataFrame 500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "405",
+         "1190",
+         "1132",
+         "731",
+         "1754",
+         "1178"
+        ],
+        "rows": [
+         [
+          "198.51915491859552",
+          "47.35869656440681",
+          "6",
+          "221",
+          "1"
+         ],
+         [
+          "49.85576718358285",
+          "20.635715617347884",
+          "11",
+          "441",
+          "0"
+         ],
+         [
+          "198.15454549993075",
+          "41.82040165159412",
+          "13",
+          "1874",
+          "0"
+         ],
+         [
+          "114.39876802807635",
+          "15.669870801658758",
+          "12",
+          "1826",
+          "1"
+         ],
+         [
+          "144.88955467067356",
+          "2.950457119635036",
+          "1",
+          "1226",
+          "1"
+         ],
+         [
+          "81.63119625962858",
+          "15.26839575448306",
+          "10",
+          "457",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_train": {
+       "r": "Series (1500)",
+       "t": "Series",
+       "items": [
+        "1045: 155.0",
+        "937: 47.0",
+        "1658: 214.0",
+        "529: 132.0",
+        "895: 262.0",
+        "1191: 139.0",
+        "1128: 18.0",
+        "953: 76.0",
+        "596: 123.0",
+        "302: 44.0",
+        "676: 208.0",
+        "1052: 84.0",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "Series (500)",
+       "t": "Series",
+       "items": [
+        "405: 191.0",
+        "1190: 114.0",
+        "1132: 231.0",
+        "731: 166.0",
+        "1754: 96.0",
+        "1178: 116.0",
+        "1533: 142.0",
+        "1303: 174.0",
+        "1857: 181.0",
+        "18: 86.0",
+        "1266: 155.0",
+        "1543: 105.0",
+        "…"
+       ]
+      },
+      "rf": {
+       "r": "RandomForestRegressor(n_estimators=200, n_jobs=-1, random_s…",
+       "t": "RandomForestRegressor"
+      },
+      "partial_dependence": {
+       "r": "partial_dependence",
+       "t": "function"
+      },
+      "X_float": {
+       "r": "DataFrame 500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "405",
+         "1190",
+         "1132",
+         "731",
+         "1754",
+         "1178"
+        ],
+        "rows": [
+         [
+          "198.51915491859552",
+          "47.35869656440681",
+          "6.0",
+          "221",
+          "1"
+         ],
+         [
+          "49.85576718358285",
+          "20.635715617347884",
+          "11.0",
+          "441",
+          "0"
+         ],
+         [
+          "198.15454549993075",
+          "41.82040165159412",
+          "13.0",
+          "1874",
+          "0"
+         ],
+         [
+          "114.39876802807635",
+          "15.669870801658758",
+          "12.0",
+          "1826",
+          "1"
+         ],
+         [
+          "144.88955467067356",
+          "2.950457119635036",
+          "1.0",
+          "1226",
+          "1"
+         ],
+         [
+          "81.63119625962858",
+          "15.26839575448306",
+          "10.0",
+          "457",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "The column 'floor' contains integer data\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RandomForestRegressor": {
+       "r": "RandomForestRegressor",
+       "t": "class"
+      },
+      "permutation_importance": {
+       "r": "permutation_importance",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "df": {
+       "r": "DataFrame 2000×6",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin",
+         "price"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "141.9138699714327",
+          "48.86405331095314",
+          "8",
+          "1855",
+          "1",
+          "142.0"
+         ],
+         [
+          "83.16587420221924",
+          "3.002062878118661",
+          "9",
+          "1641",
+          "1",
+          "106.0"
+         ],
+         [
+          "46.55576382979115",
+          "45.89530527344829",
+          "8",
+          "1221",
+          "0",
+          "33.0"
+         ],
+         [
+          "42.644421684564655",
+          "13.975522449985544",
+          "7",
+          "359",
+          "0",
+          "85.0"
+         ],
+         [
+          "170.12323827204358",
+          "3.8943550549516646",
+          "13",
+          "1763",
+          "1",
+          "202.0"
+         ],
+         [
+          "186.04089236443548",
+          "31.232290360749133",
+          "6",
+          "1536",
+          "0",
+          "237.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X": {
+       "r": "DataFrame 2000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "141.9138699714327",
+          "48.86405331095314",
+          "8",
+          "1855",
+          "1"
+         ],
+         [
+          "83.16587420221924",
+          "3.002062878118661",
+          "9",
+          "1641",
+          "1"
+         ],
+         [
+          "46.55576382979115",
+          "45.89530527344829",
+          "8",
+          "1221",
+          "0"
+         ],
+         [
+          "42.644421684564655",
+          "13.975522449985544",
+          "7",
+          "359",
+          "0"
+         ],
+         [
+          "170.12323827204358",
+          "3.8943550549516646",
+          "13",
+          "1763",
+          "1"
+         ],
+         [
+          "186.04089236443548",
+          "31.232290360749133",
+          "6",
+          "1536",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "Series (2000)",
+       "t": "Series",
+       "items": [
+        "0: 142.0",
+        "1: 106.0",
+        "2: 33.0",
+        "3: 85.0",
+        "4: 202.0",
+        "5: 237.0",
+        "6: 149.0",
+        "7: 218.0",
+        "8: 174.0",
+        "9: 250.0",
+        "10: 194.0",
+        "11: 30.0",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "DataFrame 1500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "1045",
+         "937",
+         "1658",
+         "529",
+         "895",
+         "1191"
+        ],
+        "rows": [
+         [
+          "134.51435710477915",
+          "48.29318079210789",
+          "12",
+          "475",
+          "0"
+         ],
+         [
+          "87.01175430207303",
+          "49.62155252405045",
+          "3",
+          "1541",
+          "1"
+         ],
+         [
+          "183.51034271838836",
+          "23.318402323090847",
+          "5",
+          "83",
+          "0"
+         ],
+         [
+          "117.52234129757973",
+          "11.501978407837015",
+          "0",
+          "22",
+          "1"
+         ],
+         [
+          "176.52957685366314",
+          "23.603937459036505",
+          "7",
+          "1788",
+          "0"
+         ],
+         [
+          "127.24055271507851",
+          "34.08443913556086",
+          "1",
+          "149",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "DataFrame 500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "405",
+         "1190",
+         "1132",
+         "731",
+         "1754",
+         "1178"
+        ],
+        "rows": [
+         [
+          "198.51915491859552",
+          "47.35869656440681",
+          "6",
+          "221",
+          "1"
+         ],
+         [
+          "49.85576718358285",
+          "20.635715617347884",
+          "11",
+          "441",
+          "0"
+         ],
+         [
+          "198.15454549993075",
+          "41.82040165159412",
+          "13",
+          "1874",
+          "0"
+         ],
+         [
+          "114.39876802807635",
+          "15.669870801658758",
+          "12",
+          "1826",
+          "1"
+         ],
+         [
+          "144.88955467067356",
+          "2.950457119635036",
+          "1",
+          "1226",
+          "1"
+         ],
+         [
+          "81.63119625962858",
+          "15.26839575448306",
+          "10",
+          "457",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_train": {
+       "r": "Series (1500)",
+       "t": "Series",
+       "items": [
+        "1045: 155.0",
+        "937: 47.0",
+        "1658: 214.0",
+        "529: 132.0",
+        "895: 262.0",
+        "1191: 139.0",
+        "1128: 18.0",
+        "953: 76.0",
+        "596: 123.0",
+        "302: 44.0",
+        "676: 208.0",
+        "1052: 84.0",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "Series (500)",
+       "t": "Series",
+       "items": [
+        "405: 191.0",
+        "1190: 114.0",
+        "1132: 231.0",
+        "731: 166.0",
+        "1754: 96.0",
+        "1178: 116.0",
+        "1533: 142.0",
+        "1303: 174.0",
+        "1857: 181.0",
+        "18: 86.0",
+        "1266: 155.0",
+        "1543: 105.0",
+        "…"
+       ]
+      },
+      "rf": {
+       "r": "RandomForestRegressor(n_estimators=200, n_jobs=-1, random_s…",
+       "t": "RandomForestRegressor"
+      },
+      "partial_dependence": {
+       "r": "partial_dependence",
+       "t": "function"
+      },
+      "X_float": {
+       "r": "DataFrame 500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "405",
+         "1190",
+         "1132",
+         "731",
+         "1754",
+         "1178"
+        ],
+        "rows": [
+         [
+          "198.51915491859552",
+          "47.35869656440681",
+          "6.0",
+          "221",
+          "1"
+         ],
+         [
+          "49.85576718358285",
+          "20.635715617347884",
+          "11.0",
+          "441",
+          "0"
+         ],
+         [
+          "198.15454549993075",
+          "41.82040165159412",
+          "13.0",
+          "1874",
+          "0"
+         ],
+         [
+          "114.39876802807635",
+          "15.669870801658758",
+          "12.0",
+          "1826",
+          "1"
+         ],
+         [
+          "144.88955467067356",
+          "2.950457119635036",
+          "1.0",
+          "1226",
+          "1"
+         ],
+         [
+          "81.63119625962858",
+          "15.26839575448306",
+          "10.0",
+          "457",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "result": {
+       "r": "{'grid_values': [array([ 0., 1., 2., 3., 4., 5., 6., 7., 8.…",
+       "t": "Bunch",
+       "items": [
+        "'grid_values': [array([ 0., 1., 2., 3., 4., 5., 6., 7., 8., 9., 10., 11., …",
+        "'average': array([[106.01096012, 108.25497942, 116.62771005, 123.76487…"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "The column 'floor' contains integer data\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RandomForestRegressor": {
+       "r": "RandomForestRegressor",
+       "t": "class"
+      },
+      "permutation_importance": {
+       "r": "permutation_importance",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "df": {
+       "r": "DataFrame 2000×6",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin",
+         "price"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "141.9138699714327",
+          "48.86405331095314",
+          "8",
+          "1855",
+          "1",
+          "142.0"
+         ],
+         [
+          "83.16587420221924",
+          "3.002062878118661",
+          "9",
+          "1641",
+          "1",
+          "106.0"
+         ],
+         [
+          "46.55576382979115",
+          "45.89530527344829",
+          "8",
+          "1221",
+          "0",
+          "33.0"
+         ],
+         [
+          "42.644421684564655",
+          "13.975522449985544",
+          "7",
+          "359",
+          "0",
+          "85.0"
+         ],
+         [
+          "170.12323827204358",
+          "3.8943550549516646",
+          "13",
+          "1763",
+          "1",
+          "202.0"
+         ],
+         [
+          "186.04089236443548",
+          "31.232290360749133",
+          "6",
+          "1536",
+          "0",
+          "237.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X": {
+       "r": "DataFrame 2000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "141.9138699714327",
+          "48.86405331095314",
+          "8",
+          "1855",
+          "1"
+         ],
+         [
+          "83.16587420221924",
+          "3.002062878118661",
+          "9",
+          "1641",
+          "1"
+         ],
+         [
+          "46.55576382979115",
+          "45.89530527344829",
+          "8",
+          "1221",
+          "0"
+         ],
+         [
+          "42.644421684564655",
+          "13.975522449985544",
+          "7",
+          "359",
+          "0"
+         ],
+         [
+          "170.12323827204358",
+          "3.8943550549516646",
+          "13",
+          "1763",
+          "1"
+         ],
+         [
+          "186.04089236443548",
+          "31.232290360749133",
+          "6",
+          "1536",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "Series (2000)",
+       "t": "Series",
+       "items": [
+        "0: 142.0",
+        "1: 106.0",
+        "2: 33.0",
+        "3: 85.0",
+        "4: 202.0",
+        "5: 237.0",
+        "6: 149.0",
+        "7: 218.0",
+        "8: 174.0",
+        "9: 250.0",
+        "10: 194.0",
+        "11: 30.0",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "DataFrame 1500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "1045",
+         "937",
+         "1658",
+         "529",
+         "895",
+         "1191"
+        ],
+        "rows": [
+         [
+          "134.51435710477915",
+          "48.29318079210789",
+          "12",
+          "475",
+          "0"
+         ],
+         [
+          "87.01175430207303",
+          "49.62155252405045",
+          "3",
+          "1541",
+          "1"
+         ],
+         [
+          "183.51034271838836",
+          "23.318402323090847",
+          "5",
+          "83",
+          "0"
+         ],
+         [
+          "117.52234129757973",
+          "11.501978407837015",
+          "0",
+          "22",
+          "1"
+         ],
+         [
+          "176.52957685366314",
+          "23.603937459036505",
+          "7",
+          "1788",
+          "0"
+         ],
+         [
+          "127.24055271507851",
+          "34.08443913556086",
+          "1",
+          "149",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "DataFrame 500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "405",
+         "1190",
+         "1132",
+         "731",
+         "1754",
+         "1178"
+        ],
+        "rows": [
+         [
+          "198.51915491859552",
+          "47.35869656440681",
+          "6",
+          "221",
+          "1"
+         ],
+         [
+          "49.85576718358285",
+          "20.635715617347884",
+          "11",
+          "441",
+          "0"
+         ],
+         [
+          "198.15454549993075",
+          "41.82040165159412",
+          "13",
+          "1874",
+          "0"
+         ],
+         [
+          "114.39876802807635",
+          "15.669870801658758",
+          "12",
+          "1826",
+          "1"
+         ],
+         [
+          "144.88955467067356",
+          "2.950457119635036",
+          "1",
+          "1226",
+          "1"
+         ],
+         [
+          "81.63119625962858",
+          "15.26839575448306",
+          "10",
+          "457",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_train": {
+       "r": "Series (1500)",
+       "t": "Series",
+       "items": [
+        "1045: 155.0",
+        "937: 47.0",
+        "1658: 214.0",
+        "529: 132.0",
+        "895: 262.0",
+        "1191: 139.0",
+        "1128: 18.0",
+        "953: 76.0",
+        "596: 123.0",
+        "302: 44.0",
+        "676: 208.0",
+        "1052: 84.0",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "Series (500)",
+       "t": "Series",
+       "items": [
+        "405: 191.0",
+        "1190: 114.0",
+        "1132: 231.0",
+        "731: 166.0",
+        "1754: 96.0",
+        "1178: 116.0",
+        "1533: 142.0",
+        "1303: 174.0",
+        "1857: 181.0",
+        "18: 86.0",
+        "1266: 155.0",
+        "1543: 105.0",
+        "…"
+       ]
+      },
+      "rf": {
+       "r": "RandomForestRegressor(n_estimators=200, n_jobs=-1, random_s…",
+       "t": "RandomForestRegressor"
+      },
+      "partial_dependence": {
+       "r": "partial_dependence",
+       "t": "function"
+      },
+      "X_float": {
+       "r": "DataFrame 500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "405",
+         "1190",
+         "1132",
+         "731",
+         "1754",
+         "1178"
+        ],
+        "rows": [
+         [
+          "198.51915491859552",
+          "47.35869656440681",
+          "6.0",
+          "221",
+          "1"
+         ],
+         [
+          "49.85576718358285",
+          "20.635715617347884",
+          "11.0",
+          "441",
+          "0"
+         ],
+         [
+          "198.15454549993075",
+          "41.82040165159412",
+          "13.0",
+          "1874",
+          "0"
+         ],
+         [
+          "114.39876802807635",
+          "15.669870801658758",
+          "12.0",
+          "1826",
+          "1"
+         ],
+         [
+          "144.88955467067356",
+          "2.950457119635036",
+          "1.0",
+          "1226",
+          "1"
+         ],
+         [
+          "81.63119625962858",
+          "15.26839575448306",
+          "10.0",
+          "457",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "result": {
+       "r": "{'grid_values': [array([ 0., 1., 2., 3., 4., 5., 6., 7., 8.…",
+       "t": "Bunch",
+       "items": [
+        "'grid_values': [array([ 0., 1., 2., 3., 4., 5., 6., 7., 8., 9., 10., 11., …",
+        "'average': array([[106.01096012, 108.25497942, 116.62771005, 123.76487…"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "The column 'floor' contains integer data\n[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RandomForestRegressor": {
+       "r": "RandomForestRegressor",
+       "t": "class"
+      },
+      "permutation_importance": {
+       "r": "permutation_importance",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "df": {
+       "r": "DataFrame 2000×6",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin",
+         "price"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "141.9138699714327",
+          "48.86405331095314",
+          "8",
+          "1855",
+          "1",
+          "142.0"
+         ],
+         [
+          "83.16587420221924",
+          "3.002062878118661",
+          "9",
+          "1641",
+          "1",
+          "106.0"
+         ],
+         [
+          "46.55576382979115",
+          "45.89530527344829",
+          "8",
+          "1221",
+          "0",
+          "33.0"
+         ],
+         [
+          "42.644421684564655",
+          "13.975522449985544",
+          "7",
+          "359",
+          "0",
+          "85.0"
+         ],
+         [
+          "170.12323827204358",
+          "3.8943550549516646",
+          "13",
+          "1763",
+          "1",
+          "202.0"
+         ],
+         [
+          "186.04089236443548",
+          "31.232290360749133",
+          "6",
+          "1536",
+          "0",
+          "237.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X": {
+       "r": "DataFrame 2000×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "141.9138699714327",
+          "48.86405331095314",
+          "8",
+          "1855",
+          "1"
+         ],
+         [
+          "83.16587420221924",
+          "3.002062878118661",
+          "9",
+          "1641",
+          "1"
+         ],
+         [
+          "46.55576382979115",
+          "45.89530527344829",
+          "8",
+          "1221",
+          "0"
+         ],
+         [
+          "42.644421684564655",
+          "13.975522449985544",
+          "7",
+          "359",
+          "0"
+         ],
+         [
+          "170.12323827204358",
+          "3.8943550549516646",
+          "13",
+          "1763",
+          "1"
+         ],
+         [
+          "186.04089236443548",
+          "31.232290360749133",
+          "6",
+          "1536",
+          "0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "Series (2000)",
+       "t": "Series",
+       "items": [
+        "0: 142.0",
+        "1: 106.0",
+        "2: 33.0",
+        "3: 85.0",
+        "4: 202.0",
+        "5: 237.0",
+        "6: 149.0",
+        "7: 218.0",
+        "8: 174.0",
+        "9: 250.0",
+        "10: 194.0",
+        "11: 30.0",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "DataFrame 1500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "1045",
+         "937",
+         "1658",
+         "529",
+         "895",
+         "1191"
+        ],
+        "rows": [
+         [
+          "134.51435710477915",
+          "48.29318079210789",
+          "12",
+          "475",
+          "0"
+         ],
+         [
+          "87.01175430207303",
+          "49.62155252405045",
+          "3",
+          "1541",
+          "1"
+         ],
+         [
+          "183.51034271838836",
+          "23.318402323090847",
+          "5",
+          "83",
+          "0"
+         ],
+         [
+          "117.52234129757973",
+          "11.501978407837015",
+          "0",
+          "22",
+          "1"
+         ],
+         [
+          "176.52957685366314",
+          "23.603937459036505",
+          "7",
+          "1788",
+          "0"
+         ],
+         [
+          "127.24055271507851",
+          "34.08443913556086",
+          "1",
+          "149",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "DataFrame 500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "405",
+         "1190",
+         "1132",
+         "731",
+         "1754",
+         "1178"
+        ],
+        "rows": [
+         [
+          "198.51915491859552",
+          "47.35869656440681",
+          "6",
+          "221",
+          "1"
+         ],
+         [
+          "49.85576718358285",
+          "20.635715617347884",
+          "11",
+          "441",
+          "0"
+         ],
+         [
+          "198.15454549993075",
+          "41.82040165159412",
+          "13",
+          "1874",
+          "0"
+         ],
+         [
+          "114.39876802807635",
+          "15.669870801658758",
+          "12",
+          "1826",
+          "1"
+         ],
+         [
+          "144.88955467067356",
+          "2.950457119635036",
+          "1",
+          "1226",
+          "1"
+         ],
+         [
+          "81.63119625962858",
+          "15.26839575448306",
+          "10",
+          "457",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_train": {
+       "r": "Series (1500)",
+       "t": "Series",
+       "items": [
+        "1045: 155.0",
+        "937: 47.0",
+        "1658: 214.0",
+        "529: 132.0",
+        "895: 262.0",
+        "1191: 139.0",
+        "1128: 18.0",
+        "953: 76.0",
+        "596: 123.0",
+        "302: 44.0",
+        "676: 208.0",
+        "1052: 84.0",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "Series (500)",
+       "t": "Series",
+       "items": [
+        "405: 191.0",
+        "1190: 114.0",
+        "1132: 231.0",
+        "731: 166.0",
+        "1754: 96.0",
+        "1178: 116.0",
+        "1533: 142.0",
+        "1303: 174.0",
+        "1857: 181.0",
+        "18: 86.0",
+        "1266: 155.0",
+        "1543: 105.0",
+        "…"
+       ]
+      },
+      "rf": {
+       "r": "RandomForestRegressor(n_estimators=200, n_jobs=-1, random_s…",
+       "t": "RandomForestRegressor"
+      },
+      "partial_dependence": {
+       "r": "partial_dependence",
+       "t": "function"
+      },
+      "X_float": {
+       "r": "DataFrame 500×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "area",
+         "age",
+         "floor",
+         "row_id",
+         "coin"
+        ],
+        "index": [
+         "405",
+         "1190",
+         "1132",
+         "731",
+         "1754",
+         "1178"
+        ],
+        "rows": [
+         [
+          "198.51915491859552",
+          "47.35869656440681",
+          "6.0",
+          "221",
+          "1"
+         ],
+         [
+          "49.85576718358285",
+          "20.635715617347884",
+          "11.0",
+          "441",
+          "0"
+         ],
+         [
+          "198.15454549993075",
+          "41.82040165159412",
+          "13.0",
+          "1874",
+          "0"
+         ],
+         [
+          "114.39876802807635",
+          "15.669870801658758",
+          "12.0",
+          "1826",
+          "1"
+         ],
+         [
+          "144.88955467067356",
+          "2.950457119635036",
+          "1.0",
+          "1226",
+          "1"
+         ],
+         [
+          "81.63119625962858",
+          "15.26839575448306",
+          "10.0",
+          "457",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "result": {
+       "r": "{'grid_values': [array([ 0., 1., 2., 3., 4., 5., 6., 7., 8.…",
+       "t": "Bunch",
+       "items": [
+        "'grid_values': [array([ 0., 1., 2., 3., 4., 5., 6., 7., 8., 9., 10., 11., …",
+        "'average': array([[106.01096012, 108.25497942, 116.62771005, 123.76487…"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "The column 'floor' contains integer data\n[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]\n[106, 108, 117, 124, 130, 137, 148, 159, 162, 163, 163, 164, 163, 163, 163]\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "RandomForestRegressor": {
+     "r": "RandomForestRegressor",
+     "t": "class"
+    },
+    "permutation_importance": {
+     "r": "permutation_importance",
+     "t": "function"
+    },
+    "train_test_split": {
+     "r": "train_test_split",
+     "t": "function"
+    },
+    "rng": {
+     "r": "Generator(PCG64)",
+     "t": "Generator"
+    },
+    "df": {
+     "r": "DataFrame 2000×6",
+     "t": "DataFrame",
+     "table": {
+      "cols": [
+       "area",
+       "age",
+       "floor",
+       "row_id",
+       "coin",
+       "price"
+      ],
+      "index": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "4",
+       "5"
+      ],
+      "rows": [
+       [
+        "141.9138699714327",
+        "48.86405331095314",
+        "8",
+        "1855",
+        "1",
+        "142.0"
+       ],
+       [
+        "83.16587420221924",
+        "3.002062878118661",
+        "9",
+        "1641",
+        "1",
+        "106.0"
+       ],
+       [
+        "46.55576382979115",
+        "45.89530527344829",
+        "8",
+        "1221",
+        "0",
+        "33.0"
+       ],
+       [
+        "42.644421684564655",
+        "13.975522449985544",
+        "7",
+        "359",
+        "0",
+        "85.0"
+       ],
+       [
+        "170.12323827204358",
+        "3.8943550549516646",
+        "13",
+        "1763",
+        "1",
+        "202.0"
+       ],
+       [
+        "186.04089236443548",
+        "31.232290360749133",
+        "6",
+        "1536",
+        "0",
+        "237.0"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "X": {
+     "r": "DataFrame 2000×5",
+     "t": "DataFrame",
+     "table": {
+      "cols": [
+       "area",
+       "age",
+       "floor",
+       "row_id",
+       "coin"
+      ],
+      "index": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "4",
+       "5"
+      ],
+      "rows": [
+       [
+        "141.9138699714327",
+        "48.86405331095314",
+        "8",
+        "1855",
+        "1"
+       ],
+       [
+        "83.16587420221924",
+        "3.002062878118661",
+        "9",
+        "1641",
+        "1"
+       ],
+       [
+        "46.55576382979115",
+        "45.89530527344829",
+        "8",
+        "1221",
+        "0"
+       ],
+       [
+        "42.644421684564655",
+        "13.975522449985544",
+        "7",
+        "359",
+        "0"
+       ],
+       [
+        "170.12323827204358",
+        "3.8943550549516646",
+        "13",
+        "1763",
+        "1"
+       ],
+       [
+        "186.04089236443548",
+        "31.232290360749133",
+        "6",
+        "1536",
+        "0"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "y": {
+     "r": "Series (2000)",
+     "t": "Series",
+     "items": [
+      "0: 142.0",
+      "1: 106.0",
+      "2: 33.0",
+      "3: 85.0",
+      "4: 202.0",
+      "5: 237.0",
+      "6: 149.0",
+      "7: 218.0",
+      "8: 174.0",
+      "9: 250.0",
+      "10: 194.0",
+      "11: 30.0",
+      "…"
+     ]
+    },
+    "X_train": {
+     "r": "DataFrame 1500×5",
+     "t": "DataFrame",
+     "table": {
+      "cols": [
+       "area",
+       "age",
+       "floor",
+       "row_id",
+       "coin"
+      ],
+      "index": [
+       "1045",
+       "937",
+       "1658",
+       "529",
+       "895",
+       "1191"
+      ],
+      "rows": [
+       [
+        "134.51435710477915",
+        "48.29318079210789",
+        "12",
+        "475",
+        "0"
+       ],
+       [
+        "87.01175430207303",
+        "49.62155252405045",
+        "3",
+        "1541",
+        "1"
+       ],
+       [
+        "183.51034271838836",
+        "23.318402323090847",
+        "5",
+        "83",
+        "0"
+       ],
+       [
+        "117.52234129757973",
+        "11.501978407837015",
+        "0",
+        "22",
+        "1"
+       ],
+       [
+        "176.52957685366314",
+        "23.603937459036505",
+        "7",
+        "1788",
+        "0"
+       ],
+       [
+        "127.24055271507851",
+        "34.08443913556086",
+        "1",
+        "149",
+        "1"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "X_test": {
+     "r": "DataFrame 500×5",
+     "t": "DataFrame",
+     "table": {
+      "cols": [
+       "area",
+       "age",
+       "floor",
+       "row_id",
+       "coin"
+      ],
+      "index": [
+       "405",
+       "1190",
+       "1132",
+       "731",
+       "1754",
+       "1178"
+      ],
+      "rows": [
+       [
+        "198.51915491859552",
+        "47.35869656440681",
+        "6",
+        "221",
+        "1"
+       ],
+       [
+        "49.85576718358285",
+        "20.635715617347884",
+        "11",
+        "441",
+        "0"
+       ],
+       [
+        "198.15454549993075",
+        "41.82040165159412",
+        "13",
+        "1874",
+        "0"
+       ],
+       [
+        "114.39876802807635",
+        "15.669870801658758",
+        "12",
+        "1826",
+        "1"
+       ],
+       [
+        "144.88955467067356",
+        "2.950457119635036",
+        "1",
+        "1226",
+        "1"
+       ],
+       [
+        "81.63119625962858",
+        "15.26839575448306",
+        "10",
+        "457",
+        "1"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "y_train": {
+     "r": "Series (1500)",
+     "t": "Series",
+     "items": [
+      "1045: 155.0",
+      "937: 47.0",
+      "1658: 214.0",
+      "529: 132.0",
+      "895: 262.0",
+      "1191: 139.0",
+      "1128: 18.0",
+      "953: 76.0",
+      "596: 123.0",
+      "302: 44.0",
+      "676: 208.0",
+      "1052: 84.0",
+      "…"
+     ]
+    },
+    "y_test": {
+     "r": "Series (500)",
+     "t": "Series",
+     "items": [
+      "405: 191.0",
+      "1190: 114.0",
+      "1132: 231.0",
+      "731: 166.0",
+      "1754: 96.0",
+      "1178: 116.0",
+      "1533: 142.0",
+      "1303: 174.0",
+      "1857: 181.0",
+      "18: 86.0",
+      "1266: 155.0",
+      "1543: 105.0",
+      "…"
+     ]
+    },
+    "rf": {
+     "r": "RandomForestRegressor(n_estimators=200, n_jobs=-1, random_s…",
+     "t": "RandomForestRegressor"
+    }
+   }
+  }
+ ]
+}

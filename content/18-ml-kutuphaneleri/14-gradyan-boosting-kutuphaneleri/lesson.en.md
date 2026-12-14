@@ -116,6 +116,10 @@ for name, model in [("stopped", stopped), ("full", full)]:
 print(stopped.best_iteration_)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: erken-durdurma -->
+
 ```text
 stopped 0.828 0.439
 full 0.817 1.195

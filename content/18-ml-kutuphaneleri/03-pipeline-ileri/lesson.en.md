@@ -60,6 +60,10 @@ right = cross_val_score(pipe, X, y, cv=5).mean()
 print(round(wrong, 2), round(right, 2))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: secim-sizintisi -->
+
 ```text
 0.88 0.58
 ```

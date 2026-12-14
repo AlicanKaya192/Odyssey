@@ -106,6 +106,10 @@ print(round(auc_pred, 3), round(auc_proba, 3))
 print(round(average_precision_score(y_test, proba), 3), round(y_test.mean(), 3))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: auc-olasilik -->
+
 ```text
 0.599 0.776
 0.433 0.06

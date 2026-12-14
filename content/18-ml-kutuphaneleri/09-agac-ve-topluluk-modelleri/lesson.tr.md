@@ -66,6 +66,10 @@ for leaf in [1, 5, 20, 50]:
     print(leaf, model.fit(X_train, y_train).get_n_leaves(), round(score, 3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yaprak-boyutu -->
+
 ```text
 1 48 0.82
 5 30 0.862

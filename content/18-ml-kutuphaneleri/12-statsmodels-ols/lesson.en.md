@@ -29,6 +29,10 @@ sk = LinearRegression().fit(X, price)
 print(np.round(sk.coef_, 2).tolist(), round(sk.intercept_, 2))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ols-ozet -->
+
 ```text
 ==============================================================================
                  coef    std err          t      P>|t|      [0.025      0.975]

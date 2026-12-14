@@ -30,6 +30,10 @@ for name, value in res.params.items():
     print(f"{name:20} {value:8.2f}")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: formul-ols -->
+
 ```text
 Intercept               40.57
 C(city)[T.Istanbul]    118.14

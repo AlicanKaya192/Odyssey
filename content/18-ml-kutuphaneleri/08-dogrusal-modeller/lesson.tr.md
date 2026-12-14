@@ -29,6 +29,10 @@ scaled = make_pipeline(StandardScaler(), LinearRegression()).fit(X, price)
 print({c: round(float(v), 1) for c, v in zip(X.columns, scaled[-1].coef_)})
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: olcekleme-katsayi -->
+
 ```text
 {'area': 2.96, 'rooms': 20.21, 'age': -2.05}
 {'area': 132.2, 'rooms': 28.4, 'age': -22.7}

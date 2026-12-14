@@ -149,6 +149,10 @@ loaded = joblib.load("churn.joblib")
 print(bool((loaded["model"].predict(X_test) == best.predict(X_test)).all()))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: churn-hatti -->
+
 ```text
 0.553 123
 {'logisticregression__C': 0.1} 0.777

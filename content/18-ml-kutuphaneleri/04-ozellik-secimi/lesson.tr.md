@@ -136,6 +136,10 @@ for k in [2, 4, 10, 20]:
     print(k, round(cross_val_score(pipe, X, y, cv=5).mean(), 3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: k-secimi -->
+
 ```text
 2 0.868
 4 0.87

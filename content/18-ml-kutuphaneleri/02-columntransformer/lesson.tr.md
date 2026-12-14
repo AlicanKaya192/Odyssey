@@ -51,6 +51,10 @@ print(*prep.get_feature_names_out(), sep="\n")
 print(out[2].round(2).tolist())
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sutun-donusturucu -->
+
 ```text
 (5, 7)
 num__size

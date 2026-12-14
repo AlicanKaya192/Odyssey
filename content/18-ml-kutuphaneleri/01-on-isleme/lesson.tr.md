@@ -20,6 +20,10 @@ for scaler in [StandardScaler(), MinMaxScaler(), RobustScaler()]:
     print(type(scaler).__name__, out.tolist())
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: olcekleyiciler -->
+
 ```text
 StandardScaler [-0.54, -0.51, -0.49, -0.46, 2.0]
 MinMaxScaler [0.0, 0.01, 0.02, 0.03, 1.0]

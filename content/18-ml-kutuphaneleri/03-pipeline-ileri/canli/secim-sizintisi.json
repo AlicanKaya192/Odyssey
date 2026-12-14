@@ -1,0 +1,1429 @@
+{
+ "code": [
+  "import numpy as np",
+  "from sklearn.feature_selection import SelectKBest, f_classif",
+  "from sklearn.linear_model import LogisticRegression",
+  "from sklearn.model_selection import cross_val_score",
+  "from sklearn.pipeline import make_pipeline",
+  "",
+  "rng = np.random.default_rng(6)",
+  "X = rng.normal(size=(100, 5000))",
+  "y = rng.integers(0, 2, 100)",
+  "X_selected = SelectKBest(f_classif, k=20).fit_transform(X, y)",
+  "wrong = cross_val_score(LogisticRegression(), X_selected, y, cv=5).mean()",
+  "pipe = make_pipeline(SelectKBest(f_classif, k=20), LogisticRegression())",
+  "right = cross_val_score(pipe, X, y, cv=5).mean()",
+  "print(round(wrong, 2), round(right, 2))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "NumPy `np` adıyla yüklenir.",
+    "en": "NumPy is loaded under the name `np`."
+   },
+   "why": {
+    "tr": "Rastgele bir veri tablosu üretmek için kullanacağız.",
+    "en": "We will use it to make a table of random data."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`SelectKBest` ve `f_classif` yüklenir.",
+    "en": "`SelectKBest` and `f_classif` are loaded."
+   },
+   "why": {
+    "tr": "`SelectKBest` hedefle en çok ilişkili `k` sütunu seçer. `f_classif` her sütunun hedefle ilişkisini ölçen testtir.",
+    "en": "`SelectKBest` picks the `k` columns most related to the target. `f_classif` is the test that measures how related each column is to the target."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`LogisticRegression` yüklenir.",
+    "en": "`LogisticRegression` is loaded."
+   },
+   "why": {
+    "tr": "İki gruptan birini tahmin eden bir sınıflandırma modeli.",
+    "en": "A classification model that predicts one of two groups."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`cross_val_score` yüklenir.",
+    "en": "`cross_val_score` is loaded."
+   },
+   "why": {
+    "tr": "Veriyi parçalara böler, her parçayı sırayla test, kalanını eğitim yapar ve her seferin puanını verir (çapraz doğrulama).",
+    "en": "It splits the data into parts, uses each part in turn as the test set and the rest for training, and returns the score of each round (cross-validation)."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`make_pipeline` yüklenir.",
+    "en": "`make_pipeline` is loaded."
+   },
+   "why": {
+    "tr": "Adımları arka arkaya bağlayan bir boru hattı kurar.",
+    "en": "It builds a pipeline that chains steps one after another."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`rng` kurulur: tohumu 6 olan rastgele sayı üreteci.",
+    "en": "`rng` is built: a random number generator with seed 6."
+   },
+   "why": {
+    "tr": "Tohum aynı olunca her çalıştırmada aynı sayılar çıkar; sonuç tekrarlanabilir olur.",
+    "en": "With the same seed the same numbers come out in every run; the result can be repeated."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`X`, 100 satır ve 5000 sütunluk bir tablo olur; hepsi rastgele sayı.",
+    "en": "`X` becomes a table of 100 rows and 5000 columns; all random numbers."
+   },
+   "why": {
+    "tr": "Bu sütunlar gürültüdür, yani hiçbir şey anlatmaz. Sütun sayısı satır sayısından çok fazla.",
+    "en": "These columns are noise, meaning they tell nothing. There are far more columns than rows."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`y`, 100 tane rastgele 0 ya da 1 olur.",
+    "en": "`y` becomes 100 random 0s and 1s."
+   },
+   "why": {
+    "tr": "`y`, `X`'ten bağımsız üretildi: aralarında gerçek bir ilişki yok. Doğru bir yöntem bu veride yazı-tura düzeyinde, yani yaklaşık 0.5 puan almalı.",
+    "en": "`y` was made independently of `X`: there is no real relation between them. A correct method should score at coin-flip level here, about 0.5."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`X_selected`, 5000 sütundan seçilen 20 sütunla 100×20'lik bir tablo olur.",
+    "en": "`X_selected` becomes a 100×20 table made of 20 columns chosen from the 5000."
+   },
+   "why": {
+    "tr": "Seçim bütün satırlara ve `y`'ye bakarak yapıldı. 5000 gürültü sütunu arasında hedefle tesadüfen en uyumlu 20'si seçildi.",
+    "en": "The choice was made by looking at all rows and at `y`. Among 5000 noise columns, the 20 that happened to fit the target best were chosen."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`wrong` 0.88 olur: çapraz doğrulama puanı yaklaşık %88.",
+    "en": "`wrong` becomes 0.88: the cross-validation score is about 88%."
+   },
+   "why": {
+    "tr": "Veri tamamen rastgele olduğu için bu puan gerçek olamaz. Seçim, testte kullanılacak satırları da görmüştü; buna veri sızıntısı denir.",
+    "en": "The data is completely random, so this score cannot be real. The selection had already seen the rows used for testing; this is called data leakage."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`pipe` kurulur: önce `SelectKBest`, sonra `LogisticRegression`.",
+    "en": "`pipe` is built: first `SelectKBest`, then `LogisticRegression`."
+   },
+   "why": {
+    "tr": "Henüz bir şey çalışmadı. Hat, bu iki adımı bir bütün olarak `cross_val_score`'a verebilmemizi sağlıyor.",
+    "en": "Nothing has run yet. The pipeline lets us hand these two steps to `cross_val_score` as one whole."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`right` 0.58 olur: bu kez puan rastgele veriden beklenen düzeye yakın.",
+    "en": "`right` becomes 0.58: this time the score is close to what random data should give."
+   },
+   "why": {
+    "tr": "Hat her katta sütun seçimini yalnızca o katın eğitim satırlarıyla yapar; test satırları seçimden önce görülmez. Bu yüzden sızıntı olmaz.",
+    "en": "In every fold the pipeline chooses columns using only that fold's training rows; the test rows are not seen before the choice. So there is no leakage."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "Ekrana `0.88 0.58` yazılır.",
+    "en": "`0.88 0.58` is printed."
+   },
+   "why": {
+    "tr": "Aynı veri, aynı model, ama puanlar çok farklı. Seçim gibi öğrenen adımlar, çapraz doğrulamanın içinde (boru hattında) olmalıdır.",
+    "en": "Same data, same model, but very different scores. Steps that learn from data, such as selection, belong inside the cross-validation (in the pipeline)."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "0.88 0.58",
+     "0.58 0.88",
+     "0.88 0.88"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar? Birinci sayı `wrong`, ikinci sayı `right`.",
+     "en": "What does it print? The first number is `wrong`, the second is `right`."
+    },
+    "explain": {
+     "tr": "Sızıntılı yöntem (`wrong`) gerçekte olmayan bir başarı gösterir: 0.88. Doğru yöntem (`right`) yazı-turaya yakın 0.58 verir.",
+     "en": "The leaky method (`wrong`) shows a success that does not exist: 0.88. The correct method (`right`) gives 0.58, close to a coin flip."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SelectKBest": {
+       "r": "SelectKBest",
+       "t": "class"
+      },
+      "f_classif": {
+       "r": "f_classif",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SelectKBest": {
+       "r": "SelectKBest",
+       "t": "class"
+      },
+      "f_classif": {
+       "r": "f_classif",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SelectKBest": {
+       "r": "SelectKBest",
+       "t": "class"
+      },
+      "f_classif": {
+       "r": "f_classif",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SelectKBest": {
+       "r": "SelectKBest",
+       "t": "class"
+      },
+      "f_classif": {
+       "r": "f_classif",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SelectKBest": {
+       "r": "SelectKBest",
+       "t": "class"
+      },
+      "f_classif": {
+       "r": "f_classif",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SelectKBest": {
+       "r": "SelectKBest",
+       "t": "class"
+      },
+      "f_classif": {
+       "r": "f_classif",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 100×5000",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0531157544867582",
+          "1.776491303816993",
+          "-2.5532918384570134",
+          "-0.13796506137840808",
+          "1.0137194090532766",
+          "1.3521418253819912"
+         ],
+         [
+          "0.46271757249867307",
+          "-0.02721773451860738",
+          "0.294873511747639",
+          "0.5781142209014526",
+          "0.25401151277821205",
+          "-0.731947903811845"
+         ],
+         [
+          "0.09242503813341474",
+          "0.2552827061077233",
+          "-2.4808204899002715",
+          "-0.45434547462842784",
+          "-1.080040974866666",
+          "-0.7388522008744702"
+         ],
+         [
+          "-0.521703661319171",
+          "0.13859703546173646",
+          "0.5556878949294577",
+          "-0.7737021495383989",
+          "0.19538358551613053",
+          "-0.7099968862220629"
+         ],
+         [
+          "-0.49596640804959446",
+          "0.2726497580527581",
+          "0.062490235109859814",
+          "-0.13557939482588688",
+          "-0.07527527060849847",
+          "0.04810005231625468"
+         ],
+         [
+          "-0.8438464457014687",
+          "-1.9596591338099112",
+          "-0.028135445818700925",
+          "0.9883096471450346",
+          "-0.9404758242782415",
+          "0.21244729971363377"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SelectKBest": {
+       "r": "SelectKBest",
+       "t": "class"
+      },
+      "f_classif": {
+       "r": "f_classif",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 100×5000",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0531157544867582",
+          "1.776491303816993",
+          "-2.5532918384570134",
+          "-0.13796506137840808",
+          "1.0137194090532766",
+          "1.3521418253819912"
+         ],
+         [
+          "0.46271757249867307",
+          "-0.02721773451860738",
+          "0.294873511747639",
+          "0.5781142209014526",
+          "0.25401151277821205",
+          "-0.731947903811845"
+         ],
+         [
+          "0.09242503813341474",
+          "0.2552827061077233",
+          "-2.4808204899002715",
+          "-0.45434547462842784",
+          "-1.080040974866666",
+          "-0.7388522008744702"
+         ],
+         [
+          "-0.521703661319171",
+          "0.13859703546173646",
+          "0.5556878949294577",
+          "-0.7737021495383989",
+          "0.19538358551613053",
+          "-0.7099968862220629"
+         ],
+         [
+          "-0.49596640804959446",
+          "0.2726497580527581",
+          "0.062490235109859814",
+          "-0.13557939482588688",
+          "-0.07527527060849847",
+          "0.04810005231625468"
+         ],
+         [
+          "-0.8438464457014687",
+          "-1.9596591338099112",
+          "-0.028135445818700925",
+          "0.9883096471450346",
+          "-0.9404758242782415",
+          "0.21244729971363377"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SelectKBest": {
+       "r": "SelectKBest",
+       "t": "class"
+      },
+      "f_classif": {
+       "r": "f_classif",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 100×5000",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0531157544867582",
+          "1.776491303816993",
+          "-2.5532918384570134",
+          "-0.13796506137840808",
+          "1.0137194090532766",
+          "1.3521418253819912"
+         ],
+         [
+          "0.46271757249867307",
+          "-0.02721773451860738",
+          "0.294873511747639",
+          "0.5781142209014526",
+          "0.25401151277821205",
+          "-0.731947903811845"
+         ],
+         [
+          "0.09242503813341474",
+          "0.2552827061077233",
+          "-2.4808204899002715",
+          "-0.45434547462842784",
+          "-1.080040974866666",
+          "-0.7388522008744702"
+         ],
+         [
+          "-0.521703661319171",
+          "0.13859703546173646",
+          "0.5556878949294577",
+          "-0.7737021495383989",
+          "0.19538358551613053",
+          "-0.7099968862220629"
+         ],
+         [
+          "-0.49596640804959446",
+          "0.2726497580527581",
+          "0.062490235109859814",
+          "-0.13557939482588688",
+          "-0.07527527060849847",
+          "0.04810005231625468"
+         ],
+         [
+          "-0.8438464457014687",
+          "-1.9596591338099112",
+          "-0.028135445818700925",
+          "0.9883096471450346",
+          "-0.9404758242782415",
+          "0.21244729971363377"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "X_selected": {
+       "r": "array 100×20",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.234301117381651",
+          "-1.4094098401941595",
+          "-0.2963016025817031",
+          "-0.5313569113763477",
+          "-0.0817982252678167",
+          "-0.9564211882098982"
+         ],
+         [
+          "-0.08983112404649504",
+          "0.9546820847961102",
+          "-0.9806730931327481",
+          "1.2003734537821396",
+          "0.8025604635702283",
+          "-0.3273810032052374"
+         ],
+         [
+          "2.008566424129926",
+          "-0.09337677472627429",
+          "1.6169281071465396",
+          "1.1627281626870811",
+          "0.1593711789020782",
+          "0.49719292099781986"
+         ],
+         [
+          "-1.4554979716559997",
+          "-0.918256671332319",
+          "-0.9018176711640907",
+          "-0.6102925909811532",
+          "-1.738577288859572",
+          "-1.490807154843582"
+         ],
+         [
+          "-0.1504924763008165",
+          "0.6927506151801295",
+          "0.7892645017074347",
+          "-1.0214334139309502",
+          "-1.5477116433179032",
+          "-0.12662429641562056"
+         ],
+         [
+          "0.9485648471596446",
+          "-0.7695953205984868",
+          "-0.1466644208449386",
+          "-0.1836885014075028",
+          "0.01803135214376515",
+          "0.14060335807817942"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SelectKBest": {
+       "r": "SelectKBest",
+       "t": "class"
+      },
+      "f_classif": {
+       "r": "f_classif",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 100×5000",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0531157544867582",
+          "1.776491303816993",
+          "-2.5532918384570134",
+          "-0.13796506137840808",
+          "1.0137194090532766",
+          "1.3521418253819912"
+         ],
+         [
+          "0.46271757249867307",
+          "-0.02721773451860738",
+          "0.294873511747639",
+          "0.5781142209014526",
+          "0.25401151277821205",
+          "-0.731947903811845"
+         ],
+         [
+          "0.09242503813341474",
+          "0.2552827061077233",
+          "-2.4808204899002715",
+          "-0.45434547462842784",
+          "-1.080040974866666",
+          "-0.7388522008744702"
+         ],
+         [
+          "-0.521703661319171",
+          "0.13859703546173646",
+          "0.5556878949294577",
+          "-0.7737021495383989",
+          "0.19538358551613053",
+          "-0.7099968862220629"
+         ],
+         [
+          "-0.49596640804959446",
+          "0.2726497580527581",
+          "0.062490235109859814",
+          "-0.13557939482588688",
+          "-0.07527527060849847",
+          "0.04810005231625468"
+         ],
+         [
+          "-0.8438464457014687",
+          "-1.9596591338099112",
+          "-0.028135445818700925",
+          "0.9883096471450346",
+          "-0.9404758242782415",
+          "0.21244729971363377"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "X_selected": {
+       "r": "array 100×20",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.234301117381651",
+          "-1.4094098401941595",
+          "-0.2963016025817031",
+          "-0.5313569113763477",
+          "-0.0817982252678167",
+          "-0.9564211882098982"
+         ],
+         [
+          "-0.08983112404649504",
+          "0.9546820847961102",
+          "-0.9806730931327481",
+          "1.2003734537821396",
+          "0.8025604635702283",
+          "-0.3273810032052374"
+         ],
+         [
+          "2.008566424129926",
+          "-0.09337677472627429",
+          "1.6169281071465396",
+          "1.1627281626870811",
+          "0.1593711789020782",
+          "0.49719292099781986"
+         ],
+         [
+          "-1.4554979716559997",
+          "-0.918256671332319",
+          "-0.9018176711640907",
+          "-0.6102925909811532",
+          "-1.738577288859572",
+          "-1.490807154843582"
+         ],
+         [
+          "-0.1504924763008165",
+          "0.6927506151801295",
+          "0.7892645017074347",
+          "-1.0214334139309502",
+          "-1.5477116433179032",
+          "-0.12662429641562056"
+         ],
+         [
+          "0.9485648471596446",
+          "-0.7695953205984868",
+          "-0.1466644208449386",
+          "-0.1836885014075028",
+          "0.01803135214376515",
+          "0.14060335807817942"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "wrong": {
+       "r": "0.8799999999999999",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SelectKBest": {
+       "r": "SelectKBest",
+       "t": "class"
+      },
+      "f_classif": {
+       "r": "f_classif",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 100×5000",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0531157544867582",
+          "1.776491303816993",
+          "-2.5532918384570134",
+          "-0.13796506137840808",
+          "1.0137194090532766",
+          "1.3521418253819912"
+         ],
+         [
+          "0.46271757249867307",
+          "-0.02721773451860738",
+          "0.294873511747639",
+          "0.5781142209014526",
+          "0.25401151277821205",
+          "-0.731947903811845"
+         ],
+         [
+          "0.09242503813341474",
+          "0.2552827061077233",
+          "-2.4808204899002715",
+          "-0.45434547462842784",
+          "-1.080040974866666",
+          "-0.7388522008744702"
+         ],
+         [
+          "-0.521703661319171",
+          "0.13859703546173646",
+          "0.5556878949294577",
+          "-0.7737021495383989",
+          "0.19538358551613053",
+          "-0.7099968862220629"
+         ],
+         [
+          "-0.49596640804959446",
+          "0.2726497580527581",
+          "0.062490235109859814",
+          "-0.13557939482588688",
+          "-0.07527527060849847",
+          "0.04810005231625468"
+         ],
+         [
+          "-0.8438464457014687",
+          "-1.9596591338099112",
+          "-0.028135445818700925",
+          "0.9883096471450346",
+          "-0.9404758242782415",
+          "0.21244729971363377"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "X_selected": {
+       "r": "array 100×20",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.234301117381651",
+          "-1.4094098401941595",
+          "-0.2963016025817031",
+          "-0.5313569113763477",
+          "-0.0817982252678167",
+          "-0.9564211882098982"
+         ],
+         [
+          "-0.08983112404649504",
+          "0.9546820847961102",
+          "-0.9806730931327481",
+          "1.2003734537821396",
+          "0.8025604635702283",
+          "-0.3273810032052374"
+         ],
+         [
+          "2.008566424129926",
+          "-0.09337677472627429",
+          "1.6169281071465396",
+          "1.1627281626870811",
+          "0.1593711789020782",
+          "0.49719292099781986"
+         ],
+         [
+          "-1.4554979716559997",
+          "-0.918256671332319",
+          "-0.9018176711640907",
+          "-0.6102925909811532",
+          "-1.738577288859572",
+          "-1.490807154843582"
+         ],
+         [
+          "-0.1504924763008165",
+          "0.6927506151801295",
+          "0.7892645017074347",
+          "-1.0214334139309502",
+          "-1.5477116433179032",
+          "-0.12662429641562056"
+         ],
+         [
+          "0.9485648471596446",
+          "-0.7695953205984868",
+          "-0.1466644208449386",
+          "-0.1836885014075028",
+          "0.01803135214376515",
+          "0.14060335807817942"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "wrong": {
+       "r": "0.8799999999999999",
+       "t": "float64"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('selectkbest', SelectKBest(k=20)), ('logis…",
+       "t": "Pipeline"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SelectKBest": {
+       "r": "SelectKBest",
+       "t": "class"
+      },
+      "f_classif": {
+       "r": "f_classif",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 100×5000",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0531157544867582",
+          "1.776491303816993",
+          "-2.5532918384570134",
+          "-0.13796506137840808",
+          "1.0137194090532766",
+          "1.3521418253819912"
+         ],
+         [
+          "0.46271757249867307",
+          "-0.02721773451860738",
+          "0.294873511747639",
+          "0.5781142209014526",
+          "0.25401151277821205",
+          "-0.731947903811845"
+         ],
+         [
+          "0.09242503813341474",
+          "0.2552827061077233",
+          "-2.4808204899002715",
+          "-0.45434547462842784",
+          "-1.080040974866666",
+          "-0.7388522008744702"
+         ],
+         [
+          "-0.521703661319171",
+          "0.13859703546173646",
+          "0.5556878949294577",
+          "-0.7737021495383989",
+          "0.19538358551613053",
+          "-0.7099968862220629"
+         ],
+         [
+          "-0.49596640804959446",
+          "0.2726497580527581",
+          "0.062490235109859814",
+          "-0.13557939482588688",
+          "-0.07527527060849847",
+          "0.04810005231625468"
+         ],
+         [
+          "-0.8438464457014687",
+          "-1.9596591338099112",
+          "-0.028135445818700925",
+          "0.9883096471450346",
+          "-0.9404758242782415",
+          "0.21244729971363377"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "X_selected": {
+       "r": "array 100×20",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.234301117381651",
+          "-1.4094098401941595",
+          "-0.2963016025817031",
+          "-0.5313569113763477",
+          "-0.0817982252678167",
+          "-0.9564211882098982"
+         ],
+         [
+          "-0.08983112404649504",
+          "0.9546820847961102",
+          "-0.9806730931327481",
+          "1.2003734537821396",
+          "0.8025604635702283",
+          "-0.3273810032052374"
+         ],
+         [
+          "2.008566424129926",
+          "-0.09337677472627429",
+          "1.6169281071465396",
+          "1.1627281626870811",
+          "0.1593711789020782",
+          "0.49719292099781986"
+         ],
+         [
+          "-1.4554979716559997",
+          "-0.918256671332319",
+          "-0.9018176711640907",
+          "-0.6102925909811532",
+          "-1.738577288859572",
+          "-1.490807154843582"
+         ],
+         [
+          "-0.1504924763008165",
+          "0.6927506151801295",
+          "0.7892645017074347",
+          "-1.0214334139309502",
+          "-1.5477116433179032",
+          "-0.12662429641562056"
+         ],
+         [
+          "0.9485648471596446",
+          "-0.7695953205984868",
+          "-0.1466644208449386",
+          "-0.1836885014075028",
+          "0.01803135214376515",
+          "0.14060335807817942"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "wrong": {
+       "r": "0.8799999999999999",
+       "t": "float64"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('selectkbest', SelectKBest(k=20)), ('logis…",
+       "t": "Pipeline"
+      },
+      "right": {
+       "r": "0.5800000000000001",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SelectKBest": {
+       "r": "SelectKBest",
+       "t": "class"
+      },
+      "f_classif": {
+       "r": "f_classif",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 100×5000",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0531157544867582",
+          "1.776491303816993",
+          "-2.5532918384570134",
+          "-0.13796506137840808",
+          "1.0137194090532766",
+          "1.3521418253819912"
+         ],
+         [
+          "0.46271757249867307",
+          "-0.02721773451860738",
+          "0.294873511747639",
+          "0.5781142209014526",
+          "0.25401151277821205",
+          "-0.731947903811845"
+         ],
+         [
+          "0.09242503813341474",
+          "0.2552827061077233",
+          "-2.4808204899002715",
+          "-0.45434547462842784",
+          "-1.080040974866666",
+          "-0.7388522008744702"
+         ],
+         [
+          "-0.521703661319171",
+          "0.13859703546173646",
+          "0.5556878949294577",
+          "-0.7737021495383989",
+          "0.19538358551613053",
+          "-0.7099968862220629"
+         ],
+         [
+          "-0.49596640804959446",
+          "0.2726497580527581",
+          "0.062490235109859814",
+          "-0.13557939482588688",
+          "-0.07527527060849847",
+          "0.04810005231625468"
+         ],
+         [
+          "-0.8438464457014687",
+          "-1.9596591338099112",
+          "-0.028135445818700925",
+          "0.9883096471450346",
+          "-0.9404758242782415",
+          "0.21244729971363377"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "X_selected": {
+       "r": "array 100×20",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.234301117381651",
+          "-1.4094098401941595",
+          "-0.2963016025817031",
+          "-0.5313569113763477",
+          "-0.0817982252678167",
+          "-0.9564211882098982"
+         ],
+         [
+          "-0.08983112404649504",
+          "0.9546820847961102",
+          "-0.9806730931327481",
+          "1.2003734537821396",
+          "0.8025604635702283",
+          "-0.3273810032052374"
+         ],
+         [
+          "2.008566424129926",
+          "-0.09337677472627429",
+          "1.6169281071465396",
+          "1.1627281626870811",
+          "0.1593711789020782",
+          "0.49719292099781986"
+         ],
+         [
+          "-1.4554979716559997",
+          "-0.918256671332319",
+          "-0.9018176711640907",
+          "-0.6102925909811532",
+          "-1.738577288859572",
+          "-1.490807154843582"
+         ],
+         [
+          "-0.1504924763008165",
+          "0.6927506151801295",
+          "0.7892645017074347",
+          "-1.0214334139309502",
+          "-1.5477116433179032",
+          "-0.12662429641562056"
+         ],
+         [
+          "0.9485648471596446",
+          "-0.7695953205984868",
+          "-0.1466644208449386",
+          "-0.1836885014075028",
+          "0.01803135214376515",
+          "0.14060335807817942"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "wrong": {
+       "r": "0.8799999999999999",
+       "t": "float64"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('selectkbest', SelectKBest(k=20)), ('logis…",
+       "t": "Pipeline"
+      },
+      "right": {
+       "r": "0.5800000000000001",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "0.88 0.58\n"
+  }
+ ]
+}

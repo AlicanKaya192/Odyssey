@@ -26,6 +26,10 @@ print(pipe.predict([[0, 0], [5, 5]]).tolist())
 print(hasattr(DBSCAN(), "predict"))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kmeans-etiket -->
+
 ```text
 [2, 1, 1, 0, 0, 1, 2, 0] [0, 1, 1, 2, 2, 1, 0, 2]
 0.313 0.923

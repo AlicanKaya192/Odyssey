@@ -28,6 +28,10 @@ scaled = make_pipeline(StandardScaler(), LinearRegression()).fit(X, price)
 print({c: round(float(v), 1) for c, v in zip(X.columns, scaled[-1].coef_)})
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: olcekleme-katsayi -->
+
 ```text
 {'area': 2.96, 'rooms': 20.21, 'age': -2.05}
 {'area': 132.2, 'rooms': 28.4, 'age': -22.7}

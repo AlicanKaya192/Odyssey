@@ -26,6 +26,10 @@ print(pipe.predict([[0, 0], [5, 5]]).tolist())
 print(hasattr(DBSCAN(), "predict"))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kmeans-etiket -->
+
 ```text
 [2, 1, 1, 0, 0, 1, 2, 0] [0, 1, 1, 2, 2, 1, 0, 2]
 0.313 0.923

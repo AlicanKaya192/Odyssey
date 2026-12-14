@@ -112,6 +112,10 @@ for train, test in TimeSeriesSplit(n_splits=3, test_size=2, gap=1).split(X):
     print(train.min(), train.max(), test.tolist())
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: zaman-serisi-bolme -->
+
 ```text
 0 3 [4, 5]
 0 5 [6, 7]

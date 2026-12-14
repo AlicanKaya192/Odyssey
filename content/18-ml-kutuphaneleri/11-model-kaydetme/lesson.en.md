@@ -31,6 +31,10 @@ print(sorted(loaded), loaded["sklearn"])
 print(loaded["model"].feature_names_in_.tolist())
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: model-paketi -->
+
 ```text
 ['columns', 'cv_auc', 'model', 'sklearn', 'threshold'] 1.9.1
 ['age', 'income', 'visits', 'score']

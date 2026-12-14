@@ -52,6 +52,10 @@ print(*prep.get_feature_names_out(), sep="\n")
 print(out[2].round(2).tolist())
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sutun-donusturucu -->
+
 ```text
 (5, 7)
 num__size

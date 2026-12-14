@@ -28,6 +28,10 @@ print(round(search.best_score_, 3), round(search.score(X_test, y_test), 3))
 print(len(search.cv_results_["params"]))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: izgara-arama -->
+
 ```text
 {'logisticregression__C': 1.0, 'selectkbest__k': 5}
 0.853 0.867

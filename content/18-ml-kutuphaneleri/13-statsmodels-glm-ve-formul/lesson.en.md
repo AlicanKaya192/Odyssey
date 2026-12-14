@@ -31,6 +31,10 @@ for name, value in res.params.items():
     print(f"{name:20} {value:8.2f}")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: formul-ols -->
+
 ```text
 Intercept               40.57
 C(city)[T.Istanbul]    118.14
