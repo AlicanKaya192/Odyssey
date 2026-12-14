@@ -87,6 +87,10 @@ def agent(client, question, max_steps=5):
     return None, max_steps, trace
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: arac-donusu -->
+
 Döngünün iki çıkışı var: model araç çağırmadan bir cevap verirse o cevap,
 `max_steps` dolarsa `None`. İkinci çıkış önemli: modelin "bitti" demesine
 güvenip sonsuza kadar dönen bir döngü hem para hem zaman yakar.

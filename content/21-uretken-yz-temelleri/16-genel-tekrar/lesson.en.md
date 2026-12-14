@@ -93,6 +93,10 @@ RAG, 3 sentences 50 tokens per question
 ratio 19.7
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: rag-maliyeti -->
+
 Sending all the articles costs 979 tokens per question; the 3 sentences chosen
 with RAG average 50 tokens, about 20 times fewer. Even this small shop's 14
 short articles come close to a thousand tokens per question; a company's

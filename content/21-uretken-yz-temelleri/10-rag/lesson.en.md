@@ -64,6 +64,10 @@ Sources:
 Question: Do gift cards expire?
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kaynakli-istem -->
+
 ## An example reader instead of a model
 
 A real model would read this message and write an answer in its own words.

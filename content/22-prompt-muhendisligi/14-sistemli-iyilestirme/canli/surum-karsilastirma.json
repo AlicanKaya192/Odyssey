@@ -1,0 +1,2600 @@
+{
+ "paths": [
+  "22-prompt-muhendisligi/14-sistemli-iyilestirme/exercises/ablation",
+  "22-prompt-muhendisligi/04-yapili-cikti/exercises/repair-loop"
+ ],
+ "setup": [
+  "import re",
+  "from shop_data import TICKETS",
+  "def render(definitions):",
+  "    lines = [f\"- {label}: {', '.join(words)}\"",
+  "             for label, words in definitions.items()]",
+  "    return \"Classify the message into one category.\\n\" + \"\\n\".join(lines)",
+  "def toy_model(prompt, text):",
+  "    words = set(re.findall(r\"[a-z]+\", text.lower()))",
+  "    best, best_hits = \"unknown\", 0",
+  "    for label, listed in re.findall(r\"^- (\\w+): (.+)$\", prompt, re.M):",
+  "        hits = sum(word in words for word in listed.split(\", \"))",
+  "        if hits > best_hits:",
+  "            best, best_hits = label, hits",
+  "    return best",
+  "def accuracy(prompt, tickets):",
+  "    right = sum(toy_model(prompt, t[\"text\"]) == t[\"label\"] for t in tickets)",
+  "    return right / len(tickets)",
+  "DEV, TEST = TICKETS[:20], TICKETS[20:]",
+  "V1 = {\"shipping\": [\"parcel\", \"delivery\", \"courier\"],",
+  "      \"returns\": [\"return\", \"exchange\"],",
+  "      \"refunds\": [\"refund\", \"refunded\"],",
+  "      \"warranty\": [\"warranty\", \"broke\"],",
+  "      \"payment\": [\"pay\", \"card\", \"checkout\"]}"
+ ],
+ "code": [
+  "from llm_client import count_tokens",
+  "",
+  "V2 = {\"shipping\": V1[\"shipping\"] + [\"deliver\", \"delivered\", \"tracking\", \"arrived\"],",
+  "      \"returns\": V1[\"returns\"] + [\"returning\", \"send\", \"back\"],",
+  "      \"refunds\": V1[\"refunds\"] + [\"money\"],",
+  "      \"warranty\": V1[\"warranty\"] + [\"broken\", \"stopped\", \"seam\"],",
+  "      \"payment\": V1[\"payment\"] + [\"charged\", \"charge\", \"transfer\"]}",
+  "V3 = {\"shipping\": V2[\"shipping\"] + [\"monday\", \"switzerland\", \"express\"],",
+  "      \"returns\": V2[\"returns\"] + [\"small\", \"boots\", \"outlet\"],",
+  "      \"refunds\": V2[\"refunds\"] + [\"returned\", \"weeks\"],",
+  "      \"warranty\": V2[\"warranty\"] + [\"sole\", \"months\", \"zip\"],",
+  "      \"payment\": V2[\"payment\"] + [\"twice\", \"instalments\"]}",
+  "for name, version in [(\"v1\", V1), (\"v2\", V2), (\"v3\", V3)]:",
+  "    prompt = render(version)",
+  "    dev, test = accuracy(prompt, DEV), accuracy(prompt, TEST)",
+  "    print(f\"{name}: dev {dev:.2f}  test {test:.2f}  tokens {count_tokens(prompt)}\")"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`count_tokens` içe aktarılır.",
+    "en": "`count_tokens` is imported."
+   },
+   "why": {
+    "tr": "Bir metnin kaç token olduğunu sayar. Her sürümün prompt'u uzadıkça her çağrıda daha çok token ödenir; bunu da ölçeceğiz.",
+    "en": "It counts how many tokens a text has. The longer each version's prompt gets, the more tokens are paid on every call; we will measure that too."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`V2` tanımlanır: `V1`'in kelimelerine her kategorinin anlamından gelen yeni kelimeler eklenir.",
+    "en": "`V2` is defined: new words that come from the meaning of each category are added to `V1`'s words."
+   },
+   "why": {
+    "tr": "Örneğin `shipping` için `deliver` ve `tracking`: müşteriler gerçekten böyle yazıyor. Bu kelimeler belirli bir mesajdan değil, kategorinin kendisinden gelir.",
+    "en": "For example `deliver` and `tracking` for `shipping`: customers really write like this. These words come from the category itself, not from one particular message."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`V3` tanımlanır: `V2`'ye geliştirme kümesindeki yanlış mesajlardan kopyalanan kelimeler eklenir.",
+    "en": "`V3` is defined: words copied from the wrong messages in the development set are added to `V2`."
+   },
+   "why": {
+    "tr": "`monday`, `switzerland`, `boots`, `twice` kategoriyle ilgili değil; yalnızca o mesajlarda geçiyor. Sınav sorusunun cevabını ezberlemek gibi.",
+    "en": "`monday`, `switzerland`, `boots`, `twice` have nothing to do with the categories; they just appear in those messages. It is like memorising the answers to exam questions."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Döngü ilk sürümü alır: `name` `v1`, `version` `V1`.",
+    "en": "The loop takes the first version: `name` is `v1`, `version` is `V1`."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`prompt` `V1`'in metne dökülmüş hali olur: sınıflandırma talimatı ve beş kategorinin kelime listeleri.",
+    "en": "`prompt` becomes `V1` written out as text: the classification instruction and the word lists of the five categories."
+   },
+   "why": {
+    "tr": "Doğruluk ve token sayısı bu metin üzerinden ölçülür.",
+    "en": "Accuracy and the token count are measured on this text."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`dev` ve `test` iki doğruluğu tutar: ilk 20 mesajdaki (geliştirme) ve sonraki 20 mesajdaki (test).",
+    "en": "`dev` and `test` hold two accuracies: on the first 20 messages (development) and on the next 20 (test)."
+   },
+   "why": {
+    "tr": "Geliştirme kümesine bakıp prompt'u düzeltiriz; test kümesi yalnızca dürüst bir sınav için ayrılır. İkisi arasındaki fark ezberi gösterir.",
+    "en": "We look at the development set to fix the prompt; the test set is kept only for an honest exam. The difference between the two shows memorising."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "Ekrana `v1` için sonuç yazılır: ikisi de 0.60, prompt 59 token.",
+    "en": "The result for `v1` is printed: both 0.60, the prompt is 59 tokens."
+   },
+   "why": {
+    "tr": "İki küme aynı sonucu verdi, aralarında açık yok. Ama ikisinde de yalnızca %60: kelime listeleri fazla dar.",
+    "en": "The two sets give the same result, with no gap between them. But it is only 60% on both: the word lists are too narrow."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Döngü ikinci sürüme geçer: `name` `v2`.",
+    "en": "The loop moves to the second version: `name` is `v2`."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`prompt` `V2`'nin metni olur.",
+    "en": "`prompt` becomes the text of `V2`."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`dev` ve `test` `V2` için hesaplanır.",
+    "en": "`dev` and `test` are calculated for `V2`."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "Ekrana `v2` için sonuç yazılır: geliştirme 0.90, test 0.75, 100 token.",
+    "en": "The result for `v2` is printed: development 0.90, test 0.75, 100 tokens."
+   },
+   "why": {
+    "tr": "İki küme de `v1`'den çok iyi; test 0.75'e çıktı. Anlamdan gelen kelimeler yeni mesajlarda da işe yaradı. Geliştirme ile test arasında 0.15'lik bir açık var.",
+    "en": "Both sets are much better than `v1`; the test rose to 0.75. Words from the meaning also worked on new messages. There is a gap of 0.15 between development and test."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "v2: dev 0.90  test 0.75  tokens 100",
+     "v2: dev 0.90  test 0.90  tokens 100",
+     "v2: dev 0.60  test 0.60  tokens 59"
+    ],
+    "q": {
+     "tr": "Sence ekrana ne yazar? `v2`'ye anlamdan gelen kelimeler eklendi.",
+     "en": "What do you think is printed? Words from the meaning were added to `v2`."
+    },
+    "explain": {
+     "tr": "Kelimeler genel olduğu için test de yükselir (0.60'tan 0.75'e). Ama kelimeler geliştirme mesajlarına bakılarak seçildiği için geliştirme sonucu testten biraz yüksek kalır: 0.90 ve 0.75.",
+     "en": "Because the words are general, the test rises too (from 0.60 to 0.75). But the words were chosen by looking at the development messages, so the development result stays a little above the test: 0.90 and 0.75."
+    }
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Döngü üçüncü sürüme geçer: `name` `v3`.",
+    "en": "The loop moves to the third version: `name` is `v3`."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`prompt` `V3`'ün metni olur.",
+    "en": "`prompt` becomes the text of `V3`."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`dev` ve `test` `V3` için hesaplanır.",
+    "en": "`dev` and `test` are calculated for `V3`."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "Ekrana `v3` için sonuç yazılır: geliştirme 1.00, test 0.75, 139 token.",
+    "en": "The result for `v3` is printed: development 1.00, test 0.75, 139 tokens."
+   },
+   "why": {
+    "tr": "Geliştirme kümesi kusursuz, ama test `v2` ile aynı. Eklenen kelimeler yalnızca o 20 mesajı düzeltti: açık 0.25'e büyüdü ve bu ezberin (overfitting) işareti. Üstelik `v3` her çağrıda 39 token daha pahalı.",
+    "en": "The development set is perfect but the test is the same as `v2`. The added words fixed only those 20 messages: the gap grew to 0.25, which is a sign of memorising (overfitting). On top of that, `v3` costs 39 more tokens on every call."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "v3: dev 1.00  test 0.75  tokens 139",
+     "v3: dev 1.00  test 1.00  tokens 139",
+     "v3: dev 0.90  test 0.90  tokens 139"
+    ],
+    "q": {
+     "tr": "Sence ekrana ne yazar? `v3`'e geliştirme mesajlarındaki yanlışlardan kelimeler eklendi.",
+     "en": "What do you think is printed? Words from the wrong development messages were added to `v3`."
+    },
+    "explain": {
+     "tr": "Kelimeler geliştirme mesajlarından kopyalandığı için o küme kusursuz olur (1.00), ama yeni mesajlara bir yardımı olmaz: test `v2`'deki gibi 0.75 kalır. Başarı yeni verideki ölçüme göre değerlendirilir.",
+     "en": "Because the words were copied from the development messages, that set becomes perfect (1.00), but it does not help with new messages: the test stays at 0.75 as in `v2`. Success is judged by the measurement on new data."
+    }
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Sürümler bitti; döngü sona erer.",
+    "en": "The versions are used up; the loop ends."
+   },
+   "why": {
+    "tr": "`v2` daha iyi seçim: aynı test başarısını daha kısa promptla (100 token) veriyor ve geliştirme ile test arasındaki açık daha küçük (0.15'e karşı 0.25).",
+    "en": "`v2` is the better choice: it gives the same test result with a shorter prompt (100 tokens) and a smaller gap between development and test (0.15 against 0.25)."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      },
+      "toy_model": {
+       "r": "toy_model",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "DEV": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TEST": {
+       "r": "[{'id': 21, 'text': 'The courier left my order at the wrong…",
+       "t": "list",
+       "items": [
+        "{'id': 21, 'text': 'The courier left my order at the wrong …",
+        "{'id': 22, 'text': 'Is there a deadline for returning a ten…",
+        "{'id': 23, 'text': 'The refund amount is lower than what I …",
+        "{'id': 24, 'text': 'How do I make a warranty claim?', 'labe…",
+        "{'id': 25, 'text': 'Can my company pay by invoice?', 'label…",
+        "{'id': 26, 'text': 'Can I change the delivery address after…",
+        "{'id': 27, 'text': 'Can I exchange the backpack for a bigge…",
+        "{'id': 28, 'text': 'You received my return, when do I get t…",
+        "{'id': 29, 'text': 'The tent pole snapped in light wind.', …",
+        "{'id': 30, 'text': 'The discount code does not work at chec…",
+        "{'id': 31, 'text': 'Why do I have to pay a shipping fee on …",
+        "{'id': 32, 'text': 'The gloves do not fit, can I send them …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "V1": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier']",
+        "'returns': ['return', 'exchange']",
+        "'refunds': ['refund', 'refunded']",
+        "'warranty': ['warranty', 'broke']",
+        "'payment': ['pay', 'card', 'checkout']"
+       ],
+       "ref": 4
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      },
+      "toy_model": {
+       "r": "toy_model",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "DEV": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TEST": {
+       "r": "[{'id': 21, 'text': 'The courier left my order at the wrong…",
+       "t": "list",
+       "items": [
+        "{'id': 21, 'text': 'The courier left my order at the wrong …",
+        "{'id': 22, 'text': 'Is there a deadline for returning a ten…",
+        "{'id': 23, 'text': 'The refund amount is lower than what I …",
+        "{'id': 24, 'text': 'How do I make a warranty claim?', 'labe…",
+        "{'id': 25, 'text': 'Can my company pay by invoice?', 'label…",
+        "{'id': 26, 'text': 'Can I change the delivery address after…",
+        "{'id': 27, 'text': 'Can I exchange the backpack for a bigge…",
+        "{'id': 28, 'text': 'You received my return, when do I get t…",
+        "{'id': 29, 'text': 'The tent pole snapped in light wind.', …",
+        "{'id': 30, 'text': 'The discount code does not work at chec…",
+        "{'id': 31, 'text': 'Why do I have to pay a shipping fee on …",
+        "{'id': 32, 'text': 'The gloves do not fit, can I send them …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "V1": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier']",
+        "'returns': ['return', 'exchange']",
+        "'refunds': ['refund', 'refunded']",
+        "'warranty': ['warranty', 'broke']",
+        "'payment': ['pay', 'card', 'checkout']"
+       ],
+       "ref": 4
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "V2": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back']",
+        "'refunds': ['refund', 'refunded', 'money']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam']",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer']"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      },
+      "toy_model": {
+       "r": "toy_model",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "DEV": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TEST": {
+       "r": "[{'id': 21, 'text': 'The courier left my order at the wrong…",
+       "t": "list",
+       "items": [
+        "{'id': 21, 'text': 'The courier left my order at the wrong …",
+        "{'id': 22, 'text': 'Is there a deadline for returning a ten…",
+        "{'id': 23, 'text': 'The refund amount is lower than what I …",
+        "{'id': 24, 'text': 'How do I make a warranty claim?', 'labe…",
+        "{'id': 25, 'text': 'Can my company pay by invoice?', 'label…",
+        "{'id': 26, 'text': 'Can I change the delivery address after…",
+        "{'id': 27, 'text': 'Can I exchange the backpack for a bigge…",
+        "{'id': 28, 'text': 'You received my return, when do I get t…",
+        "{'id': 29, 'text': 'The tent pole snapped in light wind.', …",
+        "{'id': 30, 'text': 'The discount code does not work at chec…",
+        "{'id': 31, 'text': 'Why do I have to pay a shipping fee on …",
+        "{'id': 32, 'text': 'The gloves do not fit, can I send them …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "V1": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier']",
+        "'returns': ['return', 'exchange']",
+        "'refunds': ['refund', 'refunded']",
+        "'warranty': ['warranty', 'broke']",
+        "'payment': ['pay', 'card', 'checkout']"
+       ],
+       "ref": 4
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "V2": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back']",
+        "'refunds': ['refund', 'refunded', 'money']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam']",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer']"
+       ],
+       "ref": 5
+      },
+      "V3": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back', 'small'…",
+        "'refunds': ['refund', 'refunded', 'money', 'returned', 'weeks']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam', 'sole', …",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer'…"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      },
+      "toy_model": {
+       "r": "toy_model",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "DEV": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TEST": {
+       "r": "[{'id': 21, 'text': 'The courier left my order at the wrong…",
+       "t": "list",
+       "items": [
+        "{'id': 21, 'text': 'The courier left my order at the wrong …",
+        "{'id': 22, 'text': 'Is there a deadline for returning a ten…",
+        "{'id': 23, 'text': 'The refund amount is lower than what I …",
+        "{'id': 24, 'text': 'How do I make a warranty claim?', 'labe…",
+        "{'id': 25, 'text': 'Can my company pay by invoice?', 'label…",
+        "{'id': 26, 'text': 'Can I change the delivery address after…",
+        "{'id': 27, 'text': 'Can I exchange the backpack for a bigge…",
+        "{'id': 28, 'text': 'You received my return, when do I get t…",
+        "{'id': 29, 'text': 'The tent pole snapped in light wind.', …",
+        "{'id': 30, 'text': 'The discount code does not work at chec…",
+        "{'id': 31, 'text': 'Why do I have to pay a shipping fee on …",
+        "{'id': 32, 'text': 'The gloves do not fit, can I send them …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "V1": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier']",
+        "'returns': ['return', 'exchange']",
+        "'refunds': ['refund', 'refunded']",
+        "'warranty': ['warranty', 'broke']",
+        "'payment': ['pay', 'card', 'checkout']"
+       ],
+       "ref": 4
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "V2": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back']",
+        "'refunds': ['refund', 'refunded', 'money']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam']",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer']"
+       ],
+       "ref": 5
+      },
+      "V3": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back', 'small'…",
+        "'refunds': ['refund', 'refunded', 'money', 'returned', 'weeks']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam', 'sole', …",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer'…"
+       ],
+       "ref": 6
+      },
+      "name": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "version": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier']",
+        "'returns': ['return', 'exchange']",
+        "'refunds': ['refund', 'refunded']",
+        "'warranty': ['warranty', 'broke']",
+        "'payment': ['pay', 'card', 'checkout']"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      },
+      "toy_model": {
+       "r": "toy_model",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "DEV": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TEST": {
+       "r": "[{'id': 21, 'text': 'The courier left my order at the wrong…",
+       "t": "list",
+       "items": [
+        "{'id': 21, 'text': 'The courier left my order at the wrong …",
+        "{'id': 22, 'text': 'Is there a deadline for returning a ten…",
+        "{'id': 23, 'text': 'The refund amount is lower than what I …",
+        "{'id': 24, 'text': 'How do I make a warranty claim?', 'labe…",
+        "{'id': 25, 'text': 'Can my company pay by invoice?', 'label…",
+        "{'id': 26, 'text': 'Can I change the delivery address after…",
+        "{'id': 27, 'text': 'Can I exchange the backpack for a bigge…",
+        "{'id': 28, 'text': 'You received my return, when do I get t…",
+        "{'id': 29, 'text': 'The tent pole snapped in light wind.', …",
+        "{'id': 30, 'text': 'The discount code does not work at chec…",
+        "{'id': 31, 'text': 'Why do I have to pay a shipping fee on …",
+        "{'id': 32, 'text': 'The gloves do not fit, can I send them …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "V1": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier']",
+        "'returns': ['return', 'exchange']",
+        "'refunds': ['refund', 'refunded']",
+        "'warranty': ['warranty', 'broke']",
+        "'payment': ['pay', 'card', 'checkout']"
+       ],
+       "ref": 4
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "V2": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back']",
+        "'refunds': ['refund', 'refunded', 'money']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam']",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer']"
+       ],
+       "ref": 5
+      },
+      "V3": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back', 'small'…",
+        "'refunds': ['refund', 'refunded', 'money', 'returned', 'weeks']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam', 'sole', …",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer'…"
+       ],
+       "ref": 6
+      },
+      "name": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "version": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier']",
+        "'returns': ['return', 'exchange']",
+        "'refunds': ['refund', 'refunded']",
+        "'warranty': ['warranty', 'broke']",
+        "'payment': ['pay', 'card', 'checkout']"
+       ],
+       "ref": 4
+      },
+      "prompt": {
+       "r": "'Classify the message into one category.\\n- shipping: parce…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      },
+      "toy_model": {
+       "r": "toy_model",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "DEV": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TEST": {
+       "r": "[{'id': 21, 'text': 'The courier left my order at the wrong…",
+       "t": "list",
+       "items": [
+        "{'id': 21, 'text': 'The courier left my order at the wrong …",
+        "{'id': 22, 'text': 'Is there a deadline for returning a ten…",
+        "{'id': 23, 'text': 'The refund amount is lower than what I …",
+        "{'id': 24, 'text': 'How do I make a warranty claim?', 'labe…",
+        "{'id': 25, 'text': 'Can my company pay by invoice?', 'label…",
+        "{'id': 26, 'text': 'Can I change the delivery address after…",
+        "{'id': 27, 'text': 'Can I exchange the backpack for a bigge…",
+        "{'id': 28, 'text': 'You received my return, when do I get t…",
+        "{'id': 29, 'text': 'The tent pole snapped in light wind.', …",
+        "{'id': 30, 'text': 'The discount code does not work at chec…",
+        "{'id': 31, 'text': 'Why do I have to pay a shipping fee on …",
+        "{'id': 32, 'text': 'The gloves do not fit, can I send them …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "V1": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier']",
+        "'returns': ['return', 'exchange']",
+        "'refunds': ['refund', 'refunded']",
+        "'warranty': ['warranty', 'broke']",
+        "'payment': ['pay', 'card', 'checkout']"
+       ],
+       "ref": 4
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "V2": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back']",
+        "'refunds': ['refund', 'refunded', 'money']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam']",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer']"
+       ],
+       "ref": 5
+      },
+      "V3": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back', 'small'…",
+        "'refunds': ['refund', 'refunded', 'money', 'returned', 'weeks']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam', 'sole', …",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer'…"
+       ],
+       "ref": 6
+      },
+      "name": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "version": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier']",
+        "'returns': ['return', 'exchange']",
+        "'refunds': ['refund', 'refunded']",
+        "'warranty': ['warranty', 'broke']",
+        "'payment': ['pay', 'card', 'checkout']"
+       ],
+       "ref": 4
+      },
+      "prompt": {
+       "r": "'Classify the message into one category.\\n- shipping: parce…",
+       "t": "str"
+      },
+      "dev": {
+       "r": "0.6",
+       "t": "float"
+      },
+      "test": {
+       "r": "0.6",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      },
+      "toy_model": {
+       "r": "toy_model",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "DEV": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TEST": {
+       "r": "[{'id': 21, 'text': 'The courier left my order at the wrong…",
+       "t": "list",
+       "items": [
+        "{'id': 21, 'text': 'The courier left my order at the wrong …",
+        "{'id': 22, 'text': 'Is there a deadline for returning a ten…",
+        "{'id': 23, 'text': 'The refund amount is lower than what I …",
+        "{'id': 24, 'text': 'How do I make a warranty claim?', 'labe…",
+        "{'id': 25, 'text': 'Can my company pay by invoice?', 'label…",
+        "{'id': 26, 'text': 'Can I change the delivery address after…",
+        "{'id': 27, 'text': 'Can I exchange the backpack for a bigge…",
+        "{'id': 28, 'text': 'You received my return, when do I get t…",
+        "{'id': 29, 'text': 'The tent pole snapped in light wind.', …",
+        "{'id': 30, 'text': 'The discount code does not work at chec…",
+        "{'id': 31, 'text': 'Why do I have to pay a shipping fee on …",
+        "{'id': 32, 'text': 'The gloves do not fit, can I send them …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "V1": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier']",
+        "'returns': ['return', 'exchange']",
+        "'refunds': ['refund', 'refunded']",
+        "'warranty': ['warranty', 'broke']",
+        "'payment': ['pay', 'card', 'checkout']"
+       ],
+       "ref": 4
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "V2": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back']",
+        "'refunds': ['refund', 'refunded', 'money']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam']",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer']"
+       ],
+       "ref": 5
+      },
+      "V3": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back', 'small'…",
+        "'refunds': ['refund', 'refunded', 'money', 'returned', 'weeks']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam', 'sole', …",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer'…"
+       ],
+       "ref": 6
+      },
+      "name": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "version": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier']",
+        "'returns': ['return', 'exchange']",
+        "'refunds': ['refund', 'refunded']",
+        "'warranty': ['warranty', 'broke']",
+        "'payment': ['pay', 'card', 'checkout']"
+       ],
+       "ref": 4
+      },
+      "prompt": {
+       "r": "'Classify the message into one category.\\n- shipping: parce…",
+       "t": "str"
+      },
+      "dev": {
+       "r": "0.6",
+       "t": "float"
+      },
+      "test": {
+       "r": "0.6",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "v1: dev 0.60  test 0.60  tokens 59\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      },
+      "toy_model": {
+       "r": "toy_model",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "DEV": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TEST": {
+       "r": "[{'id': 21, 'text': 'The courier left my order at the wrong…",
+       "t": "list",
+       "items": [
+        "{'id': 21, 'text': 'The courier left my order at the wrong …",
+        "{'id': 22, 'text': 'Is there a deadline for returning a ten…",
+        "{'id': 23, 'text': 'The refund amount is lower than what I …",
+        "{'id': 24, 'text': 'How do I make a warranty claim?', 'labe…",
+        "{'id': 25, 'text': 'Can my company pay by invoice?', 'label…",
+        "{'id': 26, 'text': 'Can I change the delivery address after…",
+        "{'id': 27, 'text': 'Can I exchange the backpack for a bigge…",
+        "{'id': 28, 'text': 'You received my return, when do I get t…",
+        "{'id': 29, 'text': 'The tent pole snapped in light wind.', …",
+        "{'id': 30, 'text': 'The discount code does not work at chec…",
+        "{'id': 31, 'text': 'Why do I have to pay a shipping fee on …",
+        "{'id': 32, 'text': 'The gloves do not fit, can I send them …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "V1": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier']",
+        "'returns': ['return', 'exchange']",
+        "'refunds': ['refund', 'refunded']",
+        "'warranty': ['warranty', 'broke']",
+        "'payment': ['pay', 'card', 'checkout']"
+       ],
+       "ref": 4
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "V2": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back']",
+        "'refunds': ['refund', 'refunded', 'money']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam']",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer']"
+       ],
+       "ref": 5
+      },
+      "V3": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back', 'small'…",
+        "'refunds': ['refund', 'refunded', 'money', 'returned', 'weeks']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam', 'sole', …",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer'…"
+       ],
+       "ref": 6
+      },
+      "name": {
+       "r": "'v2'",
+       "t": "str"
+      },
+      "version": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back']",
+        "'refunds': ['refund', 'refunded', 'money']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam']",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer']"
+       ],
+       "ref": 5
+      },
+      "prompt": {
+       "r": "'Classify the message into one category.\\n- shipping: parce…",
+       "t": "str"
+      },
+      "dev": {
+       "r": "0.6",
+       "t": "float"
+      },
+      "test": {
+       "r": "0.6",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "v1: dev 0.60  test 0.60  tokens 59\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      },
+      "toy_model": {
+       "r": "toy_model",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "DEV": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TEST": {
+       "r": "[{'id': 21, 'text': 'The courier left my order at the wrong…",
+       "t": "list",
+       "items": [
+        "{'id': 21, 'text': 'The courier left my order at the wrong …",
+        "{'id': 22, 'text': 'Is there a deadline for returning a ten…",
+        "{'id': 23, 'text': 'The refund amount is lower than what I …",
+        "{'id': 24, 'text': 'How do I make a warranty claim?', 'labe…",
+        "{'id': 25, 'text': 'Can my company pay by invoice?', 'label…",
+        "{'id': 26, 'text': 'Can I change the delivery address after…",
+        "{'id': 27, 'text': 'Can I exchange the backpack for a bigge…",
+        "{'id': 28, 'text': 'You received my return, when do I get t…",
+        "{'id': 29, 'text': 'The tent pole snapped in light wind.', …",
+        "{'id': 30, 'text': 'The discount code does not work at chec…",
+        "{'id': 31, 'text': 'Why do I have to pay a shipping fee on …",
+        "{'id': 32, 'text': 'The gloves do not fit, can I send them …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "V1": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier']",
+        "'returns': ['return', 'exchange']",
+        "'refunds': ['refund', 'refunded']",
+        "'warranty': ['warranty', 'broke']",
+        "'payment': ['pay', 'card', 'checkout']"
+       ],
+       "ref": 4
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "V2": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back']",
+        "'refunds': ['refund', 'refunded', 'money']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam']",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer']"
+       ],
+       "ref": 5
+      },
+      "V3": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back', 'small'…",
+        "'refunds': ['refund', 'refunded', 'money', 'returned', 'weeks']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam', 'sole', …",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer'…"
+       ],
+       "ref": 6
+      },
+      "name": {
+       "r": "'v2'",
+       "t": "str"
+      },
+      "version": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back']",
+        "'refunds': ['refund', 'refunded', 'money']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam']",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer']"
+       ],
+       "ref": 5
+      },
+      "prompt": {
+       "r": "'Classify the message into one category.\\n- shipping: parce…",
+       "t": "str"
+      },
+      "dev": {
+       "r": "0.6",
+       "t": "float"
+      },
+      "test": {
+       "r": "0.6",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "v1: dev 0.60  test 0.60  tokens 59\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      },
+      "toy_model": {
+       "r": "toy_model",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "DEV": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TEST": {
+       "r": "[{'id': 21, 'text': 'The courier left my order at the wrong…",
+       "t": "list",
+       "items": [
+        "{'id': 21, 'text': 'The courier left my order at the wrong …",
+        "{'id': 22, 'text': 'Is there a deadline for returning a ten…",
+        "{'id': 23, 'text': 'The refund amount is lower than what I …",
+        "{'id': 24, 'text': 'How do I make a warranty claim?', 'labe…",
+        "{'id': 25, 'text': 'Can my company pay by invoice?', 'label…",
+        "{'id': 26, 'text': 'Can I change the delivery address after…",
+        "{'id': 27, 'text': 'Can I exchange the backpack for a bigge…",
+        "{'id': 28, 'text': 'You received my return, when do I get t…",
+        "{'id': 29, 'text': 'The tent pole snapped in light wind.', …",
+        "{'id': 30, 'text': 'The discount code does not work at chec…",
+        "{'id': 31, 'text': 'Why do I have to pay a shipping fee on …",
+        "{'id': 32, 'text': 'The gloves do not fit, can I send them …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "V1": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier']",
+        "'returns': ['return', 'exchange']",
+        "'refunds': ['refund', 'refunded']",
+        "'warranty': ['warranty', 'broke']",
+        "'payment': ['pay', 'card', 'checkout']"
+       ],
+       "ref": 4
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "V2": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back']",
+        "'refunds': ['refund', 'refunded', 'money']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam']",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer']"
+       ],
+       "ref": 5
+      },
+      "V3": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back', 'small'…",
+        "'refunds': ['refund', 'refunded', 'money', 'returned', 'weeks']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam', 'sole', …",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer'…"
+       ],
+       "ref": 6
+      },
+      "name": {
+       "r": "'v2'",
+       "t": "str"
+      },
+      "version": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back']",
+        "'refunds': ['refund', 'refunded', 'money']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam']",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer']"
+       ],
+       "ref": 5
+      },
+      "prompt": {
+       "r": "'Classify the message into one category.\\n- shipping: parce…",
+       "t": "str"
+      },
+      "dev": {
+       "r": "0.9",
+       "t": "float"
+      },
+      "test": {
+       "r": "0.75",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "v1: dev 0.60  test 0.60  tokens 59\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      },
+      "toy_model": {
+       "r": "toy_model",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "DEV": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TEST": {
+       "r": "[{'id': 21, 'text': 'The courier left my order at the wrong…",
+       "t": "list",
+       "items": [
+        "{'id': 21, 'text': 'The courier left my order at the wrong …",
+        "{'id': 22, 'text': 'Is there a deadline for returning a ten…",
+        "{'id': 23, 'text': 'The refund amount is lower than what I …",
+        "{'id': 24, 'text': 'How do I make a warranty claim?', 'labe…",
+        "{'id': 25, 'text': 'Can my company pay by invoice?', 'label…",
+        "{'id': 26, 'text': 'Can I change the delivery address after…",
+        "{'id': 27, 'text': 'Can I exchange the backpack for a bigge…",
+        "{'id': 28, 'text': 'You received my return, when do I get t…",
+        "{'id': 29, 'text': 'The tent pole snapped in light wind.', …",
+        "{'id': 30, 'text': 'The discount code does not work at chec…",
+        "{'id': 31, 'text': 'Why do I have to pay a shipping fee on …",
+        "{'id': 32, 'text': 'The gloves do not fit, can I send them …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "V1": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier']",
+        "'returns': ['return', 'exchange']",
+        "'refunds': ['refund', 'refunded']",
+        "'warranty': ['warranty', 'broke']",
+        "'payment': ['pay', 'card', 'checkout']"
+       ],
+       "ref": 4
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "V2": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back']",
+        "'refunds': ['refund', 'refunded', 'money']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam']",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer']"
+       ],
+       "ref": 5
+      },
+      "V3": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back', 'small'…",
+        "'refunds': ['refund', 'refunded', 'money', 'returned', 'weeks']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam', 'sole', …",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer'…"
+       ],
+       "ref": 6
+      },
+      "name": {
+       "r": "'v2'",
+       "t": "str"
+      },
+      "version": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back']",
+        "'refunds': ['refund', 'refunded', 'money']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam']",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer']"
+       ],
+       "ref": 5
+      },
+      "prompt": {
+       "r": "'Classify the message into one category.\\n- shipping: parce…",
+       "t": "str"
+      },
+      "dev": {
+       "r": "0.9",
+       "t": "float"
+      },
+      "test": {
+       "r": "0.75",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "v1: dev 0.60  test 0.60  tokens 59\nv2: dev 0.90  test 0.75  tokens 100\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      },
+      "toy_model": {
+       "r": "toy_model",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "DEV": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TEST": {
+       "r": "[{'id': 21, 'text': 'The courier left my order at the wrong…",
+       "t": "list",
+       "items": [
+        "{'id': 21, 'text': 'The courier left my order at the wrong …",
+        "{'id': 22, 'text': 'Is there a deadline for returning a ten…",
+        "{'id': 23, 'text': 'The refund amount is lower than what I …",
+        "{'id': 24, 'text': 'How do I make a warranty claim?', 'labe…",
+        "{'id': 25, 'text': 'Can my company pay by invoice?', 'label…",
+        "{'id': 26, 'text': 'Can I change the delivery address after…",
+        "{'id': 27, 'text': 'Can I exchange the backpack for a bigge…",
+        "{'id': 28, 'text': 'You received my return, when do I get t…",
+        "{'id': 29, 'text': 'The tent pole snapped in light wind.', …",
+        "{'id': 30, 'text': 'The discount code does not work at chec…",
+        "{'id': 31, 'text': 'Why do I have to pay a shipping fee on …",
+        "{'id': 32, 'text': 'The gloves do not fit, can I send them …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "V1": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier']",
+        "'returns': ['return', 'exchange']",
+        "'refunds': ['refund', 'refunded']",
+        "'warranty': ['warranty', 'broke']",
+        "'payment': ['pay', 'card', 'checkout']"
+       ],
+       "ref": 4
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "V2": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back']",
+        "'refunds': ['refund', 'refunded', 'money']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam']",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer']"
+       ],
+       "ref": 5
+      },
+      "V3": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back', 'small'…",
+        "'refunds': ['refund', 'refunded', 'money', 'returned', 'weeks']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam', 'sole', …",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer'…"
+       ],
+       "ref": 6
+      },
+      "name": {
+       "r": "'v3'",
+       "t": "str"
+      },
+      "version": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back', 'small'…",
+        "'refunds': ['refund', 'refunded', 'money', 'returned', 'weeks']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam', 'sole', …",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer'…"
+       ],
+       "ref": 6
+      },
+      "prompt": {
+       "r": "'Classify the message into one category.\\n- shipping: parce…",
+       "t": "str"
+      },
+      "dev": {
+       "r": "0.9",
+       "t": "float"
+      },
+      "test": {
+       "r": "0.75",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "v1: dev 0.60  test 0.60  tokens 59\nv2: dev 0.90  test 0.75  tokens 100\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      },
+      "toy_model": {
+       "r": "toy_model",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "DEV": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TEST": {
+       "r": "[{'id': 21, 'text': 'The courier left my order at the wrong…",
+       "t": "list",
+       "items": [
+        "{'id': 21, 'text': 'The courier left my order at the wrong …",
+        "{'id': 22, 'text': 'Is there a deadline for returning a ten…",
+        "{'id': 23, 'text': 'The refund amount is lower than what I …",
+        "{'id': 24, 'text': 'How do I make a warranty claim?', 'labe…",
+        "{'id': 25, 'text': 'Can my company pay by invoice?', 'label…",
+        "{'id': 26, 'text': 'Can I change the delivery address after…",
+        "{'id': 27, 'text': 'Can I exchange the backpack for a bigge…",
+        "{'id': 28, 'text': 'You received my return, when do I get t…",
+        "{'id': 29, 'text': 'The tent pole snapped in light wind.', …",
+        "{'id': 30, 'text': 'The discount code does not work at chec…",
+        "{'id': 31, 'text': 'Why do I have to pay a shipping fee on …",
+        "{'id': 32, 'text': 'The gloves do not fit, can I send them …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "V1": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier']",
+        "'returns': ['return', 'exchange']",
+        "'refunds': ['refund', 'refunded']",
+        "'warranty': ['warranty', 'broke']",
+        "'payment': ['pay', 'card', 'checkout']"
+       ],
+       "ref": 4
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "V2": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back']",
+        "'refunds': ['refund', 'refunded', 'money']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam']",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer']"
+       ],
+       "ref": 5
+      },
+      "V3": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back', 'small'…",
+        "'refunds': ['refund', 'refunded', 'money', 'returned', 'weeks']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam', 'sole', …",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer'…"
+       ],
+       "ref": 6
+      },
+      "name": {
+       "r": "'v3'",
+       "t": "str"
+      },
+      "version": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back', 'small'…",
+        "'refunds': ['refund', 'refunded', 'money', 'returned', 'weeks']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam', 'sole', …",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer'…"
+       ],
+       "ref": 6
+      },
+      "prompt": {
+       "r": "'Classify the message into one category.\\n- shipping: parce…",
+       "t": "str"
+      },
+      "dev": {
+       "r": "0.9",
+       "t": "float"
+      },
+      "test": {
+       "r": "0.75",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "v1: dev 0.60  test 0.60  tokens 59\nv2: dev 0.90  test 0.75  tokens 100\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      },
+      "toy_model": {
+       "r": "toy_model",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "DEV": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TEST": {
+       "r": "[{'id': 21, 'text': 'The courier left my order at the wrong…",
+       "t": "list",
+       "items": [
+        "{'id': 21, 'text': 'The courier left my order at the wrong …",
+        "{'id': 22, 'text': 'Is there a deadline for returning a ten…",
+        "{'id': 23, 'text': 'The refund amount is lower than what I …",
+        "{'id': 24, 'text': 'How do I make a warranty claim?', 'labe…",
+        "{'id': 25, 'text': 'Can my company pay by invoice?', 'label…",
+        "{'id': 26, 'text': 'Can I change the delivery address after…",
+        "{'id': 27, 'text': 'Can I exchange the backpack for a bigge…",
+        "{'id': 28, 'text': 'You received my return, when do I get t…",
+        "{'id': 29, 'text': 'The tent pole snapped in light wind.', …",
+        "{'id': 30, 'text': 'The discount code does not work at chec…",
+        "{'id': 31, 'text': 'Why do I have to pay a shipping fee on …",
+        "{'id': 32, 'text': 'The gloves do not fit, can I send them …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "V1": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier']",
+        "'returns': ['return', 'exchange']",
+        "'refunds': ['refund', 'refunded']",
+        "'warranty': ['warranty', 'broke']",
+        "'payment': ['pay', 'card', 'checkout']"
+       ],
+       "ref": 4
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "V2": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back']",
+        "'refunds': ['refund', 'refunded', 'money']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam']",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer']"
+       ],
+       "ref": 5
+      },
+      "V3": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back', 'small'…",
+        "'refunds': ['refund', 'refunded', 'money', 'returned', 'weeks']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam', 'sole', …",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer'…"
+       ],
+       "ref": 6
+      },
+      "name": {
+       "r": "'v3'",
+       "t": "str"
+      },
+      "version": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back', 'small'…",
+        "'refunds': ['refund', 'refunded', 'money', 'returned', 'weeks']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam', 'sole', …",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer'…"
+       ],
+       "ref": 6
+      },
+      "prompt": {
+       "r": "'Classify the message into one category.\\n- shipping: parce…",
+       "t": "str"
+      },
+      "dev": {
+       "r": "1.0",
+       "t": "float"
+      },
+      "test": {
+       "r": "0.75",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "v1: dev 0.60  test 0.60  tokens 59\nv2: dev 0.90  test 0.75  tokens 100\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      },
+      "toy_model": {
+       "r": "toy_model",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "DEV": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TEST": {
+       "r": "[{'id': 21, 'text': 'The courier left my order at the wrong…",
+       "t": "list",
+       "items": [
+        "{'id': 21, 'text': 'The courier left my order at the wrong …",
+        "{'id': 22, 'text': 'Is there a deadline for returning a ten…",
+        "{'id': 23, 'text': 'The refund amount is lower than what I …",
+        "{'id': 24, 'text': 'How do I make a warranty claim?', 'labe…",
+        "{'id': 25, 'text': 'Can my company pay by invoice?', 'label…",
+        "{'id': 26, 'text': 'Can I change the delivery address after…",
+        "{'id': 27, 'text': 'Can I exchange the backpack for a bigge…",
+        "{'id': 28, 'text': 'You received my return, when do I get t…",
+        "{'id': 29, 'text': 'The tent pole snapped in light wind.', …",
+        "{'id': 30, 'text': 'The discount code does not work at chec…",
+        "{'id': 31, 'text': 'Why do I have to pay a shipping fee on …",
+        "{'id': 32, 'text': 'The gloves do not fit, can I send them …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "V1": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier']",
+        "'returns': ['return', 'exchange']",
+        "'refunds': ['refund', 'refunded']",
+        "'warranty': ['warranty', 'broke']",
+        "'payment': ['pay', 'card', 'checkout']"
+       ],
+       "ref": 4
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "V2": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back']",
+        "'refunds': ['refund', 'refunded', 'money']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam']",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer']"
+       ],
+       "ref": 5
+      },
+      "V3": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back', 'small'…",
+        "'refunds': ['refund', 'refunded', 'money', 'returned', 'weeks']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam', 'sole', …",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer'…"
+       ],
+       "ref": 6
+      },
+      "name": {
+       "r": "'v3'",
+       "t": "str"
+      },
+      "version": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back', 'small'…",
+        "'refunds': ['refund', 'refunded', 'money', 'returned', 'weeks']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam', 'sole', …",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer'…"
+       ],
+       "ref": 6
+      },
+      "prompt": {
+       "r": "'Classify the message into one category.\\n- shipping: parce…",
+       "t": "str"
+      },
+      "dev": {
+       "r": "1.0",
+       "t": "float"
+      },
+      "test": {
+       "r": "0.75",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "v1: dev 0.60  test 0.60  tokens 59\nv2: dev 0.90  test 0.75  tokens 100\nv3: dev 1.00  test 0.75  tokens 139\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      },
+      "toy_model": {
+       "r": "toy_model",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "DEV": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TEST": {
+       "r": "[{'id': 21, 'text': 'The courier left my order at the wrong…",
+       "t": "list",
+       "items": [
+        "{'id': 21, 'text': 'The courier left my order at the wrong …",
+        "{'id': 22, 'text': 'Is there a deadline for returning a ten…",
+        "{'id': 23, 'text': 'The refund amount is lower than what I …",
+        "{'id': 24, 'text': 'How do I make a warranty claim?', 'labe…",
+        "{'id': 25, 'text': 'Can my company pay by invoice?', 'label…",
+        "{'id': 26, 'text': 'Can I change the delivery address after…",
+        "{'id': 27, 'text': 'Can I exchange the backpack for a bigge…",
+        "{'id': 28, 'text': 'You received my return, when do I get t…",
+        "{'id': 29, 'text': 'The tent pole snapped in light wind.', …",
+        "{'id': 30, 'text': 'The discount code does not work at chec…",
+        "{'id': 31, 'text': 'Why do I have to pay a shipping fee on …",
+        "{'id': 32, 'text': 'The gloves do not fit, can I send them …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "V1": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier']",
+        "'returns': ['return', 'exchange']",
+        "'refunds': ['refund', 'refunded']",
+        "'warranty': ['warranty', 'broke']",
+        "'payment': ['pay', 'card', 'checkout']"
+       ],
+       "ref": 4
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "V2": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back']",
+        "'refunds': ['refund', 'refunded', 'money']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam']",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer']"
+       ],
+       "ref": 5
+      },
+      "V3": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back', 'small'…",
+        "'refunds': ['refund', 'refunded', 'money', 'returned', 'weeks']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam', 'sole', …",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer'…"
+       ],
+       "ref": 6
+      },
+      "name": {
+       "r": "'v3'",
+       "t": "str"
+      },
+      "version": {
+       "r": "{'shipping': ['parcel', 'delivery', 'courier', 'deliver', '…",
+       "t": "dict",
+       "items": [
+        "'shipping': ['parcel', 'delivery', 'courier', 'deliver', 'delivered', '…",
+        "'returns': ['return', 'exchange', 'returning', 'send', 'back', 'small'…",
+        "'refunds': ['refund', 'refunded', 'money', 'returned', 'weeks']",
+        "'warranty': ['warranty', 'broke', 'broken', 'stopped', 'seam', 'sole', …",
+        "'payment': ['pay', 'card', 'checkout', 'charged', 'charge', 'transfer'…"
+       ],
+       "ref": 6
+      },
+      "prompt": {
+       "r": "'Classify the message into one category.\\n- shipping: parce…",
+       "t": "str"
+      },
+      "dev": {
+       "r": "1.0",
+       "t": "float"
+      },
+      "test": {
+       "r": "0.75",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "v1: dev 0.60  test 0.60  tokens 59\nv2: dev 0.90  test 0.75  tokens 100\nv3: dev 1.00  test 0.75  tokens 139\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "TICKETS": {
+     "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+     "t": "list",
+     "items": [
+      "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+      "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+      "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+      "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+      "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+      "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+      "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+      "{'id': 8, 'text': 'When will the refund reach my credit car…",
+      "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+      "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+      "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+      "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+      "…"
+     ],
+     "ref": 1
+    },
+    "render": {
+     "r": "render",
+     "t": "function"
+    },
+    "toy_model": {
+     "r": "toy_model",
+     "t": "function"
+    },
+    "accuracy": {
+     "r": "accuracy",
+     "t": "function"
+    },
+    "DEV": {
+     "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+     "t": "list",
+     "items": [
+      "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+      "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+      "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+      "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+      "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+      "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+      "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+      "{'id': 8, 'text': 'When will the refund reach my credit car…",
+      "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+      "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+      "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+      "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+      "…"
+     ],
+     "ref": 2
+    },
+    "TEST": {
+     "r": "[{'id': 21, 'text': 'The courier left my order at the wrong…",
+     "t": "list",
+     "items": [
+      "{'id': 21, 'text': 'The courier left my order at the wrong …",
+      "{'id': 22, 'text': 'Is there a deadline for returning a ten…",
+      "{'id': 23, 'text': 'The refund amount is lower than what I …",
+      "{'id': 24, 'text': 'How do I make a warranty claim?', 'labe…",
+      "{'id': 25, 'text': 'Can my company pay by invoice?', 'label…",
+      "{'id': 26, 'text': 'Can I change the delivery address after…",
+      "{'id': 27, 'text': 'Can I exchange the backpack for a bigge…",
+      "{'id': 28, 'text': 'You received my return, when do I get t…",
+      "{'id': 29, 'text': 'The tent pole snapped in light wind.', …",
+      "{'id': 30, 'text': 'The discount code does not work at chec…",
+      "{'id': 31, 'text': 'Why do I have to pay a shipping fee on …",
+      "{'id': 32, 'text': 'The gloves do not fit, can I send them …",
+      "…"
+     ],
+     "ref": 3
+    },
+    "V1": {
+     "r": "{'shipping': ['parcel', 'delivery', 'courier'], 'returns': …",
+     "t": "dict",
+     "items": [
+      "'shipping': ['parcel', 'delivery', 'courier']",
+      "'returns': ['return', 'exchange']",
+      "'refunds': ['refund', 'refunded']",
+      "'warranty': ['warranty', 'broke']",
+      "'payment': ['pay', 'card', 'checkout']"
+     ],
+     "ref": 4
+    }
+   }
+  }
+ ]
+}

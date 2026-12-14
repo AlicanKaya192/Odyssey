@@ -216,6 +216,10 @@ rule 1.0 0.545
 model 0.943 0.555
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: oncelik-kural-model -->
+
 - The "urgent" rule is always right when it fires (precision 1.0) but finds
   only about half of the urgent tickets.
 - The model cannot do better: recall close to the rule's, precision lower.

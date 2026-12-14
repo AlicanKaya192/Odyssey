@@ -123,6 +123,10 @@ label = positive
 Counter({'positive': 1318, 'negative': 393, 'neutral': 289})
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ilk-yorum -->
+
 - `make_reviews(2000)` 2000 yorum veriyor; her biri bir sözlük (dictionary):
   `id`, `product` (ürün), `text` (yorumun kendisi), `rating` (1–5 yıldız) ve
   `label` (etiket).

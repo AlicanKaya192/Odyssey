@@ -95,6 +95,10 @@ answer: Delivery takes 3 to 5 working days; ORD-48213 is on its way.
 answer: None
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: uc-adimli-zincir -->
+
 İkinci mesajda ilk adımın cevabı JSON değil (`refunds` düz metin);
 zincir orada duruyor ve kayıt **nerede** durduğunu söylüyor. Tek bir
 uzun prompt'ta aynı hata, müşteriye giden cevabın bir yerinde ortaya

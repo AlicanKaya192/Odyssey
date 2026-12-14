@@ -139,6 +139,10 @@ v2: dev 0.90  test 0.75  tokens 100
 v3: dev 1.00  test 0.75  tokens 139
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: surum-karsilastirma -->
+
 `v2` rose from 0.60 to 0.90 on the development set and to 0.75 on the test
 set: words from the meaning helped on new messages too. `v3` reached 1.00
 on the development set but stayed the same as `v2` on the test set (0.75):

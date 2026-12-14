@@ -92,6 +92,10 @@ v2
    warranty -> returns      1
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: karisan-ciftler -->
+
 İki sürümde de en çok karışan çift para iadesi ile ödeme
 (`refunds` ↔ `payment`): "iki kez para çekildi" ya da "hediye kartıyla
 ödedim" gibi mesajlar iki kategoriye de benziyor. Bu, prompt'a neyin

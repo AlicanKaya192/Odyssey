@@ -1,0 +1,1139 @@
+{
+ "paths": [
+  "21-uretken-yz-temelleri/10-rag/exercises/rag-pipeline"
+ ],
+ "code": [
+  "import re",
+  "from retrieval import Index, by_sentence, QUESTIONS",
+  "from llm_client import ChatClient",
+  "",
+  "index = Index(by_sentence())",
+  "NOT_FOUND = \"I could not find this in the sources.\"",
+  "SYSTEM = (\"Answer only from the numbered sources. Cite the source number \"",
+  "          \"like [2]. If the sources do not contain the answer, reply: \"",
+  "          + NOT_FOUND)",
+  "",
+  "",
+  "def build_messages(question, found):",
+  "    sources = \"\\n\".join(f\"[{i}] {text}\"",
+  "                        for i, ((_, text), _) in enumerate(found, 1))",
+  "    user = f\"Sources:\\n{sources}\\n\\nQuestion: {question}\"",
+  "    return [{\"role\": \"system\", \"content\": SYSTEM},",
+  "            {\"role\": \"user\", \"content\": user}]",
+  "",
+  "",
+  "question = \"Do gift cards expire?\"",
+  "messages = build_messages(question, index.search(question, 3))",
+  "print(messages[1][\"content\"])"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`re` içe aktarılır.",
+    "en": "`re` is imported."
+   },
+   "why": {
+    "tr": "`re` metinde kalıp aramaya yarar. Bu blokta kullanılmıyor; dersin sonraki kodları için burada duruyor.",
+    "en": "`re` searches text for patterns. It is not used in this block; it stays here for the lesson's later code."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`Index`, `by_sentence` ve `QUESTIONS` içe aktarılır.",
+    "en": "`Index`, `by_sentence` and `QUESTIONS` are imported."
+   },
+   "why": {
+    "tr": "`retrieval.py` önceki bölümün arama kodudur. `Index` arama yapan nesne, `by_sentence` belgeleri cümlelere bölen fonksiyondur.",
+    "en": "`retrieval.py` is the search code from the previous section. `Index` is the object that searches, `by_sentence` is the function that cuts the documents into sentences."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`ChatClient` içe aktarılır.",
+    "en": "`ChatClient` is imported."
+   },
+   "why": {
+    "tr": "Bu istemci gerçek bir modele bağlanmaz; önceden hazırlanmış yanıtları verir. Bu yüzden kod çevrimdışı ve her seferinde aynı çalışır.",
+    "en": "This client does not connect to a real model; it gives replies prepared in advance. So the code runs offline and the same way every time."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`index` kurulur: belgeler cümlelere bölünür ve aranabilir hale gelir.",
+    "en": "`index` is built: the documents are cut into sentences and made searchable."
+   },
+   "why": {
+    "tr": "Her cümle ayrı bir parçadır; bu yüzden aramada tüm makale yerine yalnızca ilgili cümleler döner.",
+    "en": "Each sentence is its own piece, so a search returns only the relevant sentences instead of a whole article."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`NOT_FOUND` sabit cevabı tanımlanır.",
+    "en": "The fixed answer `NOT_FOUND` is defined."
+   },
+   "why": {
+    "tr": "Kaynaklarda cevap yoksa model bu cümleyi yazacak. Sabit bir cümle olunca program cevabı kolayca tanıyabilir.",
+    "en": "If the sources do not contain the answer, the model will write this sentence. With a fixed sentence the program can recognise the answer easily."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`SYSTEM` metni hazırlanır: modele kuralları söyleyen sistem mesajı.",
+    "en": "The `SYSTEM` text is prepared: the system message that tells the model its rules."
+   },
+   "why": {
+    "tr": "Üç kural var: yalnızca numaralı kaynaklardan cevap ver, kaynak numarasını yaz, cevap yoksa `NOT_FOUND` cümlesini yaz.",
+    "en": "There are three rules: answer only from the numbered sources, write the source number, and write the `NOT_FOUND` sentence if there is no answer."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`build_messages` fonksiyonu tanımlanır; henüz çalışmaz.",
+    "en": "The function `build_messages` is defined; it does not run yet."
+   },
+   "why": {
+    "tr": "`def` yalnızca tarifi saklar. Gövde, fonksiyon çağrılınca çalışır.",
+    "en": "`def` only stores the recipe. The body runs when the function is called."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`question` adına \"Do gift cards expire?\" sorusu atanır.",
+    "en": "The question \"Do gift cards expire?\" is assigned to `question`."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "Önce `index.search(question, 3)` en ilgili 3 cümleyi bulur, sonra `build_messages` bu cümlelerle çağrılır.",
+    "en": "First `index.search(question, 3)` finds the 3 most relevant sentences, then `build_messages` is called with them."
+   },
+   "why": {
+    "tr": "Arama içeriden çalışır ve hiçbir adım görünmez; şema yalnızca bu blokta yazılı kodu oynatır.",
+    "en": "The search runs inside and none of its steps show; the diagram plays only the code written in this block."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Fonksiyonun içinde `sources` kurulur: 3 cümle `[1]`, `[2]`, `[3]` numarasıyla alt alta yazılır.",
+    "en": "Inside the function `sources` is built: the 3 sentences are written one under the other with the numbers `[1]`, `[2]`, `[3]`."
+   },
+   "why": {
+    "tr": "Numaralar sonradan cevabın hangi kaynağa dayandığını göstermek içindir: model \"[2]\" yazarsa o cümleye bakılabilir.",
+    "en": "The numbers are there to show later which source an answer is based on: if the model writes \"[2]\" you can look at that sentence."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     13,
+     22,
+     12
+    ],
+    "q": {
+     "tr": "`build_messages(...)` çağrıldı. Sonraki adımda hangi satır çalışır?",
+     "en": "`build_messages(...)` was called. Which line runs in the next step?"
+    },
+    "explain": {
+     "tr": "Çağrı gövdeye gider: fonksiyonun ilk satırı (13) çalışır. `def` satırı (12) tanımlarken bir kez çalışmıştı; `print` (22) fonksiyon bitince gelir.",
+     "en": "The call goes into the body: the first line of the function (13) runs. The `def` line (12) ran once when defining; `print` (22) comes after the function ends."
+    }
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`user` kullanıcı mesajı olur: önce kaynaklar, sonra \"Question: Do gift cards expire?\".",
+    "en": "`user` becomes the user message: the sources first, then \"Question: Do gift cards expire?\"."
+   },
+   "why": {
+    "tr": "Soru ve kaynaklar aynı mesajda gider; model cevabı bu parçalardan çıkaracak.",
+    "en": "The question and the sources go in the same message; the model will take its answer from these pieces."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`return` satırı iki mesajlı listeyi hazırlar: biri `system`, biri `user` rolünde.",
+    "en": "The `return` line prepares a list of two messages: one with the `system` role, one with the `user` role."
+   },
+   "why": {
+    "tr": "`system` modelin uyacağı kuralları, `user` bu seferki isteği taşır.",
+    "en": "`system` carries the rules the model must follow, `user` carries this request."
+   }
+  },
+  {
+   "line": 16,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon bu iki mesajlı listeyi geri verir; `messages` bu liste olur.",
+    "en": "The function returns the list of two messages; `messages` becomes this list."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "Kullanıcı mesajı yazılır: üç numaralı kaynak cümlesi ve altında soru.",
+    "en": "The user message is printed: three numbered source sentences and the question below them."
+   },
+   "why": {
+    "tr": "`messages[1]` listenin ikinci mesajıdır (sayma 0'dan başlar), yani `user` mesajı. Üç cümleden yalnızca ilki soruyu cevaplıyor; öteki ikisi aramanın getirdiği yakın ama gereksiz parçalar.",
+    "en": "`messages[1]` is the second message in the list (counting starts at 0), the `user` message. Only the first of the three sentences answers the question; the other two are close but unneeded pieces the search brought."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "Question: Do gift cards expire?",
+     "[3] Points expire if you make no purchase for 12 months.",
+     "Sources:"
+    ],
+    "q": {
+     "tr": "Sence ekrana en son hangi satır yazılır?",
+     "en": "Which line do you think is printed last?"
+    },
+    "explain": {
+     "tr": "Mesaj kaynaklarla başlar ve soruyla biter: son satır `Question: Do gift cards expire?`. Kaynak numarası `[3]` onun hemen üstündedir.",
+     "en": "The message starts with the sources and ends with the question: the last line is `Question: Do gift cards expire?`. The source `[3]` is just above it."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 2
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 2
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'Answer only from the numbered sources. Cite the source num…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 2
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'Answer only from the numbered sources. Cite the source num…",
+       "t": "str"
+      },
+      "build_messages": {
+       "r": "build_messages",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 2
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'Answer only from the numbered sources. Cite the source num…",
+       "t": "str"
+      },
+      "build_messages": {
+       "r": "build_messages",
+       "t": "function"
+      },
+      "question": {
+       "r": "'Do gift cards expire?'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 3
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'Answer only from the numbered sources. Cite the source num…",
+       "t": "str"
+      },
+      "build_messages": {
+       "r": "build_messages",
+       "t": "function"
+      },
+      "question": {
+       "r": "'Do gift cards expire?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "build_messages",
+     "vars": {
+      "question": {
+       "r": "'Do gift cards expire?'",
+       "t": "str"
+      },
+      "found": {
+       "r": "[(('giftcards', 'Gift cards are available for 25, 50 and 10…",
+       "t": "list",
+       "items": [
+        "(('giftcards', 'Gift cards are available for 25, 50 and 100…",
+        "(('refunds', 'Purchases paid with a gift card are refunded …",
+        "(('loyalty', 'Points expire if you make no purchase for 12 …"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 3
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'Answer only from the numbered sources. Cite the source num…",
+       "t": "str"
+      },
+      "build_messages": {
+       "r": "build_messages",
+       "t": "function"
+      },
+      "question": {
+       "r": "'Do gift cards expire?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "build_messages",
+     "vars": {
+      "question": {
+       "r": "'Do gift cards expire?'",
+       "t": "str"
+      },
+      "found": {
+       "r": "[(('giftcards', 'Gift cards are available for 25, 50 and 10…",
+       "t": "list",
+       "items": [
+        "(('giftcards', 'Gift cards are available for 25, 50 and 100…",
+        "(('refunds', 'Purchases paid with a gift card are refunded …",
+        "(('loyalty', 'Points expire if you make no purchase for 12 …"
+       ],
+       "ref": 1
+      },
+      "sources": {
+       "r": "'[1] Gift cards are available for 25, 50 and 100 euros and …",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 3
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'Answer only from the numbered sources. Cite the source num…",
+       "t": "str"
+      },
+      "build_messages": {
+       "r": "build_messages",
+       "t": "function"
+      },
+      "question": {
+       "r": "'Do gift cards expire?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "build_messages",
+     "vars": {
+      "question": {
+       "r": "'Do gift cards expire?'",
+       "t": "str"
+      },
+      "found": {
+       "r": "[(('giftcards', 'Gift cards are available for 25, 50 and 10…",
+       "t": "list",
+       "items": [
+        "(('giftcards', 'Gift cards are available for 25, 50 and 100…",
+        "(('refunds', 'Purchases paid with a gift card are refunded …",
+        "(('loyalty', 'Points expire if you make no purchase for 12 …"
+       ],
+       "ref": 1
+      },
+      "sources": {
+       "r": "'[1] Gift cards are available for 25, 50 and 100 euros and …",
+       "t": "str"
+      },
+      "user": {
+       "r": "'Sources:\\n[1] Gift cards are available for 25, 50 and 100 …",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 3
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'Answer only from the numbered sources. Cite the source num…",
+       "t": "str"
+      },
+      "build_messages": {
+       "r": "build_messages",
+       "t": "function"
+      },
+      "question": {
+       "r": "'Do gift cards expire?'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "build_messages",
+     "vars": {
+      "question": {
+       "r": "'Do gift cards expire?'",
+       "t": "str"
+      },
+      "found": {
+       "r": "[(('giftcards', 'Gift cards are available for 25, 50 and 10…",
+       "t": "list",
+       "items": [
+        "(('giftcards', 'Gift cards are available for 25, 50 and 100…",
+        "(('refunds', 'Purchases paid with a gift card are refunded …",
+        "(('loyalty', 'Points expire if you make no purchase for 12 …"
+       ],
+       "ref": 1
+      },
+      "sources": {
+       "r": "'[1] Gift cards are available for 25, 50 and 100 euros and …",
+       "t": "str"
+      },
+      "user": {
+       "r": "'Sources:\\n[1] Gift cards are available for 25, 50 and 100 …",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "kind": "return",
+   "value": "[{'role': 'system', 'content': 'Answer only from the number…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 2
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'Answer only from the numbered sources. Cite the source num…",
+       "t": "str"
+      },
+      "build_messages": {
+       "r": "build_messages",
+       "t": "function"
+      },
+      "question": {
+       "r": "'Do gift cards expire?'",
+       "t": "str"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'Answer only from the number…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'Answer only from the numbere…",
+        "{'role': 'user', 'content': 'Sources:\\n[1] Gift cards are a…"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 2
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'Answer only from the numbered sources. Cite the source num…",
+       "t": "str"
+      },
+      "build_messages": {
+       "r": "build_messages",
+       "t": "function"
+      },
+      "question": {
+       "r": "'Do gift cards expire?'",
+       "t": "str"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'Answer only from the number…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'Answer only from the numbere…",
+        "{'role': 'user', 'content': 'Sources:\\n[1] Gift cards are a…"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "Sources:\n[1] Gift cards are available for 25, 50 and 100 euros and are valid for 3 years.\n[2] Purchases paid with a gift card are refunded as a new gift card.\n[3] Points expire if you make no purchase for 12 months.\n\nQuestion: Do gift cards expire?\n"
+  }
+ ]
+}

@@ -47,6 +47,10 @@ first 4 directions hold 85.2% of the change
 first 8 directions hold 99.6% of the change
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: guncelleme-enerjisi -->
+
 Değişimin 32 olası yönünden ilk 4'ü değişimin %85'ini, ilk 8'i %99,6'sını
 taşıyor. Yani 64 × 32'lik değişim, aslında 8 boyutluk bir değişim gibi
 davranıyor. LoRA'yı öneren çalışma büyük dil modellerinin ince ayarında

@@ -37,6 +37,10 @@ print(pipe.predict(["not good at all", "love it"]).tolist())
 ['positive', 'positive']
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ilk-pipeline -->
+
 - `Pipeline` adımları sırayla bağlar: her adımın bir adı (`"tfidf"`,
   `"model"`) ve bir nesnesi var. `fit` vektörleştiriciyi `fit_transform`,
   modeli `fit` ediyor; `predict` vektörleştiriciyi yalnızca `transform`

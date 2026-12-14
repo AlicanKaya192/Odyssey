@@ -1,0 +1,3610 @@
+{
+ "paths": [
+  "19-nlp-temelleri/15-destek-talebi-siniflandirici/exercises/majority-baseline"
+ ],
+ "setup": [
+  "import re",
+  "import numpy as np",
+  "from sklearn.model_selection import train_test_split",
+  "from text_data import make_tickets",
+  "tickets = make_tickets(4000)",
+  "texts = [t[\"text\"] for t in tickets]",
+  "labels = np.array([t[\"category\"] for t in tickets])",
+  "X_train, X_test, y_train, y_test = train_test_split(",
+  "    texts, labels, test_size=0.25, random_state=0, stratify=labels)",
+  "from sklearn.feature_extraction.text import TfidfVectorizer",
+  "from sklearn.pipeline import Pipeline",
+  "MASKS = [(r\"\\bORD-\\d+\\b\", \" ordernum \"), (r\"\\$[\\d,]+(?:\\.\\d{2})?\", \" amount \"),",
+  "         (r\"\\S+@\\S+\", \" email \"), (r\"\\b\\d{4}-\\d{2}-\\d{2}\\b\", \" date \"),",
+  "         (r\"\\bE\\d{3,4}\\b\", \" errcode \")]",
+  "def mask(text):",
+  "    for pattern, placeholder in MASKS:",
+  "        text = re.sub(pattern, placeholder, text)",
+  "    return \" \".join(text.lower().split())"
+ ],
+ "code": [
+  "from sklearn.linear_model import LogisticRegression",
+  "from sklearn.metrics import precision_score, recall_score",
+  "",
+  "priority = np.array([t[\"priority\"] for t in tickets])",
+  "p_train, p_test = train_test_split(priority, test_size=0.25, random_state=0,",
+  "                                   stratify=labels)",
+  "rule = np.array([\"high\" if \"urgent\" in t.lower() else \"normal\" for t in X_test])",
+  "model = Pipeline([(\"tfidf\", TfidfVectorizer(preprocessor=mask)),",
+  "                  (\"model\", LogisticRegression(max_iter=1000,",
+  "                                               class_weight=\"balanced\"))])",
+  "guess = model.fit(X_train, p_train).predict(X_test)",
+  "for name, out in [(\"rule\", rule), (\"model\", guess)]:",
+  "    print(name, round(precision_score(p_test, out, pos_label=\"high\"), 3),",
+  "          round(recall_score(p_test, out, pos_label=\"high\"), 3))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`LogisticRegression` içe aktarılır.",
+    "en": "`LogisticRegression` is imported."
+   },
+   "why": {
+    "tr": "Lojistik regresyon, sayılara bakıp iki sınıftan birine karar veren basit bir modeldir; burada \"high\" ile \"normal\" arasında.",
+    "en": "Logistic regression is a simple model that looks at numbers and picks one of two classes; here \"high\" or \"normal\"."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`precision_score` ve `recall_score` içe aktarılır.",
+    "en": "`precision_score` and `recall_score` are imported."
+   },
+   "why": {
+    "tr": "Kesinlik (precision): \"high\" dediklerimizin kaçı gerçekten high. Duyarlılık (recall): gerçek high taleplerin kaçını bulabildik.",
+    "en": "Precision: of the requests we called \"high\", how many really are high. Recall: of the really high requests, how many did we find."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Her talebin öncelik etiketi `priority` dizisine alınır.",
+    "en": "The priority label of each ticket is collected in the `priority` array."
+   },
+   "why": {
+    "tr": "Kategori etiketleri `labels` içinde durur; burada ikinci bir görev için başka bir etiket kullanılıyor.",
+    "en": "Category labels are in `labels`; here a different label is used for a second task."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Öncelik etiketleri de kategorilerle aynı biçimde bölünür: `p_train` eğitim, `p_test` test.",
+    "en": "The priority labels are split the same way as the categories: `p_train` for training, `p_test` for testing."
+   },
+   "why": {
+    "tr": "`random_state=0` ve `stratify=labels` metinleri bölerken kullanılanla aynıdır; bu yüzden `p_test` içindeki her etiket `X_test` içindeki aynı sıradaki metne aittir.",
+    "en": "`random_state=0` and `stratify=labels` are the same as when the texts were split; so each label in `p_test` belongs to the text in the same position in `X_test`."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Kural, metinde `urgent` geçen test taleplerine \"high\", ötekilere \"normal\" der; sonuç `rule` dizisidir.",
+    "en": "The rule says \"high\" for test tickets that contain `urgent` and \"normal\" for the rest; the result is the `rule` array."
+   },
+   "why": {
+    "tr": "`t.lower()` büyük küçük harfi eşitler: `URGENT` da yakalanır. Burada öğrenme yok, yalnızca elle yazılmış bir kural var.",
+    "en": "`t.lower()` evens out capital letters: `URGENT` is caught too. There is no learning here, only a hand-written rule."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`model` kurulur: maskeleme, sayıya çevirme ve lojistik regresyon. Henüz eğitilmedi.",
+    "en": "`model` is built: masking, turning text into numbers, and logistic regression. It is not trained yet."
+   },
+   "why": {
+    "tr": "`class_weight=\"balanced\"` az sayıdaki \"high\" taleplerine daha çok ağırlık verir; yoksa model hep \"normal\" diyerek kolayca doğruluk toplardı.",
+    "en": "`class_weight=\"balanced\"` gives more weight to the few \"high\" tickets; otherwise the model could collect easy accuracy by always saying \"normal\"."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Model eğitim metinleriyle eğitilir ve test metinleri için tahmin yapar; tahminler `guess` içindedir.",
+    "en": "The model is trained on the training texts and predicts for the test texts; the predictions are in `guess`."
+   },
+   "why": {
+    "tr": "`fit` ve `predict` zincirleme yazıldı: `fit` modelin kendisini geri döndürdüğü için hemen ardından `predict` çağrılabiliyor.",
+    "en": "`fit` and `predict` are chained: `fit` returns the model itself, so `predict` can be called right after it."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Döngü önce kuralı alır: `name` `rule`, `out` kuralın tahminleri.",
+    "en": "The loop takes the rule first: `name` is `rule`, `out` holds the rule's predictions."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Ekrana `rule 1.0 0.545` yazılır: kesinlik 1.0, duyarlılık 0.545.",
+    "en": "`rule 1.0 0.545` is printed: precision 1.0, recall 0.545."
+   },
+   "why": {
+    "tr": "`urgent` yazan her talep gerçekten acil; ama gerçek acil taleplerin yalnızca yarısında bu kelime var. Kural az bulur ama bulduğunda haklıdır.",
+    "en": "Every ticket that says `urgent` really is urgent; but only about half of the truly urgent tickets contain that word. The rule finds few but is right when it finds one."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "rule 1.0 0.545",
+     "rule 0.545 1.0",
+     "rule 0.9 0.9"
+    ],
+    "q": {
+     "tr": "Sence ekrana ne yazar? `print` önce kesinliği, sonra duyarlılığı yazar.",
+     "en": "What do you think is printed? `print` writes precision first, then recall."
+    },
+    "explain": {
+     "tr": "Kural yanlış alarm vermez (kesinlik 1.0) ama acil taleplerin yarısını kaçırır (duyarlılık 0.545). İki sayı aynı değil; sıra da önemli.",
+     "en": "The rule gives no false alarms (precision 1.0) but misses half of the urgent tickets (recall 0.545). The two numbers are not the same, and the order matters."
+    }
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Döngü ikinci tahmine geçer: `name` `model`, `out` modelin tahminleri.",
+    "en": "The loop moves to the second set of predictions: `name` is `model`, `out` holds the model's predictions."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Ekrana `model 0.943 0.555` yazılır: kesinlik 0.943, duyarlılık 0.555.",
+    "en": "`model 0.943 0.555` is printed: precision 0.943, recall 0.555."
+   },
+   "why": {
+    "tr": "Model duyarlılıkta kurala yakın (0.555'e karşı 0.545), kesinlikte biraz geride. Acil taleplerin bir kısmı metinde hiç iz bırakmıyor; model metinde olmayan şeyi öğrenemez.",
+    "en": "The model is close to the rule on recall (0.555 against 0.545) and a little behind on precision. Some urgent tickets leave no trace in the text; a model cannot learn what the text does not contain."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "model 0.943 0.555",
+     "model 0.6 0.97",
+     "model 1.0 0.9"
+    ],
+    "q": {
+     "tr": "Sence ekrana ne yazar? Model kuraldan çok daha iyi mi?",
+     "en": "What do you think is printed? Is the model much better than the rule?"
+    },
+    "explain": {
+     "tr": "Model kuralı geçemiyor: acil taleplerin bir kısmı metinde iz bırakmıyor. Bu yüzden duyarlılık neredeyse aynı kalıyor ve kesinlik biraz düşüyor.",
+     "en": "The model does not beat the rule: some urgent tickets leave no trace in the text. So recall stays almost the same and precision drops a little."
+    }
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Tahminler bitti; döngü sona erer.",
+    "en": "Both sets of predictions are done; the loop ends."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'Hi, The website is very slow on my phone…",
+        "{'id': 2, 'text': 'Dear support, I cannot log in to my acco…",
+        "{'id': 3, 'text': 'Hi, The tracking number for ORD-65149 do…",
+        "{'id': 4, 'text': 'Please reset the password for jo11@examp…",
+        "{'id': 5, 'text': 'The app crashes every time I open the or…",
+        "{'id': 6, 'text': 'Hey there, When will I get my money back…",
+        "{'id': 7, 'text': 'Can I get a copy of the invoice for orde…",
+        "{'id': 8, 'text': 'Hello, I returned order ORD-25113 on 202…",
+        "{'id': 9, 'text': 'Hey there, How long does shipping to Pra…",
+        "{'id': 10, 'text': 'Pelase reset the password for jo27@exam…",
+        "{'id': 11, 'text': 'Hello, I get error E500 when I try to p…",
+        "{'id': 12, 'text': 'Hey there, Please update the billing ad…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "'Please reset the password for jo11@example.com. My order n…",
+        "'The app crashes every time I open the order page. Order OR…",
+        "'Hey there, When will I get my money back for ORD-86146? I …",
+        "'Can I get a copy of the invoice for order ORD-15317? Waiti…",
+        "'Hello, I returned order ORD-25113 on 2026-04-27 and still …",
+        "'Hey there, How long does shipping to Prague take? I have b…",
+        "'Pelase reset the password for jo27@example.com. I have bee…",
+        "'Hello, I get error E500 when I try to pay. Why did my card…",
+        "'Hey there, Please update the billing address on my account…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'technical'…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['Hey there, Push notifications stopped working afetr the u…",
+       "t": "list",
+       "items": [
+        "'Hey there, Push notifications stopped working afetr the up…",
+        "'Hi, The tracking number for ORD-93949 does not work. My or…",
+        "'Dear support, I get error E1007 when I log in on the app. …",
+        "'Can I get a copy of the invoice for order ORD-62830? I was…",
+        "'Dear support, I cannot log in to my account since Friday. …",
+        "'My invoice for September shows the wrong amount of $166.00…",
+        "'Hello, The parcel arrived damaged and the box was open. Th…",
+        "'Hi, Can I change the delivery address for order ORD-47349?…",
+        "'Hi, I get error E403 when I try to pay. The website is ver…",
+        "'The website is very slow on my phone. Thank you!'",
+        "'Good morning, The app crashes every time I open the order …",
+        "'Why did my card get charged $202.99 this month? When will …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "X_test": {
+       "r": "['Can I change the delivery address for order ORD-34150? Th…",
+       "t": "list",
+       "items": [
+        "'Can I change the delivery address for order ORD-34150? Thi…",
+        "'Please reset the password for chen70@example.com. Please h…",
+        "'Good morning, The app crashes every time I open the order …",
+        "'The payment failed but the money left my account. I alread…",
+        "'Hi, The parcel arrived damaged and the box was open. Order…",
+        "'How long do refunds take to show on my card? The login pag…",
+        "'Hi, Order ORD-97311 says delivered but I never got it. I g…",
+        "'Dear support, I get error E502 when I try to pay. I have b…",
+        "'Hello, My account was locked after too many login attempts…",
+        "'Hi, I get error E500 when I try to pay. My order number is…",
+        "'Dear support, The parcel arrived damaged and the box was o…",
+        "'Dear support, Can I get a copy of the invoice for order OR…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_train": {
+       "r": "array(['technical', 'shipping', 'technical', ..., 'shipping…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "shipping",
+        "technical",
+        "billing",
+        "account",
+        "billing",
+        "shipping",
+        "shipping",
+        "technical",
+        "technical",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['shipping', 'account', 'technical', 'billing', 'ship…",
+       "t": "ndarray",
+       "items": [
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "shipping",
+        "refund",
+        "shipping",
+        "technical",
+        "account",
+        "technical",
+        "shipping",
+        "billing",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "MASKS": {
+       "r": "[('\\\\bORD-\\\\d+\\\\b', ' ordernum '), ('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2}…",
+       "t": "list",
+       "items": [
+        "('\\\\bORD-\\\\d+\\\\b', ' ordernum ')",
+        "('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2})?', ' amount ')",
+        "('\\\\S+@\\\\S+', ' email ')",
+        "('\\\\b\\\\d{4}-\\\\d{2}-\\\\d{2}\\\\b', ' date ')",
+        "('\\\\bE\\\\d{3,4}\\\\b', ' errcode ')"
+       ],
+       "ref": 5
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'Hi, The website is very slow on my phone…",
+        "{'id': 2, 'text': 'Dear support, I cannot log in to my acco…",
+        "{'id': 3, 'text': 'Hi, The tracking number for ORD-65149 do…",
+        "{'id': 4, 'text': 'Please reset the password for jo11@examp…",
+        "{'id': 5, 'text': 'The app crashes every time I open the or…",
+        "{'id': 6, 'text': 'Hey there, When will I get my money back…",
+        "{'id': 7, 'text': 'Can I get a copy of the invoice for orde…",
+        "{'id': 8, 'text': 'Hello, I returned order ORD-25113 on 202…",
+        "{'id': 9, 'text': 'Hey there, How long does shipping to Pra…",
+        "{'id': 10, 'text': 'Pelase reset the password for jo27@exam…",
+        "{'id': 11, 'text': 'Hello, I get error E500 when I try to p…",
+        "{'id': 12, 'text': 'Hey there, Please update the billing ad…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "'Please reset the password for jo11@example.com. My order n…",
+        "'The app crashes every time I open the order page. Order OR…",
+        "'Hey there, When will I get my money back for ORD-86146? I …",
+        "'Can I get a copy of the invoice for order ORD-15317? Waiti…",
+        "'Hello, I returned order ORD-25113 on 2026-04-27 and still …",
+        "'Hey there, How long does shipping to Prague take? I have b…",
+        "'Pelase reset the password for jo27@example.com. I have bee…",
+        "'Hello, I get error E500 when I try to pay. Why did my card…",
+        "'Hey there, Please update the billing address on my account…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'technical'…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['Hey there, Push notifications stopped working afetr the u…",
+       "t": "list",
+       "items": [
+        "'Hey there, Push notifications stopped working afetr the up…",
+        "'Hi, The tracking number for ORD-93949 does not work. My or…",
+        "'Dear support, I get error E1007 when I log in on the app. …",
+        "'Can I get a copy of the invoice for order ORD-62830? I was…",
+        "'Dear support, I cannot log in to my account since Friday. …",
+        "'My invoice for September shows the wrong amount of $166.00…",
+        "'Hello, The parcel arrived damaged and the box was open. Th…",
+        "'Hi, Can I change the delivery address for order ORD-47349?…",
+        "'Hi, I get error E403 when I try to pay. The website is ver…",
+        "'The website is very slow on my phone. Thank you!'",
+        "'Good morning, The app crashes every time I open the order …",
+        "'Why did my card get charged $202.99 this month? When will …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "X_test": {
+       "r": "['Can I change the delivery address for order ORD-34150? Th…",
+       "t": "list",
+       "items": [
+        "'Can I change the delivery address for order ORD-34150? Thi…",
+        "'Please reset the password for chen70@example.com. Please h…",
+        "'Good morning, The app crashes every time I open the order …",
+        "'The payment failed but the money left my account. I alread…",
+        "'Hi, The parcel arrived damaged and the box was open. Order…",
+        "'How long do refunds take to show on my card? The login pag…",
+        "'Hi, Order ORD-97311 says delivered but I never got it. I g…",
+        "'Dear support, I get error E502 when I try to pay. I have b…",
+        "'Hello, My account was locked after too many login attempts…",
+        "'Hi, I get error E500 when I try to pay. My order number is…",
+        "'Dear support, The parcel arrived damaged and the box was o…",
+        "'Dear support, Can I get a copy of the invoice for order OR…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_train": {
+       "r": "array(['technical', 'shipping', 'technical', ..., 'shipping…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "shipping",
+        "technical",
+        "billing",
+        "account",
+        "billing",
+        "shipping",
+        "shipping",
+        "technical",
+        "technical",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['shipping', 'account', 'technical', 'billing', 'ship…",
+       "t": "ndarray",
+       "items": [
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "shipping",
+        "refund",
+        "shipping",
+        "technical",
+        "account",
+        "technical",
+        "shipping",
+        "billing",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "MASKS": {
+       "r": "[('\\\\bORD-\\\\d+\\\\b', ' ordernum '), ('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2}…",
+       "t": "list",
+       "items": [
+        "('\\\\bORD-\\\\d+\\\\b', ' ordernum ')",
+        "('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2})?', ' amount ')",
+        "('\\\\S+@\\\\S+', ' email ')",
+        "('\\\\b\\\\d{4}-\\\\d{2}-\\\\d{2}\\\\b', ' date ')",
+        "('\\\\bE\\\\d{3,4}\\\\b', ' errcode ')"
+       ],
+       "ref": 5
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "precision_score": {
+       "r": "precision_score",
+       "t": "function"
+      },
+      "recall_score": {
+       "r": "recall_score",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'Hi, The website is very slow on my phone…",
+        "{'id': 2, 'text': 'Dear support, I cannot log in to my acco…",
+        "{'id': 3, 'text': 'Hi, The tracking number for ORD-65149 do…",
+        "{'id': 4, 'text': 'Please reset the password for jo11@examp…",
+        "{'id': 5, 'text': 'The app crashes every time I open the or…",
+        "{'id': 6, 'text': 'Hey there, When will I get my money back…",
+        "{'id': 7, 'text': 'Can I get a copy of the invoice for orde…",
+        "{'id': 8, 'text': 'Hello, I returned order ORD-25113 on 202…",
+        "{'id': 9, 'text': 'Hey there, How long does shipping to Pra…",
+        "{'id': 10, 'text': 'Pelase reset the password for jo27@exam…",
+        "{'id': 11, 'text': 'Hello, I get error E500 when I try to p…",
+        "{'id': 12, 'text': 'Hey there, Please update the billing ad…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "'Please reset the password for jo11@example.com. My order n…",
+        "'The app crashes every time I open the order page. Order OR…",
+        "'Hey there, When will I get my money back for ORD-86146? I …",
+        "'Can I get a copy of the invoice for order ORD-15317? Waiti…",
+        "'Hello, I returned order ORD-25113 on 2026-04-27 and still …",
+        "'Hey there, How long does shipping to Prague take? I have b…",
+        "'Pelase reset the password for jo27@example.com. I have bee…",
+        "'Hello, I get error E500 when I try to pay. Why did my card…",
+        "'Hey there, Please update the billing address on my account…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'technical'…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['Hey there, Push notifications stopped working afetr the u…",
+       "t": "list",
+       "items": [
+        "'Hey there, Push notifications stopped working afetr the up…",
+        "'Hi, The tracking number for ORD-93949 does not work. My or…",
+        "'Dear support, I get error E1007 when I log in on the app. …",
+        "'Can I get a copy of the invoice for order ORD-62830? I was…",
+        "'Dear support, I cannot log in to my account since Friday. …",
+        "'My invoice for September shows the wrong amount of $166.00…",
+        "'Hello, The parcel arrived damaged and the box was open. Th…",
+        "'Hi, Can I change the delivery address for order ORD-47349?…",
+        "'Hi, I get error E403 when I try to pay. The website is ver…",
+        "'The website is very slow on my phone. Thank you!'",
+        "'Good morning, The app crashes every time I open the order …",
+        "'Why did my card get charged $202.99 this month? When will …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "X_test": {
+       "r": "['Can I change the delivery address for order ORD-34150? Th…",
+       "t": "list",
+       "items": [
+        "'Can I change the delivery address for order ORD-34150? Thi…",
+        "'Please reset the password for chen70@example.com. Please h…",
+        "'Good morning, The app crashes every time I open the order …",
+        "'The payment failed but the money left my account. I alread…",
+        "'Hi, The parcel arrived damaged and the box was open. Order…",
+        "'How long do refunds take to show on my card? The login pag…",
+        "'Hi, Order ORD-97311 says delivered but I never got it. I g…",
+        "'Dear support, I get error E502 when I try to pay. I have b…",
+        "'Hello, My account was locked after too many login attempts…",
+        "'Hi, I get error E500 when I try to pay. My order number is…",
+        "'Dear support, The parcel arrived damaged and the box was o…",
+        "'Dear support, Can I get a copy of the invoice for order OR…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_train": {
+       "r": "array(['technical', 'shipping', 'technical', ..., 'shipping…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "shipping",
+        "technical",
+        "billing",
+        "account",
+        "billing",
+        "shipping",
+        "shipping",
+        "technical",
+        "technical",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['shipping', 'account', 'technical', 'billing', 'ship…",
+       "t": "ndarray",
+       "items": [
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "shipping",
+        "refund",
+        "shipping",
+        "technical",
+        "account",
+        "technical",
+        "shipping",
+        "billing",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "MASKS": {
+       "r": "[('\\\\bORD-\\\\d+\\\\b', ' ordernum '), ('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2}…",
+       "t": "list",
+       "items": [
+        "('\\\\bORD-\\\\d+\\\\b', ' ordernum ')",
+        "('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2})?', ' amount ')",
+        "('\\\\S+@\\\\S+', ' email ')",
+        "('\\\\b\\\\d{4}-\\\\d{2}-\\\\d{2}\\\\b', ' date ')",
+        "('\\\\bE\\\\d{3,4}\\\\b', ' errcode ')"
+       ],
+       "ref": 5
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "precision_score": {
+       "r": "precision_score",
+       "t": "function"
+      },
+      "recall_score": {
+       "r": "recall_score",
+       "t": "function"
+      },
+      "priority": {
+       "r": "array(['normal', 'normal', 'normal', ..., 'high', 'normal',…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "high",
+        "normal",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'Hi, The website is very slow on my phone…",
+        "{'id': 2, 'text': 'Dear support, I cannot log in to my acco…",
+        "{'id': 3, 'text': 'Hi, The tracking number for ORD-65149 do…",
+        "{'id': 4, 'text': 'Please reset the password for jo11@examp…",
+        "{'id': 5, 'text': 'The app crashes every time I open the or…",
+        "{'id': 6, 'text': 'Hey there, When will I get my money back…",
+        "{'id': 7, 'text': 'Can I get a copy of the invoice for orde…",
+        "{'id': 8, 'text': 'Hello, I returned order ORD-25113 on 202…",
+        "{'id': 9, 'text': 'Hey there, How long does shipping to Pra…",
+        "{'id': 10, 'text': 'Pelase reset the password for jo27@exam…",
+        "{'id': 11, 'text': 'Hello, I get error E500 when I try to p…",
+        "{'id': 12, 'text': 'Hey there, Please update the billing ad…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "'Please reset the password for jo11@example.com. My order n…",
+        "'The app crashes every time I open the order page. Order OR…",
+        "'Hey there, When will I get my money back for ORD-86146? I …",
+        "'Can I get a copy of the invoice for order ORD-15317? Waiti…",
+        "'Hello, I returned order ORD-25113 on 2026-04-27 and still …",
+        "'Hey there, How long does shipping to Prague take? I have b…",
+        "'Pelase reset the password for jo27@example.com. I have bee…",
+        "'Hello, I get error E500 when I try to pay. Why did my card…",
+        "'Hey there, Please update the billing address on my account…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'technical'…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['Hey there, Push notifications stopped working afetr the u…",
+       "t": "list",
+       "items": [
+        "'Hey there, Push notifications stopped working afetr the up…",
+        "'Hi, The tracking number for ORD-93949 does not work. My or…",
+        "'Dear support, I get error E1007 when I log in on the app. …",
+        "'Can I get a copy of the invoice for order ORD-62830? I was…",
+        "'Dear support, I cannot log in to my account since Friday. …",
+        "'My invoice for September shows the wrong amount of $166.00…",
+        "'Hello, The parcel arrived damaged and the box was open. Th…",
+        "'Hi, Can I change the delivery address for order ORD-47349?…",
+        "'Hi, I get error E403 when I try to pay. The website is ver…",
+        "'The website is very slow on my phone. Thank you!'",
+        "'Good morning, The app crashes every time I open the order …",
+        "'Why did my card get charged $202.99 this month? When will …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "X_test": {
+       "r": "['Can I change the delivery address for order ORD-34150? Th…",
+       "t": "list",
+       "items": [
+        "'Can I change the delivery address for order ORD-34150? Thi…",
+        "'Please reset the password for chen70@example.com. Please h…",
+        "'Good morning, The app crashes every time I open the order …",
+        "'The payment failed but the money left my account. I alread…",
+        "'Hi, The parcel arrived damaged and the box was open. Order…",
+        "'How long do refunds take to show on my card? The login pag…",
+        "'Hi, Order ORD-97311 says delivered but I never got it. I g…",
+        "'Dear support, I get error E502 when I try to pay. I have b…",
+        "'Hello, My account was locked after too many login attempts…",
+        "'Hi, I get error E500 when I try to pay. My order number is…",
+        "'Dear support, The parcel arrived damaged and the box was o…",
+        "'Dear support, Can I get a copy of the invoice for order OR…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_train": {
+       "r": "array(['technical', 'shipping', 'technical', ..., 'shipping…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "shipping",
+        "technical",
+        "billing",
+        "account",
+        "billing",
+        "shipping",
+        "shipping",
+        "technical",
+        "technical",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['shipping', 'account', 'technical', 'billing', 'ship…",
+       "t": "ndarray",
+       "items": [
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "shipping",
+        "refund",
+        "shipping",
+        "technical",
+        "account",
+        "technical",
+        "shipping",
+        "billing",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "MASKS": {
+       "r": "[('\\\\bORD-\\\\d+\\\\b', ' ordernum '), ('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2}…",
+       "t": "list",
+       "items": [
+        "('\\\\bORD-\\\\d+\\\\b', ' ordernum ')",
+        "('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2})?', ' amount ')",
+        "('\\\\S+@\\\\S+', ' email ')",
+        "('\\\\b\\\\d{4}-\\\\d{2}-\\\\d{2}\\\\b', ' date ')",
+        "('\\\\bE\\\\d{3,4}\\\\b', ' errcode ')"
+       ],
+       "ref": 5
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "precision_score": {
+       "r": "precision_score",
+       "t": "function"
+      },
+      "recall_score": {
+       "r": "recall_score",
+       "t": "function"
+      },
+      "priority": {
+       "r": "array(['normal', 'normal', 'normal', ..., 'high', 'normal',…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "high",
+        "normal",
+        "…"
+       ]
+      },
+      "p_train": {
+       "r": "array(['normal', 'normal', 'normal', ..., 'normal', 'normal…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "…"
+       ]
+      },
+      "p_test": {
+       "r": "array(['normal', 'normal', 'high', 'normal', 'high', 'high'…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "high",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'Hi, The website is very slow on my phone…",
+        "{'id': 2, 'text': 'Dear support, I cannot log in to my acco…",
+        "{'id': 3, 'text': 'Hi, The tracking number for ORD-65149 do…",
+        "{'id': 4, 'text': 'Please reset the password for jo11@examp…",
+        "{'id': 5, 'text': 'The app crashes every time I open the or…",
+        "{'id': 6, 'text': 'Hey there, When will I get my money back…",
+        "{'id': 7, 'text': 'Can I get a copy of the invoice for orde…",
+        "{'id': 8, 'text': 'Hello, I returned order ORD-25113 on 202…",
+        "{'id': 9, 'text': 'Hey there, How long does shipping to Pra…",
+        "{'id': 10, 'text': 'Pelase reset the password for jo27@exam…",
+        "{'id': 11, 'text': 'Hello, I get error E500 when I try to p…",
+        "{'id': 12, 'text': 'Hey there, Please update the billing ad…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "'Please reset the password for jo11@example.com. My order n…",
+        "'The app crashes every time I open the order page. Order OR…",
+        "'Hey there, When will I get my money back for ORD-86146? I …",
+        "'Can I get a copy of the invoice for order ORD-15317? Waiti…",
+        "'Hello, I returned order ORD-25113 on 2026-04-27 and still …",
+        "'Hey there, How long does shipping to Prague take? I have b…",
+        "'Pelase reset the password for jo27@example.com. I have bee…",
+        "'Hello, I get error E500 when I try to pay. Why did my card…",
+        "'Hey there, Please update the billing address on my account…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'technical'…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['Hey there, Push notifications stopped working afetr the u…",
+       "t": "list",
+       "items": [
+        "'Hey there, Push notifications stopped working afetr the up…",
+        "'Hi, The tracking number for ORD-93949 does not work. My or…",
+        "'Dear support, I get error E1007 when I log in on the app. …",
+        "'Can I get a copy of the invoice for order ORD-62830? I was…",
+        "'Dear support, I cannot log in to my account since Friday. …",
+        "'My invoice for September shows the wrong amount of $166.00…",
+        "'Hello, The parcel arrived damaged and the box was open. Th…",
+        "'Hi, Can I change the delivery address for order ORD-47349?…",
+        "'Hi, I get error E403 when I try to pay. The website is ver…",
+        "'The website is very slow on my phone. Thank you!'",
+        "'Good morning, The app crashes every time I open the order …",
+        "'Why did my card get charged $202.99 this month? When will …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "X_test": {
+       "r": "['Can I change the delivery address for order ORD-34150? Th…",
+       "t": "list",
+       "items": [
+        "'Can I change the delivery address for order ORD-34150? Thi…",
+        "'Please reset the password for chen70@example.com. Please h…",
+        "'Good morning, The app crashes every time I open the order …",
+        "'The payment failed but the money left my account. I alread…",
+        "'Hi, The parcel arrived damaged and the box was open. Order…",
+        "'How long do refunds take to show on my card? The login pag…",
+        "'Hi, Order ORD-97311 says delivered but I never got it. I g…",
+        "'Dear support, I get error E502 when I try to pay. I have b…",
+        "'Hello, My account was locked after too many login attempts…",
+        "'Hi, I get error E500 when I try to pay. My order number is…",
+        "'Dear support, The parcel arrived damaged and the box was o…",
+        "'Dear support, Can I get a copy of the invoice for order OR…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_train": {
+       "r": "array(['technical', 'shipping', 'technical', ..., 'shipping…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "shipping",
+        "technical",
+        "billing",
+        "account",
+        "billing",
+        "shipping",
+        "shipping",
+        "technical",
+        "technical",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['shipping', 'account', 'technical', 'billing', 'ship…",
+       "t": "ndarray",
+       "items": [
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "shipping",
+        "refund",
+        "shipping",
+        "technical",
+        "account",
+        "technical",
+        "shipping",
+        "billing",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "MASKS": {
+       "r": "[('\\\\bORD-\\\\d+\\\\b', ' ordernum '), ('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2}…",
+       "t": "list",
+       "items": [
+        "('\\\\bORD-\\\\d+\\\\b', ' ordernum ')",
+        "('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2})?', ' amount ')",
+        "('\\\\S+@\\\\S+', ' email ')",
+        "('\\\\b\\\\d{4}-\\\\d{2}-\\\\d{2}\\\\b', ' date ')",
+        "('\\\\bE\\\\d{3,4}\\\\b', ' errcode ')"
+       ],
+       "ref": 5
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "precision_score": {
+       "r": "precision_score",
+       "t": "function"
+      },
+      "recall_score": {
+       "r": "recall_score",
+       "t": "function"
+      },
+      "priority": {
+       "r": "array(['normal', 'normal', 'normal', ..., 'high', 'normal',…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "high",
+        "normal",
+        "…"
+       ]
+      },
+      "p_train": {
+       "r": "array(['normal', 'normal', 'normal', ..., 'normal', 'normal…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "…"
+       ]
+      },
+      "p_test": {
+       "r": "array(['normal', 'normal', 'high', 'normal', 'high', 'high'…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "high",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      },
+      "rule": {
+       "r": "array(['normal', 'normal', 'high', 'normal', 'normal', 'hig…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'Hi, The website is very slow on my phone…",
+        "{'id': 2, 'text': 'Dear support, I cannot log in to my acco…",
+        "{'id': 3, 'text': 'Hi, The tracking number for ORD-65149 do…",
+        "{'id': 4, 'text': 'Please reset the password for jo11@examp…",
+        "{'id': 5, 'text': 'The app crashes every time I open the or…",
+        "{'id': 6, 'text': 'Hey there, When will I get my money back…",
+        "{'id': 7, 'text': 'Can I get a copy of the invoice for orde…",
+        "{'id': 8, 'text': 'Hello, I returned order ORD-25113 on 202…",
+        "{'id': 9, 'text': 'Hey there, How long does shipping to Pra…",
+        "{'id': 10, 'text': 'Pelase reset the password for jo27@exam…",
+        "{'id': 11, 'text': 'Hello, I get error E500 when I try to p…",
+        "{'id': 12, 'text': 'Hey there, Please update the billing ad…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "'Please reset the password for jo11@example.com. My order n…",
+        "'The app crashes every time I open the order page. Order OR…",
+        "'Hey there, When will I get my money back for ORD-86146? I …",
+        "'Can I get a copy of the invoice for order ORD-15317? Waiti…",
+        "'Hello, I returned order ORD-25113 on 2026-04-27 and still …",
+        "'Hey there, How long does shipping to Prague take? I have b…",
+        "'Pelase reset the password for jo27@example.com. I have bee…",
+        "'Hello, I get error E500 when I try to pay. Why did my card…",
+        "'Hey there, Please update the billing address on my account…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'technical'…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['Hey there, Push notifications stopped working afetr the u…",
+       "t": "list",
+       "items": [
+        "'Hey there, Push notifications stopped working afetr the up…",
+        "'Hi, The tracking number for ORD-93949 does not work. My or…",
+        "'Dear support, I get error E1007 when I log in on the app. …",
+        "'Can I get a copy of the invoice for order ORD-62830? I was…",
+        "'Dear support, I cannot log in to my account since Friday. …",
+        "'My invoice for September shows the wrong amount of $166.00…",
+        "'Hello, The parcel arrived damaged and the box was open. Th…",
+        "'Hi, Can I change the delivery address for order ORD-47349?…",
+        "'Hi, I get error E403 when I try to pay. The website is ver…",
+        "'The website is very slow on my phone. Thank you!'",
+        "'Good morning, The app crashes every time I open the order …",
+        "'Why did my card get charged $202.99 this month? When will …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "X_test": {
+       "r": "['Can I change the delivery address for order ORD-34150? Th…",
+       "t": "list",
+       "items": [
+        "'Can I change the delivery address for order ORD-34150? Thi…",
+        "'Please reset the password for chen70@example.com. Please h…",
+        "'Good morning, The app crashes every time I open the order …",
+        "'The payment failed but the money left my account. I alread…",
+        "'Hi, The parcel arrived damaged and the box was open. Order…",
+        "'How long do refunds take to show on my card? The login pag…",
+        "'Hi, Order ORD-97311 says delivered but I never got it. I g…",
+        "'Dear support, I get error E502 when I try to pay. I have b…",
+        "'Hello, My account was locked after too many login attempts…",
+        "'Hi, I get error E500 when I try to pay. My order number is…",
+        "'Dear support, The parcel arrived damaged and the box was o…",
+        "'Dear support, Can I get a copy of the invoice for order OR…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_train": {
+       "r": "array(['technical', 'shipping', 'technical', ..., 'shipping…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "shipping",
+        "technical",
+        "billing",
+        "account",
+        "billing",
+        "shipping",
+        "shipping",
+        "technical",
+        "technical",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['shipping', 'account', 'technical', 'billing', 'ship…",
+       "t": "ndarray",
+       "items": [
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "shipping",
+        "refund",
+        "shipping",
+        "technical",
+        "account",
+        "technical",
+        "shipping",
+        "billing",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "MASKS": {
+       "r": "[('\\\\bORD-\\\\d+\\\\b', ' ordernum '), ('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2}…",
+       "t": "list",
+       "items": [
+        "('\\\\bORD-\\\\d+\\\\b', ' ordernum ')",
+        "('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2})?', ' amount ')",
+        "('\\\\S+@\\\\S+', ' email ')",
+        "('\\\\b\\\\d{4}-\\\\d{2}-\\\\d{2}\\\\b', ' date ')",
+        "('\\\\bE\\\\d{3,4}\\\\b', ' errcode ')"
+       ],
+       "ref": 5
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "precision_score": {
+       "r": "precision_score",
+       "t": "function"
+      },
+      "recall_score": {
+       "r": "recall_score",
+       "t": "function"
+      },
+      "priority": {
+       "r": "array(['normal', 'normal', 'normal', ..., 'high', 'normal',…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "high",
+        "normal",
+        "…"
+       ]
+      },
+      "p_train": {
+       "r": "array(['normal', 'normal', 'normal', ..., 'normal', 'normal…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "…"
+       ]
+      },
+      "p_test": {
+       "r": "array(['normal', 'normal', 'high', 'normal', 'high', 'high'…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "high",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      },
+      "rule": {
+       "r": "array(['normal', 'normal', 'high', 'normal', 'normal', 'hig…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      },
+      "model": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(preprocessor=<fun…",
+       "t": "Pipeline"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'Hi, The website is very slow on my phone…",
+        "{'id': 2, 'text': 'Dear support, I cannot log in to my acco…",
+        "{'id': 3, 'text': 'Hi, The tracking number for ORD-65149 do…",
+        "{'id': 4, 'text': 'Please reset the password for jo11@examp…",
+        "{'id': 5, 'text': 'The app crashes every time I open the or…",
+        "{'id': 6, 'text': 'Hey there, When will I get my money back…",
+        "{'id': 7, 'text': 'Can I get a copy of the invoice for orde…",
+        "{'id': 8, 'text': 'Hello, I returned order ORD-25113 on 202…",
+        "{'id': 9, 'text': 'Hey there, How long does shipping to Pra…",
+        "{'id': 10, 'text': 'Pelase reset the password for jo27@exam…",
+        "{'id': 11, 'text': 'Hello, I get error E500 when I try to p…",
+        "{'id': 12, 'text': 'Hey there, Please update the billing ad…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "'Please reset the password for jo11@example.com. My order n…",
+        "'The app crashes every time I open the order page. Order OR…",
+        "'Hey there, When will I get my money back for ORD-86146? I …",
+        "'Can I get a copy of the invoice for order ORD-15317? Waiti…",
+        "'Hello, I returned order ORD-25113 on 2026-04-27 and still …",
+        "'Hey there, How long does shipping to Prague take? I have b…",
+        "'Pelase reset the password for jo27@example.com. I have bee…",
+        "'Hello, I get error E500 when I try to pay. Why did my card…",
+        "'Hey there, Please update the billing address on my account…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'technical'…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['Hey there, Push notifications stopped working afetr the u…",
+       "t": "list",
+       "items": [
+        "'Hey there, Push notifications stopped working afetr the up…",
+        "'Hi, The tracking number for ORD-93949 does not work. My or…",
+        "'Dear support, I get error E1007 when I log in on the app. …",
+        "'Can I get a copy of the invoice for order ORD-62830? I was…",
+        "'Dear support, I cannot log in to my account since Friday. …",
+        "'My invoice for September shows the wrong amount of $166.00…",
+        "'Hello, The parcel arrived damaged and the box was open. Th…",
+        "'Hi, Can I change the delivery address for order ORD-47349?…",
+        "'Hi, I get error E403 when I try to pay. The website is ver…",
+        "'The website is very slow on my phone. Thank you!'",
+        "'Good morning, The app crashes every time I open the order …",
+        "'Why did my card get charged $202.99 this month? When will …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "X_test": {
+       "r": "['Can I change the delivery address for order ORD-34150? Th…",
+       "t": "list",
+       "items": [
+        "'Can I change the delivery address for order ORD-34150? Thi…",
+        "'Please reset the password for chen70@example.com. Please h…",
+        "'Good morning, The app crashes every time I open the order …",
+        "'The payment failed but the money left my account. I alread…",
+        "'Hi, The parcel arrived damaged and the box was open. Order…",
+        "'How long do refunds take to show on my card? The login pag…",
+        "'Hi, Order ORD-97311 says delivered but I never got it. I g…",
+        "'Dear support, I get error E502 when I try to pay. I have b…",
+        "'Hello, My account was locked after too many login attempts…",
+        "'Hi, I get error E500 when I try to pay. My order number is…",
+        "'Dear support, The parcel arrived damaged and the box was o…",
+        "'Dear support, Can I get a copy of the invoice for order OR…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_train": {
+       "r": "array(['technical', 'shipping', 'technical', ..., 'shipping…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "shipping",
+        "technical",
+        "billing",
+        "account",
+        "billing",
+        "shipping",
+        "shipping",
+        "technical",
+        "technical",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['shipping', 'account', 'technical', 'billing', 'ship…",
+       "t": "ndarray",
+       "items": [
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "shipping",
+        "refund",
+        "shipping",
+        "technical",
+        "account",
+        "technical",
+        "shipping",
+        "billing",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "MASKS": {
+       "r": "[('\\\\bORD-\\\\d+\\\\b', ' ordernum '), ('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2}…",
+       "t": "list",
+       "items": [
+        "('\\\\bORD-\\\\d+\\\\b', ' ordernum ')",
+        "('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2})?', ' amount ')",
+        "('\\\\S+@\\\\S+', ' email ')",
+        "('\\\\b\\\\d{4}-\\\\d{2}-\\\\d{2}\\\\b', ' date ')",
+        "('\\\\bE\\\\d{3,4}\\\\b', ' errcode ')"
+       ],
+       "ref": 5
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "precision_score": {
+       "r": "precision_score",
+       "t": "function"
+      },
+      "recall_score": {
+       "r": "recall_score",
+       "t": "function"
+      },
+      "priority": {
+       "r": "array(['normal', 'normal', 'normal', ..., 'high', 'normal',…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "high",
+        "normal",
+        "…"
+       ]
+      },
+      "p_train": {
+       "r": "array(['normal', 'normal', 'normal', ..., 'normal', 'normal…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "…"
+       ]
+      },
+      "p_test": {
+       "r": "array(['normal', 'normal', 'high', 'normal', 'high', 'high'…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "high",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      },
+      "rule": {
+       "r": "array(['normal', 'normal', 'high', 'normal', 'normal', 'hig…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      },
+      "model": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(preprocessor=<fun…",
+       "t": "Pipeline"
+      },
+      "guess": {
+       "r": "array(['high', 'normal', 'high', 'normal', 'normal', 'high'…",
+       "t": "ndarray",
+       "items": [
+        "high",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'Hi, The website is very slow on my phone…",
+        "{'id': 2, 'text': 'Dear support, I cannot log in to my acco…",
+        "{'id': 3, 'text': 'Hi, The tracking number for ORD-65149 do…",
+        "{'id': 4, 'text': 'Please reset the password for jo11@examp…",
+        "{'id': 5, 'text': 'The app crashes every time I open the or…",
+        "{'id': 6, 'text': 'Hey there, When will I get my money back…",
+        "{'id': 7, 'text': 'Can I get a copy of the invoice for orde…",
+        "{'id': 8, 'text': 'Hello, I returned order ORD-25113 on 202…",
+        "{'id': 9, 'text': 'Hey there, How long does shipping to Pra…",
+        "{'id': 10, 'text': 'Pelase reset the password for jo27@exam…",
+        "{'id': 11, 'text': 'Hello, I get error E500 when I try to p…",
+        "{'id': 12, 'text': 'Hey there, Please update the billing ad…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "'Please reset the password for jo11@example.com. My order n…",
+        "'The app crashes every time I open the order page. Order OR…",
+        "'Hey there, When will I get my money back for ORD-86146? I …",
+        "'Can I get a copy of the invoice for order ORD-15317? Waiti…",
+        "'Hello, I returned order ORD-25113 on 2026-04-27 and still …",
+        "'Hey there, How long does shipping to Prague take? I have b…",
+        "'Pelase reset the password for jo27@example.com. I have bee…",
+        "'Hello, I get error E500 when I try to pay. Why did my card…",
+        "'Hey there, Please update the billing address on my account…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'technical'…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['Hey there, Push notifications stopped working afetr the u…",
+       "t": "list",
+       "items": [
+        "'Hey there, Push notifications stopped working afetr the up…",
+        "'Hi, The tracking number for ORD-93949 does not work. My or…",
+        "'Dear support, I get error E1007 when I log in on the app. …",
+        "'Can I get a copy of the invoice for order ORD-62830? I was…",
+        "'Dear support, I cannot log in to my account since Friday. …",
+        "'My invoice for September shows the wrong amount of $166.00…",
+        "'Hello, The parcel arrived damaged and the box was open. Th…",
+        "'Hi, Can I change the delivery address for order ORD-47349?…",
+        "'Hi, I get error E403 when I try to pay. The website is ver…",
+        "'The website is very slow on my phone. Thank you!'",
+        "'Good morning, The app crashes every time I open the order …",
+        "'Why did my card get charged $202.99 this month? When will …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "X_test": {
+       "r": "['Can I change the delivery address for order ORD-34150? Th…",
+       "t": "list",
+       "items": [
+        "'Can I change the delivery address for order ORD-34150? Thi…",
+        "'Please reset the password for chen70@example.com. Please h…",
+        "'Good morning, The app crashes every time I open the order …",
+        "'The payment failed but the money left my account. I alread…",
+        "'Hi, The parcel arrived damaged and the box was open. Order…",
+        "'How long do refunds take to show on my card? The login pag…",
+        "'Hi, Order ORD-97311 says delivered but I never got it. I g…",
+        "'Dear support, I get error E502 when I try to pay. I have b…",
+        "'Hello, My account was locked after too many login attempts…",
+        "'Hi, I get error E500 when I try to pay. My order number is…",
+        "'Dear support, The parcel arrived damaged and the box was o…",
+        "'Dear support, Can I get a copy of the invoice for order OR…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_train": {
+       "r": "array(['technical', 'shipping', 'technical', ..., 'shipping…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "shipping",
+        "technical",
+        "billing",
+        "account",
+        "billing",
+        "shipping",
+        "shipping",
+        "technical",
+        "technical",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['shipping', 'account', 'technical', 'billing', 'ship…",
+       "t": "ndarray",
+       "items": [
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "shipping",
+        "refund",
+        "shipping",
+        "technical",
+        "account",
+        "technical",
+        "shipping",
+        "billing",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "MASKS": {
+       "r": "[('\\\\bORD-\\\\d+\\\\b', ' ordernum '), ('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2}…",
+       "t": "list",
+       "items": [
+        "('\\\\bORD-\\\\d+\\\\b', ' ordernum ')",
+        "('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2})?', ' amount ')",
+        "('\\\\S+@\\\\S+', ' email ')",
+        "('\\\\b\\\\d{4}-\\\\d{2}-\\\\d{2}\\\\b', ' date ')",
+        "('\\\\bE\\\\d{3,4}\\\\b', ' errcode ')"
+       ],
+       "ref": 5
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "precision_score": {
+       "r": "precision_score",
+       "t": "function"
+      },
+      "recall_score": {
+       "r": "recall_score",
+       "t": "function"
+      },
+      "priority": {
+       "r": "array(['normal', 'normal', 'normal', ..., 'high', 'normal',…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "high",
+        "normal",
+        "…"
+       ]
+      },
+      "p_train": {
+       "r": "array(['normal', 'normal', 'normal', ..., 'normal', 'normal…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "…"
+       ]
+      },
+      "p_test": {
+       "r": "array(['normal', 'normal', 'high', 'normal', 'high', 'high'…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "high",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      },
+      "rule": {
+       "r": "array(['normal', 'normal', 'high', 'normal', 'normal', 'hig…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      },
+      "model": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(preprocessor=<fun…",
+       "t": "Pipeline"
+      },
+      "guess": {
+       "r": "array(['high', 'normal', 'high', 'normal', 'normal', 'high'…",
+       "t": "ndarray",
+       "items": [
+        "high",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      },
+      "name": {
+       "r": "'rule'",
+       "t": "str"
+      },
+      "out": {
+       "r": "array(['normal', 'normal', 'high', 'normal', 'normal', 'hig…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'Hi, The website is very slow on my phone…",
+        "{'id': 2, 'text': 'Dear support, I cannot log in to my acco…",
+        "{'id': 3, 'text': 'Hi, The tracking number for ORD-65149 do…",
+        "{'id': 4, 'text': 'Please reset the password for jo11@examp…",
+        "{'id': 5, 'text': 'The app crashes every time I open the or…",
+        "{'id': 6, 'text': 'Hey there, When will I get my money back…",
+        "{'id': 7, 'text': 'Can I get a copy of the invoice for orde…",
+        "{'id': 8, 'text': 'Hello, I returned order ORD-25113 on 202…",
+        "{'id': 9, 'text': 'Hey there, How long does shipping to Pra…",
+        "{'id': 10, 'text': 'Pelase reset the password for jo27@exam…",
+        "{'id': 11, 'text': 'Hello, I get error E500 when I try to p…",
+        "{'id': 12, 'text': 'Hey there, Please update the billing ad…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "'Please reset the password for jo11@example.com. My order n…",
+        "'The app crashes every time I open the order page. Order OR…",
+        "'Hey there, When will I get my money back for ORD-86146? I …",
+        "'Can I get a copy of the invoice for order ORD-15317? Waiti…",
+        "'Hello, I returned order ORD-25113 on 2026-04-27 and still …",
+        "'Hey there, How long does shipping to Prague take? I have b…",
+        "'Pelase reset the password for jo27@example.com. I have bee…",
+        "'Hello, I get error E500 when I try to pay. Why did my card…",
+        "'Hey there, Please update the billing address on my account…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'technical'…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['Hey there, Push notifications stopped working afetr the u…",
+       "t": "list",
+       "items": [
+        "'Hey there, Push notifications stopped working afetr the up…",
+        "'Hi, The tracking number for ORD-93949 does not work. My or…",
+        "'Dear support, I get error E1007 when I log in on the app. …",
+        "'Can I get a copy of the invoice for order ORD-62830? I was…",
+        "'Dear support, I cannot log in to my account since Friday. …",
+        "'My invoice for September shows the wrong amount of $166.00…",
+        "'Hello, The parcel arrived damaged and the box was open. Th…",
+        "'Hi, Can I change the delivery address for order ORD-47349?…",
+        "'Hi, I get error E403 when I try to pay. The website is ver…",
+        "'The website is very slow on my phone. Thank you!'",
+        "'Good morning, The app crashes every time I open the order …",
+        "'Why did my card get charged $202.99 this month? When will …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "X_test": {
+       "r": "['Can I change the delivery address for order ORD-34150? Th…",
+       "t": "list",
+       "items": [
+        "'Can I change the delivery address for order ORD-34150? Thi…",
+        "'Please reset the password for chen70@example.com. Please h…",
+        "'Good morning, The app crashes every time I open the order …",
+        "'The payment failed but the money left my account. I alread…",
+        "'Hi, The parcel arrived damaged and the box was open. Order…",
+        "'How long do refunds take to show on my card? The login pag…",
+        "'Hi, Order ORD-97311 says delivered but I never got it. I g…",
+        "'Dear support, I get error E502 when I try to pay. I have b…",
+        "'Hello, My account was locked after too many login attempts…",
+        "'Hi, I get error E500 when I try to pay. My order number is…",
+        "'Dear support, The parcel arrived damaged and the box was o…",
+        "'Dear support, Can I get a copy of the invoice for order OR…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_train": {
+       "r": "array(['technical', 'shipping', 'technical', ..., 'shipping…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "shipping",
+        "technical",
+        "billing",
+        "account",
+        "billing",
+        "shipping",
+        "shipping",
+        "technical",
+        "technical",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['shipping', 'account', 'technical', 'billing', 'ship…",
+       "t": "ndarray",
+       "items": [
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "shipping",
+        "refund",
+        "shipping",
+        "technical",
+        "account",
+        "technical",
+        "shipping",
+        "billing",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "MASKS": {
+       "r": "[('\\\\bORD-\\\\d+\\\\b', ' ordernum '), ('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2}…",
+       "t": "list",
+       "items": [
+        "('\\\\bORD-\\\\d+\\\\b', ' ordernum ')",
+        "('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2})?', ' amount ')",
+        "('\\\\S+@\\\\S+', ' email ')",
+        "('\\\\b\\\\d{4}-\\\\d{2}-\\\\d{2}\\\\b', ' date ')",
+        "('\\\\bE\\\\d{3,4}\\\\b', ' errcode ')"
+       ],
+       "ref": 5
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "precision_score": {
+       "r": "precision_score",
+       "t": "function"
+      },
+      "recall_score": {
+       "r": "recall_score",
+       "t": "function"
+      },
+      "priority": {
+       "r": "array(['normal', 'normal', 'normal', ..., 'high', 'normal',…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "high",
+        "normal",
+        "…"
+       ]
+      },
+      "p_train": {
+       "r": "array(['normal', 'normal', 'normal', ..., 'normal', 'normal…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "…"
+       ]
+      },
+      "p_test": {
+       "r": "array(['normal', 'normal', 'high', 'normal', 'high', 'high'…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "high",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      },
+      "rule": {
+       "r": "array(['normal', 'normal', 'high', 'normal', 'normal', 'hig…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      },
+      "model": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(preprocessor=<fun…",
+       "t": "Pipeline"
+      },
+      "guess": {
+       "r": "array(['high', 'normal', 'high', 'normal', 'normal', 'high'…",
+       "t": "ndarray",
+       "items": [
+        "high",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      },
+      "name": {
+       "r": "'rule'",
+       "t": "str"
+      },
+      "out": {
+       "r": "array(['normal', 'normal', 'high', 'normal', 'normal', 'hig…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "rule 1.0 0.545\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'Hi, The website is very slow on my phone…",
+        "{'id': 2, 'text': 'Dear support, I cannot log in to my acco…",
+        "{'id': 3, 'text': 'Hi, The tracking number for ORD-65149 do…",
+        "{'id': 4, 'text': 'Please reset the password for jo11@examp…",
+        "{'id': 5, 'text': 'The app crashes every time I open the or…",
+        "{'id': 6, 'text': 'Hey there, When will I get my money back…",
+        "{'id': 7, 'text': 'Can I get a copy of the invoice for orde…",
+        "{'id': 8, 'text': 'Hello, I returned order ORD-25113 on 202…",
+        "{'id': 9, 'text': 'Hey there, How long does shipping to Pra…",
+        "{'id': 10, 'text': 'Pelase reset the password for jo27@exam…",
+        "{'id': 11, 'text': 'Hello, I get error E500 when I try to p…",
+        "{'id': 12, 'text': 'Hey there, Please update the billing ad…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "'Please reset the password for jo11@example.com. My order n…",
+        "'The app crashes every time I open the order page. Order OR…",
+        "'Hey there, When will I get my money back for ORD-86146? I …",
+        "'Can I get a copy of the invoice for order ORD-15317? Waiti…",
+        "'Hello, I returned order ORD-25113 on 2026-04-27 and still …",
+        "'Hey there, How long does shipping to Prague take? I have b…",
+        "'Pelase reset the password for jo27@example.com. I have bee…",
+        "'Hello, I get error E500 when I try to pay. Why did my card…",
+        "'Hey there, Please update the billing address on my account…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'technical'…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['Hey there, Push notifications stopped working afetr the u…",
+       "t": "list",
+       "items": [
+        "'Hey there, Push notifications stopped working afetr the up…",
+        "'Hi, The tracking number for ORD-93949 does not work. My or…",
+        "'Dear support, I get error E1007 when I log in on the app. …",
+        "'Can I get a copy of the invoice for order ORD-62830? I was…",
+        "'Dear support, I cannot log in to my account since Friday. …",
+        "'My invoice for September shows the wrong amount of $166.00…",
+        "'Hello, The parcel arrived damaged and the box was open. Th…",
+        "'Hi, Can I change the delivery address for order ORD-47349?…",
+        "'Hi, I get error E403 when I try to pay. The website is ver…",
+        "'The website is very slow on my phone. Thank you!'",
+        "'Good morning, The app crashes every time I open the order …",
+        "'Why did my card get charged $202.99 this month? When will …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "X_test": {
+       "r": "['Can I change the delivery address for order ORD-34150? Th…",
+       "t": "list",
+       "items": [
+        "'Can I change the delivery address for order ORD-34150? Thi…",
+        "'Please reset the password for chen70@example.com. Please h…",
+        "'Good morning, The app crashes every time I open the order …",
+        "'The payment failed but the money left my account. I alread…",
+        "'Hi, The parcel arrived damaged and the box was open. Order…",
+        "'How long do refunds take to show on my card? The login pag…",
+        "'Hi, Order ORD-97311 says delivered but I never got it. I g…",
+        "'Dear support, I get error E502 when I try to pay. I have b…",
+        "'Hello, My account was locked after too many login attempts…",
+        "'Hi, I get error E500 when I try to pay. My order number is…",
+        "'Dear support, The parcel arrived damaged and the box was o…",
+        "'Dear support, Can I get a copy of the invoice for order OR…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_train": {
+       "r": "array(['technical', 'shipping', 'technical', ..., 'shipping…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "shipping",
+        "technical",
+        "billing",
+        "account",
+        "billing",
+        "shipping",
+        "shipping",
+        "technical",
+        "technical",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['shipping', 'account', 'technical', 'billing', 'ship…",
+       "t": "ndarray",
+       "items": [
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "shipping",
+        "refund",
+        "shipping",
+        "technical",
+        "account",
+        "technical",
+        "shipping",
+        "billing",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "MASKS": {
+       "r": "[('\\\\bORD-\\\\d+\\\\b', ' ordernum '), ('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2}…",
+       "t": "list",
+       "items": [
+        "('\\\\bORD-\\\\d+\\\\b', ' ordernum ')",
+        "('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2})?', ' amount ')",
+        "('\\\\S+@\\\\S+', ' email ')",
+        "('\\\\b\\\\d{4}-\\\\d{2}-\\\\d{2}\\\\b', ' date ')",
+        "('\\\\bE\\\\d{3,4}\\\\b', ' errcode ')"
+       ],
+       "ref": 5
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "precision_score": {
+       "r": "precision_score",
+       "t": "function"
+      },
+      "recall_score": {
+       "r": "recall_score",
+       "t": "function"
+      },
+      "priority": {
+       "r": "array(['normal', 'normal', 'normal', ..., 'high', 'normal',…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "high",
+        "normal",
+        "…"
+       ]
+      },
+      "p_train": {
+       "r": "array(['normal', 'normal', 'normal', ..., 'normal', 'normal…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "…"
+       ]
+      },
+      "p_test": {
+       "r": "array(['normal', 'normal', 'high', 'normal', 'high', 'high'…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "high",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      },
+      "rule": {
+       "r": "array(['normal', 'normal', 'high', 'normal', 'normal', 'hig…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      },
+      "model": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(preprocessor=<fun…",
+       "t": "Pipeline"
+      },
+      "guess": {
+       "r": "array(['high', 'normal', 'high', 'normal', 'normal', 'high'…",
+       "t": "ndarray",
+       "items": [
+        "high",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      },
+      "name": {
+       "r": "'model'",
+       "t": "str"
+      },
+      "out": {
+       "r": "array(['high', 'normal', 'high', 'normal', 'normal', 'high'…",
+       "t": "ndarray",
+       "items": [
+        "high",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "rule 1.0 0.545\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'Hi, The website is very slow on my phone…",
+        "{'id': 2, 'text': 'Dear support, I cannot log in to my acco…",
+        "{'id': 3, 'text': 'Hi, The tracking number for ORD-65149 do…",
+        "{'id': 4, 'text': 'Please reset the password for jo11@examp…",
+        "{'id': 5, 'text': 'The app crashes every time I open the or…",
+        "{'id': 6, 'text': 'Hey there, When will I get my money back…",
+        "{'id': 7, 'text': 'Can I get a copy of the invoice for orde…",
+        "{'id': 8, 'text': 'Hello, I returned order ORD-25113 on 202…",
+        "{'id': 9, 'text': 'Hey there, How long does shipping to Pra…",
+        "{'id': 10, 'text': 'Pelase reset the password for jo27@exam…",
+        "{'id': 11, 'text': 'Hello, I get error E500 when I try to p…",
+        "{'id': 12, 'text': 'Hey there, Please update the billing ad…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "'Please reset the password for jo11@example.com. My order n…",
+        "'The app crashes every time I open the order page. Order OR…",
+        "'Hey there, When will I get my money back for ORD-86146? I …",
+        "'Can I get a copy of the invoice for order ORD-15317? Waiti…",
+        "'Hello, I returned order ORD-25113 on 2026-04-27 and still …",
+        "'Hey there, How long does shipping to Prague take? I have b…",
+        "'Pelase reset the password for jo27@example.com. I have bee…",
+        "'Hello, I get error E500 when I try to pay. Why did my card…",
+        "'Hey there, Please update the billing address on my account…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'technical'…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['Hey there, Push notifications stopped working afetr the u…",
+       "t": "list",
+       "items": [
+        "'Hey there, Push notifications stopped working afetr the up…",
+        "'Hi, The tracking number for ORD-93949 does not work. My or…",
+        "'Dear support, I get error E1007 when I log in on the app. …",
+        "'Can I get a copy of the invoice for order ORD-62830? I was…",
+        "'Dear support, I cannot log in to my account since Friday. …",
+        "'My invoice for September shows the wrong amount of $166.00…",
+        "'Hello, The parcel arrived damaged and the box was open. Th…",
+        "'Hi, Can I change the delivery address for order ORD-47349?…",
+        "'Hi, I get error E403 when I try to pay. The website is ver…",
+        "'The website is very slow on my phone. Thank you!'",
+        "'Good morning, The app crashes every time I open the order …",
+        "'Why did my card get charged $202.99 this month? When will …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "X_test": {
+       "r": "['Can I change the delivery address for order ORD-34150? Th…",
+       "t": "list",
+       "items": [
+        "'Can I change the delivery address for order ORD-34150? Thi…",
+        "'Please reset the password for chen70@example.com. Please h…",
+        "'Good morning, The app crashes every time I open the order …",
+        "'The payment failed but the money left my account. I alread…",
+        "'Hi, The parcel arrived damaged and the box was open. Order…",
+        "'How long do refunds take to show on my card? The login pag…",
+        "'Hi, Order ORD-97311 says delivered but I never got it. I g…",
+        "'Dear support, I get error E502 when I try to pay. I have b…",
+        "'Hello, My account was locked after too many login attempts…",
+        "'Hi, I get error E500 when I try to pay. My order number is…",
+        "'Dear support, The parcel arrived damaged and the box was o…",
+        "'Dear support, Can I get a copy of the invoice for order OR…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_train": {
+       "r": "array(['technical', 'shipping', 'technical', ..., 'shipping…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "shipping",
+        "technical",
+        "billing",
+        "account",
+        "billing",
+        "shipping",
+        "shipping",
+        "technical",
+        "technical",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['shipping', 'account', 'technical', 'billing', 'ship…",
+       "t": "ndarray",
+       "items": [
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "shipping",
+        "refund",
+        "shipping",
+        "technical",
+        "account",
+        "technical",
+        "shipping",
+        "billing",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "MASKS": {
+       "r": "[('\\\\bORD-\\\\d+\\\\b', ' ordernum '), ('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2}…",
+       "t": "list",
+       "items": [
+        "('\\\\bORD-\\\\d+\\\\b', ' ordernum ')",
+        "('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2})?', ' amount ')",
+        "('\\\\S+@\\\\S+', ' email ')",
+        "('\\\\b\\\\d{4}-\\\\d{2}-\\\\d{2}\\\\b', ' date ')",
+        "('\\\\bE\\\\d{3,4}\\\\b', ' errcode ')"
+       ],
+       "ref": 5
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "precision_score": {
+       "r": "precision_score",
+       "t": "function"
+      },
+      "recall_score": {
+       "r": "recall_score",
+       "t": "function"
+      },
+      "priority": {
+       "r": "array(['normal', 'normal', 'normal', ..., 'high', 'normal',…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "high",
+        "normal",
+        "…"
+       ]
+      },
+      "p_train": {
+       "r": "array(['normal', 'normal', 'normal', ..., 'normal', 'normal…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "…"
+       ]
+      },
+      "p_test": {
+       "r": "array(['normal', 'normal', 'high', 'normal', 'high', 'high'…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "high",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      },
+      "rule": {
+       "r": "array(['normal', 'normal', 'high', 'normal', 'normal', 'hig…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      },
+      "model": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(preprocessor=<fun…",
+       "t": "Pipeline"
+      },
+      "guess": {
+       "r": "array(['high', 'normal', 'high', 'normal', 'normal', 'high'…",
+       "t": "ndarray",
+       "items": [
+        "high",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      },
+      "name": {
+       "r": "'model'",
+       "t": "str"
+      },
+      "out": {
+       "r": "array(['high', 'normal', 'high', 'normal', 'normal', 'high'…",
+       "t": "ndarray",
+       "items": [
+        "high",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "rule 1.0 0.545\nmodel 0.943 0.555\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'Hi, The website is very slow on my phone…",
+        "{'id': 2, 'text': 'Dear support, I cannot log in to my acco…",
+        "{'id': 3, 'text': 'Hi, The tracking number for ORD-65149 do…",
+        "{'id': 4, 'text': 'Please reset the password for jo11@examp…",
+        "{'id': 5, 'text': 'The app crashes every time I open the or…",
+        "{'id': 6, 'text': 'Hey there, When will I get my money back…",
+        "{'id': 7, 'text': 'Can I get a copy of the invoice for orde…",
+        "{'id': 8, 'text': 'Hello, I returned order ORD-25113 on 202…",
+        "{'id': 9, 'text': 'Hey there, How long does shipping to Pra…",
+        "{'id': 10, 'text': 'Pelase reset the password for jo27@exam…",
+        "{'id': 11, 'text': 'Hello, I get error E500 when I try to p…",
+        "{'id': 12, 'text': 'Hey there, Please update the billing ad…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "'Please reset the password for jo11@example.com. My order n…",
+        "'The app crashes every time I open the order page. Order OR…",
+        "'Hey there, When will I get my money back for ORD-86146? I …",
+        "'Can I get a copy of the invoice for order ORD-15317? Waiti…",
+        "'Hello, I returned order ORD-25113 on 2026-04-27 and still …",
+        "'Hey there, How long does shipping to Prague take? I have b…",
+        "'Pelase reset the password for jo27@example.com. I have bee…",
+        "'Hello, I get error E500 when I try to pay. Why did my card…",
+        "'Hey there, Please update the billing address on my account…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'technical'…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['Hey there, Push notifications stopped working afetr the u…",
+       "t": "list",
+       "items": [
+        "'Hey there, Push notifications stopped working afetr the up…",
+        "'Hi, The tracking number for ORD-93949 does not work. My or…",
+        "'Dear support, I get error E1007 when I log in on the app. …",
+        "'Can I get a copy of the invoice for order ORD-62830? I was…",
+        "'Dear support, I cannot log in to my account since Friday. …",
+        "'My invoice for September shows the wrong amount of $166.00…",
+        "'Hello, The parcel arrived damaged and the box was open. Th…",
+        "'Hi, Can I change the delivery address for order ORD-47349?…",
+        "'Hi, I get error E403 when I try to pay. The website is ver…",
+        "'The website is very slow on my phone. Thank you!'",
+        "'Good morning, The app crashes every time I open the order …",
+        "'Why did my card get charged $202.99 this month? When will …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "X_test": {
+       "r": "['Can I change the delivery address for order ORD-34150? Th…",
+       "t": "list",
+       "items": [
+        "'Can I change the delivery address for order ORD-34150? Thi…",
+        "'Please reset the password for chen70@example.com. Please h…",
+        "'Good morning, The app crashes every time I open the order …",
+        "'The payment failed but the money left my account. I alread…",
+        "'Hi, The parcel arrived damaged and the box was open. Order…",
+        "'How long do refunds take to show on my card? The login pag…",
+        "'Hi, Order ORD-97311 says delivered but I never got it. I g…",
+        "'Dear support, I get error E502 when I try to pay. I have b…",
+        "'Hello, My account was locked after too many login attempts…",
+        "'Hi, I get error E500 when I try to pay. My order number is…",
+        "'Dear support, The parcel arrived damaged and the box was o…",
+        "'Dear support, Can I get a copy of the invoice for order OR…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_train": {
+       "r": "array(['technical', 'shipping', 'technical', ..., 'shipping…",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "shipping",
+        "technical",
+        "billing",
+        "account",
+        "billing",
+        "shipping",
+        "shipping",
+        "technical",
+        "technical",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['shipping', 'account', 'technical', 'billing', 'ship…",
+       "t": "ndarray",
+       "items": [
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "shipping",
+        "refund",
+        "shipping",
+        "technical",
+        "account",
+        "technical",
+        "shipping",
+        "billing",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "MASKS": {
+       "r": "[('\\\\bORD-\\\\d+\\\\b', ' ordernum '), ('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2}…",
+       "t": "list",
+       "items": [
+        "('\\\\bORD-\\\\d+\\\\b', ' ordernum ')",
+        "('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2})?', ' amount ')",
+        "('\\\\S+@\\\\S+', ' email ')",
+        "('\\\\b\\\\d{4}-\\\\d{2}-\\\\d{2}\\\\b', ' date ')",
+        "('\\\\bE\\\\d{3,4}\\\\b', ' errcode ')"
+       ],
+       "ref": 5
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "precision_score": {
+       "r": "precision_score",
+       "t": "function"
+      },
+      "recall_score": {
+       "r": "recall_score",
+       "t": "function"
+      },
+      "priority": {
+       "r": "array(['normal', 'normal', 'normal', ..., 'high', 'normal',…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "high",
+        "normal",
+        "…"
+       ]
+      },
+      "p_train": {
+       "r": "array(['normal', 'normal', 'normal', ..., 'normal', 'normal…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "high",
+        "…"
+       ]
+      },
+      "p_test": {
+       "r": "array(['normal', 'normal', 'high', 'normal', 'high', 'high'…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "high",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      },
+      "rule": {
+       "r": "array(['normal', 'normal', 'high', 'normal', 'normal', 'hig…",
+       "t": "ndarray",
+       "items": [
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      },
+      "model": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(preprocessor=<fun…",
+       "t": "Pipeline"
+      },
+      "guess": {
+       "r": "array(['high', 'normal', 'high', 'normal', 'normal', 'high'…",
+       "t": "ndarray",
+       "items": [
+        "high",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      },
+      "name": {
+       "r": "'model'",
+       "t": "str"
+      },
+      "out": {
+       "r": "array(['high', 'normal', 'high', 'normal', 'normal', 'high'…",
+       "t": "ndarray",
+       "items": [
+        "high",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "high",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "rule 1.0 0.545\nmodel 0.943 0.555\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "train_test_split": {
+     "r": "train_test_split",
+     "t": "function"
+    },
+    "make_tickets": {
+     "r": "make_tickets",
+     "t": "function"
+    },
+    "tickets": {
+     "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+     "t": "list",
+     "items": [
+      "{'id': 1, 'text': 'Hi, The website is very slow on my phone…",
+      "{'id': 2, 'text': 'Dear support, I cannot log in to my acco…",
+      "{'id': 3, 'text': 'Hi, The tracking number for ORD-65149 do…",
+      "{'id': 4, 'text': 'Please reset the password for jo11@examp…",
+      "{'id': 5, 'text': 'The app crashes every time I open the or…",
+      "{'id': 6, 'text': 'Hey there, When will I get my money back…",
+      "{'id': 7, 'text': 'Can I get a copy of the invoice for orde…",
+      "{'id': 8, 'text': 'Hello, I returned order ORD-25113 on 202…",
+      "{'id': 9, 'text': 'Hey there, How long does shipping to Pra…",
+      "{'id': 10, 'text': 'Pelase reset the password for jo27@exam…",
+      "{'id': 11, 'text': 'Hello, I get error E500 when I try to p…",
+      "{'id': 12, 'text': 'Hey there, Please update the billing ad…",
+      "…"
+     ],
+     "ref": 1
+    },
+    "texts": {
+     "r": "['Hi, The website is very slow on my phone. How long does s…",
+     "t": "list",
+     "items": [
+      "'Hi, The website is very slow on my phone. How long does sh…",
+      "'Dear support, I cannot log in to my acconut since Friday. …",
+      "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+      "'Please reset the password for jo11@example.com. My order n…",
+      "'The app crashes every time I open the order page. Order OR…",
+      "'Hey there, When will I get my money back for ORD-86146? I …",
+      "'Can I get a copy of the invoice for order ORD-15317? Waiti…",
+      "'Hello, I returned order ORD-25113 on 2026-04-27 and still …",
+      "'Hey there, How long does shipping to Prague take? I have b…",
+      "'Pelase reset the password for jo27@example.com. I have bee…",
+      "'Hello, I get error E500 when I try to pay. Why did my card…",
+      "'Hey there, Please update the billing address on my account…",
+      "…"
+     ],
+     "ref": 2
+    },
+    "labels": {
+     "r": "array(['technical', 'account', 'shipping', ..., 'technical'…",
+     "t": "ndarray",
+     "items": [
+      "technical",
+      "account",
+      "shipping",
+      "account",
+      "technical",
+      "refund",
+      "billing",
+      "refund",
+      "shipping",
+      "account",
+      "technical",
+      "billing",
+      "…"
+     ]
+    },
+    "X_train": {
+     "r": "['Hey there, Push notifications stopped working afetr the u…",
+     "t": "list",
+     "items": [
+      "'Hey there, Push notifications stopped working afetr the up…",
+      "'Hi, The tracking number for ORD-93949 does not work. My or…",
+      "'Dear support, I get error E1007 when I log in on the app. …",
+      "'Can I get a copy of the invoice for order ORD-62830? I was…",
+      "'Dear support, I cannot log in to my account since Friday. …",
+      "'My invoice for September shows the wrong amount of $166.00…",
+      "'Hello, The parcel arrived damaged and the box was open. Th…",
+      "'Hi, Can I change the delivery address for order ORD-47349?…",
+      "'Hi, I get error E403 when I try to pay. The website is ver…",
+      "'The website is very slow on my phone. Thank you!'",
+      "'Good morning, The app crashes every time I open the order …",
+      "'Why did my card get charged $202.99 this month? When will …",
+      "…"
+     ],
+     "ref": 3
+    },
+    "X_test": {
+     "r": "['Can I change the delivery address for order ORD-34150? Th…",
+     "t": "list",
+     "items": [
+      "'Can I change the delivery address for order ORD-34150? Thi…",
+      "'Please reset the password for chen70@example.com. Please h…",
+      "'Good morning, The app crashes every time I open the order …",
+      "'The payment failed but the money left my account. I alread…",
+      "'Hi, The parcel arrived damaged and the box was open. Order…",
+      "'How long do refunds take to show on my card? The login pag…",
+      "'Hi, Order ORD-97311 says delivered but I never got it. I g…",
+      "'Dear support, I get error E502 when I try to pay. I have b…",
+      "'Hello, My account was locked after too many login attempts…",
+      "'Hi, I get error E500 when I try to pay. My order number is…",
+      "'Dear support, The parcel arrived damaged and the box was o…",
+      "'Dear support, Can I get a copy of the invoice for order OR…",
+      "…"
+     ],
+     "ref": 4
+    },
+    "y_train": {
+     "r": "array(['technical', 'shipping', 'technical', ..., 'shipping…",
+     "t": "ndarray",
+     "items": [
+      "technical",
+      "shipping",
+      "technical",
+      "billing",
+      "account",
+      "billing",
+      "shipping",
+      "shipping",
+      "technical",
+      "technical",
+      "technical",
+      "billing",
+      "…"
+     ]
+    },
+    "y_test": {
+     "r": "array(['shipping', 'account', 'technical', 'billing', 'ship…",
+     "t": "ndarray",
+     "items": [
+      "shipping",
+      "account",
+      "technical",
+      "billing",
+      "shipping",
+      "refund",
+      "shipping",
+      "technical",
+      "account",
+      "technical",
+      "shipping",
+      "billing",
+      "…"
+     ]
+    },
+    "TfidfVectorizer": {
+     "r": "TfidfVectorizer",
+     "t": "class"
+    },
+    "Pipeline": {
+     "r": "Pipeline",
+     "t": "class"
+    },
+    "MASKS": {
+     "r": "[('\\\\bORD-\\\\d+\\\\b', ' ordernum '), ('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2}…",
+     "t": "list",
+     "items": [
+      "('\\\\bORD-\\\\d+\\\\b', ' ordernum ')",
+      "('\\\\$[\\\\d,]+(?:\\\\.\\\\d{2})?', ' amount ')",
+      "('\\\\S+@\\\\S+', ' email ')",
+      "('\\\\b\\\\d{4}-\\\\d{2}-\\\\d{2}\\\\b', ' date ')",
+      "('\\\\bE\\\\d{3,4}\\\\b', ' errcode ')"
+     ],
+     "ref": 5
+    },
+    "mask": {
+     "r": "mask",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

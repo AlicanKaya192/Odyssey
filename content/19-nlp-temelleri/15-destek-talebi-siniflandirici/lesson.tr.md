@@ -213,6 +213,10 @@ rule 1.0 0.545
 model 0.943 0.555
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: oncelik-kural-model -->
+
 - "urgent" kuralı bulduğunda hep haklı (kesinlik 1,0) ama acil taleplerin
   ancak yarısını buluyor.
 - Model daha iyisini yapamıyor: duyarlılık kurala yakın, kesinlik daha

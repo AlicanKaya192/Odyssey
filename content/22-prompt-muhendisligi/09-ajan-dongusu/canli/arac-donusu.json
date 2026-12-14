@@ -1,0 +1,5244 @@
+{
+ "paths": [
+  "22-prompt-muhendisligi/09-ajan-dongusu/exercises/agent-loop"
+ ],
+ "code": [
+  "import json",
+  "",
+  "from llm_client import ChatClient",
+  "from shop_data import ORDERS",
+  "",
+  "SYSTEM = \"You are a shop assistant. Use the tools; answer when you know.\"",
+  "SCHEMA = [{\"name\": \"get_order\", \"parameters\": [\"order_id\"]},",
+  "          {\"name\": \"order_total\", \"parameters\": [\"order_id\"]}]",
+  "",
+  "",
+  "def get_order(order_id):",
+  "    order = ORDERS[order_id]",
+  "    return {\"status\": order[\"status\"], \"date\": order[\"date\"]}",
+  "",
+  "",
+  "def order_total(order_id):",
+  "    items = ORDERS[order_id][\"items\"]",
+  "    return {\"total\": round(sum(p * c for _, p, c in items), 2)}",
+  "",
+  "",
+  "TOOLS = {\"get_order\": get_order, \"order_total\": order_total}",
+  "",
+  "",
+  "def run_tool(call):",
+  "    function = TOOLS.get(call[\"name\"])",
+  "    if function is None:",
+  "        return {\"error\": f\"unknown tool {call['name']}\"}",
+  "    try:",
+  "        return function(**call.get(\"arguments\", {}))",
+  "    except (TypeError, KeyError):",
+  "        return {\"error\": \"wrong arguments\"}",
+  "",
+  "",
+  "def agent(client, question, max_steps=5):",
+  "    messages = [{\"role\": \"system\", \"content\": SYSTEM},",
+  "                {\"role\": \"user\", \"content\": question}]",
+  "    seen, trace = set(), []",
+  "    for step in range(1, max_steps + 1):",
+  "        reply = client.chat(messages, tools=SCHEMA)",
+  "        trace.append(reply.input_tokens)",
+  "        if not reply.tool_calls:",
+  "            return reply.text, step, trace",
+  "        messages.append({\"role\": \"assistant\", \"content\": \"\",",
+  "                         \"tool_calls\": reply.tool_calls})",
+  "        for call in reply.tool_calls:",
+  "            key = json.dumps(call, sort_keys=True)",
+  "            if key in seen:",
+  "                result = {\"error\": \"you already made this call\"}",
+  "            else:",
+  "                result = run_tool(call)",
+  "            seen.add(key)",
+  "            messages.append({\"role\": \"tool\", \"content\": json.dumps(result)})",
+  "    return None, max_steps, trace"
+ ],
+ "extra": [
+  "script = [{\"tool_calls\": [{\"name\": \"get_order\", \"arguments\": {\"order_id\": \"ORD-10077\"}}]},",
+  "          \"ORD-10077 was delivered on 2026-09-28.\"]",
+  "text, steps, trace = agent(ChatClient(script), \"Where is ORD-10077?\")",
+  "print(text, steps, trace)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`json` içe aktarılır.",
+    "en": "`json` is imported."
+   },
+   "why": {
+    "tr": "Araç çağrılarını ve sonuçlarını metne çevirmek için kullanılacak.",
+    "en": "It will be used to turn tool calls and results into text."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`ChatClient` içe aktarılır.",
+    "en": "`ChatClient` is imported."
+   },
+   "why": {
+    "tr": "Bu istemci gerçek bir modele bağlanmaz, önceden yazılmış yanıtları sırayla verir; kod çevrimdışı ve her seferinde aynı çalışır.",
+    "en": "This client does not connect to a real model; it gives pre-written replies in order, so the code runs offline and the same way every time."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`ORDERS` içe aktarılır: kurgusal sipariş verisi.",
+    "en": "`ORDERS` is imported: made-up order data."
+   },
+   "why": {
+    "tr": "`shop_data.py` bu dersin yardımcı dosyası. Sipariş numarasından sipariş bilgisine giden bir sözlük.",
+    "en": "`shop_data.py` is this lesson's helper file. It is a dictionary from an order number to the order's data."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`SYSTEM` modele rolünü söyleyen sistem mesajı olur.",
+    "en": "`SYSTEM` becomes the system message telling the model its role."
+   },
+   "why": {
+    "tr": "\"Araçları kullan; bildiğinde cevap ver\": model önce araca başvuracak, sonra cevap yazacak.",
+    "en": "\"Use the tools; answer when you know\": the model will first turn to a tool and then write the answer."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`SCHEMA` modele hangi araçların olduğunu söyler: adları ve istedikleri parametreler.",
+    "en": "`SCHEMA` tells the model which tools exist: their names and the parameters they need."
+   },
+   "why": {
+    "tr": "Model araçları kendisi çalıştıramaz; yalnızca \"şu aracı şu parametreyle çağır\" diye ister. Çalıştıran program olacak.",
+    "en": "The model cannot run the tools itself; it only asks to \"call this tool with this parameter\". The program will run them."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`get_order` fonksiyonu tanımlanır: siparişin durumunu ve tarihini verir.",
+    "en": "The function `get_order` is defined: it gives the order's status and date."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`order_total` fonksiyonu tanımlanır: siparişin tutarını hesaplar.",
+    "en": "The function `order_total` is defined: it calculates the order's total."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`TOOLS` araç adından fonksiyona giden bir sözlük olur.",
+    "en": "`TOOLS` becomes a dictionary from a tool name to its function."
+   },
+   "why": {
+    "tr": "Model yalnızca ad söyler (`\"get_order\"`); program bu sözlükten hangi fonksiyonun çalışacağını bulur.",
+    "en": "The model only says a name (`\"get_order\"`); the program uses this dictionary to find which function to run."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "`run_tool` fonksiyonu tanımlanır: bir araç çağrısını güvenle çalıştırır.",
+    "en": "The function `run_tool` is defined: it runs a tool call safely."
+   },
+   "why": {
+    "tr": "Bilinmeyen araç adı ya da yanlış parametre olursa program çökmez; modele bir hata sözlüğü döner ve model düzeltebilir.",
+    "en": "If the tool name is unknown or the parameters are wrong, the program does not crash; an error dictionary goes back to the model and it can correct itself."
+   }
+  },
+  {
+   "line": 34,
+   "what": {
+    "tr": "`agent` fonksiyonu tanımlanır: döngünün kendisi.",
+    "en": "The function `agent` is defined: the loop itself."
+   },
+   "why": {
+    "tr": "Döngüyü model değil program yönetir. En çok `max_steps` tur döner; böylece model hiç bitirmese bile döngü durur.",
+    "en": "The program runs the loop, not the model. It runs at most `max_steps` turns, so the loop stops even if the model never finishes."
+   }
+  },
+  {
+   "line": 54,
+   "what": {
+    "tr": "`script` iki hazır yanıt tutar: önce `get_order` araç çağrısı, sonra son cevap.",
+    "en": "`script` holds two ready replies: first a `get_order` tool call, then the final answer."
+   },
+   "why": {
+    "tr": "Bu iki satır dersin parçası değil, denemek için eklendi: fonksiyonu gerçekten çalıştırıp iç adımlarını görmek için.",
+    "en": "These lines are not part of the lesson; they were added to try it out: to really run the function and see its inner steps."
+   }
+  },
+  {
+   "line": 56,
+   "what": {
+    "tr": "`agent` bu istemci ve \"Where is ORD-10077?\" sorusuyla çağrılır; çalışma fonksiyonun içine geçer.",
+    "en": "`agent` is called with this client and the question \"Where is ORD-10077?\"; the run goes into the function."
+   }
+  },
+  {
+   "line": 35,
+   "what": {
+    "tr": "`messages` iki mesajla başlar: sistem mesajı ve müşterinin sorusu.",
+    "en": "`messages` starts with two messages: the system message and the customer's question."
+   }
+  },
+  {
+   "line": 37,
+   "what": {
+    "tr": "`seen` boş bir küme, `trace` boş bir liste olur.",
+    "en": "`seen` becomes an empty set and `trace` an empty list."
+   },
+   "why": {
+    "tr": "`seen` yapılmış çağrıları aklında tutar, aynı çağrı tekrar gelirse yakalanır. `trace` her turun giren token sayısını toplayacak.",
+    "en": "`seen` remembers the calls already made so that a repeated call is caught. `trace` will collect the input token count of each turn."
+   }
+  },
+  {
+   "line": 38,
+   "what": {
+    "tr": "Birinci tur başlar: `step` 1.",
+    "en": "The first turn starts: `step` is 1."
+   }
+  },
+  {
+   "line": 39,
+   "what": {
+    "tr": "`client.chat` çağrılır; `reply` ilk hazır yanıt olur: `get_order` aracını çağırma isteği.",
+    "en": "`client.chat` is called; `reply` becomes the first ready reply: a request to call the `get_order` tool."
+   }
+  },
+  {
+   "line": 40,
+   "what": {
+    "tr": "`trace` listesine bu turun giren token sayısı eklenir: 37.",
+    "en": "The input token count of this turn is added to `trace`: 37."
+   }
+  },
+  {
+   "line": 41,
+   "what": {
+    "tr": "`if not reply.tool_calls` yanlış: yanıtta araç çağrısı var, demek ki model henüz cevap vermedi.",
+    "en": "`if not reply.tool_calls` is false: the reply has a tool call, so the model has not given an answer yet."
+   }
+  },
+  {
+   "line": 43,
+   "what": {
+    "tr": "Modelin araç isteği `messages` listesine bir `assistant` mesajı olarak eklenir.",
+    "en": "The model's tool request is added to `messages` as an `assistant` message."
+   },
+   "why": {
+    "tr": "Sonraki turda model kendi isteğini ve cevabını sohbet geçmişinde görmeli; yoksa ne yaptığını bilemez.",
+    "en": "On the next turn the model must see its own request and the answer in the chat history; otherwise it cannot know what it did."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     43,
+     42,
+     38
+    ],
+    "q": {
+     "tr": "Yanıtta bir araç çağrısı var. Sıradaki satır hangisi?",
+     "en": "The reply contains a tool call. Which line runs next?"
+    },
+    "explain": {
+     "tr": "`not reply.tool_calls` yalnızca araç çağrısı yoksa doğrudur. Çağrı olduğu için 42. satırdaki `return` atlanır ve 43. satırda asistanın isteği mesajlara eklenir.",
+     "en": "`not reply.tool_calls` is true only when there is no tool call. Since there is one, the `return` on line 42 is skipped and on line 43 the assistant's request is added to the messages."
+    }
+   }
+  },
+  {
+   "line": 45,
+   "what": {
+    "tr": "Döngü yanıttaki ilk araç çağrısını alır: `call`.",
+    "en": "The loop takes the first tool call in the reply: `call`."
+   },
+   "why": {
+    "tr": "Bir yanıt birden çok çağrı isteyebilir; bu yüzden iç içe ikinci bir döngü var.",
+    "en": "A reply can ask for several calls, which is why there is a second, inner loop."
+   }
+  },
+  {
+   "line": 46,
+   "what": {
+    "tr": "`key` çağrının metin hali olur.",
+    "en": "`key` becomes the text form of the call."
+   },
+   "why": {
+    "tr": "`sort_keys=True` aynı çağrının her zaman aynı metni vermesini sağlar; böylece tekrar edilen çağrı tanınır.",
+    "en": "`sort_keys=True` makes the same call always give the same text, so a repeated call can be recognised."
+   }
+  },
+  {
+   "line": 47,
+   "what": {
+    "tr": "`if key in seen` yanlış: bu çağrı daha önce yapılmamış.",
+    "en": "`if key in seen` is false: this call has not been made before."
+   },
+   "why": {
+    "tr": "İlk seferde `seen` boştu; bu yüzden çağrı çalıştırılır.",
+    "en": "`seen` was empty the first time, so the call is run."
+   }
+  },
+  {
+   "line": 50,
+   "what": {
+    "tr": "`run_tool(call)` çağrılır; çalışma fonksiyonun içine geçer.",
+    "en": "`run_tool(call)` is called; the run goes into the function."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     50,
+     48,
+     51
+    ],
+    "q": {
+     "tr": "Bu çağrı daha önce yapılmamış. Sıradaki satır hangisi?",
+     "en": "This call has not been made before. Which line runs next?"
+    },
+    "explain": {
+     "tr": "`key in seen` yanlış olduğu için `else` kolu çalışır: 50. satırda `run_tool` aracı gerçekten çalıştırır. 48. satırdaki hata cevabı yalnızca tekrar eden çağrıda verilirdi.",
+     "en": "Because `key in seen` is false, the `else` branch runs: on line 50 `run_tool` really runs the tool. The error answer on line 48 would be given only for a repeated call."
+    }
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`function` `TOOLS` sözlüğünden bulunur: `get_order` fonksiyonu.",
+    "en": "`function` is found in the `TOOLS` dictionary: the `get_order` function."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "`if function is None` yanlış: araç adı tanınıyor.",
+    "en": "`if function is None` is false: the tool name is known."
+   },
+   "why": {
+    "tr": "Tanınmayan bir ad `None` verirdi ve modele \"bilinmeyen araç\" hatası dönerdi.",
+    "en": "An unknown name would give `None` and an \"unknown tool\" error would go back to the model."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`try` bloğu başlar.",
+    "en": "The `try` block starts."
+   },
+   "why": {
+    "tr": "Yanlış parametre gibi hatalar burada yakalanır; program çökmez.",
+    "en": "Errors such as a wrong parameter are caught here; the program does not crash."
+   }
+  },
+  {
+   "line": 29,
+   "what": {
+    "tr": "Araç `order_id=\"ORD-10077\"` parametresiyle çağrılır; çalışma `get_order` içine geçer.",
+    "en": "The tool is called with the parameter `order_id=\"ORD-10077\"`; the run goes into `get_order`."
+   },
+   "why": {
+    "tr": "`**` sözlükteki parametreleri tek tek fonksiyona verir: `{\"order_id\": \"ORD-10077\"}` `order_id=\"ORD-10077\"` olur.",
+    "en": "`**` hands the parameters in the dictionary to the function one by one: `{\"order_id\": \"ORD-10077\"}` becomes `order_id=\"ORD-10077\"`."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`order` siparişin kaydı olur.",
+    "en": "`order` becomes the order's record."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`return` satırı yalnızca durum ve tarihi içeren küçük bir sözlük hazırlar.",
+    "en": "The `return` line prepares a small dictionary with only the status and the date."
+   },
+   "why": {
+    "tr": "Siparişin her alanı modele gitmez; yalnızca gerekenler gider.",
+    "en": "Not every field of the order goes to the model; only what is needed does."
+   }
+  },
+  {
+   "line": 13,
+   "kind": "return",
+   "what": {
+    "tr": "`get_order` `{'status': 'delivered', 'date': '2026-09-28'}` döndürür: sipariş teslim edilmiş.",
+    "en": "`get_order` returns `{'status': 'delivered', 'date': '2026-09-28'}`: the order was delivered."
+   }
+  },
+  {
+   "line": 29,
+   "kind": "return",
+   "what": {
+    "tr": "`run_tool` aynı sonucu geri verir; `result` bu sözlük olur.",
+    "en": "`run_tool` gives the same result back; `result` becomes this dictionary."
+   }
+  },
+  {
+   "line": 51,
+   "what": {
+    "tr": "`seen` kümesine bu çağrının metni eklenir.",
+    "en": "The text of this call is added to the `seen` set."
+   },
+   "why": {
+    "tr": "Artık aynı çağrı tekrar gelirse `key in seen` doğru olur ve çalıştırılmaz.",
+    "en": "If the same call comes again now, `key in seen` is true and it is not run."
+   }
+  },
+  {
+   "line": 52,
+   "what": {
+    "tr": "Araç sonucu `tool` rolüyle `messages` listesine eklenir.",
+    "en": "The tool result is added to `messages` with the `tool` role."
+   },
+   "why": {
+    "tr": "Model araçtan dönen cevabı yalnızca sohbet geçmişinden okuyabilir.",
+    "en": "The model can read the answer from the tool only from the chat history."
+   }
+  },
+  {
+   "line": 45,
+   "what": {
+    "tr": "Yanıtta başka araç çağrısı yok; iç döngü biter.",
+    "en": "There is no other tool call in the reply; the inner loop ends."
+   }
+  },
+  {
+   "line": 38,
+   "what": {
+    "tr": "İkinci tur başlar: `step` 2.",
+    "en": "The second turn starts: `step` is 2."
+   }
+  },
+  {
+   "line": 39,
+   "what": {
+    "tr": "`client.chat` ikinci kez çağrılır; `reply` ikinci hazır yanıt olur: bu kez düz bir cevap, araç çağrısı yok.",
+    "en": "`client.chat` is called a second time; `reply` becomes the second ready reply: this time a plain answer, no tool call."
+   }
+  },
+  {
+   "line": 40,
+   "what": {
+    "tr": "`trace` listesine ikinci turun giren token sayısı eklenir: 69.",
+    "en": "The input token count of the second turn is added to `trace`: 69."
+   },
+   "why": {
+    "tr": "İkinci tur birincisinden uzun, çünkü mesajlara asistanın isteği ve araç sonucu da eklendi. Döngü ne kadar dönerse her tur o kadar pahalılaşır.",
+    "en": "The second turn is longer than the first because the assistant's request and the tool result were added to the messages. The more the loop runs, the more expensive each turn gets."
+   }
+  },
+  {
+   "line": 41,
+   "what": {
+    "tr": "`if not reply.tool_calls` doğru: araç çağrısı yok, model cevabını verdi.",
+    "en": "`if not reply.tool_calls` is true: there is no tool call, the model has given its answer."
+   }
+  },
+  {
+   "line": 42,
+   "what": {
+    "tr": "`return` satırı cevabı, kaç turda bittiğini ve izi hazırlar.",
+    "en": "The `return` line prepares the answer, the number of turns it took and the trace."
+   },
+   "why": {
+    "tr": "Çıkış döngünün içinden oldu; en çok 5 turun hakkı kullanılmadı.",
+    "en": "The exit happened inside the loop; the limit of 5 turns was not used up."
+   }
+  },
+  {
+   "line": 42,
+   "kind": "return",
+   "what": {
+    "tr": "`agent` cevabı, 2 turu ve `[37, 69]` izini döndürür.",
+    "en": "`agent` returns the answer, 2 turns and the trace `[37, 69]`."
+   }
+  },
+  {
+   "line": 57,
+   "what": {
+    "tr": "Cevap, tur sayısı ve iz yazılır.",
+    "en": "The answer, the number of turns and the trace are printed."
+   },
+   "why": {
+    "tr": "İki tur dönüldü: önce araç, sonra cevap. Giren token'lar 37 ve 69.",
+    "en": "The loop ran two turns: first the tool, then the answer. The input tokens are 37 and 69."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "ORD-10077 was delivered on 2026-09-28. 2 [37, 69]",
+     "ORD-10077 was delivered on 2026-09-28. 1 [37]",
+     "ORD-10077 was delivered on 2026-09-28. 2 [37, 37]"
+    ],
+    "q": {
+     "tr": "Sence ekrana ne yazar? Döngü iki tur döndü.",
+     "en": "What do you think is printed? The loop ran two turns."
+    },
+    "explain": {
+     "tr": "İki tur döndüğü için tur sayısı 2 ve iz iki sayı. İkinci sayı birinciden büyük, çünkü ikinci turda araç sonucu da gönderildi.",
+     "en": "The loop ran two turns, so the turn count is 2 and the trace has two numbers. The second is larger than the first because the tool result was also sent on the second turn."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 2
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 2
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 2
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 2
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 3
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 34,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 2
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 3
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 54,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 2
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 3
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 56,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 2
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 3
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 4
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 5
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: [{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+        "context_window: 4096",
+        "calls: []"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 35,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 3
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 4
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 5
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 6
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: [{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+        "context_window: 4096",
+        "calls: []"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 37,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 5
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 6
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 7
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 8
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: [{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+        "context_window: 4096",
+        "calls: []"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}"
+       ],
+       "ref": 2
+      },
+      "seen": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 3
+      },
+      "trace": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 38,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 5
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 6
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 7
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 8
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: [{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+        "context_window: 4096",
+        "calls: []"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}"
+       ],
+       "ref": 2
+      },
+      "seen": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 3
+      },
+      "trace": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 4
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 39,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 5
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 6
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 7
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 8
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['ORD-10077 was delivered on 2026-09-28.']",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}"
+       ],
+       "ref": 2
+      },
+      "seen": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 3
+      },
+      "trace": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 4
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('', finish_reason='tool_calls')",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 40,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 5
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 6
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 7
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 8
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['ORD-10077 was delivered on 2026-09-28.']",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}"
+       ],
+       "ref": 2
+      },
+      "seen": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 3
+      },
+      "trace": {
+       "r": "[37]",
+       "t": "list",
+       "items": [
+        "37"
+       ],
+       "ref": 4
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('', finish_reason='tool_calls')",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 41,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 5
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 6
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 7
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 8
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['ORD-10077 was delivered on 2026-09-28.']",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}"
+       ],
+       "ref": 2
+      },
+      "seen": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 3
+      },
+      "trace": {
+       "r": "[37]",
+       "t": "list",
+       "items": [
+        "37"
+       ],
+       "ref": 4
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('', finish_reason='tool_calls')",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 43,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 5
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 6
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 7
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 8
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['ORD-10077 was delivered on 2026-09-28.']",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…"
+       ],
+       "ref": 2
+      },
+      "seen": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 3
+      },
+      "trace": {
+       "r": "[37]",
+       "t": "list",
+       "items": [
+        "37"
+       ],
+       "ref": 4
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('', finish_reason='tool_calls')",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 45,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 6
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 7
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 8
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['ORD-10077 was delivered on 2026-09-28.']",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…"
+       ],
+       "ref": 2
+      },
+      "seen": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 3
+      },
+      "trace": {
+       "r": "[37]",
+       "t": "list",
+       "items": [
+        "37"
+       ],
+       "ref": 4
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('', finish_reason='tool_calls')",
+       "t": "Reply"
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 46,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 6
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 7
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 8
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['ORD-10077 was delivered on 2026-09-28.']",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…"
+       ],
+       "ref": 2
+      },
+      "seen": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 3
+      },
+      "trace": {
+       "r": "[37]",
+       "t": "list",
+       "items": [
+        "37"
+       ],
+       "ref": 4
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('', finish_reason='tool_calls')",
+       "t": "Reply"
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 5
+      },
+      "key": {
+       "r": "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 47,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 6
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 7
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 8
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['ORD-10077 was delivered on 2026-09-28.']",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…"
+       ],
+       "ref": 2
+      },
+      "seen": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 3
+      },
+      "trace": {
+       "r": "[37]",
+       "t": "list",
+       "items": [
+        "37"
+       ],
+       "ref": 4
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('', finish_reason='tool_calls')",
+       "t": "Reply"
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 5
+      },
+      "key": {
+       "r": "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 50,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 6
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 7
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 8
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['ORD-10077 was delivered on 2026-09-28.']",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 2
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…"
+       ],
+       "ref": 3
+      },
+      "seen": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 4
+      },
+      "trace": {
+       "r": "[37]",
+       "t": "list",
+       "items": [
+        "37"
+       ],
+       "ref": 5
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('', finish_reason='tool_calls')",
+       "t": "Reply"
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 6
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 7
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 8
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['ORD-10077 was delivered on 2026-09-28.']",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 2
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…"
+       ],
+       "ref": 3
+      },
+      "seen": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 4
+      },
+      "trace": {
+       "r": "[37]",
+       "t": "list",
+       "items": [
+        "37"
+       ],
+       "ref": 5
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('', finish_reason='tool_calls')",
+       "t": "Reply"
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 1
+      },
+      "function": {
+       "r": "get_order",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 6
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 7
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 8
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['ORD-10077 was delivered on 2026-09-28.']",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 2
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…"
+       ],
+       "ref": 3
+      },
+      "seen": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 4
+      },
+      "trace": {
+       "r": "[37]",
+       "t": "list",
+       "items": [
+        "37"
+       ],
+       "ref": 5
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('', finish_reason='tool_calls')",
+       "t": "Reply"
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 1
+      },
+      "function": {
+       "r": "get_order",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 6
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 7
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 8
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['ORD-10077 was delivered on 2026-09-28.']",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 2
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…"
+       ],
+       "ref": 3
+      },
+      "seen": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 4
+      },
+      "trace": {
+       "r": "[37]",
+       "t": "list",
+       "items": [
+        "37"
+       ],
+       "ref": 5
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('', finish_reason='tool_calls')",
+       "t": "Reply"
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 1
+      },
+      "function": {
+       "r": "get_order",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 29,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 6
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 7
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 8
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['ORD-10077 was delivered on 2026-09-28.']",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 2
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…"
+       ],
+       "ref": 3
+      },
+      "seen": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 4
+      },
+      "trace": {
+       "r": "[37]",
+       "t": "list",
+       "items": [
+        "37"
+       ],
+       "ref": 5
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('', finish_reason='tool_calls')",
+       "t": "Reply"
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 1
+      },
+      "function": {
+       "r": "get_order",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "get_order",
+     "vars": {
+      "order_id": {
+       "r": "'ORD-10077'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 7
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 8
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 9
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 10
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['ORD-10077 was delivered on 2026-09-28.']",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 3
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…"
+       ],
+       "ref": 4
+      },
+      "seen": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 5
+      },
+      "trace": {
+       "r": "[37]",
+       "t": "list",
+       "items": [
+        "37"
+       ],
+       "ref": 6
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('', finish_reason='tool_calls')",
+       "t": "Reply"
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 2
+      },
+      "key": {
+       "r": "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 2
+      },
+      "function": {
+       "r": "get_order",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "get_order",
+     "vars": {
+      "order_id": {
+       "r": "'ORD-10077'",
+       "t": "str"
+      },
+      "order": {
+       "r": "{'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+       "t": "dict",
+       "items": [
+        "'status': 'delivered'",
+        "'date': '2026-09-28'",
+        "'items': [['Dome 2 tent', 189.9, 1], ['Wool socks', 12.5, 2]]"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 7
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 8
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 9
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 10
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['ORD-10077 was delivered on 2026-09-28.']",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 3
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…"
+       ],
+       "ref": 4
+      },
+      "seen": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 5
+      },
+      "trace": {
+       "r": "[37]",
+       "t": "list",
+       "items": [
+        "37"
+       ],
+       "ref": 6
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('', finish_reason='tool_calls')",
+       "t": "Reply"
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 2
+      },
+      "key": {
+       "r": "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 2
+      },
+      "function": {
+       "r": "get_order",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "get_order",
+     "vars": {
+      "order_id": {
+       "r": "'ORD-10077'",
+       "t": "str"
+      },
+      "order": {
+       "r": "{'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+       "t": "dict",
+       "items": [
+        "'status': 'delivered'",
+        "'date': '2026-09-28'",
+        "'items': [['Dome 2 tent', 189.9, 1], ['Wool socks', 12.5, 2]]"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "kind": "return",
+   "value": "{'status': 'delivered', 'date': '2026-09-28'}",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 6
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 7
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 8
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 9
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['ORD-10077 was delivered on 2026-09-28.']",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 2
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…"
+       ],
+       "ref": 3
+      },
+      "seen": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 4
+      },
+      "trace": {
+       "r": "[37]",
+       "t": "list",
+       "items": [
+        "37"
+       ],
+       "ref": 5
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('', finish_reason='tool_calls')",
+       "t": "Reply"
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 1
+      },
+      "function": {
+       "r": "get_order",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 29,
+   "kind": "return",
+   "value": "{'status': 'delivered', 'date': '2026-09-28'}",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 7
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 8
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 9
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 10
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['ORD-10077 was delivered on 2026-09-28.']",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…"
+       ],
+       "ref": 2
+      },
+      "seen": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 3
+      },
+      "trace": {
+       "r": "[37]",
+       "t": "list",
+       "items": [
+        "37"
+       ],
+       "ref": 4
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('', finish_reason='tool_calls')",
+       "t": "Reply"
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 5
+      },
+      "key": {
+       "r": "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…",
+       "t": "str"
+      },
+      "result": {
+       "r": "{'status': 'delivered', 'date': '2026-09-28'}",
+       "t": "dict",
+       "items": [
+        "'status': 'delivered'",
+        "'date': '2026-09-28'"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 51,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 7
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 8
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 9
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 10
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['ORD-10077 was delivered on 2026-09-28.']",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…"
+       ],
+       "ref": 2
+      },
+      "seen": {
+       "r": "{'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_ord…",
+       "t": "set",
+       "items": [
+        "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…"
+       ],
+       "ref": 3
+      },
+      "trace": {
+       "r": "[37]",
+       "t": "list",
+       "items": [
+        "37"
+       ],
+       "ref": 4
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('', finish_reason='tool_calls')",
+       "t": "Reply"
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 5
+      },
+      "key": {
+       "r": "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…",
+       "t": "str"
+      },
+      "result": {
+       "r": "{'status': 'delivered', 'date': '2026-09-28'}",
+       "t": "dict",
+       "items": [
+        "'status': 'delivered'",
+        "'date': '2026-09-28'"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 52,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 7
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 8
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 9
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 10
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['ORD-10077 was delivered on 2026-09-28.']",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…",
+        "{'role': 'tool', 'content': '{\"status\": \"delivered\", \"date\"…"
+       ],
+       "ref": 2
+      },
+      "seen": {
+       "r": "{'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_ord…",
+       "t": "set",
+       "items": [
+        "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…"
+       ],
+       "ref": 3
+      },
+      "trace": {
+       "r": "[37]",
+       "t": "list",
+       "items": [
+        "37"
+       ],
+       "ref": 4
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('', finish_reason='tool_calls')",
+       "t": "Reply"
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 5
+      },
+      "key": {
+       "r": "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…",
+       "t": "str"
+      },
+      "result": {
+       "r": "{'status': 'delivered', 'date': '2026-09-28'}",
+       "t": "dict",
+       "items": [
+        "'status': 'delivered'",
+        "'date': '2026-09-28'"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 45,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 7
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 8
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 9
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 10
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['ORD-10077 was delivered on 2026-09-28.']",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…",
+        "{'role': 'tool', 'content': '{\"status\": \"delivered\", \"date\"…"
+       ],
+       "ref": 2
+      },
+      "seen": {
+       "r": "{'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_ord…",
+       "t": "set",
+       "items": [
+        "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…"
+       ],
+       "ref": 3
+      },
+      "trace": {
+       "r": "[37]",
+       "t": "list",
+       "items": [
+        "37"
+       ],
+       "ref": 4
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('', finish_reason='tool_calls')",
+       "t": "Reply"
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 5
+      },
+      "key": {
+       "r": "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…",
+       "t": "str"
+      },
+      "result": {
+       "r": "{'status': 'delivered', 'date': '2026-09-28'}",
+       "t": "dict",
+       "items": [
+        "'status': 'delivered'",
+        "'date': '2026-09-28'"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 38,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 7
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 8
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 9
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 10
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['ORD-10077 was delivered on 2026-09-28.']",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…",
+        "{'role': 'tool', 'content': '{\"status\": \"delivered\", \"date\"…"
+       ],
+       "ref": 2
+      },
+      "seen": {
+       "r": "{'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_ord…",
+       "t": "set",
+       "items": [
+        "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…"
+       ],
+       "ref": 3
+      },
+      "trace": {
+       "r": "[37]",
+       "t": "list",
+       "items": [
+        "37"
+       ],
+       "ref": 4
+      },
+      "step": {
+       "r": "2",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('', finish_reason='tool_calls')",
+       "t": "Reply"
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 5
+      },
+      "key": {
+       "r": "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…",
+       "t": "str"
+      },
+      "result": {
+       "r": "{'status': 'delivered', 'date': '2026-09-28'}",
+       "t": "dict",
+       "items": [
+        "'status': 'delivered'",
+        "'date': '2026-09-28'"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 39,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 7
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 8
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 9
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 10
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: []",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…",
+        "{'role': 'tool', 'content': '{\"status\": \"delivered\", \"date\"…"
+       ],
+       "ref": 2
+      },
+      "seen": {
+       "r": "{'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_ord…",
+       "t": "set",
+       "items": [
+        "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…"
+       ],
+       "ref": 3
+      },
+      "trace": {
+       "r": "[37]",
+       "t": "list",
+       "items": [
+        "37"
+       ],
+       "ref": 4
+      },
+      "step": {
+       "r": "2",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('ORD-10077 was delivered on 2026-09-28.', finish_reas…",
+       "t": "Reply"
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 5
+      },
+      "key": {
+       "r": "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…",
+       "t": "str"
+      },
+      "result": {
+       "r": "{'status': 'delivered', 'date': '2026-09-28'}",
+       "t": "dict",
+       "items": [
+        "'status': 'delivered'",
+        "'date': '2026-09-28'"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 40,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 7
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 8
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 9
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 10
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: []",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…",
+        "{'role': 'tool', 'content': '{\"status\": \"delivered\", \"date\"…"
+       ],
+       "ref": 2
+      },
+      "seen": {
+       "r": "{'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_ord…",
+       "t": "set",
+       "items": [
+        "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…"
+       ],
+       "ref": 3
+      },
+      "trace": {
+       "r": "[37, 69]",
+       "t": "list",
+       "items": [
+        "37",
+        "69"
+       ],
+       "ref": 4
+      },
+      "step": {
+       "r": "2",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('ORD-10077 was delivered on 2026-09-28.', finish_reas…",
+       "t": "Reply"
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 5
+      },
+      "key": {
+       "r": "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…",
+       "t": "str"
+      },
+      "result": {
+       "r": "{'status': 'delivered', 'date': '2026-09-28'}",
+       "t": "dict",
+       "items": [
+        "'status': 'delivered'",
+        "'date': '2026-09-28'"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 41,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 7
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 8
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 9
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 10
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: []",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…",
+        "{'role': 'tool', 'content': '{\"status\": \"delivered\", \"date\"…"
+       ],
+       "ref": 2
+      },
+      "seen": {
+       "r": "{'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_ord…",
+       "t": "set",
+       "items": [
+        "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…"
+       ],
+       "ref": 3
+      },
+      "trace": {
+       "r": "[37, 69]",
+       "t": "list",
+       "items": [
+        "37",
+        "69"
+       ],
+       "ref": 4
+      },
+      "step": {
+       "r": "2",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('ORD-10077 was delivered on 2026-09-28.', finish_reas…",
+       "t": "Reply"
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 5
+      },
+      "key": {
+       "r": "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…",
+       "t": "str"
+      },
+      "result": {
+       "r": "{'status': 'delivered', 'date': '2026-09-28'}",
+       "t": "dict",
+       "items": [
+        "'status': 'delivered'",
+        "'date': '2026-09-28'"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 42,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 7
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 8
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 9
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 10
+      }
+     }
+    },
+    {
+     "func": "agent",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: []",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'system', 'content': 'You are a sho…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "'Where is ORD-10077?'",
+       "t": "str"
+      },
+      "max_steps": {
+       "r": "5",
+       "t": "int"
+      },
+      "messages": {
+       "r": "[{'role': 'system', 'content': 'You are a shop assistant. U…",
+       "t": "list",
+       "items": [
+        "{'role': 'system', 'content': 'You are a shop assistant. Us…",
+        "{'role': 'user', 'content': 'Where is ORD-10077?'}",
+        "{'role': 'assistant', 'content': '', 'tool_calls': [{'name'…",
+        "{'role': 'tool', 'content': '{\"status\": \"delivered\", \"date\"…"
+       ],
+       "ref": 2
+      },
+      "seen": {
+       "r": "{'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_ord…",
+       "t": "set",
+       "items": [
+        "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…"
+       ],
+       "ref": 3
+      },
+      "trace": {
+       "r": "[37, 69]",
+       "t": "list",
+       "items": [
+        "37",
+        "69"
+       ],
+       "ref": 4
+      },
+      "step": {
+       "r": "2",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('ORD-10077 was delivered on 2026-09-28.', finish_reas…",
+       "t": "Reply"
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-10077'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-10077'}"
+       ],
+       "ref": 5
+      },
+      "key": {
+       "r": "'{\"arguments\": {\"order_id\": \"ORD-10077\"}, \"name\": \"get_orde…",
+       "t": "str"
+      },
+      "result": {
+       "r": "{'status': 'delivered', 'date': '2026-09-28'}",
+       "t": "dict",
+       "items": [
+        "'status': 'delivered'",
+        "'date': '2026-09-28'"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 42,
+   "kind": "return",
+   "value": "('ORD-10077 was delivered on 2026-09-28.', 2, [37, 69])",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 2
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 3
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 4
+      },
+      "text": {
+       "r": "'ORD-10077 was delivered on 2026-09-28.'",
+       "t": "str"
+      },
+      "steps": {
+       "r": "2",
+       "t": "int"
+      },
+      "trace": {
+       "r": "[37, 69]",
+       "t": "list",
+       "items": [
+        "37",
+        "69"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 57,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-10077': {'status': 'delivered', 'date': '2026-09-28', 'items': [['D…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…",
+        "'ORD-55102': {'status': 'returned', 'date': '2026-09-15', 'items': [['Ra…",
+        "'ORD-61890': {'status': 'processing', 'date': '2026-10-14', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "SYSTEM": {
+       "r": "'You are a shop assistant. Use the tools; answer when you k…",
+       "t": "str"
+      },
+      "SCHEMA": {
+       "r": "[{'name': 'get_order', 'parameters': ['order_id']}, {'name'…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'parameters': ['order_id']}",
+        "{'name': 'order_total', 'parameters': ['order_id']}"
+       ],
+       "ref": 2
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "order_total": {
+       "r": "order_total",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': <function get_order>, 'order_total': <functio…",
+       "t": "dict",
+       "items": [
+        "'get_order': <function get_order>",
+        "'order_total': <function order_total>"
+       ],
+       "ref": 3
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "agent": {
+       "r": "agent",
+       "t": "function"
+      },
+      "script": {
+       "r": "[{'tool_calls': [{'name': 'get_order', 'arguments': {'order…",
+       "t": "list",
+       "items": [
+        "{'tool_calls': [{'name': 'get_order', 'arguments': {'order_…",
+        "'ORD-10077 was delivered on 2026-09-28.'"
+       ],
+       "ref": 4
+      },
+      "text": {
+       "r": "'ORD-10077 was delivered on 2026-09-28.'",
+       "t": "str"
+      },
+      "steps": {
+       "r": "2",
+       "t": "int"
+      },
+      "trace": {
+       "r": "[37, 69]",
+       "t": "list",
+       "items": [
+        "37",
+        "69"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": "ORD-10077 was delivered on 2026-09-28. 2 [37, 69]\n"
+  }
+ ]
+}

@@ -181,6 +181,10 @@ the JSON object only.
 [16, 114]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: onar-ve-tekrar-dene -->
+
 A valid answer came on the second try. The repair has a price too: the
 second call sends the first question, the wrong answer and the error
 message together; the input went from 16 to 114 tokens. That is why you

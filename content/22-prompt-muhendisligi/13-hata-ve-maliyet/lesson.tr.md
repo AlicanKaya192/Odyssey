@@ -78,6 +78,10 @@ always busy: waits [1.0, 2.0, 4.0] -> gave up (429 too many requests)
 too long: waits [] -> 62 input + 60 output tokens > window of 60
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yeniden-deneme -->
+
 İlk senaryoda iki geçici hatadan sonra üçüncü deneme cevap aldı; araya 1
 ve 2 saniyelik beklemeler girdi. İkinci senaryoda servis hep meşgul: 1, 2
 ve 4 saniye bekledikten sonra dördüncü denemede de hata gelince fonksiyon

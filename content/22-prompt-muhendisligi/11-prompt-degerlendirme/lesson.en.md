@@ -93,6 +93,10 @@ v2
    warranty -> returns      1
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: karisan-ciftler -->
+
 In both versions the most confused pair is refunds and payment
 (`refunds` ↔ `payment`): messages such as "I was charged twice" or "I paid
 with a gift card" look like both categories. This says what to add to the

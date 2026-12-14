@@ -46,6 +46,10 @@ first 4 directions hold 85.2% of the change
 first 8 directions hold 99.6% of the change
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: guncelleme-enerjisi -->
+
 Of the change's 32 possible directions, the first 4 carry 85% of the change
 and the first 8 carry 99.6%. So the 64 × 32 change really behaves like an
 8-dimensional change. The work that proposed LoRA observed a similar low rank

@@ -36,6 +36,10 @@ Counter({'warranty': 2, 'refunds': 2, 'returns': 2, 'shipping': 2, 'payment': 2}
 My parcel should have arrived on Monday. Where is it? -> shipping
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ornek-havuzu -->
+
 ## Examples as messages
 
 One way to put examples into the prompt is to give them as if they were

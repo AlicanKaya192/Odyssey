@@ -1,0 +1,5986 @@
+{
+ "paths": [
+  "19-nlp-temelleri/11-duygu-analizi/exercises/abstain"
+ ],
+ "setup": [
+  "import re",
+  "import numpy as np",
+  "from sklearn.metrics import f1_score",
+  "from sklearn.model_selection import train_test_split",
+  "from text_data import make_reviews",
+  "POSITIVE = {\"good\", \"solid\", \"comfortable\", \"reliable\", \"sturdy\", \"nice\",",
+  "            \"quiet\", \"great\", \"excellent\", \"perfect\", \"fantastic\",",
+  "            \"impressive\", \"love\", \"loves\", \"worth\", \"better\", \"well\", \"needed\"}",
+  "NEGATIVE = {\"bad\", \"weak\", \"flimsy\", \"poor\", \"uncomfortable\", \"loud\",",
+  "            \"fragile\", \"terrible\", \"awful\", \"useless\", \"disappointing\", \"hate\",",
+  "            \"worse\", \"waste\", \"broke\", \"damaged\", \"late\", \"returned\",",
+  "            \"stopped\", \"never\"}",
+  "TOKEN = re.compile(r\"[a-z']+|[.,!?]\")",
+  "def to_label(score):",
+  "    if score > 0:",
+  "        return \"positive\"",
+  "    if score < 0:",
+  "        return \"negative\"",
+  "    return \"neutral\"",
+  "reviews = make_reviews(2000)",
+  "texts = [r[\"text\"] for r in reviews]",
+  "labels = np.array([r[\"label\"] for r in reviews])",
+  "X_train, X_test, y_train, y_test = train_test_split(",
+  "    texts, labels, test_size=0.25, random_state=0, stratify=labels)",
+  "def evaluate(name, score):",
+  "    pred = np.array([to_label(score(t)) for t in X_test])",
+  "    macro = f1_score(y_test, pred, average=\"macro\")",
+  "    print(name, round((pred == y_test).mean(), 3), round(macro, 3))",
+  "    return pred",
+  "NEGATORS = {\"not\", \"can't\", \"never\", \"no\", \"don't\", \"didn't\"}",
+  "def negated_score(text, window=3):",
+  "    total, left = 0, 0",
+  "    for word in TOKEN.findall(text.lower()):",
+  "        if word in \".,!?\":",
+  "            left = 0",
+  "            continue",
+  "        if word in NEGATORS:",
+  "            left = window",
+  "            continue",
+  "        value = (word in POSITIVE) - (word in NEGATIVE)",
+  "        if left:",
+  "            value = -value",
+  "            left -= 1",
+  "        total += value",
+  "    return total",
+  "lexicon_pred = evaluate(\"negation\", negated_score)"
+ ],
+ "code": [
+  "from sklearn.feature_extraction.text import TfidfVectorizer",
+  "from sklearn.pipeline import Pipeline",
+  "from sklearn.svm import LinearSVC",
+  "",
+  "pipe = Pipeline([(\"tfidf\", TfidfVectorizer(ngram_range=(1, 2))),",
+  "                 (\"model\", LinearSVC())]).fit(X_train, y_train)",
+  "model_pred = pipe.predict(X_test)",
+  "print(\"model\", round((model_pred == y_test).mean(), 3))",
+  "groups = {\"negation\": r\"\\bnot\\b|can't\",",
+  "          \"sarcasm\": r\"great, the|just perfect|wonderful, it\"}",
+  "for name, pattern in groups.items():",
+  "    idx = [i for i, t in enumerate(X_test) if re.search(pattern, t, re.I)]",
+  "    lex = (lexicon_pred[idx] == y_test[idx]).mean()",
+  "    mod = (model_pred[idx] == y_test[idx]).mean()",
+  "    print(name, len(idx), round(lex, 3), round(mod, 3))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`TfidfVectorizer` içe aktarılır.",
+    "en": "`TfidfVectorizer` is imported."
+   },
+   "why": {
+    "tr": "Bu araç metni sayılara çevirir. Sözlük yöntemi elle yazılmış kelime listesine bakıyordu; bu model ise kelimelerin ağırlığını veriden öğrenecek.",
+    "en": "This tool turns text into numbers. The lexicon method looked at a hand-written word list; this model will learn the word weights from the data."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`Pipeline` içe aktarılır.",
+    "en": "`Pipeline` is imported."
+   },
+   "why": {
+    "tr": "`Pipeline` metni sayıya çevirmeyi ve modeli tek nesnede, sırayla bağlar.",
+    "en": "`Pipeline` links turning text into numbers and the model in one object, in order."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`LinearSVC` içe aktarılır.",
+    "en": "`LinearSVC` is imported."
+   },
+   "why": {
+    "tr": "Doğrusal bir sınıflandırma modelidir: her kelimeye bir ağırlık verip toplayarak karar verir.",
+    "en": "It is a linear classification model: it gives each word a weight and decides by adding them up."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`pipe` kurulup eğitim verisiyle eğitilir; bu adımdan sonra `pipe` hazırdır.",
+    "en": "`pipe` is built and trained on the training data; after this step `pipe` is ready."
+   },
+   "why": {
+    "tr": "`ngram_range=(1, 2)` tek kelimelerin yanında yan yana iki kelimeyi de (`not bad`) sayar. Böylece `not` ile `bad` ayrı ayrı değil, birlikte bir ipucu olur.",
+    "en": "`ngram_range=(1, 2)` counts two words side by side (`not bad`) as well as single words. So `not` and `bad` become one clue together, not two separate ones."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Test metinleri için model tahminleri `model_pred` içine konur: 500 tahmin.",
+    "en": "The model's predictions for the test texts are put in `model_pred`: 500 predictions."
+   },
+   "why": {
+    "tr": "Doğru cevaplar `y_test` içinde; tahminler onlarla karşılaştırılacak.",
+    "en": "The correct answers are in `y_test`; the predictions will be compared with them."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Modelin test doğruluğu yazılır: `model 0.916`.",
+    "en": "The model's test accuracy is printed: `model 0.916`."
+   },
+   "why": {
+    "tr": "`model_pred == y_test` her yerde doğru ya da yanlış verir, `.mean()` doğruların oranıdır. Aynı testte sözlük yöntemi 0.754 almıştı.",
+    "en": "`model_pred == y_test` gives true or false at each position and `.mean()` is the share of true. On the same test the lexicon method got 0.754."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "model 0.916",
+     "model 0.754",
+     "model 0.5"
+    ],
+    "q": {
+     "tr": "Sence ekrana ne yazar? Sözlük yöntemi aynı testte 0.754 almıştı.",
+     "en": "What do you think is printed? The lexicon method got 0.754 on the same test."
+    },
+    "explain": {
+     "tr": "Model kelime çiftlerinden ve ağırlıklardan öğrendiği için sözlüğü geçer: 0.916. Doğruluk 0.754 olsaydı iki yöntem eşit olurdu.",
+     "en": "The model learns from word pairs and weights, so it beats the lexicon: 0.916. With 0.754 the two methods would be equal."
+    }
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`groups` iki aranacak kalıp tutar: `negation` (`not` ya da `can't` geçenler) ve `sarcasm` (ironik üç kalıp).",
+    "en": "`groups` holds two patterns to search for: `negation` (reviews with `not` or `can't`) and `sarcasm` (three ironic phrases)."
+   },
+   "why": {
+    "tr": "Kalıplar düzenli ifadedir (regex): metinde belli bir yazılışı arayan kısa bir tarif.",
+    "en": "The patterns are regular expressions (regex): a short recipe that searches the text for a certain spelling."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Döngü ilk gruba geçer: `name` `negation`, `pattern` onun kalıbı.",
+    "en": "The loop moves to the first group: `name` is `negation`, `pattern` is its pattern."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`idx` kalıba uyan test yorumlarının sıra numaralarını tutar: 127 yorum.",
+    "en": "`idx` holds the positions of the test reviews that match the pattern: 127 reviews."
+   },
+   "why": {
+    "tr": "`re.search(..., re.I)` büyük küçük harfe bakmadan arar. Bu numaralar sonraki iki satırda yalnızca bu yorumları seçmek için kullanılır.",
+    "en": "`re.search(..., re.I)` searches without caring about capital letters. The next two lines use these positions to pick only these reviews."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`lex`: sözlük yönteminin bu 127 yorumdaki doğruluğu, 0.827.",
+    "en": "`lex`: the accuracy of the lexicon method on these 127 reviews, 0.827."
+   },
+   "why": {
+    "tr": "`lexicon_pred` sözlüğün daha önce hesaplanmış tahminleridir; burada yalnızca `idx` ile seçilen yerlere bakılır.",
+    "en": "`lexicon_pred` holds the lexicon's earlier predictions; here only the positions chosen by `idx` are looked at."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`mod`: modelin aynı 127 yorumdaki doğruluğu, 0.984.",
+    "en": "`mod`: the model's accuracy on the same 127 reviews, 0.984."
+   },
+   "why": {
+    "tr": "İki yöntem aynı yorumlarda ölçüldü; fark yorum seçiminden değil yöntemlerden gelir.",
+    "en": "Both methods are measured on the same reviews; the difference comes from the methods, not from the choice of reviews."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Ekrana `negation 127 0.827 0.984` yazılır: grup adı, yorum sayısı, sözlük ve model doğruluğu.",
+    "en": "`negation 127 0.827 0.984` is printed: group name, number of reviews, lexicon and model accuracy."
+   },
+   "why": {
+    "tr": "Olumsuzlama içeren yorumlarda model sözlüğün yaklaşık 16 puan önünde: 0.984'e karşı 0.827.",
+    "en": "On reviews with negation the model is about 16 points ahead of the lexicon: 0.984 against 0.827."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "negation 127 0.827 0.984",
+     "negation 127 0.984 0.827",
+     "negation 500 0.827 0.984"
+    ],
+    "q": {
+     "tr": "Sence ekrana ne yazar? `print` önce `lex`'i, sonra `mod`'u yazar.",
+     "en": "What do you think is printed? `print` writes `lex` first, then `mod`."
+    },
+    "explain": {
+     "tr": "Üçüncü sütun sözlüğün (`lex`), dördüncüsü modelin (`mod`) doğruluğu. Sayı 500 değil 127: yalnızca `not` ya da `can't` geçen yorumlar sayıldı.",
+     "en": "The third column is the lexicon's (`lex`) accuracy and the fourth is the model's (`mod`). The count is 127, not 500: only reviews with `not` or `can't` were counted."
+    }
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Döngü ikinci gruba geçer: `name` `sarcasm`.",
+    "en": "The loop moves to the second group: `name` is `sarcasm`."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`idx` bu kez ironik kalıbı içeren 17 yorumu gösterir.",
+    "en": "`idx` now holds the 17 reviews with the ironic patterns."
+   },
+   "why": {
+    "tr": "Yalnızca 17 yorum var; bu yüzden aşağıdaki oranlar kararsızdır, bir yorumun yanlışı oranı hissedilir değiştirir.",
+    "en": "There are only 17 reviews, so the shares below are unstable: one wrong review changes the share noticeably."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`lex`: sözlüğün bu 17 yorumdaki doğruluğu, 0.765.",
+    "en": "`lex`: the lexicon's accuracy on these 17 reviews, 0.765."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`mod`: modelin doğruluğu, 1.0: hepsini doğru bildi.",
+    "en": "`mod`: the model's accuracy, 1.0: it got all of them right."
+   },
+   "why": {
+    "tr": "Bu yorumlar üç kalıptan geliyor; model o kalıpları ezberlemiş olabilir. Yeni bir ironi cümlesinde böyle başarılı olacağı bundan çıkmaz.",
+    "en": "These reviews come from three phrases; the model may have memorised them. It does not follow that it would do this well on a new ironic sentence."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Ekrana `sarcasm 17 0.765 1.0` yazılır.",
+    "en": "`sarcasm 17 0.765 1.0` is printed."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Gruplar bitti; döngü sona erer.",
+    "en": "The groups are used up; the loop ends."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "POSITIVE": {
+       "r": "{'better', 'comfortable', 'excellent', 'fantastic', 'good',…",
+       "t": "set",
+       "items": [
+        "'better'",
+        "'comfortable'",
+        "'excellent'",
+        "'fantastic'",
+        "'good'",
+        "'great'",
+        "'impressive'",
+        "'love'",
+        "'loves'",
+        "'needed'",
+        "'nice'",
+        "'perfect'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "NEGATIVE": {
+       "r": "{'awful', 'bad', 'broke', 'damaged', 'disappointing', 'flim…",
+       "t": "set",
+       "items": [
+        "'awful'",
+        "'bad'",
+        "'broke'",
+        "'damaged'",
+        "'disappointing'",
+        "'flimsy'",
+        "'fragile'",
+        "'hate'",
+        "'late'",
+        "'loud'",
+        "'never'",
+        "'poor'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TOKEN": {
+       "r": "re.compile(\"[a-z']+|[.,!?]\")",
+       "t": "Pattern"
+      },
+      "to_label": {
+       "r": "to_label",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "[{'id': 1, 'product': 'sports watch', 'text': 'Not bad for …",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'product': 'sports watch', 'text': 'Not bad for t…",
+        "{'id': 2, 'product': 'coffee maker', 'text': 'exactly what …",
+        "{'id': 3, 'product': 'office chair', 'text': 'The back supp…",
+        "{'id': 4, 'product': 'office chair', 'text': 'It does the j…",
+        "{'id': 5, 'product': 'sports watch', 'text': 'I expected th…",
+        "{'id': 6, 'product': 'sports watch', 'text': 'i would not b…",
+        "{'id': 7, 'product': 'office chair', 'text': 'I lvoe the ar…",
+        "{'id': 8, 'product': 'phone case', 'text': 'Totally worth t…",
+        "{'id': 9, 'product': 'office chair', 'text': 'Not flimsy fo…",
+        "{'id': 10, 'product': 'phone case', 'text': 'It does the jo…",
+        "{'id': 11, 'product': 'coffee maker', 'text': 'Much better …",
+        "{'id': 12, 'product': 'office chair', 'text': 'Much better …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "texts": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "'It does the job. Much better tahn my old office chair.'",
+        "'I expected the step counter to be flimsy, but no. Five sta…",
+        "'i would not buy this sports watch again.'",
+        "'I lvoe the armrests. Much better than my old office chair.…",
+        "'Totally worth the money. The colour is not loud at all. I …",
+        "'Not flimsy for the price.'",
+        "'It does the job. Nothing special about the grip. Five star…",
+        "'Much better than my old coffee maker. The noise is pretty …",
+        "'Much better than my old office chair. Delivery took 17 day…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "labels": {
+       "r": "array(['positive', 'positive', 'neutral', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['delivery took 11 days. delivery took 28 days. the battery…",
+       "t": "list",
+       "items": [
+        "'delivery took 11 days. delivery took 28 days. the battery …",
+        "'worse than my old water bottle!!'",
+        "'Would buy this headphones again. My husband loves it too.'",
+        "'I love the size.'",
+        "'Would buy this headphones again. The comfort is great. Blu…",
+        "'My husband loves it too. Exactly what I needed. Five stars…",
+        "'The comofrt is okay. Totally worth the money. Nothing spec…",
+        "'Overall, the desk lamp is acceptable. Switch works very we…",
+        "'The noise is perfect. Exactly what I needed. Five stars fo…",
+        "'exactly waht i needed.'",
+        "\"Customer service never answered. I can't say the size is g…",
+        "'I love the noise cancelling. Exactly what I needed. It doe…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X_test": {
+       "r": "['WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL…",
+       "t": "list",
+       "items": [
+        "'WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL.…",
+        "'Five stars for the cleaning. Overall, the coffee maker is …",
+        "'Not worth the money. The grip is useless. Nothing special …",
+        "'Wsate of money.'",
+        "'WOULD BUY THIS OFFICE CHAIR AGAIN.'",
+        "'It does the job. Seat is acceptable for the price!!'",
+        "'Would buy this desk lamp again. Nothing special about the …",
+        "'Would buy this water bottle again.'",
+        "'Nothing special about the screen. The screen is average. O…",
+        "'Would buy this water bottle again. Not flimsy for the pric…",
+        "'Not worth the money. Material stopped working after 20 day…",
+        "'I love the base. Five stars for the cable.'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_train": {
+       "r": "array(['neutral', 'negative', 'positive', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "neutral",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      },
+      "NEGATORS": {
+       "r": "{\"can't\", \"didn't\", \"don't\", 'never', 'no', 'not'}",
+       "t": "set",
+       "items": [
+        "\"can't\"",
+        "\"didn't\"",
+        "\"don't\"",
+        "'never'",
+        "'no'",
+        "'not'"
+       ],
+       "ref": 7
+      },
+      "negated_score": {
+       "r": "negated_score",
+       "t": "function"
+      },
+      "lexicon_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'neutral', 'neut…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "neutral",
+        "neutral",
+        "neutral",
+        "positive",
+        "neutral",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "POSITIVE": {
+       "r": "{'better', 'comfortable', 'excellent', 'fantastic', 'good',…",
+       "t": "set",
+       "items": [
+        "'better'",
+        "'comfortable'",
+        "'excellent'",
+        "'fantastic'",
+        "'good'",
+        "'great'",
+        "'impressive'",
+        "'love'",
+        "'loves'",
+        "'needed'",
+        "'nice'",
+        "'perfect'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "NEGATIVE": {
+       "r": "{'awful', 'bad', 'broke', 'damaged', 'disappointing', 'flim…",
+       "t": "set",
+       "items": [
+        "'awful'",
+        "'bad'",
+        "'broke'",
+        "'damaged'",
+        "'disappointing'",
+        "'flimsy'",
+        "'fragile'",
+        "'hate'",
+        "'late'",
+        "'loud'",
+        "'never'",
+        "'poor'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TOKEN": {
+       "r": "re.compile(\"[a-z']+|[.,!?]\")",
+       "t": "Pattern"
+      },
+      "to_label": {
+       "r": "to_label",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "[{'id': 1, 'product': 'sports watch', 'text': 'Not bad for …",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'product': 'sports watch', 'text': 'Not bad for t…",
+        "{'id': 2, 'product': 'coffee maker', 'text': 'exactly what …",
+        "{'id': 3, 'product': 'office chair', 'text': 'The back supp…",
+        "{'id': 4, 'product': 'office chair', 'text': 'It does the j…",
+        "{'id': 5, 'product': 'sports watch', 'text': 'I expected th…",
+        "{'id': 6, 'product': 'sports watch', 'text': 'i would not b…",
+        "{'id': 7, 'product': 'office chair', 'text': 'I lvoe the ar…",
+        "{'id': 8, 'product': 'phone case', 'text': 'Totally worth t…",
+        "{'id': 9, 'product': 'office chair', 'text': 'Not flimsy fo…",
+        "{'id': 10, 'product': 'phone case', 'text': 'It does the jo…",
+        "{'id': 11, 'product': 'coffee maker', 'text': 'Much better …",
+        "{'id': 12, 'product': 'office chair', 'text': 'Much better …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "texts": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "'It does the job. Much better tahn my old office chair.'",
+        "'I expected the step counter to be flimsy, but no. Five sta…",
+        "'i would not buy this sports watch again.'",
+        "'I lvoe the armrests. Much better than my old office chair.…",
+        "'Totally worth the money. The colour is not loud at all. I …",
+        "'Not flimsy for the price.'",
+        "'It does the job. Nothing special about the grip. Five star…",
+        "'Much better than my old coffee maker. The noise is pretty …",
+        "'Much better than my old office chair. Delivery took 17 day…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "labels": {
+       "r": "array(['positive', 'positive', 'neutral', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['delivery took 11 days. delivery took 28 days. the battery…",
+       "t": "list",
+       "items": [
+        "'delivery took 11 days. delivery took 28 days. the battery …",
+        "'worse than my old water bottle!!'",
+        "'Would buy this headphones again. My husband loves it too.'",
+        "'I love the size.'",
+        "'Would buy this headphones again. The comfort is great. Blu…",
+        "'My husband loves it too. Exactly what I needed. Five stars…",
+        "'The comofrt is okay. Totally worth the money. Nothing spec…",
+        "'Overall, the desk lamp is acceptable. Switch works very we…",
+        "'The noise is perfect. Exactly what I needed. Five stars fo…",
+        "'exactly waht i needed.'",
+        "\"Customer service never answered. I can't say the size is g…",
+        "'I love the noise cancelling. Exactly what I needed. It doe…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X_test": {
+       "r": "['WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL…",
+       "t": "list",
+       "items": [
+        "'WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL.…",
+        "'Five stars for the cleaning. Overall, the coffee maker is …",
+        "'Not worth the money. The grip is useless. Nothing special …",
+        "'Wsate of money.'",
+        "'WOULD BUY THIS OFFICE CHAIR AGAIN.'",
+        "'It does the job. Seat is acceptable for the price!!'",
+        "'Would buy this desk lamp again. Nothing special about the …",
+        "'Would buy this water bottle again.'",
+        "'Nothing special about the screen. The screen is average. O…",
+        "'Would buy this water bottle again. Not flimsy for the pric…",
+        "'Not worth the money. Material stopped working after 20 day…",
+        "'I love the base. Five stars for the cable.'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_train": {
+       "r": "array(['neutral', 'negative', 'positive', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "neutral",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      },
+      "NEGATORS": {
+       "r": "{\"can't\", \"didn't\", \"don't\", 'never', 'no', 'not'}",
+       "t": "set",
+       "items": [
+        "\"can't\"",
+        "\"didn't\"",
+        "\"don't\"",
+        "'never'",
+        "'no'",
+        "'not'"
+       ],
+       "ref": 7
+      },
+      "negated_score": {
+       "r": "negated_score",
+       "t": "function"
+      },
+      "lexicon_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'neutral', 'neut…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "neutral",
+        "neutral",
+        "neutral",
+        "positive",
+        "neutral",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "POSITIVE": {
+       "r": "{'better', 'comfortable', 'excellent', 'fantastic', 'good',…",
+       "t": "set",
+       "items": [
+        "'better'",
+        "'comfortable'",
+        "'excellent'",
+        "'fantastic'",
+        "'good'",
+        "'great'",
+        "'impressive'",
+        "'love'",
+        "'loves'",
+        "'needed'",
+        "'nice'",
+        "'perfect'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "NEGATIVE": {
+       "r": "{'awful', 'bad', 'broke', 'damaged', 'disappointing', 'flim…",
+       "t": "set",
+       "items": [
+        "'awful'",
+        "'bad'",
+        "'broke'",
+        "'damaged'",
+        "'disappointing'",
+        "'flimsy'",
+        "'fragile'",
+        "'hate'",
+        "'late'",
+        "'loud'",
+        "'never'",
+        "'poor'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TOKEN": {
+       "r": "re.compile(\"[a-z']+|[.,!?]\")",
+       "t": "Pattern"
+      },
+      "to_label": {
+       "r": "to_label",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "[{'id': 1, 'product': 'sports watch', 'text': 'Not bad for …",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'product': 'sports watch', 'text': 'Not bad for t…",
+        "{'id': 2, 'product': 'coffee maker', 'text': 'exactly what …",
+        "{'id': 3, 'product': 'office chair', 'text': 'The back supp…",
+        "{'id': 4, 'product': 'office chair', 'text': 'It does the j…",
+        "{'id': 5, 'product': 'sports watch', 'text': 'I expected th…",
+        "{'id': 6, 'product': 'sports watch', 'text': 'i would not b…",
+        "{'id': 7, 'product': 'office chair', 'text': 'I lvoe the ar…",
+        "{'id': 8, 'product': 'phone case', 'text': 'Totally worth t…",
+        "{'id': 9, 'product': 'office chair', 'text': 'Not flimsy fo…",
+        "{'id': 10, 'product': 'phone case', 'text': 'It does the jo…",
+        "{'id': 11, 'product': 'coffee maker', 'text': 'Much better …",
+        "{'id': 12, 'product': 'office chair', 'text': 'Much better …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "texts": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "'It does the job. Much better tahn my old office chair.'",
+        "'I expected the step counter to be flimsy, but no. Five sta…",
+        "'i would not buy this sports watch again.'",
+        "'I lvoe the armrests. Much better than my old office chair.…",
+        "'Totally worth the money. The colour is not loud at all. I …",
+        "'Not flimsy for the price.'",
+        "'It does the job. Nothing special about the grip. Five star…",
+        "'Much better than my old coffee maker. The noise is pretty …",
+        "'Much better than my old office chair. Delivery took 17 day…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "labels": {
+       "r": "array(['positive', 'positive', 'neutral', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['delivery took 11 days. delivery took 28 days. the battery…",
+       "t": "list",
+       "items": [
+        "'delivery took 11 days. delivery took 28 days. the battery …",
+        "'worse than my old water bottle!!'",
+        "'Would buy this headphones again. My husband loves it too.'",
+        "'I love the size.'",
+        "'Would buy this headphones again. The comfort is great. Blu…",
+        "'My husband loves it too. Exactly what I needed. Five stars…",
+        "'The comofrt is okay. Totally worth the money. Nothing spec…",
+        "'Overall, the desk lamp is acceptable. Switch works very we…",
+        "'The noise is perfect. Exactly what I needed. Five stars fo…",
+        "'exactly waht i needed.'",
+        "\"Customer service never answered. I can't say the size is g…",
+        "'I love the noise cancelling. Exactly what I needed. It doe…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X_test": {
+       "r": "['WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL…",
+       "t": "list",
+       "items": [
+        "'WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL.…",
+        "'Five stars for the cleaning. Overall, the coffee maker is …",
+        "'Not worth the money. The grip is useless. Nothing special …",
+        "'Wsate of money.'",
+        "'WOULD BUY THIS OFFICE CHAIR AGAIN.'",
+        "'It does the job. Seat is acceptable for the price!!'",
+        "'Would buy this desk lamp again. Nothing special about the …",
+        "'Would buy this water bottle again.'",
+        "'Nothing special about the screen. The screen is average. O…",
+        "'Would buy this water bottle again. Not flimsy for the pric…",
+        "'Not worth the money. Material stopped working after 20 day…",
+        "'I love the base. Five stars for the cable.'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_train": {
+       "r": "array(['neutral', 'negative', 'positive', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "neutral",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      },
+      "NEGATORS": {
+       "r": "{\"can't\", \"didn't\", \"don't\", 'never', 'no', 'not'}",
+       "t": "set",
+       "items": [
+        "\"can't\"",
+        "\"didn't\"",
+        "\"don't\"",
+        "'never'",
+        "'no'",
+        "'not'"
+       ],
+       "ref": 7
+      },
+      "negated_score": {
+       "r": "negated_score",
+       "t": "function"
+      },
+      "lexicon_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'neutral', 'neut…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "neutral",
+        "neutral",
+        "neutral",
+        "positive",
+        "neutral",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "POSITIVE": {
+       "r": "{'better', 'comfortable', 'excellent', 'fantastic', 'good',…",
+       "t": "set",
+       "items": [
+        "'better'",
+        "'comfortable'",
+        "'excellent'",
+        "'fantastic'",
+        "'good'",
+        "'great'",
+        "'impressive'",
+        "'love'",
+        "'loves'",
+        "'needed'",
+        "'nice'",
+        "'perfect'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "NEGATIVE": {
+       "r": "{'awful', 'bad', 'broke', 'damaged', 'disappointing', 'flim…",
+       "t": "set",
+       "items": [
+        "'awful'",
+        "'bad'",
+        "'broke'",
+        "'damaged'",
+        "'disappointing'",
+        "'flimsy'",
+        "'fragile'",
+        "'hate'",
+        "'late'",
+        "'loud'",
+        "'never'",
+        "'poor'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TOKEN": {
+       "r": "re.compile(\"[a-z']+|[.,!?]\")",
+       "t": "Pattern"
+      },
+      "to_label": {
+       "r": "to_label",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "[{'id': 1, 'product': 'sports watch', 'text': 'Not bad for …",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'product': 'sports watch', 'text': 'Not bad for t…",
+        "{'id': 2, 'product': 'coffee maker', 'text': 'exactly what …",
+        "{'id': 3, 'product': 'office chair', 'text': 'The back supp…",
+        "{'id': 4, 'product': 'office chair', 'text': 'It does the j…",
+        "{'id': 5, 'product': 'sports watch', 'text': 'I expected th…",
+        "{'id': 6, 'product': 'sports watch', 'text': 'i would not b…",
+        "{'id': 7, 'product': 'office chair', 'text': 'I lvoe the ar…",
+        "{'id': 8, 'product': 'phone case', 'text': 'Totally worth t…",
+        "{'id': 9, 'product': 'office chair', 'text': 'Not flimsy fo…",
+        "{'id': 10, 'product': 'phone case', 'text': 'It does the jo…",
+        "{'id': 11, 'product': 'coffee maker', 'text': 'Much better …",
+        "{'id': 12, 'product': 'office chair', 'text': 'Much better …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "texts": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "'It does the job. Much better tahn my old office chair.'",
+        "'I expected the step counter to be flimsy, but no. Five sta…",
+        "'i would not buy this sports watch again.'",
+        "'I lvoe the armrests. Much better than my old office chair.…",
+        "'Totally worth the money. The colour is not loud at all. I …",
+        "'Not flimsy for the price.'",
+        "'It does the job. Nothing special about the grip. Five star…",
+        "'Much better than my old coffee maker. The noise is pretty …",
+        "'Much better than my old office chair. Delivery took 17 day…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "labels": {
+       "r": "array(['positive', 'positive', 'neutral', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['delivery took 11 days. delivery took 28 days. the battery…",
+       "t": "list",
+       "items": [
+        "'delivery took 11 days. delivery took 28 days. the battery …",
+        "'worse than my old water bottle!!'",
+        "'Would buy this headphones again. My husband loves it too.'",
+        "'I love the size.'",
+        "'Would buy this headphones again. The comfort is great. Blu…",
+        "'My husband loves it too. Exactly what I needed. Five stars…",
+        "'The comofrt is okay. Totally worth the money. Nothing spec…",
+        "'Overall, the desk lamp is acceptable. Switch works very we…",
+        "'The noise is perfect. Exactly what I needed. Five stars fo…",
+        "'exactly waht i needed.'",
+        "\"Customer service never answered. I can't say the size is g…",
+        "'I love the noise cancelling. Exactly what I needed. It doe…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X_test": {
+       "r": "['WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL…",
+       "t": "list",
+       "items": [
+        "'WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL.…",
+        "'Five stars for the cleaning. Overall, the coffee maker is …",
+        "'Not worth the money. The grip is useless. Nothing special …",
+        "'Wsate of money.'",
+        "'WOULD BUY THIS OFFICE CHAIR AGAIN.'",
+        "'It does the job. Seat is acceptable for the price!!'",
+        "'Would buy this desk lamp again. Nothing special about the …",
+        "'Would buy this water bottle again.'",
+        "'Nothing special about the screen. The screen is average. O…",
+        "'Would buy this water bottle again. Not flimsy for the pric…",
+        "'Not worth the money. Material stopped working after 20 day…",
+        "'I love the base. Five stars for the cable.'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_train": {
+       "r": "array(['neutral', 'negative', 'positive', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "neutral",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      },
+      "NEGATORS": {
+       "r": "{\"can't\", \"didn't\", \"don't\", 'never', 'no', 'not'}",
+       "t": "set",
+       "items": [
+        "\"can't\"",
+        "\"didn't\"",
+        "\"don't\"",
+        "'never'",
+        "'no'",
+        "'not'"
+       ],
+       "ref": 7
+      },
+      "negated_score": {
+       "r": "negated_score",
+       "t": "function"
+      },
+      "lexicon_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'neutral', 'neut…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "neutral",
+        "neutral",
+        "neutral",
+        "positive",
+        "neutral",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "POSITIVE": {
+       "r": "{'better', 'comfortable', 'excellent', 'fantastic', 'good',…",
+       "t": "set",
+       "items": [
+        "'better'",
+        "'comfortable'",
+        "'excellent'",
+        "'fantastic'",
+        "'good'",
+        "'great'",
+        "'impressive'",
+        "'love'",
+        "'loves'",
+        "'needed'",
+        "'nice'",
+        "'perfect'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "NEGATIVE": {
+       "r": "{'awful', 'bad', 'broke', 'damaged', 'disappointing', 'flim…",
+       "t": "set",
+       "items": [
+        "'awful'",
+        "'bad'",
+        "'broke'",
+        "'damaged'",
+        "'disappointing'",
+        "'flimsy'",
+        "'fragile'",
+        "'hate'",
+        "'late'",
+        "'loud'",
+        "'never'",
+        "'poor'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TOKEN": {
+       "r": "re.compile(\"[a-z']+|[.,!?]\")",
+       "t": "Pattern"
+      },
+      "to_label": {
+       "r": "to_label",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "[{'id': 1, 'product': 'sports watch', 'text': 'Not bad for …",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'product': 'sports watch', 'text': 'Not bad for t…",
+        "{'id': 2, 'product': 'coffee maker', 'text': 'exactly what …",
+        "{'id': 3, 'product': 'office chair', 'text': 'The back supp…",
+        "{'id': 4, 'product': 'office chair', 'text': 'It does the j…",
+        "{'id': 5, 'product': 'sports watch', 'text': 'I expected th…",
+        "{'id': 6, 'product': 'sports watch', 'text': 'i would not b…",
+        "{'id': 7, 'product': 'office chair', 'text': 'I lvoe the ar…",
+        "{'id': 8, 'product': 'phone case', 'text': 'Totally worth t…",
+        "{'id': 9, 'product': 'office chair', 'text': 'Not flimsy fo…",
+        "{'id': 10, 'product': 'phone case', 'text': 'It does the jo…",
+        "{'id': 11, 'product': 'coffee maker', 'text': 'Much better …",
+        "{'id': 12, 'product': 'office chair', 'text': 'Much better …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "texts": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "'It does the job. Much better tahn my old office chair.'",
+        "'I expected the step counter to be flimsy, but no. Five sta…",
+        "'i would not buy this sports watch again.'",
+        "'I lvoe the armrests. Much better than my old office chair.…",
+        "'Totally worth the money. The colour is not loud at all. I …",
+        "'Not flimsy for the price.'",
+        "'It does the job. Nothing special about the grip. Five star…",
+        "'Much better than my old coffee maker. The noise is pretty …",
+        "'Much better than my old office chair. Delivery took 17 day…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "labels": {
+       "r": "array(['positive', 'positive', 'neutral', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['delivery took 11 days. delivery took 28 days. the battery…",
+       "t": "list",
+       "items": [
+        "'delivery took 11 days. delivery took 28 days. the battery …",
+        "'worse than my old water bottle!!'",
+        "'Would buy this headphones again. My husband loves it too.'",
+        "'I love the size.'",
+        "'Would buy this headphones again. The comfort is great. Blu…",
+        "'My husband loves it too. Exactly what I needed. Five stars…",
+        "'The comofrt is okay. Totally worth the money. Nothing spec…",
+        "'Overall, the desk lamp is acceptable. Switch works very we…",
+        "'The noise is perfect. Exactly what I needed. Five stars fo…",
+        "'exactly waht i needed.'",
+        "\"Customer service never answered. I can't say the size is g…",
+        "'I love the noise cancelling. Exactly what I needed. It doe…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X_test": {
+       "r": "['WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL…",
+       "t": "list",
+       "items": [
+        "'WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL.…",
+        "'Five stars for the cleaning. Overall, the coffee maker is …",
+        "'Not worth the money. The grip is useless. Nothing special …",
+        "'Wsate of money.'",
+        "'WOULD BUY THIS OFFICE CHAIR AGAIN.'",
+        "'It does the job. Seat is acceptable for the price!!'",
+        "'Would buy this desk lamp again. Nothing special about the …",
+        "'Would buy this water bottle again.'",
+        "'Nothing special about the screen. The screen is average. O…",
+        "'Would buy this water bottle again. Not flimsy for the pric…",
+        "'Not worth the money. Material stopped working after 20 day…",
+        "'I love the base. Five stars for the cable.'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_train": {
+       "r": "array(['neutral', 'negative', 'positive', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "neutral",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      },
+      "NEGATORS": {
+       "r": "{\"can't\", \"didn't\", \"don't\", 'never', 'no', 'not'}",
+       "t": "set",
+       "items": [
+        "\"can't\"",
+        "\"didn't\"",
+        "\"don't\"",
+        "'never'",
+        "'no'",
+        "'not'"
+       ],
+       "ref": 7
+      },
+      "negated_score": {
+       "r": "negated_score",
+       "t": "function"
+      },
+      "lexicon_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'neutral', 'neut…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "neutral",
+        "neutral",
+        "neutral",
+        "positive",
+        "neutral",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "model_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "POSITIVE": {
+       "r": "{'better', 'comfortable', 'excellent', 'fantastic', 'good',…",
+       "t": "set",
+       "items": [
+        "'better'",
+        "'comfortable'",
+        "'excellent'",
+        "'fantastic'",
+        "'good'",
+        "'great'",
+        "'impressive'",
+        "'love'",
+        "'loves'",
+        "'needed'",
+        "'nice'",
+        "'perfect'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "NEGATIVE": {
+       "r": "{'awful', 'bad', 'broke', 'damaged', 'disappointing', 'flim…",
+       "t": "set",
+       "items": [
+        "'awful'",
+        "'bad'",
+        "'broke'",
+        "'damaged'",
+        "'disappointing'",
+        "'flimsy'",
+        "'fragile'",
+        "'hate'",
+        "'late'",
+        "'loud'",
+        "'never'",
+        "'poor'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TOKEN": {
+       "r": "re.compile(\"[a-z']+|[.,!?]\")",
+       "t": "Pattern"
+      },
+      "to_label": {
+       "r": "to_label",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "[{'id': 1, 'product': 'sports watch', 'text': 'Not bad for …",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'product': 'sports watch', 'text': 'Not bad for t…",
+        "{'id': 2, 'product': 'coffee maker', 'text': 'exactly what …",
+        "{'id': 3, 'product': 'office chair', 'text': 'The back supp…",
+        "{'id': 4, 'product': 'office chair', 'text': 'It does the j…",
+        "{'id': 5, 'product': 'sports watch', 'text': 'I expected th…",
+        "{'id': 6, 'product': 'sports watch', 'text': 'i would not b…",
+        "{'id': 7, 'product': 'office chair', 'text': 'I lvoe the ar…",
+        "{'id': 8, 'product': 'phone case', 'text': 'Totally worth t…",
+        "{'id': 9, 'product': 'office chair', 'text': 'Not flimsy fo…",
+        "{'id': 10, 'product': 'phone case', 'text': 'It does the jo…",
+        "{'id': 11, 'product': 'coffee maker', 'text': 'Much better …",
+        "{'id': 12, 'product': 'office chair', 'text': 'Much better …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "texts": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "'It does the job. Much better tahn my old office chair.'",
+        "'I expected the step counter to be flimsy, but no. Five sta…",
+        "'i would not buy this sports watch again.'",
+        "'I lvoe the armrests. Much better than my old office chair.…",
+        "'Totally worth the money. The colour is not loud at all. I …",
+        "'Not flimsy for the price.'",
+        "'It does the job. Nothing special about the grip. Five star…",
+        "'Much better than my old coffee maker. The noise is pretty …",
+        "'Much better than my old office chair. Delivery took 17 day…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "labels": {
+       "r": "array(['positive', 'positive', 'neutral', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['delivery took 11 days. delivery took 28 days. the battery…",
+       "t": "list",
+       "items": [
+        "'delivery took 11 days. delivery took 28 days. the battery …",
+        "'worse than my old water bottle!!'",
+        "'Would buy this headphones again. My husband loves it too.'",
+        "'I love the size.'",
+        "'Would buy this headphones again. The comfort is great. Blu…",
+        "'My husband loves it too. Exactly what I needed. Five stars…",
+        "'The comofrt is okay. Totally worth the money. Nothing spec…",
+        "'Overall, the desk lamp is acceptable. Switch works very we…",
+        "'The noise is perfect. Exactly what I needed. Five stars fo…",
+        "'exactly waht i needed.'",
+        "\"Customer service never answered. I can't say the size is g…",
+        "'I love the noise cancelling. Exactly what I needed. It doe…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X_test": {
+       "r": "['WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL…",
+       "t": "list",
+       "items": [
+        "'WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL.…",
+        "'Five stars for the cleaning. Overall, the coffee maker is …",
+        "'Not worth the money. The grip is useless. Nothing special …",
+        "'Wsate of money.'",
+        "'WOULD BUY THIS OFFICE CHAIR AGAIN.'",
+        "'It does the job. Seat is acceptable for the price!!'",
+        "'Would buy this desk lamp again. Nothing special about the …",
+        "'Would buy this water bottle again.'",
+        "'Nothing special about the screen. The screen is average. O…",
+        "'Would buy this water bottle again. Not flimsy for the pric…",
+        "'Not worth the money. Material stopped working after 20 day…",
+        "'I love the base. Five stars for the cable.'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_train": {
+       "r": "array(['neutral', 'negative', 'positive', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "neutral",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      },
+      "NEGATORS": {
+       "r": "{\"can't\", \"didn't\", \"don't\", 'never', 'no', 'not'}",
+       "t": "set",
+       "items": [
+        "\"can't\"",
+        "\"didn't\"",
+        "\"don't\"",
+        "'never'",
+        "'no'",
+        "'not'"
+       ],
+       "ref": 7
+      },
+      "negated_score": {
+       "r": "negated_score",
+       "t": "function"
+      },
+      "lexicon_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'neutral', 'neut…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "neutral",
+        "neutral",
+        "neutral",
+        "positive",
+        "neutral",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "model_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "model 0.916\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "POSITIVE": {
+       "r": "{'better', 'comfortable', 'excellent', 'fantastic', 'good',…",
+       "t": "set",
+       "items": [
+        "'better'",
+        "'comfortable'",
+        "'excellent'",
+        "'fantastic'",
+        "'good'",
+        "'great'",
+        "'impressive'",
+        "'love'",
+        "'loves'",
+        "'needed'",
+        "'nice'",
+        "'perfect'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "NEGATIVE": {
+       "r": "{'awful', 'bad', 'broke', 'damaged', 'disappointing', 'flim…",
+       "t": "set",
+       "items": [
+        "'awful'",
+        "'bad'",
+        "'broke'",
+        "'damaged'",
+        "'disappointing'",
+        "'flimsy'",
+        "'fragile'",
+        "'hate'",
+        "'late'",
+        "'loud'",
+        "'never'",
+        "'poor'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TOKEN": {
+       "r": "re.compile(\"[a-z']+|[.,!?]\")",
+       "t": "Pattern"
+      },
+      "to_label": {
+       "r": "to_label",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "[{'id': 1, 'product': 'sports watch', 'text': 'Not bad for …",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'product': 'sports watch', 'text': 'Not bad for t…",
+        "{'id': 2, 'product': 'coffee maker', 'text': 'exactly what …",
+        "{'id': 3, 'product': 'office chair', 'text': 'The back supp…",
+        "{'id': 4, 'product': 'office chair', 'text': 'It does the j…",
+        "{'id': 5, 'product': 'sports watch', 'text': 'I expected th…",
+        "{'id': 6, 'product': 'sports watch', 'text': 'i would not b…",
+        "{'id': 7, 'product': 'office chair', 'text': 'I lvoe the ar…",
+        "{'id': 8, 'product': 'phone case', 'text': 'Totally worth t…",
+        "{'id': 9, 'product': 'office chair', 'text': 'Not flimsy fo…",
+        "{'id': 10, 'product': 'phone case', 'text': 'It does the jo…",
+        "{'id': 11, 'product': 'coffee maker', 'text': 'Much better …",
+        "{'id': 12, 'product': 'office chair', 'text': 'Much better …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "texts": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "'It does the job. Much better tahn my old office chair.'",
+        "'I expected the step counter to be flimsy, but no. Five sta…",
+        "'i would not buy this sports watch again.'",
+        "'I lvoe the armrests. Much better than my old office chair.…",
+        "'Totally worth the money. The colour is not loud at all. I …",
+        "'Not flimsy for the price.'",
+        "'It does the job. Nothing special about the grip. Five star…",
+        "'Much better than my old coffee maker. The noise is pretty …",
+        "'Much better than my old office chair. Delivery took 17 day…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "labels": {
+       "r": "array(['positive', 'positive', 'neutral', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['delivery took 11 days. delivery took 28 days. the battery…",
+       "t": "list",
+       "items": [
+        "'delivery took 11 days. delivery took 28 days. the battery …",
+        "'worse than my old water bottle!!'",
+        "'Would buy this headphones again. My husband loves it too.'",
+        "'I love the size.'",
+        "'Would buy this headphones again. The comfort is great. Blu…",
+        "'My husband loves it too. Exactly what I needed. Five stars…",
+        "'The comofrt is okay. Totally worth the money. Nothing spec…",
+        "'Overall, the desk lamp is acceptable. Switch works very we…",
+        "'The noise is perfect. Exactly what I needed. Five stars fo…",
+        "'exactly waht i needed.'",
+        "\"Customer service never answered. I can't say the size is g…",
+        "'I love the noise cancelling. Exactly what I needed. It doe…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X_test": {
+       "r": "['WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL…",
+       "t": "list",
+       "items": [
+        "'WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL.…",
+        "'Five stars for the cleaning. Overall, the coffee maker is …",
+        "'Not worth the money. The grip is useless. Nothing special …",
+        "'Wsate of money.'",
+        "'WOULD BUY THIS OFFICE CHAIR AGAIN.'",
+        "'It does the job. Seat is acceptable for the price!!'",
+        "'Would buy this desk lamp again. Nothing special about the …",
+        "'Would buy this water bottle again.'",
+        "'Nothing special about the screen. The screen is average. O…",
+        "'Would buy this water bottle again. Not flimsy for the pric…",
+        "'Not worth the money. Material stopped working after 20 day…",
+        "'I love the base. Five stars for the cable.'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_train": {
+       "r": "array(['neutral', 'negative', 'positive', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "neutral",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      },
+      "NEGATORS": {
+       "r": "{\"can't\", \"didn't\", \"don't\", 'never', 'no', 'not'}",
+       "t": "set",
+       "items": [
+        "\"can't\"",
+        "\"didn't\"",
+        "\"don't\"",
+        "'never'",
+        "'no'",
+        "'not'"
+       ],
+       "ref": 7
+      },
+      "negated_score": {
+       "r": "negated_score",
+       "t": "function"
+      },
+      "lexicon_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'neutral', 'neut…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "neutral",
+        "neutral",
+        "neutral",
+        "positive",
+        "neutral",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "model_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "groups": {
+       "r": "{'negation': \"\\\\bnot\\\\b|can't\", 'sarcasm': 'great, the|just…",
+       "t": "dict",
+       "items": [
+        "'negation': \"\\\\bnot\\\\b|can't\"",
+        "'sarcasm': 'great, the|just perfect|wonderful, it'"
+       ],
+       "ref": 8
+      }
+     }
+    }
+   ],
+   "out": "model 0.916\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "POSITIVE": {
+       "r": "{'better', 'comfortable', 'excellent', 'fantastic', 'good',…",
+       "t": "set",
+       "items": [
+        "'better'",
+        "'comfortable'",
+        "'excellent'",
+        "'fantastic'",
+        "'good'",
+        "'great'",
+        "'impressive'",
+        "'love'",
+        "'loves'",
+        "'needed'",
+        "'nice'",
+        "'perfect'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "NEGATIVE": {
+       "r": "{'awful', 'bad', 'broke', 'damaged', 'disappointing', 'flim…",
+       "t": "set",
+       "items": [
+        "'awful'",
+        "'bad'",
+        "'broke'",
+        "'damaged'",
+        "'disappointing'",
+        "'flimsy'",
+        "'fragile'",
+        "'hate'",
+        "'late'",
+        "'loud'",
+        "'never'",
+        "'poor'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TOKEN": {
+       "r": "re.compile(\"[a-z']+|[.,!?]\")",
+       "t": "Pattern"
+      },
+      "to_label": {
+       "r": "to_label",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "[{'id': 1, 'product': 'sports watch', 'text': 'Not bad for …",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'product': 'sports watch', 'text': 'Not bad for t…",
+        "{'id': 2, 'product': 'coffee maker', 'text': 'exactly what …",
+        "{'id': 3, 'product': 'office chair', 'text': 'The back supp…",
+        "{'id': 4, 'product': 'office chair', 'text': 'It does the j…",
+        "{'id': 5, 'product': 'sports watch', 'text': 'I expected th…",
+        "{'id': 6, 'product': 'sports watch', 'text': 'i would not b…",
+        "{'id': 7, 'product': 'office chair', 'text': 'I lvoe the ar…",
+        "{'id': 8, 'product': 'phone case', 'text': 'Totally worth t…",
+        "{'id': 9, 'product': 'office chair', 'text': 'Not flimsy fo…",
+        "{'id': 10, 'product': 'phone case', 'text': 'It does the jo…",
+        "{'id': 11, 'product': 'coffee maker', 'text': 'Much better …",
+        "{'id': 12, 'product': 'office chair', 'text': 'Much better …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "texts": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "'It does the job. Much better tahn my old office chair.'",
+        "'I expected the step counter to be flimsy, but no. Five sta…",
+        "'i would not buy this sports watch again.'",
+        "'I lvoe the armrests. Much better than my old office chair.…",
+        "'Totally worth the money. The colour is not loud at all. I …",
+        "'Not flimsy for the price.'",
+        "'It does the job. Nothing special about the grip. Five star…",
+        "'Much better than my old coffee maker. The noise is pretty …",
+        "'Much better than my old office chair. Delivery took 17 day…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "labels": {
+       "r": "array(['positive', 'positive', 'neutral', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['delivery took 11 days. delivery took 28 days. the battery…",
+       "t": "list",
+       "items": [
+        "'delivery took 11 days. delivery took 28 days. the battery …",
+        "'worse than my old water bottle!!'",
+        "'Would buy this headphones again. My husband loves it too.'",
+        "'I love the size.'",
+        "'Would buy this headphones again. The comfort is great. Blu…",
+        "'My husband loves it too. Exactly what I needed. Five stars…",
+        "'The comofrt is okay. Totally worth the money. Nothing spec…",
+        "'Overall, the desk lamp is acceptable. Switch works very we…",
+        "'The noise is perfect. Exactly what I needed. Five stars fo…",
+        "'exactly waht i needed.'",
+        "\"Customer service never answered. I can't say the size is g…",
+        "'I love the noise cancelling. Exactly what I needed. It doe…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X_test": {
+       "r": "['WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL…",
+       "t": "list",
+       "items": [
+        "'WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL.…",
+        "'Five stars for the cleaning. Overall, the coffee maker is …",
+        "'Not worth the money. The grip is useless. Nothing special …",
+        "'Wsate of money.'",
+        "'WOULD BUY THIS OFFICE CHAIR AGAIN.'",
+        "'It does the job. Seat is acceptable for the price!!'",
+        "'Would buy this desk lamp again. Nothing special about the …",
+        "'Would buy this water bottle again.'",
+        "'Nothing special about the screen. The screen is average. O…",
+        "'Would buy this water bottle again. Not flimsy for the pric…",
+        "'Not worth the money. Material stopped working after 20 day…",
+        "'I love the base. Five stars for the cable.'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_train": {
+       "r": "array(['neutral', 'negative', 'positive', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "neutral",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      },
+      "NEGATORS": {
+       "r": "{\"can't\", \"didn't\", \"don't\", 'never', 'no', 'not'}",
+       "t": "set",
+       "items": [
+        "\"can't\"",
+        "\"didn't\"",
+        "\"don't\"",
+        "'never'",
+        "'no'",
+        "'not'"
+       ],
+       "ref": 7
+      },
+      "negated_score": {
+       "r": "negated_score",
+       "t": "function"
+      },
+      "lexicon_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'neutral', 'neut…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "neutral",
+        "neutral",
+        "neutral",
+        "positive",
+        "neutral",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "model_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "groups": {
+       "r": "{'negation': \"\\\\bnot\\\\b|can't\", 'sarcasm': 'great, the|just…",
+       "t": "dict",
+       "items": [
+        "'negation': \"\\\\bnot\\\\b|can't\"",
+        "'sarcasm': 'great, the|just perfect|wonderful, it'"
+       ],
+       "ref": 8
+      },
+      "name": {
+       "r": "'negation'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "\"\\\\bnot\\\\b|can't\"",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "model 0.916\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "POSITIVE": {
+       "r": "{'better', 'comfortable', 'excellent', 'fantastic', 'good',…",
+       "t": "set",
+       "items": [
+        "'better'",
+        "'comfortable'",
+        "'excellent'",
+        "'fantastic'",
+        "'good'",
+        "'great'",
+        "'impressive'",
+        "'love'",
+        "'loves'",
+        "'needed'",
+        "'nice'",
+        "'perfect'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "NEGATIVE": {
+       "r": "{'awful', 'bad', 'broke', 'damaged', 'disappointing', 'flim…",
+       "t": "set",
+       "items": [
+        "'awful'",
+        "'bad'",
+        "'broke'",
+        "'damaged'",
+        "'disappointing'",
+        "'flimsy'",
+        "'fragile'",
+        "'hate'",
+        "'late'",
+        "'loud'",
+        "'never'",
+        "'poor'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TOKEN": {
+       "r": "re.compile(\"[a-z']+|[.,!?]\")",
+       "t": "Pattern"
+      },
+      "to_label": {
+       "r": "to_label",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "[{'id': 1, 'product': 'sports watch', 'text': 'Not bad for …",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'product': 'sports watch', 'text': 'Not bad for t…",
+        "{'id': 2, 'product': 'coffee maker', 'text': 'exactly what …",
+        "{'id': 3, 'product': 'office chair', 'text': 'The back supp…",
+        "{'id': 4, 'product': 'office chair', 'text': 'It does the j…",
+        "{'id': 5, 'product': 'sports watch', 'text': 'I expected th…",
+        "{'id': 6, 'product': 'sports watch', 'text': 'i would not b…",
+        "{'id': 7, 'product': 'office chair', 'text': 'I lvoe the ar…",
+        "{'id': 8, 'product': 'phone case', 'text': 'Totally worth t…",
+        "{'id': 9, 'product': 'office chair', 'text': 'Not flimsy fo…",
+        "{'id': 10, 'product': 'phone case', 'text': 'It does the jo…",
+        "{'id': 11, 'product': 'coffee maker', 'text': 'Much better …",
+        "{'id': 12, 'product': 'office chair', 'text': 'Much better …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "texts": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "'It does the job. Much better tahn my old office chair.'",
+        "'I expected the step counter to be flimsy, but no. Five sta…",
+        "'i would not buy this sports watch again.'",
+        "'I lvoe the armrests. Much better than my old office chair.…",
+        "'Totally worth the money. The colour is not loud at all. I …",
+        "'Not flimsy for the price.'",
+        "'It does the job. Nothing special about the grip. Five star…",
+        "'Much better than my old coffee maker. The noise is pretty …",
+        "'Much better than my old office chair. Delivery took 17 day…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "labels": {
+       "r": "array(['positive', 'positive', 'neutral', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['delivery took 11 days. delivery took 28 days. the battery…",
+       "t": "list",
+       "items": [
+        "'delivery took 11 days. delivery took 28 days. the battery …",
+        "'worse than my old water bottle!!'",
+        "'Would buy this headphones again. My husband loves it too.'",
+        "'I love the size.'",
+        "'Would buy this headphones again. The comfort is great. Blu…",
+        "'My husband loves it too. Exactly what I needed. Five stars…",
+        "'The comofrt is okay. Totally worth the money. Nothing spec…",
+        "'Overall, the desk lamp is acceptable. Switch works very we…",
+        "'The noise is perfect. Exactly what I needed. Five stars fo…",
+        "'exactly waht i needed.'",
+        "\"Customer service never answered. I can't say the size is g…",
+        "'I love the noise cancelling. Exactly what I needed. It doe…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X_test": {
+       "r": "['WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL…",
+       "t": "list",
+       "items": [
+        "'WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL.…",
+        "'Five stars for the cleaning. Overall, the coffee maker is …",
+        "'Not worth the money. The grip is useless. Nothing special …",
+        "'Wsate of money.'",
+        "'WOULD BUY THIS OFFICE CHAIR AGAIN.'",
+        "'It does the job. Seat is acceptable for the price!!'",
+        "'Would buy this desk lamp again. Nothing special about the …",
+        "'Would buy this water bottle again.'",
+        "'Nothing special about the screen. The screen is average. O…",
+        "'Would buy this water bottle again. Not flimsy for the pric…",
+        "'Not worth the money. Material stopped working after 20 day…",
+        "'I love the base. Five stars for the cable.'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_train": {
+       "r": "array(['neutral', 'negative', 'positive', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "neutral",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      },
+      "NEGATORS": {
+       "r": "{\"can't\", \"didn't\", \"don't\", 'never', 'no', 'not'}",
+       "t": "set",
+       "items": [
+        "\"can't\"",
+        "\"didn't\"",
+        "\"don't\"",
+        "'never'",
+        "'no'",
+        "'not'"
+       ],
+       "ref": 7
+      },
+      "negated_score": {
+       "r": "negated_score",
+       "t": "function"
+      },
+      "lexicon_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'neutral', 'neut…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "neutral",
+        "neutral",
+        "neutral",
+        "positive",
+        "neutral",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "model_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "groups": {
+       "r": "{'negation': \"\\\\bnot\\\\b|can't\", 'sarcasm': 'great, the|just…",
+       "t": "dict",
+       "items": [
+        "'negation': \"\\\\bnot\\\\b|can't\"",
+        "'sarcasm': 'great, the|just perfect|wonderful, it'"
+       ],
+       "ref": 8
+      },
+      "name": {
+       "r": "'negation'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "\"\\\\bnot\\\\b|can't\"",
+       "t": "str"
+      },
+      "idx": {
+       "r": "[2, 9, 10, 14, 19, 23, 25, 26, 28, 31, 45, 48, 53, 54, 55, …",
+       "t": "list",
+       "items": [
+        "2",
+        "9",
+        "10",
+        "14",
+        "19",
+        "23",
+        "25",
+        "26",
+        "28",
+        "31",
+        "45",
+        "48",
+        "…"
+       ],
+       "ref": 9
+      }
+     }
+    }
+   ],
+   "out": "model 0.916\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "POSITIVE": {
+       "r": "{'better', 'comfortable', 'excellent', 'fantastic', 'good',…",
+       "t": "set",
+       "items": [
+        "'better'",
+        "'comfortable'",
+        "'excellent'",
+        "'fantastic'",
+        "'good'",
+        "'great'",
+        "'impressive'",
+        "'love'",
+        "'loves'",
+        "'needed'",
+        "'nice'",
+        "'perfect'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "NEGATIVE": {
+       "r": "{'awful', 'bad', 'broke', 'damaged', 'disappointing', 'flim…",
+       "t": "set",
+       "items": [
+        "'awful'",
+        "'bad'",
+        "'broke'",
+        "'damaged'",
+        "'disappointing'",
+        "'flimsy'",
+        "'fragile'",
+        "'hate'",
+        "'late'",
+        "'loud'",
+        "'never'",
+        "'poor'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TOKEN": {
+       "r": "re.compile(\"[a-z']+|[.,!?]\")",
+       "t": "Pattern"
+      },
+      "to_label": {
+       "r": "to_label",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "[{'id': 1, 'product': 'sports watch', 'text': 'Not bad for …",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'product': 'sports watch', 'text': 'Not bad for t…",
+        "{'id': 2, 'product': 'coffee maker', 'text': 'exactly what …",
+        "{'id': 3, 'product': 'office chair', 'text': 'The back supp…",
+        "{'id': 4, 'product': 'office chair', 'text': 'It does the j…",
+        "{'id': 5, 'product': 'sports watch', 'text': 'I expected th…",
+        "{'id': 6, 'product': 'sports watch', 'text': 'i would not b…",
+        "{'id': 7, 'product': 'office chair', 'text': 'I lvoe the ar…",
+        "{'id': 8, 'product': 'phone case', 'text': 'Totally worth t…",
+        "{'id': 9, 'product': 'office chair', 'text': 'Not flimsy fo…",
+        "{'id': 10, 'product': 'phone case', 'text': 'It does the jo…",
+        "{'id': 11, 'product': 'coffee maker', 'text': 'Much better …",
+        "{'id': 12, 'product': 'office chair', 'text': 'Much better …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "texts": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "'It does the job. Much better tahn my old office chair.'",
+        "'I expected the step counter to be flimsy, but no. Five sta…",
+        "'i would not buy this sports watch again.'",
+        "'I lvoe the armrests. Much better than my old office chair.…",
+        "'Totally worth the money. The colour is not loud at all. I …",
+        "'Not flimsy for the price.'",
+        "'It does the job. Nothing special about the grip. Five star…",
+        "'Much better than my old coffee maker. The noise is pretty …",
+        "'Much better than my old office chair. Delivery took 17 day…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "labels": {
+       "r": "array(['positive', 'positive', 'neutral', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['delivery took 11 days. delivery took 28 days. the battery…",
+       "t": "list",
+       "items": [
+        "'delivery took 11 days. delivery took 28 days. the battery …",
+        "'worse than my old water bottle!!'",
+        "'Would buy this headphones again. My husband loves it too.'",
+        "'I love the size.'",
+        "'Would buy this headphones again. The comfort is great. Blu…",
+        "'My husband loves it too. Exactly what I needed. Five stars…",
+        "'The comofrt is okay. Totally worth the money. Nothing spec…",
+        "'Overall, the desk lamp is acceptable. Switch works very we…",
+        "'The noise is perfect. Exactly what I needed. Five stars fo…",
+        "'exactly waht i needed.'",
+        "\"Customer service never answered. I can't say the size is g…",
+        "'I love the noise cancelling. Exactly what I needed. It doe…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X_test": {
+       "r": "['WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL…",
+       "t": "list",
+       "items": [
+        "'WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL.…",
+        "'Five stars for the cleaning. Overall, the coffee maker is …",
+        "'Not worth the money. The grip is useless. Nothing special …",
+        "'Wsate of money.'",
+        "'WOULD BUY THIS OFFICE CHAIR AGAIN.'",
+        "'It does the job. Seat is acceptable for the price!!'",
+        "'Would buy this desk lamp again. Nothing special about the …",
+        "'Would buy this water bottle again.'",
+        "'Nothing special about the screen. The screen is average. O…",
+        "'Would buy this water bottle again. Not flimsy for the pric…",
+        "'Not worth the money. Material stopped working after 20 day…",
+        "'I love the base. Five stars for the cable.'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_train": {
+       "r": "array(['neutral', 'negative', 'positive', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "neutral",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      },
+      "NEGATORS": {
+       "r": "{\"can't\", \"didn't\", \"don't\", 'never', 'no', 'not'}",
+       "t": "set",
+       "items": [
+        "\"can't\"",
+        "\"didn't\"",
+        "\"don't\"",
+        "'never'",
+        "'no'",
+        "'not'"
+       ],
+       "ref": 7
+      },
+      "negated_score": {
+       "r": "negated_score",
+       "t": "function"
+      },
+      "lexicon_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'neutral', 'neut…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "neutral",
+        "neutral",
+        "neutral",
+        "positive",
+        "neutral",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "model_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "groups": {
+       "r": "{'negation': \"\\\\bnot\\\\b|can't\", 'sarcasm': 'great, the|just…",
+       "t": "dict",
+       "items": [
+        "'negation': \"\\\\bnot\\\\b|can't\"",
+        "'sarcasm': 'great, the|just perfect|wonderful, it'"
+       ],
+       "ref": 8
+      },
+      "name": {
+       "r": "'negation'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "\"\\\\bnot\\\\b|can't\"",
+       "t": "str"
+      },
+      "idx": {
+       "r": "[2, 9, 10, 14, 19, 23, 25, 26, 28, 31, 45, 48, 53, 54, 55, …",
+       "t": "list",
+       "items": [
+        "2",
+        "9",
+        "10",
+        "14",
+        "19",
+        "23",
+        "25",
+        "26",
+        "28",
+        "31",
+        "45",
+        "48",
+        "…"
+       ],
+       "ref": 9
+      },
+      "lex": {
+       "r": "0.8267716535433071",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "model 0.916\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "POSITIVE": {
+       "r": "{'better', 'comfortable', 'excellent', 'fantastic', 'good',…",
+       "t": "set",
+       "items": [
+        "'better'",
+        "'comfortable'",
+        "'excellent'",
+        "'fantastic'",
+        "'good'",
+        "'great'",
+        "'impressive'",
+        "'love'",
+        "'loves'",
+        "'needed'",
+        "'nice'",
+        "'perfect'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "NEGATIVE": {
+       "r": "{'awful', 'bad', 'broke', 'damaged', 'disappointing', 'flim…",
+       "t": "set",
+       "items": [
+        "'awful'",
+        "'bad'",
+        "'broke'",
+        "'damaged'",
+        "'disappointing'",
+        "'flimsy'",
+        "'fragile'",
+        "'hate'",
+        "'late'",
+        "'loud'",
+        "'never'",
+        "'poor'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TOKEN": {
+       "r": "re.compile(\"[a-z']+|[.,!?]\")",
+       "t": "Pattern"
+      },
+      "to_label": {
+       "r": "to_label",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "[{'id': 1, 'product': 'sports watch', 'text': 'Not bad for …",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'product': 'sports watch', 'text': 'Not bad for t…",
+        "{'id': 2, 'product': 'coffee maker', 'text': 'exactly what …",
+        "{'id': 3, 'product': 'office chair', 'text': 'The back supp…",
+        "{'id': 4, 'product': 'office chair', 'text': 'It does the j…",
+        "{'id': 5, 'product': 'sports watch', 'text': 'I expected th…",
+        "{'id': 6, 'product': 'sports watch', 'text': 'i would not b…",
+        "{'id': 7, 'product': 'office chair', 'text': 'I lvoe the ar…",
+        "{'id': 8, 'product': 'phone case', 'text': 'Totally worth t…",
+        "{'id': 9, 'product': 'office chair', 'text': 'Not flimsy fo…",
+        "{'id': 10, 'product': 'phone case', 'text': 'It does the jo…",
+        "{'id': 11, 'product': 'coffee maker', 'text': 'Much better …",
+        "{'id': 12, 'product': 'office chair', 'text': 'Much better …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "texts": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "'It does the job. Much better tahn my old office chair.'",
+        "'I expected the step counter to be flimsy, but no. Five sta…",
+        "'i would not buy this sports watch again.'",
+        "'I lvoe the armrests. Much better than my old office chair.…",
+        "'Totally worth the money. The colour is not loud at all. I …",
+        "'Not flimsy for the price.'",
+        "'It does the job. Nothing special about the grip. Five star…",
+        "'Much better than my old coffee maker. The noise is pretty …",
+        "'Much better than my old office chair. Delivery took 17 day…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "labels": {
+       "r": "array(['positive', 'positive', 'neutral', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['delivery took 11 days. delivery took 28 days. the battery…",
+       "t": "list",
+       "items": [
+        "'delivery took 11 days. delivery took 28 days. the battery …",
+        "'worse than my old water bottle!!'",
+        "'Would buy this headphones again. My husband loves it too.'",
+        "'I love the size.'",
+        "'Would buy this headphones again. The comfort is great. Blu…",
+        "'My husband loves it too. Exactly what I needed. Five stars…",
+        "'The comofrt is okay. Totally worth the money. Nothing spec…",
+        "'Overall, the desk lamp is acceptable. Switch works very we…",
+        "'The noise is perfect. Exactly what I needed. Five stars fo…",
+        "'exactly waht i needed.'",
+        "\"Customer service never answered. I can't say the size is g…",
+        "'I love the noise cancelling. Exactly what I needed. It doe…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X_test": {
+       "r": "['WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL…",
+       "t": "list",
+       "items": [
+        "'WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL.…",
+        "'Five stars for the cleaning. Overall, the coffee maker is …",
+        "'Not worth the money. The grip is useless. Nothing special …",
+        "'Wsate of money.'",
+        "'WOULD BUY THIS OFFICE CHAIR AGAIN.'",
+        "'It does the job. Seat is acceptable for the price!!'",
+        "'Would buy this desk lamp again. Nothing special about the …",
+        "'Would buy this water bottle again.'",
+        "'Nothing special about the screen. The screen is average. O…",
+        "'Would buy this water bottle again. Not flimsy for the pric…",
+        "'Not worth the money. Material stopped working after 20 day…",
+        "'I love the base. Five stars for the cable.'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_train": {
+       "r": "array(['neutral', 'negative', 'positive', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "neutral",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      },
+      "NEGATORS": {
+       "r": "{\"can't\", \"didn't\", \"don't\", 'never', 'no', 'not'}",
+       "t": "set",
+       "items": [
+        "\"can't\"",
+        "\"didn't\"",
+        "\"don't\"",
+        "'never'",
+        "'no'",
+        "'not'"
+       ],
+       "ref": 7
+      },
+      "negated_score": {
+       "r": "negated_score",
+       "t": "function"
+      },
+      "lexicon_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'neutral', 'neut…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "neutral",
+        "neutral",
+        "neutral",
+        "positive",
+        "neutral",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "model_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "groups": {
+       "r": "{'negation': \"\\\\bnot\\\\b|can't\", 'sarcasm': 'great, the|just…",
+       "t": "dict",
+       "items": [
+        "'negation': \"\\\\bnot\\\\b|can't\"",
+        "'sarcasm': 'great, the|just perfect|wonderful, it'"
+       ],
+       "ref": 8
+      },
+      "name": {
+       "r": "'negation'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "\"\\\\bnot\\\\b|can't\"",
+       "t": "str"
+      },
+      "idx": {
+       "r": "[2, 9, 10, 14, 19, 23, 25, 26, 28, 31, 45, 48, 53, 54, 55, …",
+       "t": "list",
+       "items": [
+        "2",
+        "9",
+        "10",
+        "14",
+        "19",
+        "23",
+        "25",
+        "26",
+        "28",
+        "31",
+        "45",
+        "48",
+        "…"
+       ],
+       "ref": 9
+      },
+      "lex": {
+       "r": "0.8267716535433071",
+       "t": "float64"
+      },
+      "mod": {
+       "r": "0.984251968503937",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "model 0.916\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "POSITIVE": {
+       "r": "{'better', 'comfortable', 'excellent', 'fantastic', 'good',…",
+       "t": "set",
+       "items": [
+        "'better'",
+        "'comfortable'",
+        "'excellent'",
+        "'fantastic'",
+        "'good'",
+        "'great'",
+        "'impressive'",
+        "'love'",
+        "'loves'",
+        "'needed'",
+        "'nice'",
+        "'perfect'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "NEGATIVE": {
+       "r": "{'awful', 'bad', 'broke', 'damaged', 'disappointing', 'flim…",
+       "t": "set",
+       "items": [
+        "'awful'",
+        "'bad'",
+        "'broke'",
+        "'damaged'",
+        "'disappointing'",
+        "'flimsy'",
+        "'fragile'",
+        "'hate'",
+        "'late'",
+        "'loud'",
+        "'never'",
+        "'poor'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TOKEN": {
+       "r": "re.compile(\"[a-z']+|[.,!?]\")",
+       "t": "Pattern"
+      },
+      "to_label": {
+       "r": "to_label",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "[{'id': 1, 'product': 'sports watch', 'text': 'Not bad for …",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'product': 'sports watch', 'text': 'Not bad for t…",
+        "{'id': 2, 'product': 'coffee maker', 'text': 'exactly what …",
+        "{'id': 3, 'product': 'office chair', 'text': 'The back supp…",
+        "{'id': 4, 'product': 'office chair', 'text': 'It does the j…",
+        "{'id': 5, 'product': 'sports watch', 'text': 'I expected th…",
+        "{'id': 6, 'product': 'sports watch', 'text': 'i would not b…",
+        "{'id': 7, 'product': 'office chair', 'text': 'I lvoe the ar…",
+        "{'id': 8, 'product': 'phone case', 'text': 'Totally worth t…",
+        "{'id': 9, 'product': 'office chair', 'text': 'Not flimsy fo…",
+        "{'id': 10, 'product': 'phone case', 'text': 'It does the jo…",
+        "{'id': 11, 'product': 'coffee maker', 'text': 'Much better …",
+        "{'id': 12, 'product': 'office chair', 'text': 'Much better …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "texts": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "'It does the job. Much better tahn my old office chair.'",
+        "'I expected the step counter to be flimsy, but no. Five sta…",
+        "'i would not buy this sports watch again.'",
+        "'I lvoe the armrests. Much better than my old office chair.…",
+        "'Totally worth the money. The colour is not loud at all. I …",
+        "'Not flimsy for the price.'",
+        "'It does the job. Nothing special about the grip. Five star…",
+        "'Much better than my old coffee maker. The noise is pretty …",
+        "'Much better than my old office chair. Delivery took 17 day…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "labels": {
+       "r": "array(['positive', 'positive', 'neutral', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['delivery took 11 days. delivery took 28 days. the battery…",
+       "t": "list",
+       "items": [
+        "'delivery took 11 days. delivery took 28 days. the battery …",
+        "'worse than my old water bottle!!'",
+        "'Would buy this headphones again. My husband loves it too.'",
+        "'I love the size.'",
+        "'Would buy this headphones again. The comfort is great. Blu…",
+        "'My husband loves it too. Exactly what I needed. Five stars…",
+        "'The comofrt is okay. Totally worth the money. Nothing spec…",
+        "'Overall, the desk lamp is acceptable. Switch works very we…",
+        "'The noise is perfect. Exactly what I needed. Five stars fo…",
+        "'exactly waht i needed.'",
+        "\"Customer service never answered. I can't say the size is g…",
+        "'I love the noise cancelling. Exactly what I needed. It doe…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X_test": {
+       "r": "['WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL…",
+       "t": "list",
+       "items": [
+        "'WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL.…",
+        "'Five stars for the cleaning. Overall, the coffee maker is …",
+        "'Not worth the money. The grip is useless. Nothing special …",
+        "'Wsate of money.'",
+        "'WOULD BUY THIS OFFICE CHAIR AGAIN.'",
+        "'It does the job. Seat is acceptable for the price!!'",
+        "'Would buy this desk lamp again. Nothing special about the …",
+        "'Would buy this water bottle again.'",
+        "'Nothing special about the screen. The screen is average. O…",
+        "'Would buy this water bottle again. Not flimsy for the pric…",
+        "'Not worth the money. Material stopped working after 20 day…",
+        "'I love the base. Five stars for the cable.'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_train": {
+       "r": "array(['neutral', 'negative', 'positive', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "neutral",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      },
+      "NEGATORS": {
+       "r": "{\"can't\", \"didn't\", \"don't\", 'never', 'no', 'not'}",
+       "t": "set",
+       "items": [
+        "\"can't\"",
+        "\"didn't\"",
+        "\"don't\"",
+        "'never'",
+        "'no'",
+        "'not'"
+       ],
+       "ref": 7
+      },
+      "negated_score": {
+       "r": "negated_score",
+       "t": "function"
+      },
+      "lexicon_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'neutral', 'neut…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "neutral",
+        "neutral",
+        "neutral",
+        "positive",
+        "neutral",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "model_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "groups": {
+       "r": "{'negation': \"\\\\bnot\\\\b|can't\", 'sarcasm': 'great, the|just…",
+       "t": "dict",
+       "items": [
+        "'negation': \"\\\\bnot\\\\b|can't\"",
+        "'sarcasm': 'great, the|just perfect|wonderful, it'"
+       ],
+       "ref": 8
+      },
+      "name": {
+       "r": "'negation'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "\"\\\\bnot\\\\b|can't\"",
+       "t": "str"
+      },
+      "idx": {
+       "r": "[2, 9, 10, 14, 19, 23, 25, 26, 28, 31, 45, 48, 53, 54, 55, …",
+       "t": "list",
+       "items": [
+        "2",
+        "9",
+        "10",
+        "14",
+        "19",
+        "23",
+        "25",
+        "26",
+        "28",
+        "31",
+        "45",
+        "48",
+        "…"
+       ],
+       "ref": 9
+      },
+      "lex": {
+       "r": "0.8267716535433071",
+       "t": "float64"
+      },
+      "mod": {
+       "r": "0.984251968503937",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "model 0.916\nnegation 127 0.827 0.984\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "POSITIVE": {
+       "r": "{'better', 'comfortable', 'excellent', 'fantastic', 'good',…",
+       "t": "set",
+       "items": [
+        "'better'",
+        "'comfortable'",
+        "'excellent'",
+        "'fantastic'",
+        "'good'",
+        "'great'",
+        "'impressive'",
+        "'love'",
+        "'loves'",
+        "'needed'",
+        "'nice'",
+        "'perfect'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "NEGATIVE": {
+       "r": "{'awful', 'bad', 'broke', 'damaged', 'disappointing', 'flim…",
+       "t": "set",
+       "items": [
+        "'awful'",
+        "'bad'",
+        "'broke'",
+        "'damaged'",
+        "'disappointing'",
+        "'flimsy'",
+        "'fragile'",
+        "'hate'",
+        "'late'",
+        "'loud'",
+        "'never'",
+        "'poor'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TOKEN": {
+       "r": "re.compile(\"[a-z']+|[.,!?]\")",
+       "t": "Pattern"
+      },
+      "to_label": {
+       "r": "to_label",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "[{'id': 1, 'product': 'sports watch', 'text': 'Not bad for …",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'product': 'sports watch', 'text': 'Not bad for t…",
+        "{'id': 2, 'product': 'coffee maker', 'text': 'exactly what …",
+        "{'id': 3, 'product': 'office chair', 'text': 'The back supp…",
+        "{'id': 4, 'product': 'office chair', 'text': 'It does the j…",
+        "{'id': 5, 'product': 'sports watch', 'text': 'I expected th…",
+        "{'id': 6, 'product': 'sports watch', 'text': 'i would not b…",
+        "{'id': 7, 'product': 'office chair', 'text': 'I lvoe the ar…",
+        "{'id': 8, 'product': 'phone case', 'text': 'Totally worth t…",
+        "{'id': 9, 'product': 'office chair', 'text': 'Not flimsy fo…",
+        "{'id': 10, 'product': 'phone case', 'text': 'It does the jo…",
+        "{'id': 11, 'product': 'coffee maker', 'text': 'Much better …",
+        "{'id': 12, 'product': 'office chair', 'text': 'Much better …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "texts": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "'It does the job. Much better tahn my old office chair.'",
+        "'I expected the step counter to be flimsy, but no. Five sta…",
+        "'i would not buy this sports watch again.'",
+        "'I lvoe the armrests. Much better than my old office chair.…",
+        "'Totally worth the money. The colour is not loud at all. I …",
+        "'Not flimsy for the price.'",
+        "'It does the job. Nothing special about the grip. Five star…",
+        "'Much better than my old coffee maker. The noise is pretty …",
+        "'Much better than my old office chair. Delivery took 17 day…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "labels": {
+       "r": "array(['positive', 'positive', 'neutral', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['delivery took 11 days. delivery took 28 days. the battery…",
+       "t": "list",
+       "items": [
+        "'delivery took 11 days. delivery took 28 days. the battery …",
+        "'worse than my old water bottle!!'",
+        "'Would buy this headphones again. My husband loves it too.'",
+        "'I love the size.'",
+        "'Would buy this headphones again. The comfort is great. Blu…",
+        "'My husband loves it too. Exactly what I needed. Five stars…",
+        "'The comofrt is okay. Totally worth the money. Nothing spec…",
+        "'Overall, the desk lamp is acceptable. Switch works very we…",
+        "'The noise is perfect. Exactly what I needed. Five stars fo…",
+        "'exactly waht i needed.'",
+        "\"Customer service never answered. I can't say the size is g…",
+        "'I love the noise cancelling. Exactly what I needed. It doe…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X_test": {
+       "r": "['WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL…",
+       "t": "list",
+       "items": [
+        "'WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL.…",
+        "'Five stars for the cleaning. Overall, the coffee maker is …",
+        "'Not worth the money. The grip is useless. Nothing special …",
+        "'Wsate of money.'",
+        "'WOULD BUY THIS OFFICE CHAIR AGAIN.'",
+        "'It does the job. Seat is acceptable for the price!!'",
+        "'Would buy this desk lamp again. Nothing special about the …",
+        "'Would buy this water bottle again.'",
+        "'Nothing special about the screen. The screen is average. O…",
+        "'Would buy this water bottle again. Not flimsy for the pric…",
+        "'Not worth the money. Material stopped working after 20 day…",
+        "'I love the base. Five stars for the cable.'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_train": {
+       "r": "array(['neutral', 'negative', 'positive', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "neutral",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      },
+      "NEGATORS": {
+       "r": "{\"can't\", \"didn't\", \"don't\", 'never', 'no', 'not'}",
+       "t": "set",
+       "items": [
+        "\"can't\"",
+        "\"didn't\"",
+        "\"don't\"",
+        "'never'",
+        "'no'",
+        "'not'"
+       ],
+       "ref": 7
+      },
+      "negated_score": {
+       "r": "negated_score",
+       "t": "function"
+      },
+      "lexicon_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'neutral', 'neut…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "neutral",
+        "neutral",
+        "neutral",
+        "positive",
+        "neutral",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "model_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "groups": {
+       "r": "{'negation': \"\\\\bnot\\\\b|can't\", 'sarcasm': 'great, the|just…",
+       "t": "dict",
+       "items": [
+        "'negation': \"\\\\bnot\\\\b|can't\"",
+        "'sarcasm': 'great, the|just perfect|wonderful, it'"
+       ],
+       "ref": 8
+      },
+      "name": {
+       "r": "'sarcasm'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'great, the|just perfect|wonderful, it'",
+       "t": "str"
+      },
+      "idx": {
+       "r": "[2, 9, 10, 14, 19, 23, 25, 26, 28, 31, 45, 48, 53, 54, 55, …",
+       "t": "list",
+       "items": [
+        "2",
+        "9",
+        "10",
+        "14",
+        "19",
+        "23",
+        "25",
+        "26",
+        "28",
+        "31",
+        "45",
+        "48",
+        "…"
+       ],
+       "ref": 9
+      },
+      "lex": {
+       "r": "0.8267716535433071",
+       "t": "float64"
+      },
+      "mod": {
+       "r": "0.984251968503937",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "model 0.916\nnegation 127 0.827 0.984\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "POSITIVE": {
+       "r": "{'better', 'comfortable', 'excellent', 'fantastic', 'good',…",
+       "t": "set",
+       "items": [
+        "'better'",
+        "'comfortable'",
+        "'excellent'",
+        "'fantastic'",
+        "'good'",
+        "'great'",
+        "'impressive'",
+        "'love'",
+        "'loves'",
+        "'needed'",
+        "'nice'",
+        "'perfect'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "NEGATIVE": {
+       "r": "{'awful', 'bad', 'broke', 'damaged', 'disappointing', 'flim…",
+       "t": "set",
+       "items": [
+        "'awful'",
+        "'bad'",
+        "'broke'",
+        "'damaged'",
+        "'disappointing'",
+        "'flimsy'",
+        "'fragile'",
+        "'hate'",
+        "'late'",
+        "'loud'",
+        "'never'",
+        "'poor'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TOKEN": {
+       "r": "re.compile(\"[a-z']+|[.,!?]\")",
+       "t": "Pattern"
+      },
+      "to_label": {
+       "r": "to_label",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "[{'id': 1, 'product': 'sports watch', 'text': 'Not bad for …",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'product': 'sports watch', 'text': 'Not bad for t…",
+        "{'id': 2, 'product': 'coffee maker', 'text': 'exactly what …",
+        "{'id': 3, 'product': 'office chair', 'text': 'The back supp…",
+        "{'id': 4, 'product': 'office chair', 'text': 'It does the j…",
+        "{'id': 5, 'product': 'sports watch', 'text': 'I expected th…",
+        "{'id': 6, 'product': 'sports watch', 'text': 'i would not b…",
+        "{'id': 7, 'product': 'office chair', 'text': 'I lvoe the ar…",
+        "{'id': 8, 'product': 'phone case', 'text': 'Totally worth t…",
+        "{'id': 9, 'product': 'office chair', 'text': 'Not flimsy fo…",
+        "{'id': 10, 'product': 'phone case', 'text': 'It does the jo…",
+        "{'id': 11, 'product': 'coffee maker', 'text': 'Much better …",
+        "{'id': 12, 'product': 'office chair', 'text': 'Much better …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "texts": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "'It does the job. Much better tahn my old office chair.'",
+        "'I expected the step counter to be flimsy, but no. Five sta…",
+        "'i would not buy this sports watch again.'",
+        "'I lvoe the armrests. Much better than my old office chair.…",
+        "'Totally worth the money. The colour is not loud at all. I …",
+        "'Not flimsy for the price.'",
+        "'It does the job. Nothing special about the grip. Five star…",
+        "'Much better than my old coffee maker. The noise is pretty …",
+        "'Much better than my old office chair. Delivery took 17 day…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "labels": {
+       "r": "array(['positive', 'positive', 'neutral', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['delivery took 11 days. delivery took 28 days. the battery…",
+       "t": "list",
+       "items": [
+        "'delivery took 11 days. delivery took 28 days. the battery …",
+        "'worse than my old water bottle!!'",
+        "'Would buy this headphones again. My husband loves it too.'",
+        "'I love the size.'",
+        "'Would buy this headphones again. The comfort is great. Blu…",
+        "'My husband loves it too. Exactly what I needed. Five stars…",
+        "'The comofrt is okay. Totally worth the money. Nothing spec…",
+        "'Overall, the desk lamp is acceptable. Switch works very we…",
+        "'The noise is perfect. Exactly what I needed. Five stars fo…",
+        "'exactly waht i needed.'",
+        "\"Customer service never answered. I can't say the size is g…",
+        "'I love the noise cancelling. Exactly what I needed. It doe…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X_test": {
+       "r": "['WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL…",
+       "t": "list",
+       "items": [
+        "'WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL.…",
+        "'Five stars for the cleaning. Overall, the coffee maker is …",
+        "'Not worth the money. The grip is useless. Nothing special …",
+        "'Wsate of money.'",
+        "'WOULD BUY THIS OFFICE CHAIR AGAIN.'",
+        "'It does the job. Seat is acceptable for the price!!'",
+        "'Would buy this desk lamp again. Nothing special about the …",
+        "'Would buy this water bottle again.'",
+        "'Nothing special about the screen. The screen is average. O…",
+        "'Would buy this water bottle again. Not flimsy for the pric…",
+        "'Not worth the money. Material stopped working after 20 day…",
+        "'I love the base. Five stars for the cable.'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_train": {
+       "r": "array(['neutral', 'negative', 'positive', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "neutral",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      },
+      "NEGATORS": {
+       "r": "{\"can't\", \"didn't\", \"don't\", 'never', 'no', 'not'}",
+       "t": "set",
+       "items": [
+        "\"can't\"",
+        "\"didn't\"",
+        "\"don't\"",
+        "'never'",
+        "'no'",
+        "'not'"
+       ],
+       "ref": 7
+      },
+      "negated_score": {
+       "r": "negated_score",
+       "t": "function"
+      },
+      "lexicon_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'neutral', 'neut…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "neutral",
+        "neutral",
+        "neutral",
+        "positive",
+        "neutral",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "model_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "groups": {
+       "r": "{'negation': \"\\\\bnot\\\\b|can't\", 'sarcasm': 'great, the|just…",
+       "t": "dict",
+       "items": [
+        "'negation': \"\\\\bnot\\\\b|can't\"",
+        "'sarcasm': 'great, the|just perfect|wonderful, it'"
+       ],
+       "ref": 8
+      },
+      "name": {
+       "r": "'sarcasm'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'great, the|just perfect|wonderful, it'",
+       "t": "str"
+      },
+      "idx": {
+       "r": "[14, 24, 89, 139, 183, 186, 201, 271, 292, 338, 343, 371, 3…",
+       "t": "list",
+       "items": [
+        "14",
+        "24",
+        "89",
+        "139",
+        "183",
+        "186",
+        "201",
+        "271",
+        "292",
+        "338",
+        "343",
+        "371",
+        "…"
+       ],
+       "ref": 9
+      },
+      "lex": {
+       "r": "0.8267716535433071",
+       "t": "float64"
+      },
+      "mod": {
+       "r": "0.984251968503937",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "model 0.916\nnegation 127 0.827 0.984\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "POSITIVE": {
+       "r": "{'better', 'comfortable', 'excellent', 'fantastic', 'good',…",
+       "t": "set",
+       "items": [
+        "'better'",
+        "'comfortable'",
+        "'excellent'",
+        "'fantastic'",
+        "'good'",
+        "'great'",
+        "'impressive'",
+        "'love'",
+        "'loves'",
+        "'needed'",
+        "'nice'",
+        "'perfect'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "NEGATIVE": {
+       "r": "{'awful', 'bad', 'broke', 'damaged', 'disappointing', 'flim…",
+       "t": "set",
+       "items": [
+        "'awful'",
+        "'bad'",
+        "'broke'",
+        "'damaged'",
+        "'disappointing'",
+        "'flimsy'",
+        "'fragile'",
+        "'hate'",
+        "'late'",
+        "'loud'",
+        "'never'",
+        "'poor'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TOKEN": {
+       "r": "re.compile(\"[a-z']+|[.,!?]\")",
+       "t": "Pattern"
+      },
+      "to_label": {
+       "r": "to_label",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "[{'id': 1, 'product': 'sports watch', 'text': 'Not bad for …",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'product': 'sports watch', 'text': 'Not bad for t…",
+        "{'id': 2, 'product': 'coffee maker', 'text': 'exactly what …",
+        "{'id': 3, 'product': 'office chair', 'text': 'The back supp…",
+        "{'id': 4, 'product': 'office chair', 'text': 'It does the j…",
+        "{'id': 5, 'product': 'sports watch', 'text': 'I expected th…",
+        "{'id': 6, 'product': 'sports watch', 'text': 'i would not b…",
+        "{'id': 7, 'product': 'office chair', 'text': 'I lvoe the ar…",
+        "{'id': 8, 'product': 'phone case', 'text': 'Totally worth t…",
+        "{'id': 9, 'product': 'office chair', 'text': 'Not flimsy fo…",
+        "{'id': 10, 'product': 'phone case', 'text': 'It does the jo…",
+        "{'id': 11, 'product': 'coffee maker', 'text': 'Much better …",
+        "{'id': 12, 'product': 'office chair', 'text': 'Much better …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "texts": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "'It does the job. Much better tahn my old office chair.'",
+        "'I expected the step counter to be flimsy, but no. Five sta…",
+        "'i would not buy this sports watch again.'",
+        "'I lvoe the armrests. Much better than my old office chair.…",
+        "'Totally worth the money. The colour is not loud at all. I …",
+        "'Not flimsy for the price.'",
+        "'It does the job. Nothing special about the grip. Five star…",
+        "'Much better than my old coffee maker. The noise is pretty …",
+        "'Much better than my old office chair. Delivery took 17 day…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "labels": {
+       "r": "array(['positive', 'positive', 'neutral', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['delivery took 11 days. delivery took 28 days. the battery…",
+       "t": "list",
+       "items": [
+        "'delivery took 11 days. delivery took 28 days. the battery …",
+        "'worse than my old water bottle!!'",
+        "'Would buy this headphones again. My husband loves it too.'",
+        "'I love the size.'",
+        "'Would buy this headphones again. The comfort is great. Blu…",
+        "'My husband loves it too. Exactly what I needed. Five stars…",
+        "'The comofrt is okay. Totally worth the money. Nothing spec…",
+        "'Overall, the desk lamp is acceptable. Switch works very we…",
+        "'The noise is perfect. Exactly what I needed. Five stars fo…",
+        "'exactly waht i needed.'",
+        "\"Customer service never answered. I can't say the size is g…",
+        "'I love the noise cancelling. Exactly what I needed. It doe…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X_test": {
+       "r": "['WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL…",
+       "t": "list",
+       "items": [
+        "'WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL.…",
+        "'Five stars for the cleaning. Overall, the coffee maker is …",
+        "'Not worth the money. The grip is useless. Nothing special …",
+        "'Wsate of money.'",
+        "'WOULD BUY THIS OFFICE CHAIR AGAIN.'",
+        "'It does the job. Seat is acceptable for the price!!'",
+        "'Would buy this desk lamp again. Nothing special about the …",
+        "'Would buy this water bottle again.'",
+        "'Nothing special about the screen. The screen is average. O…",
+        "'Would buy this water bottle again. Not flimsy for the pric…",
+        "'Not worth the money. Material stopped working after 20 day…",
+        "'I love the base. Five stars for the cable.'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_train": {
+       "r": "array(['neutral', 'negative', 'positive', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "neutral",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      },
+      "NEGATORS": {
+       "r": "{\"can't\", \"didn't\", \"don't\", 'never', 'no', 'not'}",
+       "t": "set",
+       "items": [
+        "\"can't\"",
+        "\"didn't\"",
+        "\"don't\"",
+        "'never'",
+        "'no'",
+        "'not'"
+       ],
+       "ref": 7
+      },
+      "negated_score": {
+       "r": "negated_score",
+       "t": "function"
+      },
+      "lexicon_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'neutral', 'neut…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "neutral",
+        "neutral",
+        "neutral",
+        "positive",
+        "neutral",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "model_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "groups": {
+       "r": "{'negation': \"\\\\bnot\\\\b|can't\", 'sarcasm': 'great, the|just…",
+       "t": "dict",
+       "items": [
+        "'negation': \"\\\\bnot\\\\b|can't\"",
+        "'sarcasm': 'great, the|just perfect|wonderful, it'"
+       ],
+       "ref": 8
+      },
+      "name": {
+       "r": "'sarcasm'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'great, the|just perfect|wonderful, it'",
+       "t": "str"
+      },
+      "idx": {
+       "r": "[14, 24, 89, 139, 183, 186, 201, 271, 292, 338, 343, 371, 3…",
+       "t": "list",
+       "items": [
+        "14",
+        "24",
+        "89",
+        "139",
+        "183",
+        "186",
+        "201",
+        "271",
+        "292",
+        "338",
+        "343",
+        "371",
+        "…"
+       ],
+       "ref": 9
+      },
+      "lex": {
+       "r": "0.7647058823529411",
+       "t": "float64"
+      },
+      "mod": {
+       "r": "0.984251968503937",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "model 0.916\nnegation 127 0.827 0.984\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "POSITIVE": {
+       "r": "{'better', 'comfortable', 'excellent', 'fantastic', 'good',…",
+       "t": "set",
+       "items": [
+        "'better'",
+        "'comfortable'",
+        "'excellent'",
+        "'fantastic'",
+        "'good'",
+        "'great'",
+        "'impressive'",
+        "'love'",
+        "'loves'",
+        "'needed'",
+        "'nice'",
+        "'perfect'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "NEGATIVE": {
+       "r": "{'awful', 'bad', 'broke', 'damaged', 'disappointing', 'flim…",
+       "t": "set",
+       "items": [
+        "'awful'",
+        "'bad'",
+        "'broke'",
+        "'damaged'",
+        "'disappointing'",
+        "'flimsy'",
+        "'fragile'",
+        "'hate'",
+        "'late'",
+        "'loud'",
+        "'never'",
+        "'poor'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TOKEN": {
+       "r": "re.compile(\"[a-z']+|[.,!?]\")",
+       "t": "Pattern"
+      },
+      "to_label": {
+       "r": "to_label",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "[{'id': 1, 'product': 'sports watch', 'text': 'Not bad for …",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'product': 'sports watch', 'text': 'Not bad for t…",
+        "{'id': 2, 'product': 'coffee maker', 'text': 'exactly what …",
+        "{'id': 3, 'product': 'office chair', 'text': 'The back supp…",
+        "{'id': 4, 'product': 'office chair', 'text': 'It does the j…",
+        "{'id': 5, 'product': 'sports watch', 'text': 'I expected th…",
+        "{'id': 6, 'product': 'sports watch', 'text': 'i would not b…",
+        "{'id': 7, 'product': 'office chair', 'text': 'I lvoe the ar…",
+        "{'id': 8, 'product': 'phone case', 'text': 'Totally worth t…",
+        "{'id': 9, 'product': 'office chair', 'text': 'Not flimsy fo…",
+        "{'id': 10, 'product': 'phone case', 'text': 'It does the jo…",
+        "{'id': 11, 'product': 'coffee maker', 'text': 'Much better …",
+        "{'id': 12, 'product': 'office chair', 'text': 'Much better …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "texts": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "'It does the job. Much better tahn my old office chair.'",
+        "'I expected the step counter to be flimsy, but no. Five sta…",
+        "'i would not buy this sports watch again.'",
+        "'I lvoe the armrests. Much better than my old office chair.…",
+        "'Totally worth the money. The colour is not loud at all. I …",
+        "'Not flimsy for the price.'",
+        "'It does the job. Nothing special about the grip. Five star…",
+        "'Much better than my old coffee maker. The noise is pretty …",
+        "'Much better than my old office chair. Delivery took 17 day…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "labels": {
+       "r": "array(['positive', 'positive', 'neutral', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['delivery took 11 days. delivery took 28 days. the battery…",
+       "t": "list",
+       "items": [
+        "'delivery took 11 days. delivery took 28 days. the battery …",
+        "'worse than my old water bottle!!'",
+        "'Would buy this headphones again. My husband loves it too.'",
+        "'I love the size.'",
+        "'Would buy this headphones again. The comfort is great. Blu…",
+        "'My husband loves it too. Exactly what I needed. Five stars…",
+        "'The comofrt is okay. Totally worth the money. Nothing spec…",
+        "'Overall, the desk lamp is acceptable. Switch works very we…",
+        "'The noise is perfect. Exactly what I needed. Five stars fo…",
+        "'exactly waht i needed.'",
+        "\"Customer service never answered. I can't say the size is g…",
+        "'I love the noise cancelling. Exactly what I needed. It doe…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X_test": {
+       "r": "['WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL…",
+       "t": "list",
+       "items": [
+        "'WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL.…",
+        "'Five stars for the cleaning. Overall, the coffee maker is …",
+        "'Not worth the money. The grip is useless. Nothing special …",
+        "'Wsate of money.'",
+        "'WOULD BUY THIS OFFICE CHAIR AGAIN.'",
+        "'It does the job. Seat is acceptable for the price!!'",
+        "'Would buy this desk lamp again. Nothing special about the …",
+        "'Would buy this water bottle again.'",
+        "'Nothing special about the screen. The screen is average. O…",
+        "'Would buy this water bottle again. Not flimsy for the pric…",
+        "'Not worth the money. Material stopped working after 20 day…",
+        "'I love the base. Five stars for the cable.'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_train": {
+       "r": "array(['neutral', 'negative', 'positive', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "neutral",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      },
+      "NEGATORS": {
+       "r": "{\"can't\", \"didn't\", \"don't\", 'never', 'no', 'not'}",
+       "t": "set",
+       "items": [
+        "\"can't\"",
+        "\"didn't\"",
+        "\"don't\"",
+        "'never'",
+        "'no'",
+        "'not'"
+       ],
+       "ref": 7
+      },
+      "negated_score": {
+       "r": "negated_score",
+       "t": "function"
+      },
+      "lexicon_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'neutral', 'neut…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "neutral",
+        "neutral",
+        "neutral",
+        "positive",
+        "neutral",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "model_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "groups": {
+       "r": "{'negation': \"\\\\bnot\\\\b|can't\", 'sarcasm': 'great, the|just…",
+       "t": "dict",
+       "items": [
+        "'negation': \"\\\\bnot\\\\b|can't\"",
+        "'sarcasm': 'great, the|just perfect|wonderful, it'"
+       ],
+       "ref": 8
+      },
+      "name": {
+       "r": "'sarcasm'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'great, the|just perfect|wonderful, it'",
+       "t": "str"
+      },
+      "idx": {
+       "r": "[14, 24, 89, 139, 183, 186, 201, 271, 292, 338, 343, 371, 3…",
+       "t": "list",
+       "items": [
+        "14",
+        "24",
+        "89",
+        "139",
+        "183",
+        "186",
+        "201",
+        "271",
+        "292",
+        "338",
+        "343",
+        "371",
+        "…"
+       ],
+       "ref": 9
+      },
+      "lex": {
+       "r": "0.7647058823529411",
+       "t": "float64"
+      },
+      "mod": {
+       "r": "1.0",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "model 0.916\nnegation 127 0.827 0.984\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "POSITIVE": {
+       "r": "{'better', 'comfortable', 'excellent', 'fantastic', 'good',…",
+       "t": "set",
+       "items": [
+        "'better'",
+        "'comfortable'",
+        "'excellent'",
+        "'fantastic'",
+        "'good'",
+        "'great'",
+        "'impressive'",
+        "'love'",
+        "'loves'",
+        "'needed'",
+        "'nice'",
+        "'perfect'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "NEGATIVE": {
+       "r": "{'awful', 'bad', 'broke', 'damaged', 'disappointing', 'flim…",
+       "t": "set",
+       "items": [
+        "'awful'",
+        "'bad'",
+        "'broke'",
+        "'damaged'",
+        "'disappointing'",
+        "'flimsy'",
+        "'fragile'",
+        "'hate'",
+        "'late'",
+        "'loud'",
+        "'never'",
+        "'poor'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TOKEN": {
+       "r": "re.compile(\"[a-z']+|[.,!?]\")",
+       "t": "Pattern"
+      },
+      "to_label": {
+       "r": "to_label",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "[{'id': 1, 'product': 'sports watch', 'text': 'Not bad for …",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'product': 'sports watch', 'text': 'Not bad for t…",
+        "{'id': 2, 'product': 'coffee maker', 'text': 'exactly what …",
+        "{'id': 3, 'product': 'office chair', 'text': 'The back supp…",
+        "{'id': 4, 'product': 'office chair', 'text': 'It does the j…",
+        "{'id': 5, 'product': 'sports watch', 'text': 'I expected th…",
+        "{'id': 6, 'product': 'sports watch', 'text': 'i would not b…",
+        "{'id': 7, 'product': 'office chair', 'text': 'I lvoe the ar…",
+        "{'id': 8, 'product': 'phone case', 'text': 'Totally worth t…",
+        "{'id': 9, 'product': 'office chair', 'text': 'Not flimsy fo…",
+        "{'id': 10, 'product': 'phone case', 'text': 'It does the jo…",
+        "{'id': 11, 'product': 'coffee maker', 'text': 'Much better …",
+        "{'id': 12, 'product': 'office chair', 'text': 'Much better …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "texts": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "'It does the job. Much better tahn my old office chair.'",
+        "'I expected the step counter to be flimsy, but no. Five sta…",
+        "'i would not buy this sports watch again.'",
+        "'I lvoe the armrests. Much better than my old office chair.…",
+        "'Totally worth the money. The colour is not loud at all. I …",
+        "'Not flimsy for the price.'",
+        "'It does the job. Nothing special about the grip. Five star…",
+        "'Much better than my old coffee maker. The noise is pretty …",
+        "'Much better than my old office chair. Delivery took 17 day…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "labels": {
+       "r": "array(['positive', 'positive', 'neutral', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['delivery took 11 days. delivery took 28 days. the battery…",
+       "t": "list",
+       "items": [
+        "'delivery took 11 days. delivery took 28 days. the battery …",
+        "'worse than my old water bottle!!'",
+        "'Would buy this headphones again. My husband loves it too.'",
+        "'I love the size.'",
+        "'Would buy this headphones again. The comfort is great. Blu…",
+        "'My husband loves it too. Exactly what I needed. Five stars…",
+        "'The comofrt is okay. Totally worth the money. Nothing spec…",
+        "'Overall, the desk lamp is acceptable. Switch works very we…",
+        "'The noise is perfect. Exactly what I needed. Five stars fo…",
+        "'exactly waht i needed.'",
+        "\"Customer service never answered. I can't say the size is g…",
+        "'I love the noise cancelling. Exactly what I needed. It doe…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X_test": {
+       "r": "['WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL…",
+       "t": "list",
+       "items": [
+        "'WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL.…",
+        "'Five stars for the cleaning. Overall, the coffee maker is …",
+        "'Not worth the money. The grip is useless. Nothing special …",
+        "'Wsate of money.'",
+        "'WOULD BUY THIS OFFICE CHAIR AGAIN.'",
+        "'It does the job. Seat is acceptable for the price!!'",
+        "'Would buy this desk lamp again. Nothing special about the …",
+        "'Would buy this water bottle again.'",
+        "'Nothing special about the screen. The screen is average. O…",
+        "'Would buy this water bottle again. Not flimsy for the pric…",
+        "'Not worth the money. Material stopped working after 20 day…",
+        "'I love the base. Five stars for the cable.'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_train": {
+       "r": "array(['neutral', 'negative', 'positive', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "neutral",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      },
+      "NEGATORS": {
+       "r": "{\"can't\", \"didn't\", \"don't\", 'never', 'no', 'not'}",
+       "t": "set",
+       "items": [
+        "\"can't\"",
+        "\"didn't\"",
+        "\"don't\"",
+        "'never'",
+        "'no'",
+        "'not'"
+       ],
+       "ref": 7
+      },
+      "negated_score": {
+       "r": "negated_score",
+       "t": "function"
+      },
+      "lexicon_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'neutral', 'neut…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "neutral",
+        "neutral",
+        "neutral",
+        "positive",
+        "neutral",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "model_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "groups": {
+       "r": "{'negation': \"\\\\bnot\\\\b|can't\", 'sarcasm': 'great, the|just…",
+       "t": "dict",
+       "items": [
+        "'negation': \"\\\\bnot\\\\b|can't\"",
+        "'sarcasm': 'great, the|just perfect|wonderful, it'"
+       ],
+       "ref": 8
+      },
+      "name": {
+       "r": "'sarcasm'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'great, the|just perfect|wonderful, it'",
+       "t": "str"
+      },
+      "idx": {
+       "r": "[14, 24, 89, 139, 183, 186, 201, 271, 292, 338, 343, 371, 3…",
+       "t": "list",
+       "items": [
+        "14",
+        "24",
+        "89",
+        "139",
+        "183",
+        "186",
+        "201",
+        "271",
+        "292",
+        "338",
+        "343",
+        "371",
+        "…"
+       ],
+       "ref": 9
+      },
+      "lex": {
+       "r": "0.7647058823529411",
+       "t": "float64"
+      },
+      "mod": {
+       "r": "1.0",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "model 0.916\nnegation 127 0.827 0.984\nsarcasm 17 0.765 1.0\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "POSITIVE": {
+       "r": "{'better', 'comfortable', 'excellent', 'fantastic', 'good',…",
+       "t": "set",
+       "items": [
+        "'better'",
+        "'comfortable'",
+        "'excellent'",
+        "'fantastic'",
+        "'good'",
+        "'great'",
+        "'impressive'",
+        "'love'",
+        "'loves'",
+        "'needed'",
+        "'nice'",
+        "'perfect'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "NEGATIVE": {
+       "r": "{'awful', 'bad', 'broke', 'damaged', 'disappointing', 'flim…",
+       "t": "set",
+       "items": [
+        "'awful'",
+        "'bad'",
+        "'broke'",
+        "'damaged'",
+        "'disappointing'",
+        "'flimsy'",
+        "'fragile'",
+        "'hate'",
+        "'late'",
+        "'loud'",
+        "'never'",
+        "'poor'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "TOKEN": {
+       "r": "re.compile(\"[a-z']+|[.,!?]\")",
+       "t": "Pattern"
+      },
+      "to_label": {
+       "r": "to_label",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "[{'id': 1, 'product': 'sports watch', 'text': 'Not bad for …",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'product': 'sports watch', 'text': 'Not bad for t…",
+        "{'id': 2, 'product': 'coffee maker', 'text': 'exactly what …",
+        "{'id': 3, 'product': 'office chair', 'text': 'The back supp…",
+        "{'id': 4, 'product': 'office chair', 'text': 'It does the j…",
+        "{'id': 5, 'product': 'sports watch', 'text': 'I expected th…",
+        "{'id': 6, 'product': 'sports watch', 'text': 'i would not b…",
+        "{'id': 7, 'product': 'office chair', 'text': 'I lvoe the ar…",
+        "{'id': 8, 'product': 'phone case', 'text': 'Totally worth t…",
+        "{'id': 9, 'product': 'office chair', 'text': 'Not flimsy fo…",
+        "{'id': 10, 'product': 'phone case', 'text': 'It does the jo…",
+        "{'id': 11, 'product': 'coffee maker', 'text': 'Much better …",
+        "{'id': 12, 'product': 'office chair', 'text': 'Much better …",
+        "…"
+       ],
+       "ref": 3
+      },
+      "texts": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "'It does the job. Much better tahn my old office chair.'",
+        "'I expected the step counter to be flimsy, but no. Five sta…",
+        "'i would not buy this sports watch again.'",
+        "'I lvoe the armrests. Much better than my old office chair.…",
+        "'Totally worth the money. The colour is not loud at all. I …",
+        "'Not flimsy for the price.'",
+        "'It does the job. Nothing special about the grip. Five star…",
+        "'Much better than my old coffee maker. The noise is pretty …",
+        "'Much better than my old office chair. Delivery took 17 day…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "labels": {
+       "r": "array(['positive', 'positive', 'neutral', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "['delivery took 11 days. delivery took 28 days. the battery…",
+       "t": "list",
+       "items": [
+        "'delivery took 11 days. delivery took 28 days. the battery …",
+        "'worse than my old water bottle!!'",
+        "'Would buy this headphones again. My husband loves it too.'",
+        "'I love the size.'",
+        "'Would buy this headphones again. The comfort is great. Blu…",
+        "'My husband loves it too. Exactly what I needed. Five stars…",
+        "'The comofrt is okay. Totally worth the money. Nothing spec…",
+        "'Overall, the desk lamp is acceptable. Switch works very we…",
+        "'The noise is perfect. Exactly what I needed. Five stars fo…",
+        "'exactly waht i needed.'",
+        "\"Customer service never answered. I can't say the size is g…",
+        "'I love the noise cancelling. Exactly what I needed. It doe…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X_test": {
+       "r": "['WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL…",
+       "t": "list",
+       "items": [
+        "'WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL.…",
+        "'Five stars for the cleaning. Overall, the coffee maker is …",
+        "'Not worth the money. The grip is useless. Nothing special …",
+        "'Wsate of money.'",
+        "'WOULD BUY THIS OFFICE CHAIR AGAIN.'",
+        "'It does the job. Seat is acceptable for the price!!'",
+        "'Would buy this desk lamp again. Nothing special about the …",
+        "'Would buy this water bottle again.'",
+        "'Nothing special about the screen. The screen is average. O…",
+        "'Would buy this water bottle again. Not flimsy for the pric…",
+        "'Not worth the money. Material stopped working after 20 day…",
+        "'I love the base. Five stars for the cable.'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_train": {
+       "r": "array(['neutral', 'negative', 'positive', ..., 'positive', …",
+       "t": "ndarray",
+       "items": [
+        "neutral",
+        "negative",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "y_test": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      },
+      "NEGATORS": {
+       "r": "{\"can't\", \"didn't\", \"don't\", 'never', 'no', 'not'}",
+       "t": "set",
+       "items": [
+        "\"can't\"",
+        "\"didn't\"",
+        "\"don't\"",
+        "'never'",
+        "'no'",
+        "'not'"
+       ],
+       "ref": 7
+      },
+      "negated_score": {
+       "r": "negated_score",
+       "t": "function"
+      },
+      "lexicon_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'neutral', 'neut…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "neutral",
+        "neutral",
+        "neutral",
+        "positive",
+        "neutral",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "model_pred": {
+       "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+       "t": "ndarray",
+       "items": [
+        "positive",
+        "positive",
+        "negative",
+        "negative",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "negative",
+        "positive",
+        "…"
+       ]
+      },
+      "groups": {
+       "r": "{'negation': \"\\\\bnot\\\\b|can't\", 'sarcasm': 'great, the|just…",
+       "t": "dict",
+       "items": [
+        "'negation': \"\\\\bnot\\\\b|can't\"",
+        "'sarcasm': 'great, the|just perfect|wonderful, it'"
+       ],
+       "ref": 8
+      },
+      "name": {
+       "r": "'sarcasm'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'great, the|just perfect|wonderful, it'",
+       "t": "str"
+      },
+      "idx": {
+       "r": "[14, 24, 89, 139, 183, 186, 201, 271, 292, 338, 343, 371, 3…",
+       "t": "list",
+       "items": [
+        "14",
+        "24",
+        "89",
+        "139",
+        "183",
+        "186",
+        "201",
+        "271",
+        "292",
+        "338",
+        "343",
+        "371",
+        "…"
+       ],
+       "ref": 9
+      },
+      "lex": {
+       "r": "0.7647058823529411",
+       "t": "float64"
+      },
+      "mod": {
+       "r": "1.0",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "model 0.916\nnegation 127 0.827 0.984\nsarcasm 17 0.765 1.0\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "f1_score": {
+     "r": "f1_score",
+     "t": "function"
+    },
+    "train_test_split": {
+     "r": "train_test_split",
+     "t": "function"
+    },
+    "make_reviews": {
+     "r": "make_reviews",
+     "t": "function"
+    },
+    "POSITIVE": {
+     "r": "{'better', 'comfortable', 'excellent', 'fantastic', 'good',…",
+     "t": "set",
+     "items": [
+      "'better'",
+      "'comfortable'",
+      "'excellent'",
+      "'fantastic'",
+      "'good'",
+      "'great'",
+      "'impressive'",
+      "'love'",
+      "'loves'",
+      "'needed'",
+      "'nice'",
+      "'perfect'",
+      "…"
+     ],
+     "ref": 1
+    },
+    "NEGATIVE": {
+     "r": "{'awful', 'bad', 'broke', 'damaged', 'disappointing', 'flim…",
+     "t": "set",
+     "items": [
+      "'awful'",
+      "'bad'",
+      "'broke'",
+      "'damaged'",
+      "'disappointing'",
+      "'flimsy'",
+      "'fragile'",
+      "'hate'",
+      "'late'",
+      "'loud'",
+      "'never'",
+      "'poor'",
+      "…"
+     ],
+     "ref": 2
+    },
+    "TOKEN": {
+     "r": "re.compile(\"[a-z']+|[.,!?]\")",
+     "t": "Pattern"
+    },
+    "to_label": {
+     "r": "to_label",
+     "t": "function"
+    },
+    "reviews": {
+     "r": "[{'id': 1, 'product': 'sports watch', 'text': 'Not bad for …",
+     "t": "list",
+     "items": [
+      "{'id': 1, 'product': 'sports watch', 'text': 'Not bad for t…",
+      "{'id': 2, 'product': 'coffee maker', 'text': 'exactly what …",
+      "{'id': 3, 'product': 'office chair', 'text': 'The back supp…",
+      "{'id': 4, 'product': 'office chair', 'text': 'It does the j…",
+      "{'id': 5, 'product': 'sports watch', 'text': 'I expected th…",
+      "{'id': 6, 'product': 'sports watch', 'text': 'i would not b…",
+      "{'id': 7, 'product': 'office chair', 'text': 'I lvoe the ar…",
+      "{'id': 8, 'product': 'phone case', 'text': 'Totally worth t…",
+      "{'id': 9, 'product': 'office chair', 'text': 'Not flimsy fo…",
+      "{'id': 10, 'product': 'phone case', 'text': 'It does the jo…",
+      "{'id': 11, 'product': 'coffee maker', 'text': 'Much better …",
+      "{'id': 12, 'product': 'office chair', 'text': 'Much better …",
+      "…"
+     ],
+     "ref": 3
+    },
+    "texts": {
+     "r": "['Not bad for the price. The weight is not fragile at all.'…",
+     "t": "list",
+     "items": [
+      "'Not bad for the price. The weight is not fragile at all.'",
+      "'exactly what i needed. it does the job. the coffee is fant…",
+      "'The back support is acceptable. Delivery took 16 days.'",
+      "'It does the job. Much better tahn my old office chair.'",
+      "'I expected the step counter to be flimsy, but no. Five sta…",
+      "'i would not buy this sports watch again.'",
+      "'I lvoe the armrests. Much better than my old office chair.…",
+      "'Totally worth the money. The colour is not loud at all. I …",
+      "'Not flimsy for the price.'",
+      "'It does the job. Nothing special about the grip. Five star…",
+      "'Much better than my old coffee maker. The noise is pretty …",
+      "'Much better than my old office chair. Delivery took 17 day…",
+      "…"
+     ],
+     "ref": 4
+    },
+    "labels": {
+     "r": "array(['positive', 'positive', 'neutral', ..., 'positive', …",
+     "t": "ndarray",
+     "items": [
+      "positive",
+      "positive",
+      "neutral",
+      "positive",
+      "positive",
+      "negative",
+      "positive",
+      "positive",
+      "positive",
+      "positive",
+      "positive",
+      "positive",
+      "…"
+     ]
+    },
+    "X_train": {
+     "r": "['delivery took 11 days. delivery took 28 days. the battery…",
+     "t": "list",
+     "items": [
+      "'delivery took 11 days. delivery took 28 days. the battery …",
+      "'worse than my old water bottle!!'",
+      "'Would buy this headphones again. My husband loves it too.'",
+      "'I love the size.'",
+      "'Would buy this headphones again. The comfort is great. Blu…",
+      "'My husband loves it too. Exactly what I needed. Five stars…",
+      "'The comofrt is okay. Totally worth the money. Nothing spec…",
+      "'Overall, the desk lamp is acceptable. Switch works very we…",
+      "'The noise is perfect. Exactly what I needed. Five stars fo…",
+      "'exactly waht i needed.'",
+      "\"Customer service never answered. I can't say the size is g…",
+      "'I love the noise cancelling. Exactly what I needed. It doe…",
+      "…"
+     ],
+     "ref": 5
+    },
+    "X_test": {
+     "r": "['WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL…",
+     "t": "list",
+     "items": [
+      "'WOULD BUY THIS HEADPHONES AGAIN. COMFORT WORKS SUPER WELL.…",
+      "'Five stars for the cleaning. Overall, the coffee maker is …",
+      "'Not worth the money. The grip is useless. Nothing special …",
+      "'Wsate of money.'",
+      "'WOULD BUY THIS OFFICE CHAIR AGAIN.'",
+      "'It does the job. Seat is acceptable for the price!!'",
+      "'Would buy this desk lamp again. Nothing special about the …",
+      "'Would buy this water bottle again.'",
+      "'Nothing special about the screen. The screen is average. O…",
+      "'Would buy this water bottle again. Not flimsy for the pric…",
+      "'Not worth the money. Material stopped working after 20 day…",
+      "'I love the base. Five stars for the cable.'",
+      "…"
+     ],
+     "ref": 6
+    },
+    "y_train": {
+     "r": "array(['neutral', 'negative', 'positive', ..., 'positive', …",
+     "t": "ndarray",
+     "items": [
+      "neutral",
+      "negative",
+      "positive",
+      "positive",
+      "positive",
+      "positive",
+      "positive",
+      "positive",
+      "positive",
+      "positive",
+      "negative",
+      "positive",
+      "…"
+     ]
+    },
+    "y_test": {
+     "r": "array(['positive', 'positive', 'negative', 'negative', 'pos…",
+     "t": "ndarray",
+     "items": [
+      "positive",
+      "positive",
+      "negative",
+      "negative",
+      "positive",
+      "neutral",
+      "positive",
+      "positive",
+      "neutral",
+      "positive",
+      "negative",
+      "positive",
+      "…"
+     ]
+    },
+    "evaluate": {
+     "r": "evaluate",
+     "t": "function"
+    },
+    "NEGATORS": {
+     "r": "{\"can't\", \"didn't\", \"don't\", 'never', 'no', 'not'}",
+     "t": "set",
+     "items": [
+      "\"can't\"",
+      "\"didn't\"",
+      "\"don't\"",
+      "'never'",
+      "'no'",
+      "'not'"
+     ],
+     "ref": 7
+    },
+    "negated_score": {
+     "r": "negated_score",
+     "t": "function"
+    },
+    "lexicon_pred": {
+     "r": "array(['positive', 'positive', 'negative', 'neutral', 'neut…",
+     "t": "ndarray",
+     "items": [
+      "positive",
+      "positive",
+      "negative",
+      "neutral",
+      "neutral",
+      "neutral",
+      "positive",
+      "neutral",
+      "neutral",
+      "positive",
+      "negative",
+      "positive",
+      "…"
+     ]
+    }
+   }
+  }
+ ]
+}

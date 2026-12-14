@@ -122,6 +122,10 @@ label = positive
 Counter({'positive': 1318, 'negative': 393, 'neutral': 289})
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ilk-yorum -->
+
 - `make_reviews(2000)` gives 2000 reviews; each is a dictionary: `id`,
   `product`, `text` (the review itself), `rating` (1–5 stars) and `label`.
 - The label comes from the stars: 4–5 stars `positive`, 3 stars `neutral`,

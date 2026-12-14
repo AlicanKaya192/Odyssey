@@ -89,6 +89,10 @@ def agent(client, question, max_steps=5):
     return None, max_steps, trace
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: arac-donusu -->
+
 The loop has two exits: if the model gives an answer without calling a
 tool, that answer; if `max_steps` is reached, `None`. The second exit
 matters: a loop that trusts the model to say "done" and goes round forever

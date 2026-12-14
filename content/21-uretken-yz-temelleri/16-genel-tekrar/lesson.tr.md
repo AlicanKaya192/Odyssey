@@ -89,6 +89,10 @@ RAG, 3 sentences 50 tokens per question
 ratio 19.7
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: rag-maliyeti -->
+
 Bütün makaleleri göndermek soru başına 979 token; RAG ile seçilen 3 cümle
 ortalama 50 token, yaklaşık 20 kat az. Bu küçük mağazanın 14 kısa makalesi
 bile her soruda bin token'a yaklaşıyor; bir şirketin binlerce sayfası

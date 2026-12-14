@@ -177,6 +177,10 @@ negation 127 0.827 0.984
 sarcasm 17 0.765 1.0
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sozluk-ve-model -->
+
 - The model gets 91.6%, the lexicon 75.4%. On the 127 reviews with negation,
   the model gets 98.4% and the lexicon 82.7%.
 - The model got all 17 reviews with irony right. But careful: these reviews

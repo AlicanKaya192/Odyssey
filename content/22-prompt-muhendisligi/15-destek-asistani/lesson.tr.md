@@ -171,6 +171,10 @@ sent | Your order ORD-48213 was shipped on 2026-10-09.
 {'in': 157, 'out': 19, 'errors': 0}
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: asistan-akisi -->
+
 İki model çağrısı yapıldı: biri sınıflandırma, biri cevap. Sipariş verisi
 modele aracın sonucu olarak değil, prompt'un içinde veriliyor: hangi
 siparişe bakılacağını model değil program seçiyor (mesajdaki sipariş

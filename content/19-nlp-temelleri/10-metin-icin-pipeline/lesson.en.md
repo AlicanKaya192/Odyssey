@@ -37,6 +37,10 @@ print(pipe.predict(["not good at all", "love it"]).tolist())
 ['positive', 'positive']
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ilk-pipeline -->
+
 - `Pipeline` chains the steps in order: each step has a name (`"tfidf"`,
   `"model"`) and an object. `fit` runs `fit_transform` on the vectoriser and
   `fit` on the model; `predict` only `transform`s with the vectoriser.

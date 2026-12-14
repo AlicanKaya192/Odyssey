@@ -136,6 +136,10 @@ v2: dev 0.90  test 0.75  tokens 100
 v3: dev 1.00  test 0.75  tokens 139
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: surum-karsilastirma -->
+
 `v2` geliştirme kümesinde 0,60'tan 0,90'a, test kümesinde 0,75'e çıktı:
 anlamdan gelen kelimeler yeni mesajlarda da işe yaradı. `v3` geliştirme
 kümesinde 1,00'e ulaştı ama test kümesinde `v2` ile aynı kaldı (0,75):

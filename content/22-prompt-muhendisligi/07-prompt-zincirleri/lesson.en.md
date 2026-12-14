@@ -95,6 +95,10 @@ answer: Delivery takes 3 to 5 working days; ORD-48213 is on its way.
 answer: None
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: uc-adimli-zincir -->
+
 For the second message the first step's answer is not JSON (`refunds` as
 plain text); the chain stops there and the log tells **where** it
 stopped. In one long prompt the same error would have surfaced somewhere

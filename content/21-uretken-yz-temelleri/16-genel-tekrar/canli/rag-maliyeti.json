@@ -1,0 +1,841 @@
+{
+ "paths": [
+  "21-uretken-yz-temelleri/10-rag/exercises/rag-pipeline"
+ ],
+ "code": [
+  "from retrieval import Index, by_sentence, QUESTIONS, DOCS, count_tokens",
+  "",
+  "everything = sum(count_tokens(d[\"title\"] + \" \" + d[\"text\"]) for d in DOCS)",
+  "index = Index(by_sentence())",
+  "rag_tokens = [sum(count_tokens(text) for (_, text), _ in",
+  "                  index.search(q[\"q\"], 3)) for q in QUESTIONS]",
+  "average = sum(rag_tokens) / len(rag_tokens)",
+  "print(\"all articles\", everything, \"tokens per question\")",
+  "print(f\"RAG, 3 sentences {average:.0f} tokens per question\")",
+  "print(f\"ratio {everything / average:.1f}\")"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "Arama araçları ve veri içe aktarılır: `Index`, `by_sentence`, `QUESTIONS`, `DOCS`, `count_tokens`.",
+    "en": "The search tools and data are imported: `Index`, `by_sentence`, `QUESTIONS`, `DOCS`, `count_tokens`."
+   },
+   "why": {
+    "tr": "`DOCS` mağazanın yardım makaleleri, `QUESTIONS` örnek sorular. `count_tokens` bir metnin kaç token olduğunu sayar. Token, modelin metni okuduğu küçük parçadır; ücret ve bağlam sınırı token ile ölçülür.",
+    "en": "`DOCS` are the shop's help articles and `QUESTIONS` are example questions. `count_tokens` counts how many tokens a text has. A token is a small piece in which the model reads text; price and context limit are measured in tokens."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`everything` bütün makalelerin toplam token sayısı olur: 979.",
+    "en": "`everything` becomes the total token count of all the articles: 979."
+   },
+   "why": {
+    "tr": "Her makalenin başlığı ve metni birleştirilip sayılır, sonra hepsi toplanır. Bütün makaleleri her soruda göndersek her seferinde bu kadar token giderdi.",
+    "en": "The title and text of each article are joined and counted, then everything is added up. If we sent all the articles with every question, this many tokens would go each time."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`index` kurulur: makaleler cümlelere bölünür ve aranabilir hale gelir.",
+    "en": "`index` is built: the articles are cut into sentences and made searchable."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`rag_tokens` her soru için, aramanın getirdiği 3 cümlenin token toplamını tutar: soru başına bir sayı.",
+    "en": "`rag_tokens` holds, for each question, the token total of the 3 sentences the search brought: one number per question."
+   },
+   "why": {
+    "tr": "İçteki `sum` bir sorunun 3 cümlesini toplar, dıştaki liste bunu bütün sorular için tekrarlar.",
+    "en": "The inner `sum` adds up the 3 sentences of one question; the outer list repeats this for all the questions."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`average` soru başına ortalama token sayısı olur: yaklaşık 50.",
+    "en": "`average` becomes the average token count per question: about 50."
+   },
+   "why": {
+    "tr": "Ortalama, toplamın soru sayısına bölünmesidir. Her soruda aynı sayıda cümle (3) gelse de cümle uzunlukları farklı olduğundan sayılar değişir.",
+    "en": "The average is the total divided by the number of questions. Every question gets the same number of sentences (3), but sentence lengths differ, so the numbers vary."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Ekrana bütün makalelerin soru başına maliyeti yazılır: 979 token.",
+    "en": "The cost per question of sending all the articles is printed: 979 tokens."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Ekrana RAG'in soru başına ortalama maliyeti yazılır: 50 token.",
+    "en": "RAG's average cost per question is printed: 50 tokens."
+   },
+   "why": {
+    "tr": "`:.0f` sayıyı küsuratsız yazar. Hepsini göndermekten çok daha az.",
+    "en": "`:.0f` prints the number without decimals. Far fewer than sending everything."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "RAG, 3 sentences 50 tokens per question",
+     "RAG, 3 sentences 979 tokens per question",
+     "RAG, 3 sentences 150 tokens per question"
+    ],
+    "q": {
+     "tr": "Sence ekrana ne yazar? Yalnızca 3 cümle gönderiliyor.",
+     "en": "What do you think is printed? Only 3 sentences are sent."
+    },
+    "explain": {
+     "tr": "Seçilen 3 cümle toplamda ortalama 50 token tutuyor; her cümle 15-20 token gibi kısa. 979, bütün makalelerin toplamıydı.",
+     "en": "The 3 chosen sentences add up to 50 tokens on average; each sentence is short, about 15-20 tokens. 979 was the total of all the articles."
+    }
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "Ekrana oran yazılır: 19.7. Bütün makaleleri göndermek RAG'den yaklaşık 20 kat pahalı.",
+    "en": "The ratio is printed: 19.7. Sending all the articles is about 20 times as expensive as RAG."
+   },
+   "why": {
+    "tr": "Bu küçük mağazanın yalnızca 14 kısa makalesi var. Binlerce sayfalık bir şirket bilgisi hiçbir bağlam penceresine sığmaz; RAG bu yüzden gerekli. Bedeli, aramanın bazen yanlış parçayı getirmesi.",
+    "en": "This small shop has only 14 short articles. A company's thousands of pages would not fit in any context window, which is why RAG is needed. Its cost is that the search sometimes brings the wrong piece."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "ratio 19.7",
+     "ratio 0.1",
+     "ratio 979.0"
+    ],
+    "q": {
+     "tr": "Sence ekrana ne yazar? Oran `everything / average`.",
+     "en": "What do you think is printed? The ratio is `everything / average`."
+    },
+    "explain": {
+     "tr": "979'u 50'ye bölünce yaklaşık 20 çıkar. 0.1 ters bölme olurdu; 979.0 ise ortalamanın 1 olması demek.",
+     "en": "Dividing 979 by 50 gives about 20. 0.1 would come from dividing the other way; 979.0 would mean an average of 1."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+        "{'id': 'returns', 'title': 'Returning an item', 'text': 'Yo…",
+        "{'id': 'refunds', 'title': 'Refunds', 'text': 'We pay your …",
+        "{'id': 'warranty', 'title': 'Warranty', 'text': 'All produc…",
+        "{'id': 'payment', 'title': 'Payment methods', 'text': 'You …",
+        "{'id': 'giftcards', 'title': 'Gift cards and discount codes…",
+        "{'id': 'account', 'title': 'Your account and password', 'te…",
+        "{'id': 'loyalty', 'title': 'Loyalty points', 'text': 'You e…",
+        "{'id': 'tents', 'title': 'Caring for your tent', 'text': 'A…",
+        "{'id': 'boots', 'title': 'Caring for your boots', 'text': '…",
+        "{'id': 'sleeping', 'title': 'Sleeping bags', 'text': 'The c…",
+        "{'id': 'service', 'title': 'Customer service and store hour…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+        "{'id': 'returns', 'title': 'Returning an item', 'text': 'Yo…",
+        "{'id': 'refunds', 'title': 'Refunds', 'text': 'We pay your …",
+        "{'id': 'warranty', 'title': 'Warranty', 'text': 'All produc…",
+        "{'id': 'payment', 'title': 'Payment methods', 'text': 'You …",
+        "{'id': 'giftcards', 'title': 'Gift cards and discount codes…",
+        "{'id': 'account', 'title': 'Your account and password', 'te…",
+        "{'id': 'loyalty', 'title': 'Loyalty points', 'text': 'You e…",
+        "{'id': 'tents', 'title': 'Caring for your tent', 'text': 'A…",
+        "{'id': 'boots', 'title': 'Caring for your boots', 'text': '…",
+        "{'id': 'sleeping', 'title': 'Sleeping bags', 'text': 'The c…",
+        "{'id': 'service', 'title': 'Customer service and store hour…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "everything": {
+       "r": "979",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+        "{'id': 'returns', 'title': 'Returning an item', 'text': 'Yo…",
+        "{'id': 'refunds', 'title': 'Refunds', 'text': 'We pay your …",
+        "{'id': 'warranty', 'title': 'Warranty', 'text': 'All produc…",
+        "{'id': 'payment', 'title': 'Payment methods', 'text': 'You …",
+        "{'id': 'giftcards', 'title': 'Gift cards and discount codes…",
+        "{'id': 'account', 'title': 'Your account and password', 'te…",
+        "{'id': 'loyalty', 'title': 'Loyalty points', 'text': 'You e…",
+        "{'id': 'tents', 'title': 'Caring for your tent', 'text': 'A…",
+        "{'id': 'boots', 'title': 'Caring for your boots', 'text': '…",
+        "{'id': 'sleeping', 'title': 'Sleeping bags', 'text': 'The c…",
+        "{'id': 'service', 'title': 'Customer service and store hour…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "everything": {
+       "r": "979",
+       "t": "int"
+      },
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+        "{'id': 'returns', 'title': 'Returning an item', 'text': 'Yo…",
+        "{'id': 'refunds', 'title': 'Refunds', 'text': 'We pay your …",
+        "{'id': 'warranty', 'title': 'Warranty', 'text': 'All produc…",
+        "{'id': 'payment', 'title': 'Payment methods', 'text': 'You …",
+        "{'id': 'giftcards', 'title': 'Gift cards and discount codes…",
+        "{'id': 'account', 'title': 'Your account and password', 'te…",
+        "{'id': 'loyalty', 'title': 'Loyalty points', 'text': 'You e…",
+        "{'id': 'tents', 'title': 'Caring for your tent', 'text': 'A…",
+        "{'id': 'boots', 'title': 'Caring for your boots', 'text': '…",
+        "{'id': 'sleeping', 'title': 'Sleeping bags', 'text': 'The c…",
+        "{'id': 'service', 'title': 'Customer service and store hour…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "everything": {
+       "r": "979",
+       "t": "int"
+      },
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 3
+      },
+      "rag_tokens": {
+       "r": "[45, 63, 45, 47, 39, 54, 51, 50, 56, 43, 38, 49, 60, 50, 67…",
+       "t": "list",
+       "items": [
+        "45",
+        "63",
+        "45",
+        "47",
+        "39",
+        "54",
+        "51",
+        "50",
+        "56",
+        "43",
+        "38",
+        "49",
+        "…"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+        "{'id': 'returns', 'title': 'Returning an item', 'text': 'Yo…",
+        "{'id': 'refunds', 'title': 'Refunds', 'text': 'We pay your …",
+        "{'id': 'warranty', 'title': 'Warranty', 'text': 'All produc…",
+        "{'id': 'payment', 'title': 'Payment methods', 'text': 'You …",
+        "{'id': 'giftcards', 'title': 'Gift cards and discount codes…",
+        "{'id': 'account', 'title': 'Your account and password', 'te…",
+        "{'id': 'loyalty', 'title': 'Loyalty points', 'text': 'You e…",
+        "{'id': 'tents', 'title': 'Caring for your tent', 'text': 'A…",
+        "{'id': 'boots', 'title': 'Caring for your boots', 'text': '…",
+        "{'id': 'sleeping', 'title': 'Sleeping bags', 'text': 'The c…",
+        "{'id': 'service', 'title': 'Customer service and store hour…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "everything": {
+       "r": "979",
+       "t": "int"
+      },
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 3
+      },
+      "rag_tokens": {
+       "r": "[45, 63, 45, 47, 39, 54, 51, 50, 56, 43, 38, 49, 60, 50, 67…",
+       "t": "list",
+       "items": [
+        "45",
+        "63",
+        "45",
+        "47",
+        "39",
+        "54",
+        "51",
+        "50",
+        "56",
+        "43",
+        "38",
+        "49",
+        "…"
+       ],
+       "ref": 4
+      },
+      "average": {
+       "r": "49.77777777777778",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+        "{'id': 'returns', 'title': 'Returning an item', 'text': 'Yo…",
+        "{'id': 'refunds', 'title': 'Refunds', 'text': 'We pay your …",
+        "{'id': 'warranty', 'title': 'Warranty', 'text': 'All produc…",
+        "{'id': 'payment', 'title': 'Payment methods', 'text': 'You …",
+        "{'id': 'giftcards', 'title': 'Gift cards and discount codes…",
+        "{'id': 'account', 'title': 'Your account and password', 'te…",
+        "{'id': 'loyalty', 'title': 'Loyalty points', 'text': 'You e…",
+        "{'id': 'tents', 'title': 'Caring for your tent', 'text': 'A…",
+        "{'id': 'boots', 'title': 'Caring for your boots', 'text': '…",
+        "{'id': 'sleeping', 'title': 'Sleeping bags', 'text': 'The c…",
+        "{'id': 'service', 'title': 'Customer service and store hour…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "everything": {
+       "r": "979",
+       "t": "int"
+      },
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 3
+      },
+      "rag_tokens": {
+       "r": "[45, 63, 45, 47, 39, 54, 51, 50, 56, 43, 38, 49, 60, 50, 67…",
+       "t": "list",
+       "items": [
+        "45",
+        "63",
+        "45",
+        "47",
+        "39",
+        "54",
+        "51",
+        "50",
+        "56",
+        "43",
+        "38",
+        "49",
+        "…"
+       ],
+       "ref": 4
+      },
+      "average": {
+       "r": "49.77777777777778",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "all articles 979 tokens per question\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+        "{'id': 'returns', 'title': 'Returning an item', 'text': 'Yo…",
+        "{'id': 'refunds', 'title': 'Refunds', 'text': 'We pay your …",
+        "{'id': 'warranty', 'title': 'Warranty', 'text': 'All produc…",
+        "{'id': 'payment', 'title': 'Payment methods', 'text': 'You …",
+        "{'id': 'giftcards', 'title': 'Gift cards and discount codes…",
+        "{'id': 'account', 'title': 'Your account and password', 'te…",
+        "{'id': 'loyalty', 'title': 'Loyalty points', 'text': 'You e…",
+        "{'id': 'tents', 'title': 'Caring for your tent', 'text': 'A…",
+        "{'id': 'boots', 'title': 'Caring for your boots', 'text': '…",
+        "{'id': 'sleeping', 'title': 'Sleeping bags', 'text': 'The c…",
+        "{'id': 'service', 'title': 'Customer service and store hour…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "everything": {
+       "r": "979",
+       "t": "int"
+      },
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 3
+      },
+      "rag_tokens": {
+       "r": "[45, 63, 45, 47, 39, 54, 51, 50, 56, 43, 38, 49, 60, 50, 67…",
+       "t": "list",
+       "items": [
+        "45",
+        "63",
+        "45",
+        "47",
+        "39",
+        "54",
+        "51",
+        "50",
+        "56",
+        "43",
+        "38",
+        "49",
+        "…"
+       ],
+       "ref": 4
+      },
+      "average": {
+       "r": "49.77777777777778",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "all articles 979 tokens per question\nRAG, 3 sentences 50 tokens per question\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Index": {
+       "r": "Index",
+       "t": "class"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "items": [
+        "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+        "{'q': 'When will my express order arrive if I order at noon…",
+        "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+        "{'q': 'How long do I have to send something back?', 'doc': …",
+        "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+        "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+        "{'q': 'How long is the warranty on a tent zipper?', 'doc': …",
+        "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+        "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+        "{'q': 'My reset link does not work anymore.', 'doc': 'accou…",
+        "{'q': 'How many points do I need for a voucher?', 'doc': 'l…",
+        "{'q': 'How do I stop mould in my tent?', 'doc': 'tents', 'k…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+        "{'id': 'returns', 'title': 'Returning an item', 'text': 'Yo…",
+        "{'id': 'refunds', 'title': 'Refunds', 'text': 'We pay your …",
+        "{'id': 'warranty', 'title': 'Warranty', 'text': 'All produc…",
+        "{'id': 'payment', 'title': 'Payment methods', 'text': 'You …",
+        "{'id': 'giftcards', 'title': 'Gift cards and discount codes…",
+        "{'id': 'account', 'title': 'Your account and password', 'te…",
+        "{'id': 'loyalty', 'title': 'Loyalty points', 'text': 'You e…",
+        "{'id': 'tents', 'title': 'Caring for your tent', 'text': 'A…",
+        "{'id': 'boots', 'title': 'Caring for your boots', 'text': '…",
+        "{'id': 'sleeping', 'title': 'Sleeping bags', 'text': 'The c…",
+        "{'id': 'service', 'title': 'Customer service and store hour…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "count_tokens": {
+       "r": "count_tokens",
+       "t": "function"
+      },
+      "everything": {
+       "r": "979",
+       "t": "int"
+      },
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 3
+      },
+      "rag_tokens": {
+       "r": "[45, 63, 45, 47, 39, 54, 51, 50, 56, 43, 38, 49, 60, 50, 67…",
+       "t": "list",
+       "items": [
+        "45",
+        "63",
+        "45",
+        "47",
+        "39",
+        "54",
+        "51",
+        "50",
+        "56",
+        "43",
+        "38",
+        "49",
+        "…"
+       ],
+       "ref": 4
+      },
+      "average": {
+       "r": "49.77777777777778",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "all articles 979 tokens per question\nRAG, 3 sentences 50 tokens per question\nratio 19.7\n"
+  }
+ ]
+}

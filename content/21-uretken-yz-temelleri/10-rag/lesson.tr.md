@@ -65,6 +65,10 @@ Sources:
 Question: Do gift cards expire?
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kaynakli-istem -->
+
 ## Model yerine bir örnek okuyucu
 
 Gerçek bir model bu mesajı okuyup kendi cümleleriyle bir cevap yazardı.

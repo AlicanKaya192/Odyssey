@@ -1,0 +1,3048 @@
+{
+ "paths": [
+  "22-prompt-muhendisligi/04-yapili-cikti/exercises/repair-loop"
+ ],
+ "setup": [
+  "import json",
+  "import re",
+  "FENCE = \"`\" * 3",
+  "REPLIES = [",
+  "    '{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-48213\"}',",
+  "    FENCE + 'json\\n{\"category\": \"refunds\", \"urgent\": false, '",
+  "    '\"order_id\": null}\\n' + FENCE,",
+  "    'Sure! Here is the JSON:\\n{\"category\": \"warranty\", '",
+  "    '\"urgent\": false, \"order_id\": \"ORD-10077\"}',",
+  "    \"{'category': 'payment', 'urgent': True, 'order_id': None}\",",
+  "    '{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"48213\"}',",
+  "    '{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-',",
+  "]",
+  "def parse_json(text):",
+  "    attempts = {",
+  "        \"as is\": text,",
+  "        \"fence\": re.sub(r\"^`{3}(?:json)?\\s*|\\s*`{3}$\", \"\", text.strip()),",
+  "        \"braces\": text[text.find(\"{\"): text.rfind(\"}\") + 1],",
+  "    }",
+  "    for name, candidate in attempts.items():",
+  "        try:",
+  "            return json.loads(candidate), name",
+  "        except json.JSONDecodeError:",
+  "            pass",
+  "    return None, \"failed\"",
+  "LABELS = [\"shipping\", \"returns\", \"refunds\", \"warranty\", \"payment\"]",
+  "def validate(data):",
+  "    if not isinstance(data, dict):",
+  "        return [\"the answer must be a JSON object\"]",
+  "    errors = [f\"missing {key}\" for key in [\"category\", \"urgent\", \"order_id\"]",
+  "              if key not in data]",
+  "    if data.get(\"category\") not in LABELS:",
+  "        errors.append(\"category must be one of \" + \", \".join(LABELS))",
+  "    if not isinstance(data.get(\"urgent\"), bool):",
+  "        errors.append(\"urgent must be true or false\")",
+  "    order = data.get(\"order_id\")",
+  "    if order is not None and not re.fullmatch(r\"ORD-\\d{5}\", str(order)):",
+  "        errors.append(\"order_id must look like ORD-12345 or be null\")",
+  "    return errors"
+ ],
+ "code": [
+  "import textwrap",
+  "",
+  "from llm_client import ChatClient, count_message_tokens",
+  "",
+  "",
+  "def ask_json(client, messages, max_tries=3):",
+  "    messages = list(messages)",
+  "    for tries in range(1, max_tries + 1):",
+  "        reply = client.chat(messages, max_tokens=60)",
+  "        data, stage = parse_json(reply.text)",
+  "        errors = validate(data) if data is not None else [\"not valid JSON\"]",
+  "        if not errors:",
+  "            return data, tries",
+  "        feedback = (\"Your answer was not valid: \" + \"; \".join(errors)",
+  "                    + \". Reply with the JSON object only.\")",
+  "        messages += [{\"role\": \"assistant\", \"content\": reply.text},",
+  "                     {\"role\": \"user\", \"content\": feedback}]",
+  "    return None, max_tries",
+  "",
+  "",
+  "client = ChatClient([REPLIES[4], REPLIES[0]])",
+  "question = [{\"role\": \"user\", \"content\": \"My parcel ORD-48213 is late!\"}]",
+  "data, tries = ask_json(client, question)",
+  "print(data, tries)",
+  "print(textwrap.fill(client.calls[1][\"messages\"][-1][\"content\"], 64))",
+  "print([count_message_tokens(call[\"messages\"]) for call in client.calls])"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`textwrap` içe aktarılır.",
+    "en": "`textwrap` is imported."
+   },
+   "why": {
+    "tr": "`textwrap` uzun bir metni belli genişlikte satırlara böler; sonda uzun hata mesajını okunur yazdırmak için kullanılacak.",
+    "en": "`textwrap` breaks a long text into lines of a set width; at the end it will print the long error message readably."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`ChatClient` ve `count_message_tokens` içe aktarılır.",
+    "en": "`ChatClient` and `count_message_tokens` are imported."
+   },
+   "why": {
+    "tr": "`ChatClient` gerçek bir modele bağlanmaz, önceden yazılmış yanıtları sırayla verir; bu yüzden kod çevrimdışı ve her seferinde aynı çalışır. `count_message_tokens` mesajların kaç token olduğunu sayar.",
+    "en": "`ChatClient` does not connect to a real model; it gives pre-written replies in order, so the code runs offline and the same way every time. `count_message_tokens` counts how many tokens the messages have."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`ask_json` fonksiyonu tanımlanır; henüz çalışmaz.",
+    "en": "The function `ask_json` is defined; it does not run yet."
+   },
+   "why": {
+    "tr": "Fonksiyon modele sorar, cevabı denetler, geçersizse hatayı söyleyip yeniden sorar. `max_tries=3` en çok 3 deneme hakkı verir; böylece sonsuz döngü olmaz.",
+    "en": "The function asks the model, checks the answer and, if it is invalid, tells the model the error and asks again. `max_tries=3` allows at most 3 tries, so there is no endless loop."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`client` kurulur: ilk çağrıda geçersiz bir cevap (`REPLIES[4]`), ikincide geçerli bir cevap (`REPLIES[0]`) verecek.",
+    "en": "`client` is built: it will give an invalid answer (`REPLIES[4]`) on the first call and a valid one (`REPLIES[0]`) on the second."
+   },
+   "why": {
+    "tr": "Gerçek bir model bazen geçersiz cevap verir; bu hazırlık o durumu ve onarımı her seferinde aynı şekilde gösterir.",
+    "en": "A real model sometimes gives an invalid answer; this setup shows that case and its repair the same way every time."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`question` tek mesajlık bir listedir: müşteri \"My parcel ORD-48213 is late!\" yazıyor.",
+    "en": "`question` is a list with one message: the customer writes \"My parcel ORD-48213 is late!\"."
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "`ask_json(client, question)` çağrılır; çalışma fonksiyonun içine geçer.",
+    "en": "`ask_json(client, question)` is called; the run goes into the function."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`messages` listenin bir kopyası olur.",
+    "en": "`messages` becomes a copy of the list."
+   },
+   "why": {
+    "tr": "`list(messages)` kopya yapar. Aşağıda listeye mesaj eklenecek; kopya olmazsa çağıranın listesi de değişirdi.",
+    "en": "`list(messages)` makes a copy. Messages will be added to the list below; without a copy the caller's list would change too."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Döngü ilk denemeyi başlatır: `tries` 1.",
+    "en": "The loop starts the first try: `tries` is 1."
+   },
+   "why": {
+    "tr": "`range(1, max_tries + 1)` 1, 2, 3 verir. `+ 1` gerekli, çünkü `range` son sayıyı almaz.",
+    "en": "`range(1, max_tries + 1)` gives 1, 2, 3. The `+ 1` is needed because `range` does not include the last number."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`client.chat` çağrılır; `reply` içine ilk cevap konur.",
+    "en": "`client.chat` is called; the first answer is put in `reply`."
+   },
+   "why": {
+    "tr": "`max_tokens=60` cevabın en çok 60 token olmasını ister; kısa bir JSON için yeter.",
+    "en": "`max_tokens=60` asks for an answer of at most 60 tokens; that is enough for a short JSON."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`parse_json` cevabı JSON'a çevirir; `data` ilk cevaptaki sözlük olur.",
+    "en": "`parse_json` turns the answer into JSON; `data` becomes the dictionary in the first answer."
+   },
+   "why": {
+    "tr": "Biçim geçerli: cevap bir JSON nesnesi. Ama içindeki değerlerin doğru olduğu henüz denetlenmedi.",
+    "en": "The format is valid: the answer is a JSON object. But the values inside have not been checked yet."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`validate` değerleri denetler: `errors` içinde 3 hata var.",
+    "en": "`validate` checks the values: there are 3 errors in `errors`."
+   },
+   "why": {
+    "tr": "Kategori `delivery` listede yok, `urgent` doğru/yanlış yerine \"yes\" metni, `order_id` ise `ORD-` ile başlamıyor. Şema biçimi denetler; anlam ve aralık için ayrı kural gerekir.",
+    "en": "The category `delivery` is not in the list, `urgent` is the text \"yes\" instead of true/false, and `order_id` does not start with `ORD-`. A schema checks the format; meaning and range need separate rules."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`if not errors` yanlıştır, çünkü hata listesi boş değil; fonksiyon cevabı kabul etmez.",
+    "en": "`if not errors` is false because the error list is not empty; the function does not accept the answer."
+   },
+   "why": {
+    "tr": "Boş liste \"yanlış\" sayılır, dolu liste \"doğru\". `not errors` bu yüzden \"hata yok\" demektir.",
+    "en": "An empty list counts as false and a full list as true. So `not errors` means \"no errors\"."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`feedback` modele gidecek hata mesajı olur: hataların listesi ve \"yalnızca JSON nesnesini yaz\" isteği.",
+    "en": "`feedback` becomes the error message for the model: the list of errors and a request to \"reply with the JSON object only\"."
+   },
+   "why": {
+    "tr": "Hata cümleleri okunur yazılmıştı: model neyin yanlış olduğunu görüp düzeltebilir.",
+    "en": "The error sentences were written to be readable: the model can see what is wrong and fix it."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     14,
+     13,
+     8
+    ],
+    "q": {
+     "tr": "Hata listesi dolu, yani `if not errors` yanlış. Sıradaki satır hangisi?",
+     "en": "The error list is full, so `if not errors` is false. Which line runs next?"
+    },
+    "explain": {
+     "tr": "`if` doğru olsaydı 13. satırdaki `return` çalışırdı. Yanlış olduğu için gövdesi atlanır ve 14. satırdaki `feedback` hazırlanır. 8. satır döngüye ancak bu mesajlar eklendikten sonra döner.",
+     "en": "If the `if` were true, the `return` on line 13 would run. Since it is false, its body is skipped and `feedback` on line 14 is prepared. Line 8 comes back to the loop only after these messages are added."
+    }
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`messages` listesine iki mesaj eklenir: modelin yanlış cevabı ve hata mesajı.",
+    "en": "Two messages are added to `messages`: the model's wrong answer and the error message."
+   },
+   "why": {
+    "tr": "İkinci soruda model hem ilk soruyu, hem kendi yanlışını, hem de neyin yanlış olduğunu görecek. Bu yüzden ikinci çağrı daha çok token tutar.",
+    "en": "On the second ask the model will see the first question, its own mistake and what was wrong. That is why the second call costs more tokens."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Döngü ikinci denemeye geçer: `tries` 2.",
+    "en": "The loop moves to the second try: `tries` is 2."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`client.chat` ikinci kez çağrılır; `reply` içine ikinci cevap, geçerli olan, konur.",
+    "en": "`client.chat` is called a second time; the second answer, the valid one, is put in `reply`."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`parse_json` yine cevabı sözlüğe çevirir; `data` artık düzeltilmiş cevaptır.",
+    "en": "`parse_json` again turns the answer into a dictionary; `data` is now the corrected answer."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`validate` bu cevapta hata bulmaz: `errors` boş liste.",
+    "en": "`validate` finds no error in this answer: `errors` is an empty list."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`if not errors` doğrudur: hata yok.",
+    "en": "`if not errors` is true: there are no errors."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`return` çalışır: geçerli cevap ve kaç denemede alındığı (2) döndürülür.",
+    "en": "`return` runs: the valid answer and how many tries it took (2) are returned."
+   },
+   "why": {
+    "tr": "Çıkış döngünün içinden oldu; üçüncü deneme hiç kullanılmadı.",
+    "en": "The exit happened inside the loop; the third try was never used."
+   }
+  },
+  {
+   "line": 13,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon bitti ve iki değeri geri verdi.",
+    "en": "The function ended and gave back two values."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "Sonuç yazılır: geçerli sözlük ve deneme sayısı 2.",
+    "en": "The result is printed: the valid dictionary and the try count 2."
+   },
+   "why": {
+    "tr": "`data, tries` iki değeri tek satırda açar. Cevap ikinci denemede düzeldi.",
+    "en": "`data, tries` unpacks the two values in one line. The answer was fixed on the second try."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "{'category': 'shipping', 'urgent': True, 'order_id': 'ORD-48213'} 2",
+     "{'category': 'shipping', 'urgent': True, 'order_id': 'ORD-48213'} 1",
+     "None 3"
+    ],
+    "q": {
+     "tr": "Sence ekrana ne yazar?",
+     "en": "What do you think is printed?"
+    },
+    "explain": {
+     "tr": "İlk cevap geçersizdi, ikincisi geçerli çıktı; bu yüzden deneme sayısı 2. `None 3` ancak üç deneme de geçersiz olsaydı yazılırdı.",
+     "en": "The first answer was invalid and the second was valid, so the try count is 2. `None 3` would be printed only if all three tries were invalid."
+    }
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "Modele giden son mesaj yazılır: hata cümlesi, 64 karakterlik satırlara bölünmüş.",
+    "en": "The last message sent to the model is printed: the error sentence, broken into lines of 64 characters."
+   },
+   "why": {
+    "tr": "`client.calls[1]` ikinci çağrıdır (sayma 0'dan başlar) ve `[\"messages\"][-1]` onun son mesajıdır: yani az önce kurulan `feedback`.",
+    "en": "`client.calls[1]` is the second call (counting starts at 0) and `[\"messages\"][-1]` is its last message: the `feedback` that was just built."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "Her çağrının giren token sayısı yazılır: ilkinde 16, ikincisinde 114.",
+    "en": "The input token count of each call is printed: 16 for the first, 114 for the second."
+   },
+   "why": {
+    "tr": "İkinci çağrı ilk soruyu, yanlış cevabı ve hata mesajını birlikte gönderdiği için 7 kat daha pahalı. Onarım ucuz değil; önce prompt'u iyileştirip geçersiz cevapları azaltmak daha iyi.",
+    "en": "The second call sends the first question, the wrong answer and the error message together, so it is about 7 times as expensive. Repair is not cheap; improving the prompt first to reduce invalid answers is better."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[16, 114]",
+     "[16, 16]",
+     "[114, 16]"
+    ],
+    "q": {
+     "tr": "Sence ekrana ne yazar? Her çağrının token sayısı sırayla yazılır.",
+     "en": "What do you think is printed? The token count of each call is printed in order."
+    },
+    "explain": {
+     "tr": "İlk çağrıda yalnızca soru var (16 token). İkincisinde soru, yanlış cevap ve hata mesajı da gidiyor (114). İki sayı aynı olsaydı onarım bedava olurdu.",
+     "en": "The first call has only the question (16 tokens). The second also sends the wrong answer and the error message (114). If the two numbers were equal, repair would be free."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 1
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 1
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 1
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 1
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"48…",
+        "context_window: 4096",
+        "calls: []"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 1
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"48…",
+        "context_window: 4096",
+        "calls: []"
+       ],
+       "ref": 3
+      },
+      "question": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 3
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 4
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"48…",
+        "context_window: 4096",
+        "calls: []"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "ask_json",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"48…",
+        "context_window: 4096",
+        "calls: []"
+       ],
+       "ref": 1
+      },
+      "messages": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 2
+      },
+      "max_tries": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 3
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 4
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"48…",
+        "context_window: 4096",
+        "calls: []"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 5
+      }
+     }
+    },
+    {
+     "func": "ask_json",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"48…",
+        "context_window: 4096",
+        "calls: []"
+       ],
+       "ref": 1
+      },
+      "messages": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 2
+      },
+      "max_tries": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 3
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 4
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"48…",
+        "context_window: 4096",
+        "calls: []"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 5
+      }
+     }
+    },
+    {
+     "func": "ask_json",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"48…",
+        "context_window: 4096",
+        "calls: []"
+       ],
+       "ref": 1
+      },
+      "messages": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 2
+      },
+      "max_tries": {
+       "r": "3",
+       "t": "int"
+      },
+      "tries": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 3
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 4
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 5
+      }
+     }
+    },
+    {
+     "func": "ask_json",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "messages": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 2
+      },
+      "max_tries": {
+       "r": "3",
+       "t": "int"
+      },
+      "tries": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\"…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 4
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 5
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 6
+      }
+     }
+    },
+    {
+     "func": "ask_json",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "messages": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 2
+      },
+      "max_tries": {
+       "r": "3",
+       "t": "int"
+      },
+      "tries": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\"…",
+       "t": "Reply"
+      },
+      "data": {
+       "r": "{'category': 'delivery', 'urgent': 'yes', 'order_id': '4821…",
+       "t": "dict",
+       "items": [
+        "'category': 'delivery'",
+        "'urgent': 'yes'",
+        "'order_id': '48213'"
+       ],
+       "ref": 3
+      },
+      "stage": {
+       "r": "'as is'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 5
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 6
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "ask_json",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "messages": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 2
+      },
+      "max_tries": {
+       "r": "3",
+       "t": "int"
+      },
+      "tries": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\"…",
+       "t": "Reply"
+      },
+      "data": {
+       "r": "{'category': 'delivery', 'urgent': 'yes', 'order_id': '4821…",
+       "t": "dict",
+       "items": [
+        "'category': 'delivery'",
+        "'urgent': 'yes'",
+        "'order_id': '48213'"
+       ],
+       "ref": 3
+      },
+      "stage": {
+       "r": "'as is'",
+       "t": "str"
+      },
+      "errors": {
+       "r": "['category must be one of shipping, returns, refunds, warra…",
+       "t": "list",
+       "items": [
+        "'category must be one of shipping, returns, refunds, warran…",
+        "'urgent must be true or false'",
+        "'order_id must look like ORD-12345 or be null'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 5
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 6
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "ask_json",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "messages": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 2
+      },
+      "max_tries": {
+       "r": "3",
+       "t": "int"
+      },
+      "tries": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\"…",
+       "t": "Reply"
+      },
+      "data": {
+       "r": "{'category': 'delivery', 'urgent': 'yes', 'order_id': '4821…",
+       "t": "dict",
+       "items": [
+        "'category': 'delivery'",
+        "'urgent': 'yes'",
+        "'order_id': '48213'"
+       ],
+       "ref": 3
+      },
+      "stage": {
+       "r": "'as is'",
+       "t": "str"
+      },
+      "errors": {
+       "r": "['category must be one of shipping, returns, refunds, warra…",
+       "t": "list",
+       "items": [
+        "'category must be one of shipping, returns, refunds, warran…",
+        "'urgent must be true or false'",
+        "'order_id must look like ORD-12345 or be null'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 5
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 6
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "ask_json",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "messages": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 2
+      },
+      "max_tries": {
+       "r": "3",
+       "t": "int"
+      },
+      "tries": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\"…",
+       "t": "Reply"
+      },
+      "data": {
+       "r": "{'category': 'delivery', 'urgent': 'yes', 'order_id': '4821…",
+       "t": "dict",
+       "items": [
+        "'category': 'delivery'",
+        "'urgent': 'yes'",
+        "'order_id': '48213'"
+       ],
+       "ref": 3
+      },
+      "stage": {
+       "r": "'as is'",
+       "t": "str"
+      },
+      "errors": {
+       "r": "['category must be one of shipping, returns, refunds, warra…",
+       "t": "list",
+       "items": [
+        "'category must be one of shipping, returns, refunds, warran…",
+        "'urgent must be true or false'",
+        "'order_id must look like ORD-12345 or be null'"
+       ],
+       "ref": 4
+      },
+      "feedback": {
+       "r": "'Your answer was not valid: category must be one of shippin…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 5
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 6
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "ask_json",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "messages": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}",
+        "{'role': 'assistant', 'content': '{\"category\": \"delivery\", …",
+        "{'role': 'user', 'content': 'Your answer was not valid: cat…"
+       ],
+       "ref": 2
+      },
+      "max_tries": {
+       "r": "3",
+       "t": "int"
+      },
+      "tries": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\"…",
+       "t": "Reply"
+      },
+      "data": {
+       "r": "{'category': 'delivery', 'urgent': 'yes', 'order_id': '4821…",
+       "t": "dict",
+       "items": [
+        "'category': 'delivery'",
+        "'urgent': 'yes'",
+        "'order_id': '48213'"
+       ],
+       "ref": 3
+      },
+      "stage": {
+       "r": "'as is'",
+       "t": "str"
+      },
+      "errors": {
+       "r": "['category must be one of shipping, returns, refunds, warra…",
+       "t": "list",
+       "items": [
+        "'category must be one of shipping, returns, refunds, warran…",
+        "'urgent must be true or false'",
+        "'order_id must look like ORD-12345 or be null'"
+       ],
+       "ref": 4
+      },
+      "feedback": {
+       "r": "'Your answer was not valid: category must be one of shippin…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 5
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 6
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "ask_json",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: ['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "messages": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}",
+        "{'role': 'assistant', 'content': '{\"category\": \"delivery\", …",
+        "{'role': 'user', 'content': 'Your answer was not valid: cat…"
+       ],
+       "ref": 2
+      },
+      "max_tries": {
+       "r": "3",
+       "t": "int"
+      },
+      "tries": {
+       "r": "2",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\"…",
+       "t": "Reply"
+      },
+      "data": {
+       "r": "{'category': 'delivery', 'urgent': 'yes', 'order_id': '4821…",
+       "t": "dict",
+       "items": [
+        "'category': 'delivery'",
+        "'urgent': 'yes'",
+        "'order_id': '48213'"
+       ],
+       "ref": 3
+      },
+      "stage": {
+       "r": "'as is'",
+       "t": "str"
+      },
+      "errors": {
+       "r": "['category must be one of shipping, returns, refunds, warra…",
+       "t": "list",
+       "items": [
+        "'category must be one of shipping, returns, refunds, warran…",
+        "'urgent must be true or false'",
+        "'order_id must look like ORD-12345 or be null'"
+       ],
+       "ref": 4
+      },
+      "feedback": {
+       "r": "'Your answer was not valid: category must be one of shippin…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 5
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 6
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: []",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "ask_json",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: []",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "messages": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}",
+        "{'role': 'assistant', 'content': '{\"category\": \"delivery\", …",
+        "{'role': 'user', 'content': 'Your answer was not valid: cat…"
+       ],
+       "ref": 2
+      },
+      "max_tries": {
+       "r": "3",
+       "t": "int"
+      },
+      "tries": {
+       "r": "2",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('{\"category\": \"shipping\", \"urgent\": true, \"order_id\":…",
+       "t": "Reply"
+      },
+      "data": {
+       "r": "{'category': 'delivery', 'urgent': 'yes', 'order_id': '4821…",
+       "t": "dict",
+       "items": [
+        "'category': 'delivery'",
+        "'urgent': 'yes'",
+        "'order_id': '48213'"
+       ],
+       "ref": 3
+      },
+      "stage": {
+       "r": "'as is'",
+       "t": "str"
+      },
+      "errors": {
+       "r": "['category must be one of shipping, returns, refunds, warra…",
+       "t": "list",
+       "items": [
+        "'category must be one of shipping, returns, refunds, warran…",
+        "'urgent must be true or false'",
+        "'order_id must look like ORD-12345 or be null'"
+       ],
+       "ref": 4
+      },
+      "feedback": {
+       "r": "'Your answer was not valid: category must be one of shippin…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 5
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 6
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: []",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "ask_json",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: []",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "messages": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}",
+        "{'role': 'assistant', 'content': '{\"category\": \"delivery\", …",
+        "{'role': 'user', 'content': 'Your answer was not valid: cat…"
+       ],
+       "ref": 2
+      },
+      "max_tries": {
+       "r": "3",
+       "t": "int"
+      },
+      "tries": {
+       "r": "2",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('{\"category\": \"shipping\", \"urgent\": true, \"order_id\":…",
+       "t": "Reply"
+      },
+      "data": {
+       "r": "{'category': 'shipping', 'urgent': True, 'order_id': 'ORD-4…",
+       "t": "dict",
+       "items": [
+        "'category': 'shipping'",
+        "'urgent': True",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 3
+      },
+      "stage": {
+       "r": "'as is'",
+       "t": "str"
+      },
+      "errors": {
+       "r": "['category must be one of shipping, returns, refunds, warra…",
+       "t": "list",
+       "items": [
+        "'category must be one of shipping, returns, refunds, warran…",
+        "'urgent must be true or false'",
+        "'order_id must look like ORD-12345 or be null'"
+       ],
+       "ref": 4
+      },
+      "feedback": {
+       "r": "'Your answer was not valid: category must be one of shippin…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 5
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 6
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: []",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "ask_json",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: []",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "messages": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}",
+        "{'role': 'assistant', 'content': '{\"category\": \"delivery\", …",
+        "{'role': 'user', 'content': 'Your answer was not valid: cat…"
+       ],
+       "ref": 2
+      },
+      "max_tries": {
+       "r": "3",
+       "t": "int"
+      },
+      "tries": {
+       "r": "2",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('{\"category\": \"shipping\", \"urgent\": true, \"order_id\":…",
+       "t": "Reply"
+      },
+      "data": {
+       "r": "{'category': 'shipping', 'urgent': True, 'order_id': 'ORD-4…",
+       "t": "dict",
+       "items": [
+        "'category': 'shipping'",
+        "'urgent': True",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 3
+      },
+      "stage": {
+       "r": "'as is'",
+       "t": "str"
+      },
+      "errors": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 4
+      },
+      "feedback": {
+       "r": "'Your answer was not valid: category must be one of shippin…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 5
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 6
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: []",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "ask_json",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: []",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "messages": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}",
+        "{'role': 'assistant', 'content': '{\"category\": \"delivery\", …",
+        "{'role': 'user', 'content': 'Your answer was not valid: cat…"
+       ],
+       "ref": 2
+      },
+      "max_tries": {
+       "r": "3",
+       "t": "int"
+      },
+      "tries": {
+       "r": "2",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('{\"category\": \"shipping\", \"urgent\": true, \"order_id\":…",
+       "t": "Reply"
+      },
+      "data": {
+       "r": "{'category': 'shipping', 'urgent': True, 'order_id': 'ORD-4…",
+       "t": "dict",
+       "items": [
+        "'category': 'shipping'",
+        "'urgent': True",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 3
+      },
+      "stage": {
+       "r": "'as is'",
+       "t": "str"
+      },
+      "errors": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 4
+      },
+      "feedback": {
+       "r": "'Your answer was not valid: category must be one of shippin…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 5
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 6
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: []",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "question": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "ask_json",
+     "vars": {
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: []",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 1
+      },
+      "messages": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}",
+        "{'role': 'assistant', 'content': '{\"category\": \"delivery\", …",
+        "{'role': 'user', 'content': 'Your answer was not valid: cat…"
+       ],
+       "ref": 2
+      },
+      "max_tries": {
+       "r": "3",
+       "t": "int"
+      },
+      "tries": {
+       "r": "2",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('{\"category\": \"shipping\", \"urgent\": true, \"order_id\":…",
+       "t": "Reply"
+      },
+      "data": {
+       "r": "{'category': 'shipping', 'urgent': True, 'order_id': 'ORD-4…",
+       "t": "dict",
+       "items": [
+        "'category': 'shipping'",
+        "'urgent': True",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 3
+      },
+      "stage": {
+       "r": "'as is'",
+       "t": "str"
+      },
+      "errors": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 4
+      },
+      "feedback": {
+       "r": "'Your answer was not valid: category must be one of shippin…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "kind": "return",
+   "value": "({'category': 'shipping', 'urgent': True, 'order_id': 'ORD-…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 1
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: []",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 3
+      },
+      "question": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 4
+      },
+      "data": {
+       "r": "{'category': 'shipping', 'urgent': True, 'order_id': 'ORD-4…",
+       "t": "dict",
+       "items": [
+        "'category': 'shipping'",
+        "'urgent': True",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 5
+      },
+      "tries": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 1
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: []",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 3
+      },
+      "question": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 4
+      },
+      "data": {
+       "r": "{'category': 'shipping', 'urgent': True, 'order_id': 'ORD-4…",
+       "t": "dict",
+       "items": [
+        "'category': 'shipping'",
+        "'urgent': True",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 5
+      },
+      "tries": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "{'category': 'shipping', 'urgent': True, 'order_id': 'ORD-48213'} 2\n"
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 1
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: []",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 3
+      },
+      "question": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 4
+      },
+      "data": {
+       "r": "{'category': 'shipping', 'urgent': True, 'order_id': 'ORD-4…",
+       "t": "dict",
+       "items": [
+        "'category': 'shipping'",
+        "'urgent': True",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 5
+      },
+      "tries": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "{'category': 'shipping', 'urgent': True, 'order_id': 'ORD-48213'} 2\nYour answer was not valid: category must be one of shipping,\nreturns, refunds, warranty, payment; urgent must be true or\nfalse; order_id must look like ORD-12345 or be null. Reply with\nthe JSON object only.\n"
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "FENCE": {
+       "r": "'```'",
+       "t": "str"
+      },
+      "REPLIES": {
+       "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+       "t": "list",
+       "items": [
+        "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+        "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+        "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+        "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+        "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+        "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+       ],
+       "ref": 1
+      },
+      "parse_json": {
+       "r": "parse_json",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "validate": {
+       "r": "validate",
+       "t": "function"
+      },
+      "ChatClient": {
+       "r": "ChatClient",
+       "t": "class"
+      },
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "ask_json": {
+       "r": "ask_json",
+       "t": "function"
+      },
+      "client": {
+       "r": "ChatClient",
+       "t": "ChatClient",
+       "items": [
+        "script: []",
+        "context_window: 4096",
+        "calls: [{'messages': [{'role': 'user', 'content': 'My parcel ORD-4…"
+       ],
+       "ref": 3
+      },
+      "question": {
+       "r": "[{'role': 'user', 'content': 'My parcel ORD-48213 is late!'…",
+       "t": "list",
+       "items": [
+        "{'role': 'user', 'content': 'My parcel ORD-48213 is late!'}"
+       ],
+       "ref": 4
+      },
+      "data": {
+       "r": "{'category': 'shipping', 'urgent': True, 'order_id': 'ORD-4…",
+       "t": "dict",
+       "items": [
+        "'category': 'shipping'",
+        "'urgent': True",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 5
+      },
+      "tries": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "{'category': 'shipping', 'urgent': True, 'order_id': 'ORD-48213'} 2\nYour answer was not valid: category must be one of shipping,\nreturns, refunds, warranty, payment; urgent must be true or\nfalse; order_id must look like ORD-12345 or be null. Reply with\nthe JSON object only.\n[16, 114]\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "FENCE": {
+     "r": "'```'",
+     "t": "str"
+    },
+    "REPLIES": {
+     "r": "['{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD…",
+     "t": "list",
+     "items": [
+      "'{\"category\": \"shipping\", \"urgent\": true, \"order_id\": \"ORD-…",
+      "'```json\\n{\"category\": \"refunds\", \"urgent\": false, \"order_i…",
+      "'Sure! Here is the JSON:\\n{\"category\": \"warranty\", \"urgent\"…",
+      "\"{'category': 'payment', 'urgent': True, 'order_id': None}\"",
+      "'{\"category\": \"delivery\", \"urgent\": \"yes\", \"order_id\": \"482…",
+      "'{\"category\": \"returns\", \"urgent\": false, \"order_id\": \"ORD-'"
+     ],
+     "ref": 1
+    },
+    "parse_json": {
+     "r": "parse_json",
+     "t": "function"
+    },
+    "LABELS": {
+     "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+     "t": "list",
+     "items": [
+      "'shipping'",
+      "'returns'",
+      "'refunds'",
+      "'warranty'",
+      "'payment'"
+     ],
+     "ref": 2
+    },
+    "validate": {
+     "r": "validate",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

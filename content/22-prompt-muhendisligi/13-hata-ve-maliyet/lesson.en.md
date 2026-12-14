@@ -78,6 +78,10 @@ always busy: waits [1.0, 2.0, 4.0] -> gave up (429 too many requests)
 too long: waits [] -> 62 input + 60 output tokens > window of 60
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yeniden-deneme -->
+
 In the first scenario the third attempt got an answer after two temporary
 errors, with waits of 1 and 2 seconds in between. In the second scenario
 the service is always busy: after waiting 1, 2 and 4 seconds, an error

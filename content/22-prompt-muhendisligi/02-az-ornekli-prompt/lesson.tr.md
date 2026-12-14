@@ -36,6 +36,10 @@ Counter({'warranty': 2, 'refunds': 2, 'returns': 2, 'shipping': 2, 'payment': 2}
 My parcel should have arrived on Monday. Where is it? -> shipping
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ornek-havuzu -->
+
 ## Örnekler mesaj olarak
 
 Örnekleri prompt'a koymanın bir yolu onları sohbetin geçmişiymiş gibi

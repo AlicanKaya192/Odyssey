@@ -1,0 +1,5557 @@
+{
+ "paths": [
+  "22-prompt-muhendisligi/11-prompt-degerlendirme/exercises/per-category"
+ ],
+ "setup": [
+  "from collections import Counter",
+  "from shop_data import TICKETS, LABELS, RECORDED",
+  "def normalize(text):",
+  "    label = text.strip().lower().rstrip(\".!\")",
+  "    return label if label in LABELS else \"needs_review\"",
+  "gold = [t[\"label\"] for t in TICKETS]"
+ ],
+ "code": [
+  "for version, replies in RECORDED.items():",
+  "    parsed = [normalize(r) for r in replies]",
+  "    misses = Counter((g, p) for g, p in zip(gold, parsed) if g != p)",
+  "    print(version)",
+  "    for (truth, answer), count in misses.most_common():",
+  "        print(f\"   {truth:8} -> {answer:12} {count}\")"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "Döngü ilk sürümü alır: `version` `v1`, `replies` bu sürümün 40 kayıtlı cevabı.",
+    "en": "The loop takes the first version: `version` is `v1`, `replies` holds this version's 40 recorded answers."
+   },
+   "why": {
+    "tr": "`RECORDED`, ders için yazılmış örnek cevaplardır; bir modelin gerçek ölçümü değildir. `gold` ise çalışanın verdiği doğru kategoriler.",
+    "en": "`RECORDED` holds example answers written for the lesson; it is not a real measurement of a model. `gold` holds the correct categories given by an employee."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`parsed` cevapların temizlenmiş hali olur: 40 kategori adı ya da `needs_review`.",
+    "en": "`parsed` becomes the cleaned-up answers: 40 category names or `needs_review`."
+   },
+   "why": {
+    "tr": "`normalize` küçük harfe çevirir, kenar boşluklarını ve sondaki noktayı atar. Sonuç geçerli bir kategori değilse `needs_review` (insan bakmalı) yazar.",
+    "en": "`normalize` makes the text lowercase and drops spaces at the edges and a final full stop. If the result is not a valid category it writes `needs_review` (a person must look)."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`misses` yanlış cevapları (doğru kategori, bulunan cevap) çiftleri olarak sayar.",
+    "en": "`misses` counts the wrong answers as pairs (correct category, answer found)."
+   },
+   "why": {
+    "tr": "`zip(gold, parsed)` her doğru cevabı kendi tahminiyle eşler; yalnızca `g != p` olanlar, yani hatalar sayılır. Hangi kategorinin hangisiyle karıştığı toplam puandan daha fazlasını söyler.",
+    "en": "`zip(gold, parsed)` pairs each correct answer with its guess; only those with `g != p`, the errors, are counted. Which category is confused with which says more than the total score."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Sürümün adı yazılır: `v1`.",
+    "en": "The version name is printed: `v1`."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Döngü hataları en sıktan en seyrek olana gezer: ilk çift `refunds` doğruyken `payment` bulunan.",
+    "en": "The loop goes through the errors from most to least frequent: the first pair is `refunds` as the correct answer with `payment` found."
+   },
+   "why": {
+    "tr": "`most_common()` en çok tekrar eden çifti başa koyar.",
+    "en": "`most_common()` puts the most repeated pair first."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `refunds -> payment 2` yazılır: iki mesaj iade olduğu halde ödeme sanılmış.",
+    "en": "`refunds -> payment 2` is printed: two messages that are really about refunds were taken for payment."
+   },
+   "why": {
+    "tr": "En sık hata bu: iade ile ödeme birbirine karışıyor. Prompt'a bu ikisinin farkını anlatan bir cümle eklemek ilk iyileştirme olur.",
+    "en": "This is the most frequent error: refunds and payment are confused. Adding a sentence that explains the difference between them would be the first improvement."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "   refunds  -> payment      2",
+     "   payment  -> refunds      2",
+     "   refunds  -> needs_review 2"
+    ],
+    "q": {
+     "tr": "Sence ekrana ilk olarak hangi satır yazılır? `most_common()` en sık hatayı başa koyar.",
+     "en": "What do you think is printed first? `most_common()` puts the most frequent error first."
+    },
+    "explain": {
+     "tr": "`refunds -> payment` iki kez görüldü, öteki çiftler birer kez: en sık hata başa gelir. Ters yönü (`payment -> refunds`) yalnızca bir kez.",
+     "en": "`refunds -> payment` was seen twice and the other pairs once each, so the most frequent error comes first. The reverse direction (`payment -> refunds`) happened only once."
+    }
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Döngü sıradaki hata çiftine geçer.",
+    "en": "The loop moves to the next error pair."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `payment -> needs_review 1` yazılır: bir ödeme mesajının cevabı ayrıştırılamamış.",
+    "en": "`payment -> needs_review 1` is printed: the answer to one payment message could not be parsed."
+   },
+   "why": {
+    "tr": "`needs_review` kategori karışıklığı değil, biçim sorunudur: model kategori yerine bir cümle yazmış olabilir.",
+    "en": "`needs_review` is not a category confusion but a format problem: the model may have written a sentence instead of a category."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Döngü sıradaki hata çiftine geçer.",
+    "en": "The loop moves to the next error pair."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `returns -> needs_review 1` yazılır.",
+    "en": "`returns -> needs_review 1` is printed."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Döngü sıradaki hata çiftine geçer.",
+    "en": "The loop moves to the next error pair."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `refunds -> shipping 1` yazılır.",
+    "en": "`refunds -> shipping 1` is printed."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Döngü sıradaki hata çiftine geçer.",
+    "en": "The loop moves to the next error pair."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `payment -> refunds 1` yazılır.",
+    "en": "`payment -> refunds 1` is printed."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Döngü sıradaki hata çiftine geçer.",
+    "en": "The loop moves to the next error pair."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `shipping -> needs_review 1` yazılır.",
+    "en": "`shipping -> needs_review 1` is printed."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Döngü sıradaki hata çiftine geçer.",
+    "en": "The loop moves to the next error pair."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `shipping -> payment 1` yazılır.",
+    "en": "`shipping -> payment 1` is printed."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Döngü sıradaki hata çiftine geçer.",
+    "en": "The loop moves to the next error pair."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `refunds -> needs_review 1` yazılır: `v1`'in son hatası.",
+    "en": "`refunds -> needs_review 1` is printed: the last error of `v1`."
+   },
+   "why": {
+    "tr": "`v1`'de dört `needs_review` var; hepsi biçimden geliyor. Toplam 9 hata: 40 cevaptan 31'i doğruydu.",
+    "en": "`v1` has four `needs_review`; all come from the format. There are 9 errors in total: 31 of the 40 answers were right."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`v1`'in hata çiftleri bitti; iç döngü sona erer.",
+    "en": "The error pairs of `v1` are used up; the inner loop ends."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "Döngü ikinci sürüme geçer: `version` `v2`.",
+    "en": "The loop moves to the second version: `version` is `v2`."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`parsed` `v2`'nin temizlenmiş cevapları olur.",
+    "en": "`parsed` becomes the cleaned-up answers of `v2`."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`misses` `v2`'nin hatalarını sayar.",
+    "en": "`misses` counts the errors of `v2`."
+   },
+   "why": {
+    "tr": "`v2`'nin toplam 4 hatası var; `v1`'in 9'u vardı.",
+    "en": "`v2` has 4 errors in total; `v1` had 9."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Sürümün adı yazılır: `v2`.",
+    "en": "The version name is printed: `v2`."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "İç döngü `v2`'nin ilk hata çiftini alır.",
+    "en": "The inner loop takes the first error pair of `v2`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `refunds -> payment 1` yazılır: aynı karışıklık sürüyor, ama sayısı 2'den 1'e indi.",
+    "en": "`refunds -> payment 1` is printed: the same confusion remains, but its count fell from 2 to 1."
+   },
+   "why": {
+    "tr": "Örnekli ve biçimi net olan `v2` hata sayısını azalttı, ama iade ile ödeme karışıklığını tamamen çözmedi. Bunun için yine ayrı bir cümle ve örnek gerekir.",
+    "en": "`v2`, with its examples and clear format, reduced the number of errors, but did not fully solve the refunds and payment confusion. That still needs a separate sentence and example."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "   refunds  -> payment      1",
+     "   refunds  -> payment      2",
+     "   payment  -> needs_review 1"
+    ],
+    "q": {
+     "tr": "Sence `v2` için ekrana ilk olarak hangi satır yazılır?",
+     "en": "What do you think is printed first for `v2`?"
+    },
+    "explain": {
+     "tr": "`v2` örnekli olduğu için aynı çifti daha az yanlışlıyor: 1 kez. 2, `v1`'in sayısıydı. `v2`'nin hiç `payment -> needs_review` hatası yok.",
+     "en": "`v2` has examples, so it gets the same pair wrong less often: once. 2 was `v1`'s count. `v2` has no `payment -> needs_review` error at all."
+    }
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Döngü sıradaki çifte geçer.",
+    "en": "The loop moves to the next pair."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `refunds -> needs_review 1` yazılır.",
+    "en": "`refunds -> needs_review 1` is printed."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Döngü sıradaki çifte geçer.",
+    "en": "The loop moves to the next pair."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `payment -> refunds 1` yazılır.",
+    "en": "`payment -> refunds 1` is printed."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Döngü son çifte geçer.",
+    "en": "The loop moves to the last pair."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `warranty -> returns 1` yazılır: yalnızca `v2`'de olan bir hata.",
+    "en": "`warranty -> returns 1` is printed: an error that exists only in `v2`."
+   },
+   "why": {
+    "tr": "Bir sürüm bir hatayı düzeltirken yenisini getirebilir; bu yüzden toplam puanla birlikte hata türlerine de bakılır.",
+    "en": "A version can fix one error and bring a new one; that is why the error types are looked at along with the total score."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`v2`'nin hata çiftleri bitti; iç döngü sona erer.",
+    "en": "The error pairs of `v2` are used up; the inner loop ends."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "İki sürüm de gezildi; dış döngü sona erer.",
+    "en": "Both versions have been gone through; the outer loop ends."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      }
+     }
+    }
+   ],
+   "out": "v1\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'refunds'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'payment'",
+       "t": "str"
+      },
+      "count": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'refunds'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'payment'",
+       "t": "str"
+      },
+      "count": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'payment'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'needs_review'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'payment'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'needs_review'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'returns'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'needs_review'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'returns'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'needs_review'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'refunds'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'refunds'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'payment'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'refunds'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'payment'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'refunds'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'needs_review'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'needs_review'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n   shipping -> needs_review 1\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'payment'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n   shipping -> needs_review 1\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'payment'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n   shipping -> needs_review 1\n   shipping -> payment      1\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'refunds'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'needs_review'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n   shipping -> needs_review 1\n   shipping -> payment      1\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'refunds'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'needs_review'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n   shipping -> needs_review 1\n   shipping -> payment      1\n   refunds  -> needs_review 1\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v1'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'Returns.'",
+        "'refunds'",
+        "'warranty'",
+        "'It is about payment.'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'Warranty.'",
+        "'payment'",
+        "'shipping'",
+        "'It is about returns.'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'refunds'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'needs_review'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n   shipping -> needs_review 1\n   shipping -> payment      1\n   refunds  -> needs_review 1\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v2'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'needs_revie…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'needs_review'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'needs_review'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'refunds'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'needs_review'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n   shipping -> needs_review 1\n   shipping -> payment      1\n   refunds  -> needs_review 1\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v2'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 2, ('payment', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('payment', 'needs_review'): 1",
+        "('returns', 'needs_review'): 1",
+        "('refunds', 'payment'): 2",
+        "('refunds', 'shipping'): 1",
+        "('payment', 'refunds'): 1",
+        "('shipping', 'needs_review'): 1",
+        "('shipping', 'payment'): 1",
+        "('refunds', 'needs_review'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'refunds'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'needs_review'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n   shipping -> needs_review 1\n   shipping -> payment      1\n   refunds  -> needs_review 1\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v2'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 1, ('refunds', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('refunds', 'payment'): 1",
+        "('refunds', 'needs_review'): 1",
+        "('payment', 'refunds'): 1",
+        "('warranty', 'returns'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'refunds'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'needs_review'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n   shipping -> needs_review 1\n   shipping -> payment      1\n   refunds  -> needs_review 1\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v2'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 1, ('refunds', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('refunds', 'payment'): 1",
+        "('refunds', 'needs_review'): 1",
+        "('payment', 'refunds'): 1",
+        "('warranty', 'returns'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'refunds'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'needs_review'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n   shipping -> needs_review 1\n   shipping -> payment      1\n   refunds  -> needs_review 1\nv2\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v2'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 1, ('refunds', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('refunds', 'payment'): 1",
+        "('refunds', 'needs_review'): 1",
+        "('payment', 'refunds'): 1",
+        "('warranty', 'returns'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'refunds'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'payment'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n   shipping -> needs_review 1\n   shipping -> payment      1\n   refunds  -> needs_review 1\nv2\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v2'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 1, ('refunds', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('refunds', 'payment'): 1",
+        "('refunds', 'needs_review'): 1",
+        "('payment', 'refunds'): 1",
+        "('warranty', 'returns'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'refunds'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'payment'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n   shipping -> needs_review 1\n   shipping -> payment      1\n   refunds  -> needs_review 1\nv2\n   refunds  -> payment      1\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v2'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 1, ('refunds', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('refunds', 'payment'): 1",
+        "('refunds', 'needs_review'): 1",
+        "('payment', 'refunds'): 1",
+        "('warranty', 'returns'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'refunds'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'needs_review'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n   shipping -> needs_review 1\n   shipping -> payment      1\n   refunds  -> needs_review 1\nv2\n   refunds  -> payment      1\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v2'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 1, ('refunds', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('refunds', 'payment'): 1",
+        "('refunds', 'needs_review'): 1",
+        "('payment', 'refunds'): 1",
+        "('warranty', 'returns'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'refunds'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'needs_review'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n   shipping -> needs_review 1\n   shipping -> payment      1\n   refunds  -> needs_review 1\nv2\n   refunds  -> payment      1\n   refunds  -> needs_review 1\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v2'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 1, ('refunds', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('refunds', 'payment'): 1",
+        "('refunds', 'needs_review'): 1",
+        "('payment', 'refunds'): 1",
+        "('warranty', 'returns'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'payment'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'refunds'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n   shipping -> needs_review 1\n   shipping -> payment      1\n   refunds  -> needs_review 1\nv2\n   refunds  -> payment      1\n   refunds  -> needs_review 1\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v2'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 1, ('refunds', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('refunds', 'payment'): 1",
+        "('refunds', 'needs_review'): 1",
+        "('payment', 'refunds'): 1",
+        "('warranty', 'returns'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'payment'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'refunds'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n   shipping -> needs_review 1\n   shipping -> payment      1\n   refunds  -> needs_review 1\nv2\n   refunds  -> payment      1\n   refunds  -> needs_review 1\n   payment  -> refunds      1\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v2'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 1, ('refunds', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('refunds', 'payment'): 1",
+        "('refunds', 'needs_review'): 1",
+        "('payment', 'refunds'): 1",
+        "('warranty', 'returns'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'warranty'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'returns'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n   shipping -> needs_review 1\n   shipping -> payment      1\n   refunds  -> needs_review 1\nv2\n   refunds  -> payment      1\n   refunds  -> needs_review 1\n   payment  -> refunds      1\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v2'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 1, ('refunds', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('refunds', 'payment'): 1",
+        "('refunds', 'needs_review'): 1",
+        "('payment', 'refunds'): 1",
+        "('warranty', 'returns'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'warranty'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'returns'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n   shipping -> needs_review 1\n   shipping -> payment      1\n   refunds  -> needs_review 1\nv2\n   refunds  -> payment      1\n   refunds  -> needs_review 1\n   payment  -> refunds      1\n   warranty -> returns      1\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v2'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 1, ('refunds', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('refunds', 'payment'): 1",
+        "('refunds', 'needs_review'): 1",
+        "('payment', 'refunds'): 1",
+        "('warranty', 'returns'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'warranty'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'returns'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n   shipping -> needs_review 1\n   shipping -> payment      1\n   refunds  -> needs_review 1\nv2\n   refunds  -> payment      1\n   refunds  -> needs_review 1\n   payment  -> refunds      1\n   warranty -> returns      1\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Counter": {
+       "r": "Counter",
+       "t": "class"
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "items": [
+        "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+        "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+        "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+        "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+        "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+        "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+        "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+        "{'id': 8, 'text': 'When will the refund reach my credit car…",
+        "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+        "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+        "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+        "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 2
+      },
+      "RECORDED": {
+       "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+       "t": "dict",
+       "items": [
+        "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+        "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+       ],
+       "ref": 3
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "gold": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "version": {
+       "r": "'v2'",
+       "t": "str"
+      },
+      "replies": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 5
+      },
+      "parsed": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "'payment'",
+        "'warranty'",
+        "'payment'",
+        "'shipping'",
+        "'returns'",
+        "…"
+       ],
+       "ref": 6
+      },
+      "misses": {
+       "r": "Counter({('refunds', 'payment'): 1, ('refunds', 'needs_revi…",
+       "t": "Counter",
+       "items": [
+        "('refunds', 'payment'): 1",
+        "('refunds', 'needs_review'): 1",
+        "('payment', 'refunds'): 1",
+        "('warranty', 'returns'): 1"
+       ],
+       "ref": 7
+      },
+      "truth": {
+       "r": "'warranty'",
+       "t": "str"
+      },
+      "answer": {
+       "r": "'returns'",
+       "t": "str"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "v1\n   refunds  -> payment      2\n   payment  -> needs_review 1\n   returns  -> needs_review 1\n   refunds  -> shipping     1\n   payment  -> refunds      1\n   shipping -> needs_review 1\n   shipping -> payment      1\n   refunds  -> needs_review 1\nv2\n   refunds  -> payment      1\n   refunds  -> needs_review 1\n   payment  -> refunds      1\n   warranty -> returns      1\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "Counter": {
+     "r": "Counter",
+     "t": "class"
+    },
+    "TICKETS": {
+     "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+     "t": "list",
+     "items": [
+      "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+      "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+      "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+      "{'id': 4, 'text': 'The zip of my tent broke after one year.…",
+      "{'id': 5, 'text': 'Can I pay in three instalments?', 'label…",
+      "{'id': 6, 'text': 'The tracking page has not changed for fo…",
+      "{'id': 7, 'text': 'Can I return boots I only tried on at ho…",
+      "{'id': 8, 'text': 'When will the refund reach my credit car…",
+      "{'id': 9, 'text': 'A seam of my backpack is coming apart.',…",
+      "{'id': 10, 'text': 'My card was declined at checkout.', 'la…",
+      "{'id': 11, 'text': 'Do you deliver to Switzerland?', 'label…",
+      "{'id': 12, 'text': 'Where do I get a return label?', 'label…",
+      "…"
+     ],
+     "ref": 1
+    },
+    "LABELS": {
+     "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+     "t": "list",
+     "items": [
+      "'shipping'",
+      "'returns'",
+      "'refunds'",
+      "'warranty'",
+      "'payment'"
+     ],
+     "ref": 2
+    },
+    "RECORDED": {
+     "r": "{'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It …",
+     "t": "dict",
+     "items": [
+      "'v1': ['shipping', 'Returns.', 'refunds', 'warranty', 'It is abou…",
+      "'v2': ['shipping', 'returns', 'refunds', 'warranty', 'payment', '…"
+     ],
+     "ref": 3
+    },
+    "normalize": {
+     "r": "normalize",
+     "t": "function"
+    },
+    "gold": {
+     "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment', '…",
+     "t": "list",
+     "items": [
+      "'shipping'",
+      "'returns'",
+      "'refunds'",
+      "'warranty'",
+      "'payment'",
+      "'shipping'",
+      "'returns'",
+      "'refunds'",
+      "'warranty'",
+      "'payment'",
+      "'shipping'",
+      "'returns'",
+      "…"
+     ],
+     "ref": 4
+    }
+   }
+  }
+ ]
+}

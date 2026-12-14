@@ -177,6 +177,10 @@ the JSON object only.
 [16, 114]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: onar-ve-tekrar-dene -->
+
 İkinci denemede geçerli bir cevap geldi. Onarımın da bir bedeli var:
 ikinci çağrı ilk soruyu, yanlış cevabı ve hata mesajını birlikte
 gönderiyor; giren token 16'dan 114'e çıktı. Bu yüzden önce

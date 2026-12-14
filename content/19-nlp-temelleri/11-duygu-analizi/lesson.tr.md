@@ -177,6 +177,10 @@ negation 127 0.827 0.984
 sarcasm 17 0.765 1.0
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sozluk-ve-model -->
+
 - Model %91,6, sözlük %75,4. Olumsuzlama içeren 127 yorumda model %98,4,
   sözlük %82,7.
 - İroni içeren 17 yorumda model hepsini bildi. Ama dikkat: bu yorumlar üç

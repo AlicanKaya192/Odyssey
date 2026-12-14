@@ -176,6 +176,10 @@ sent | Your order ORD-48213 was shipped on 2026-10-09.
 {'in': 157, 'out': 19, 'errors': 0}
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: asistan-akisi -->
+
 Two model calls were made: one for the classification, one for the answer.
 The order data is given to the model inside the prompt, not as a tool
 result: the program, not the model, chooses which order to look at (the
