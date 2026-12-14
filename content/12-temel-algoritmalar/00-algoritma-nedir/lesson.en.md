@@ -64,6 +64,10 @@ def find_largest(numbers):
 print(find_largest([3, 8, 2, 9, 4]))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: find-largest -->
+
 ```text
 9
 ```

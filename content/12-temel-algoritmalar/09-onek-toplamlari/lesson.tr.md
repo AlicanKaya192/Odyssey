@@ -23,6 +23,10 @@ print(sum(sales[2:6]), prefix[6] - prefix[2])
 print([0] + list(accumulate(sales)))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: prefix-sum -->
+
 ```text
 [0, 3, 4, 8, 9, 14, 23, 25, 31]
 19 19

@@ -313,6 +313,10 @@ print(predict(tree, {"petal_length": 4.5, "petal_width": 1.5}))
 print(predict(tree, {"petal_length": 5.8, "petal_width": 2.2}))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: decision-tree -->
+
 ```text
 setosa
 versicolor

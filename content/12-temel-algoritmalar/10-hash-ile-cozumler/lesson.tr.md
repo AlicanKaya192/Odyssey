@@ -185,6 +185,10 @@ def group_anagrams(words):
 print(group_anagrams(["listen", "silent", "enlist", "google", "gogole", "cat"]))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: anagram -->
+
 ```text
 [['listen', 'silent', 'enlist'], ['google', 'gogole'], ['cat']]
 ```

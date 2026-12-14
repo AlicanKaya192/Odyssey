@@ -24,6 +24,10 @@ print(sum(sales[2:6]), prefix[6] - prefix[2])
 print([0] + list(accumulate(sales)))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: prefix-sum -->
+
 ```text
 [0, 3, 4, 8, 9, 14, 23, 25, 31]
 19 19

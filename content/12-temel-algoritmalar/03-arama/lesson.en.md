@@ -177,6 +177,10 @@ bisect.insort(scores, 60)
 print(scores)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bisect -->
+
 ```text
 1 4
 3

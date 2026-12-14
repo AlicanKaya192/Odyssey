@@ -98,6 +98,10 @@ print(heap)
 print(heapq.heappop(heap), heapq.heappop(heap), heap)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: heap -->
+
 ```text
 [1, 3, 2, 5, 9, 8]
 1 2 [3, 5, 8, 9]

@@ -28,6 +28,10 @@ def counting_sort(items, max_value):
 print(counting_sort([4, 1, 3, 4, 0, 1, 4], 4))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: counting-sort -->
+
 ```text
 [1, 2, 0, 1, 3]
 [0, 1, 1, 3, 4, 4, 4]

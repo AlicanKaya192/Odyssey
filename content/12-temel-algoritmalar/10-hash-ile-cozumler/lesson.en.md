@@ -189,6 +189,10 @@ def group_anagrams(words):
 print(group_anagrams(["listen", "silent", "enlist", "google", "gogole", "cat"]))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: anagram -->
+
 ```text
 [['listen', 'silent', 'enlist'], ['google', 'gogole'], ['cat']]
 ```

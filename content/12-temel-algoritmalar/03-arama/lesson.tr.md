@@ -177,6 +177,10 @@ bisect.insort(scores, 60)
 print(scores)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bisect -->
+
 ```text
 1 4
 3

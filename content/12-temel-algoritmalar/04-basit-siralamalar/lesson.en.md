@@ -175,6 +175,10 @@ print(selection_sort_by_score(students))
 print(sorted(students, key=lambda r: r[1]))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: stability -->
+
 ```text
 [('Cem', 1), ('Ada', 2), ('Bora', 2)]
 [('Cem', 1), ('Bora', 2), ('Ada', 2)]

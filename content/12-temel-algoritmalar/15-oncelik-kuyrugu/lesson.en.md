@@ -101,6 +101,10 @@ print(heap)
 print(heapq.heappop(heap), heapq.heappop(heap), heap)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: heap -->
+
 ```text
 [1, 3, 2, 5, 9, 8]
 1 2 [3, 5, 8, 9]

@@ -94,6 +94,10 @@ def eval_postfix(tokens):
 print(eval_postfix(["3", "4", "+", "2", "*"]))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: postfix -->
+
 ```text
 3 [3.0]
 4 [3.0, 4.0]

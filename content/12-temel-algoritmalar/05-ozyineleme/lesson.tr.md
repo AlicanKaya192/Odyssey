@@ -48,6 +48,10 @@ def factorial(n, depth=0):
 factorial(4)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: factorial -->
+
 ```text
 factorial(4) cagrildi
   factorial(3) cagrildi

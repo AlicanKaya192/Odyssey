@@ -65,6 +65,10 @@ def find_largest(numbers):
 print(find_largest([3, 8, 2, 9, 4]))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: find-largest -->
+
 ```text
 9
 ```
