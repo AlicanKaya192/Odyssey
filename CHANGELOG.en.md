@@ -26,11 +26,18 @@ lecture note does not mean downloading the whole application again.
 ## [2.1.0] — Unreleased
 
 ### Added
-- **Live diagrams in lessons.** In five Python Fundamentals lessons
-  (Variables, Conditions, Loops, Functions, Lists) you can play the lesson's
-  code line by line: which line runs, how the variables change and what is
-  printed, step by step; each step says what happened and why, with
-  guessing questions along the way.
+- **Live diagrams in lessons.** In 441 lessons across the 30 paths that
+  use Python you can play the lesson's code line by line: which line runs,
+  how the variables change and what is printed, step by step; each step says
+  what happened and why, with questions that ask you to predict what comes
+  next. Lists, dictionaries and tables appear as small boxes or as a table.
+
+### Fixed
+- The slicing example in the Lists and Tuples lesson said "items 1 and 2";
+  it now says plainly that these are indexes.
+- The Your First Model lesson showed the wrong prediction, slope and intercept.
+- In the Sample Size lesson, the "Unequal splits" code gave a different result
+  from the lesson when run after the earlier code.
 
 ---
 

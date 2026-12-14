@@ -24,11 +24,18 @@ düzeltildiğinde uygulamanın tamamı yeniden indirilmiyor.
 ## [2.1.0] — Yayınlanmadı
 
 ### Eklendi
-- **Derslerde canlı şema.** Python Temelleri'nin beş dersinde (Değişkenler,
-  Koşullar, Döngüler, Fonksiyonlar, Listeler) dersin kodu satır satır
-  oynatılabiliyor: hangi satırın çalıştığı, değişkenlerin nasıl değiştiği ve
-  ekrana ne yazıldığı adım adım görünüyor; her adımda ne olduğu ve nedeni
-  yazıyor, arada tahmin soruları var.
+- **Derslerde canlı şema.** Python kodu olan 30 patikanın 441 dersinde
+  dersin kodu satır satır oynatılabiliyor: hangi satırın çalıştığı,
+  değişkenlerin nasıl değiştiği ve ekrana ne yazıldığı adım adım görünüyor;
+  her adımda ne olduğu ve nedeni yazıyor, arada tahmin soruları var. Listeler,
+  sözlükler ve tablolar küçük kutular ya da tablo olarak gösteriliyor.
+
+### Düzeltildi
+- Listeler ve Demetler dersinde dilim örneği "1. ve 2. eleman" diyordu;
+  bunların sıra numarası (index) olduğu artık açıkça yazıyor.
+- İlk Model dersinde modelin tahmini, eğimi ve kesişimi yanlış yazılmıştı.
+- Örneklem Büyüklüğü dersinde "Eşit olmayan bölme" kodu önceki kodlardan
+  sonra çalıştırılınca derste yazandan farklı sonuç veriyordu.
 
 ---
 
