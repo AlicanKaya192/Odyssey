@@ -35,6 +35,10 @@ print(seconds // 60)   # 1  -> whole minutes
 print(seconds % 60)    # 40 -> leftover seconds
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bolme-kalan -->
+
 ## Shorthand assignment
 
 There is a short way to add something to a variable:

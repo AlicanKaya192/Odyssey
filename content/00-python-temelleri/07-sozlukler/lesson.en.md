@@ -92,6 +92,10 @@ capitals["Turkey"] = "ANKARA"     # an existing value changed
 print(capitals)     # {'Turkey': 'ANKARA', 'Japan': 'Tokyo'}
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ekle-degistir -->
+
 There is no separate method like the list's `append`; assignment is enough.
 
 ## Removing

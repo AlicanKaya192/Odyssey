@@ -35,6 +35,10 @@ print(seconds // 60)   # 1  -> tam dakika
 print(seconds % 60)    # 40 -> artan saniye
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bolme-kalan -->
+
 ## Kısaltılmış atama
 
 Bir değişkenin üzerine ekleme yapmanın kısa yolu var:

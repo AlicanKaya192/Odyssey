@@ -54,6 +54,10 @@ print(sqrt(25))
 print(pi)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: from-import -->
+
 ```
 5.0
 3.141592653589793

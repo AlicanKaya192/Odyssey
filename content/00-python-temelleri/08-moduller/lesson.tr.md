@@ -55,6 +55,10 @@ print(sqrt(25))
 print(pi)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: from-import -->
+
 ```
 5.0
 3.141592653589793

@@ -20,6 +20,10 @@ for number in numbers:
     squares.append(number * number)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kare-dongu -->
+
 Aynı iş tek satırda:
 
 ```python

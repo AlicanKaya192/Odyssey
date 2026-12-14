@@ -190,6 +190,10 @@ print(rounded)
 print(f"{price:.2f}")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: round-bicim -->
+
 ```
 12.5
 12.50

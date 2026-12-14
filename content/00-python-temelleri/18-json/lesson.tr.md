@@ -112,6 +112,10 @@ print(type(data))
 print(data["age"] + 1)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: loads -->
+
 ```text
 {'name': 'Ada', 'age': 36, 'admin': True, 'manager': None}
 <class 'dict'>

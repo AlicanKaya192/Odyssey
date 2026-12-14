@@ -312,6 +312,10 @@ except ConfigError as error:
     print(error)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: hata-sinifi -->
+
 ```text
 8080
 port is missing or not a number

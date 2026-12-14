@@ -305,6 +305,10 @@ except ConfigError as error:
     print(error)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: hata-sinifi -->
+
 ```text
 8080
 port is missing or not a number

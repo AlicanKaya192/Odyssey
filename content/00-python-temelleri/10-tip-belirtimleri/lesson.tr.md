@@ -81,6 +81,10 @@ def double(number: int) -> int:
 print(double("ab"))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tip-bakmaz -->
+
 ```
 abab
 ```

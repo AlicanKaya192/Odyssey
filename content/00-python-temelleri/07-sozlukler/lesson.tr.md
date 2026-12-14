@@ -93,6 +93,10 @@ capitals["Turkey"] = "ANKARA"     # var olanin degeri degisti
 print(capitals)     # {'Turkey': 'ANKARA', 'Japan': 'Tokyo'}
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ekle-degistir -->
+
 Listedeki `append` gibi ayrı bir metot yok; atama yeterli.
 
 ## Silmek

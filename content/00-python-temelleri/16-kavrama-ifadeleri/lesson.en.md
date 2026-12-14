@@ -19,6 +19,10 @@ for number in numbers:
     squares.append(number * number)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kare-dongu -->
+
 The same job in one line:
 
 ```python

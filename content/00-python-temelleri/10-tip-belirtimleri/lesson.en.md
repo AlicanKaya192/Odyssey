@@ -81,6 +81,10 @@ def double(number: int) -> int:
 print(double("ab"))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tip-bakmaz -->
+
 ```
 abab
 ```

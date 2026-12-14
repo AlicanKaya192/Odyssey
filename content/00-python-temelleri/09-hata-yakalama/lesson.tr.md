@@ -73,6 +73,10 @@ except ValueError:
     print("that was not a number")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: try-except -->
+
 ```
 that was not a number
 ```
