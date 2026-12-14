@@ -766,6 +766,8 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
 }}
 .canli button:hover:not(:disabled) {{ background: {p['surface_hover']}; }}
 .canli button:disabled {{ cursor: default; opacity: .75; }}
+/* Seçenek bir çıktı satırı olabilir (tablo satırı): boşluklar korunur. */
+.canli-anlatim .secenek button {{ white-space: pre; }}
 .canli .secenek button.goster {{ border-style: dashed; color: {p['text_muted']}; }}
 .canli .secenek button.dogru {{ border-color: {p['result_pass']}; color: {p['result_pass']}; font-weight: 700; opacity: 1; }}
 .canli .secenek button.yanlis {{ border-color: {p['result_fail']}; color: {p['result_fail']}; opacity: 1; }}
