@@ -65,6 +65,10 @@ print(acl["grades"])
 print(acl["payroll"])
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: acl -->
+
 ```text
 {'ada': ['read', 'write'], 'alan': ['read']}
 {'alan': ['read'], 'grace': ['read', 'write']}

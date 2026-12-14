@@ -78,6 +78,10 @@ for url in urls:
     print(f"{real_host(url):<34}", belongs_to(url, "school.example"))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gercek-adres -->
+
 ```text
 login.school.example               True
 school.example.account-check.test  False

@@ -182,6 +182,10 @@ for action, hour in [("read", 10), ("read", 23), ("write", 10)]:
     print(action, hour, abac(nurse, record, action, hour))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: abac -->
+
 ```text
 read 10 True
 read 23 False

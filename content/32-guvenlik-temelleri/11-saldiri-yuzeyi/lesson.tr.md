@@ -56,6 +56,10 @@ for name, exposure, needs_auth in entry_points:
 print("total:", total)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yuzey-puani -->
+
 ```text
 login page     internet  auth=True  score=3
 search api     internet  auth=False score=6

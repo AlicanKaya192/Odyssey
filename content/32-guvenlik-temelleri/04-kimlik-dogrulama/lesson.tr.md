@@ -61,6 +61,10 @@ for methods in [["password"], ["password", "pin"], ["password", "app_code"],
     print(methods, "MFA" if len(kinds) >= 2 else "not MFA")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: mfa -->
+
 ```text
 ['password'] not MFA
 ['password', 'pin'] not MFA

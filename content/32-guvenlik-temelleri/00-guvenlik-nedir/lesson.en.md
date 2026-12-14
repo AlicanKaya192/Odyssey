@@ -143,6 +143,10 @@ print("site down 3 hours:", pillars(False, False, True))
 print("files locked, copy sold:", pillars(True, True, True))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: stunlar -->
+
 ```text
 grades leaked: ['C']
 amount changed: ['I']

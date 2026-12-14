@@ -80,6 +80,10 @@ print(request("zeynep", "x", "read"))
 print(len(log), "log lines")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: istek-akisi -->
+
 ```text
 allowed
 denied: authentication

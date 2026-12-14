@@ -93,6 +93,10 @@ ale = sle * aro
 print(f"SLE: {sle:.0f}  ALE: {ale:.0f}")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ale -->
+
 ```text
 SLE: 200000  ALE: 20000
 ```

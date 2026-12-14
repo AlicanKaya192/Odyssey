@@ -79,6 +79,10 @@ for user in ["ada", "alan", "mallory"]:
     print(user, can_open_bad(user, acl), can_open_good(user, acl))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: varsayilan-ret -->
+
 ```text
 ada True True
 alan False False

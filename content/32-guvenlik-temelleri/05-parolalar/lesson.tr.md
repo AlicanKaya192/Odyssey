@@ -75,6 +75,10 @@ for bits in [40, 60, 80]:
     print(bits, f"online {years(bits, 10):.1e}", f"offline {years(bits, 1e10):.1e}")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kirma-suresi -->
+
 ```text
 40 online 1.7e+03 offline 1.7e-06
 60 online 1.8e+09 offline 1.8e+00

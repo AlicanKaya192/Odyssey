@@ -65,6 +65,10 @@ print(acl["grades"])
 print(acl["payroll"])
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: acl -->
+
 ```text
 {'ada': ['read', 'write'], 'alan': ['read']}
 {'alan': ['read'], 'grace': ['read', 'write']}

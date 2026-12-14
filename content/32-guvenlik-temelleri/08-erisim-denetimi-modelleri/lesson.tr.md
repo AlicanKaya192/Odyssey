@@ -181,6 +181,10 @@ for action, hour in [("read", 10), ("read", 23), ("write", 10)]:
     print(action, hour, abac(nurse, record, action, hour))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: abac -->
+
 ```text
 read 10 True
 read 23 False

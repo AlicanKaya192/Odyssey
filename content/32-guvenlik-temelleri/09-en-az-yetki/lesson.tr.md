@@ -41,6 +41,10 @@ print("held:", len(held), "needed:", len(needed))
 print("extra:", sorted(held - needed))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yetki-birikimi -->
+
 ```text
 held: 6 needed: 2
 extra: ['crm:read', 'crm:write', 'tickets:read', 'tickets:reply']

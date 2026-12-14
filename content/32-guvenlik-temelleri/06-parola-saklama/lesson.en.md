@@ -163,6 +163,10 @@ print(record[:46] + "...")
 print(verify("sunshine1", record), verify("sunshine2", record))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kayit-dogrulama -->
+
 ```text
 pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f...
 True False

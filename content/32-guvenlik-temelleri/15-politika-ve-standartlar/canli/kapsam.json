@@ -1,0 +1,534 @@
+{
+ "code": [
+  "required = [\"access-control\", \"mfa\", \"backup\", \"logging\", \"patching\"]",
+  "status = {",
+  "    \"access-control\": \"yes\",",
+  "    \"mfa\": \"partial\",",
+  "    \"backup\": \"yes\",",
+  "    \"logging\": \"no\",",
+  "}",
+  "",
+  "done = [c for c in required if status.get(c) == \"yes\"]",
+  "missing = [c for c in required if status.get(c, \"no\") == \"no\"]",
+  "partial = [c for c in required if status.get(c) == \"partial\"]",
+  "print(f\"coverage: {100 * len(done) / len(required):.0f}%\")",
+  "print(\"missing:\", missing)",
+  "print(\"partial:\", partial)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`required` listesi kurulur: standardın istediği beş kontrol.",
+    "en": "The list `required` is created: the five controls the standard asks for."
+   },
+   "why": {
+    "tr": "Boşluk analizi, bir standardın istediği kontrollerle kurumda gerçekte olanları karşılaştırır. Bu liste \"olması gerekenler\" tarafı.",
+    "en": "A gap analysis compares the controls a standard asks for with what the organisation really has. This list is the \"what should exist\" side."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`status` sözlüğü kurulur: kurumda her kontrolün durumu. `yes` tam var, `partial` yarım, `no` yok demek.",
+    "en": "The dictionary `status` is created: the state of each control in the organisation. `yes` means fully in place, `partial` half, `no` missing."
+   },
+   "why": {
+    "tr": "Bu \"olanlar\" tarafı. `patching` bu sözlükte hiç yok: kimse bu kontrolün durumunu yazmamış.",
+    "en": "This is the \"what exists\" side. `patching` is not in this dictionary at all: nobody wrote down the state of that control."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`done` listesi kurulur: durumu `yes` olanlar, yani `['access-control', 'backup']`.",
+    "en": "The list `done` is created: those with the state `yes`, that is `['access-control', 'backup']`."
+   },
+   "why": {
+    "tr": "`[c for c in required if ...]` listeyi gezer, koşulu sağlayanları yeni bir listeye koyar. `status.get(c)` anahtar yoksa hata vermez, `None` verir; `None` `\"yes\"`'e eşit olmadığı için `patching` buraya girmez.",
+    "en": "`[c for c in required if ...]` goes through the list and puts the items that meet the condition into a new list. `status.get(c)` gives `None` instead of an error when the key is missing; `None` is not equal to `\"yes\"`, so `patching` does not get in here."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`missing` listesi kurulur: durumu `no` olanlar ya da hiç yazılmamış olanlar: `['logging', 'patching']`.",
+    "en": "The list `missing` is created: those with the state `no` or those never written down: `['logging', 'patching']`."
+   },
+   "why": {
+    "tr": "`status.get(c, \"no\")` anahtar yoksa `\"no\"` verir. Böylece bilinmeyen bir kontrol \"yok\" sayılır: \"bilmiyoruz\" bir kontrolün var olduğu anlamına gelmez.",
+    "en": "`status.get(c, \"no\")` gives `\"no\"` when the key is missing. So an unknown control counts as missing: \"we do not know\" does not mean a control exists."
+   },
+   "ask": {
+    "type": "value",
+    "var": "missing",
+    "choices": [
+     "['logging', 'patching']",
+     "['logging']",
+     "['logging', 'patching', 'mfa']"
+    ],
+    "q": {
+     "tr": "Sence bu satırdan sonra `missing` ne olur?",
+     "en": "What do you think `missing` is after this line?"
+    },
+    "explain": {
+     "tr": "`logging` `status`'ta `\"no\"`; `patching` hiç yazılmamış ve `.get(c, \"no\")` onu da `\"no\"` yapar. `mfa` `\"partial\"`, yani eksik listesine girmez.",
+     "en": "`logging` is `\"no\"` in `status`; `patching` was never written and `.get(c, \"no\")` turns it into `\"no\"` as well. `mfa` is `\"partial\"`, so it is not in the missing list."
+    }
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`partial` listesi kurulur: durumu `partial` olanlar, yalnızca `['mfa']`.",
+    "en": "The list `partial` is created: those with the state `partial`, only `['mfa']`."
+   },
+   "why": {
+    "tr": "Yarım uygulanan kontrol bir iş listesinin kendi satırını hak eder; ne \"tamam\" ne \"yok\" sayılır.",
+    "en": "A half-applied control deserves its own line in the to-do list; it counts neither as \"done\" nor as \"missing\"."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`print` kapsama oranını yazar: 100 * 2 / 5 = 40, ekrana `coverage: 40%`.",
+    "en": "`print` shows the coverage: 100 * 2 / 5 = 40, so `coverage: 40%` appears."
+   },
+   "why": {
+    "tr": "Yalnızca tamam olanlar sayılır: 5 kontrolün 2'si. Yarım uygulanan `mfa` kapsamaya girmez; yalnızca bazı kullanıcıları koruyan bir önlem herkesi korumaz.",
+    "en": "Only the finished ones count: 2 of 5 controls. The half-applied `mfa` does not count; a measure that protects only some users does not protect everyone."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "coverage: 40%",
+     "coverage: 60%"
+    ],
+    "q": {
+     "tr": "Bu `print` ekrana ne yazar?",
+     "en": "What does this `print` show on the screen?"
+    },
+    "explain": {
+     "tr": "`len(done)` 2, `len(required)` 5: 100 * 2 / 5 = 40. 60 olması için yarım uygulanan `mfa`'nın da tam sayılması gerekirdi.",
+     "en": "`len(done)` is 2 and `len(required)` is 5: 100 * 2 / 5 = 40. To get 60 the half-applied `mfa` would have had to count as done."
+    }
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`print` eksik kontrolleri yazar: `missing: ['logging', 'patching']`.",
+    "en": "`print` shows the missing controls: `missing: ['logging', 'patching']`."
+   },
+   "why": {
+    "tr": "Boşluk analizinin sonucu yapılacak işlerin listesidir; en önce bunlar ele alınır.",
+    "en": "The result of a gap analysis is a to-do list; these are handled first."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`print` yarım kalan kontrolü yazar: `partial: ['mfa']`.",
+    "en": "`print` shows the half-finished control: `partial: ['mfa']`."
+   },
+   "why": {
+    "tr": "Bir sonraki iş, `mfa`'yı herkese yaymak.",
+    "en": "The next job is to roll `mfa` out to everyone."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "required": {
+       "r": "['access-control', 'mfa', 'backup', 'logging', 'patching']",
+       "t": "list",
+       "items": [
+        "'access-control'",
+        "'mfa'",
+        "'backup'",
+        "'logging'",
+        "'patching'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "required": {
+       "r": "['access-control', 'mfa', 'backup', 'logging', 'patching']",
+       "t": "list",
+       "items": [
+        "'access-control'",
+        "'mfa'",
+        "'backup'",
+        "'logging'",
+        "'patching'"
+       ],
+       "ref": 1
+      },
+      "status": {
+       "r": "{'access-control': 'yes', 'mfa': 'partial', 'backup': 'yes'…",
+       "t": "dict",
+       "items": [
+        "'access-control': 'yes'",
+        "'mfa': 'partial'",
+        "'backup': 'yes'",
+        "'logging': 'no'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "required": {
+       "r": "['access-control', 'mfa', 'backup', 'logging', 'patching']",
+       "t": "list",
+       "items": [
+        "'access-control'",
+        "'mfa'",
+        "'backup'",
+        "'logging'",
+        "'patching'"
+       ],
+       "ref": 1
+      },
+      "status": {
+       "r": "{'access-control': 'yes', 'mfa': 'partial', 'backup': 'yes'…",
+       "t": "dict",
+       "items": [
+        "'access-control': 'yes'",
+        "'mfa': 'partial'",
+        "'backup': 'yes'",
+        "'logging': 'no'"
+       ],
+       "ref": 2
+      },
+      "done": {
+       "r": "['access-control', 'backup']",
+       "t": "list",
+       "items": [
+        "'access-control'",
+        "'backup'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "required": {
+       "r": "['access-control', 'mfa', 'backup', 'logging', 'patching']",
+       "t": "list",
+       "items": [
+        "'access-control'",
+        "'mfa'",
+        "'backup'",
+        "'logging'",
+        "'patching'"
+       ],
+       "ref": 1
+      },
+      "status": {
+       "r": "{'access-control': 'yes', 'mfa': 'partial', 'backup': 'yes'…",
+       "t": "dict",
+       "items": [
+        "'access-control': 'yes'",
+        "'mfa': 'partial'",
+        "'backup': 'yes'",
+        "'logging': 'no'"
+       ],
+       "ref": 2
+      },
+      "done": {
+       "r": "['access-control', 'backup']",
+       "t": "list",
+       "items": [
+        "'access-control'",
+        "'backup'"
+       ],
+       "ref": 3
+      },
+      "missing": {
+       "r": "['logging', 'patching']",
+       "t": "list",
+       "items": [
+        "'logging'",
+        "'patching'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "required": {
+       "r": "['access-control', 'mfa', 'backup', 'logging', 'patching']",
+       "t": "list",
+       "items": [
+        "'access-control'",
+        "'mfa'",
+        "'backup'",
+        "'logging'",
+        "'patching'"
+       ],
+       "ref": 1
+      },
+      "status": {
+       "r": "{'access-control': 'yes', 'mfa': 'partial', 'backup': 'yes'…",
+       "t": "dict",
+       "items": [
+        "'access-control': 'yes'",
+        "'mfa': 'partial'",
+        "'backup': 'yes'",
+        "'logging': 'no'"
+       ],
+       "ref": 2
+      },
+      "done": {
+       "r": "['access-control', 'backup']",
+       "t": "list",
+       "items": [
+        "'access-control'",
+        "'backup'"
+       ],
+       "ref": 3
+      },
+      "missing": {
+       "r": "['logging', 'patching']",
+       "t": "list",
+       "items": [
+        "'logging'",
+        "'patching'"
+       ],
+       "ref": 4
+      },
+      "partial": {
+       "r": "['mfa']",
+       "t": "list",
+       "items": [
+        "'mfa'"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "required": {
+       "r": "['access-control', 'mfa', 'backup', 'logging', 'patching']",
+       "t": "list",
+       "items": [
+        "'access-control'",
+        "'mfa'",
+        "'backup'",
+        "'logging'",
+        "'patching'"
+       ],
+       "ref": 1
+      },
+      "status": {
+       "r": "{'access-control': 'yes', 'mfa': 'partial', 'backup': 'yes'…",
+       "t": "dict",
+       "items": [
+        "'access-control': 'yes'",
+        "'mfa': 'partial'",
+        "'backup': 'yes'",
+        "'logging': 'no'"
+       ],
+       "ref": 2
+      },
+      "done": {
+       "r": "['access-control', 'backup']",
+       "t": "list",
+       "items": [
+        "'access-control'",
+        "'backup'"
+       ],
+       "ref": 3
+      },
+      "missing": {
+       "r": "['logging', 'patching']",
+       "t": "list",
+       "items": [
+        "'logging'",
+        "'patching'"
+       ],
+       "ref": 4
+      },
+      "partial": {
+       "r": "['mfa']",
+       "t": "list",
+       "items": [
+        "'mfa'"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": "coverage: 40%\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "required": {
+       "r": "['access-control', 'mfa', 'backup', 'logging', 'patching']",
+       "t": "list",
+       "items": [
+        "'access-control'",
+        "'mfa'",
+        "'backup'",
+        "'logging'",
+        "'patching'"
+       ],
+       "ref": 1
+      },
+      "status": {
+       "r": "{'access-control': 'yes', 'mfa': 'partial', 'backup': 'yes'…",
+       "t": "dict",
+       "items": [
+        "'access-control': 'yes'",
+        "'mfa': 'partial'",
+        "'backup': 'yes'",
+        "'logging': 'no'"
+       ],
+       "ref": 2
+      },
+      "done": {
+       "r": "['access-control', 'backup']",
+       "t": "list",
+       "items": [
+        "'access-control'",
+        "'backup'"
+       ],
+       "ref": 3
+      },
+      "missing": {
+       "r": "['logging', 'patching']",
+       "t": "list",
+       "items": [
+        "'logging'",
+        "'patching'"
+       ],
+       "ref": 4
+      },
+      "partial": {
+       "r": "['mfa']",
+       "t": "list",
+       "items": [
+        "'mfa'"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": "coverage: 40%\nmissing: ['logging', 'patching']\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "required": {
+       "r": "['access-control', 'mfa', 'backup', 'logging', 'patching']",
+       "t": "list",
+       "items": [
+        "'access-control'",
+        "'mfa'",
+        "'backup'",
+        "'logging'",
+        "'patching'"
+       ],
+       "ref": 1
+      },
+      "status": {
+       "r": "{'access-control': 'yes', 'mfa': 'partial', 'backup': 'yes'…",
+       "t": "dict",
+       "items": [
+        "'access-control': 'yes'",
+        "'mfa': 'partial'",
+        "'backup': 'yes'",
+        "'logging': 'no'"
+       ],
+       "ref": 2
+      },
+      "done": {
+       "r": "['access-control', 'backup']",
+       "t": "list",
+       "items": [
+        "'access-control'",
+        "'backup'"
+       ],
+       "ref": 3
+      },
+      "missing": {
+       "r": "['logging', 'patching']",
+       "t": "list",
+       "items": [
+        "'logging'",
+        "'patching'"
+       ],
+       "ref": 4
+      },
+      "partial": {
+       "r": "['mfa']",
+       "t": "list",
+       "items": [
+        "'mfa'"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": "coverage: 40%\nmissing: ['logging', 'patching']\npartial: ['mfa']\n"
+  }
+ ]
+}

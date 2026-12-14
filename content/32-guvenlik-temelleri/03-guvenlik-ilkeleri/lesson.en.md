@@ -82,6 +82,10 @@ for user in ["ada", "alan", "mallory"]:
     print(user, can_open_bad(user, acl), can_open_good(user, acl))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: varsayilan-ret -->
+
 ```text
 ada True True
 alan False False

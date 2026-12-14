@@ -42,6 +42,10 @@ print("held:", len(held), "needed:", len(needed))
 print("extra:", sorted(held - needed))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yetki-birikimi -->
+
 ```text
 held: 6 needed: 2
 extra: ['crm:read', 'crm:write', 'tickets:read', 'tickets:reply']

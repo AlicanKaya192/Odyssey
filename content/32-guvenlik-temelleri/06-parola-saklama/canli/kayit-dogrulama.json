@@ -1,0 +1,1110 @@
+{
+ "code": [
+  "import hmac",
+  "",
+  "",
+  "def make_record(password, salt, iterations):",
+  "    key = hashlib.pbkdf2_hmac(\"sha256\", password.encode(), salt, iterations)",
+  "    return f\"pbkdf2_sha256${iterations}${salt.hex()}${key.hex()}\"",
+  "",
+  "",
+  "def verify(password, record):",
+  "    algorithm, iterations, salt_hex, key_hex = record.split(\"$\")",
+  "    salt = bytes.fromhex(salt_hex)",
+  "    key = hashlib.pbkdf2_hmac(\"sha256\", password.encode(), salt, int(iterations))",
+  "    return hmac.compare_digest(key.hex(), key_hex)",
+  "",
+  "",
+  "record = make_record(\"sunshine1\", salt, 1000)",
+  "print(record[:46] + \"...\")",
+  "print(verify(\"sunshine1\", record), verify(\"sunshine2\", record))"
+ ],
+ "setup": [
+  "import hashlib",
+  "salt = bytes.fromhex(\"8f2a1c9e5b7d3f60a4c2e8b1d6f09a37\")"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`hmac` modülü içe aktarılır.",
+    "en": "The `hmac` module is imported."
+   },
+   "why": {
+    "tr": "Doğrulamada özetleri karşılaştırmak için `hmac.compare_digest` kullanılacak. `hashlib` ve `salt` (tuz), derste daha önce kurulduğu için hazır geliyor.",
+    "en": "`hmac.compare_digest` will be used to compare the digests during verification. `hashlib` and `salt` come ready because the lesson set them up earlier."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`make_record` tanımlanır: parola, tuz ve yineleme sayısından saklanacak kaydı üretir.",
+    "en": "`make_record` is defined: it builds the record to be stored from a password, a salt and an iteration count."
+   },
+   "why": {
+    "tr": "`def` yalnızca hazırlar, içini çalıştırmaz.",
+    "en": "`def` only sets the function up and does not run its body."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`verify` tanımlanır: girilen parolayı kayıtla karşılaştırır.",
+    "en": "`verify` is defined: it compares the entered password with the record."
+   },
+   "why": {
+    "tr": "Parola kayıtta açık yazılmaz; `verify` onu yeniden özetleyip kayıttaki özetle karşılaştırır.",
+    "en": "The password is not stored in the record in plain form; `verify` hashes it again and compares it with the stored digest."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`make_record(\"sunshine1\", salt, 1000)` çağrılır: fonksiyona girilir, `password` `'sunshine1'`, `iterations` 1000 olur.",
+    "en": "`make_record(\"sunshine1\", salt, 1000)` is called: we go into the function, `password` is `'sunshine1'` and `iterations` is 1000."
+   },
+   "why": {
+    "tr": "Yineleme sayısı, özetin kaç kez tekrar hesaplanacağıdır. Ders örneği çabuk bitsin diye 1000; gerçek bir sistemde bunun çok üstünde olur (yukarıda 600 000 kullanılmıştı).",
+    "en": "The iteration count is how many times the digest is calculated again. The lesson example uses 1000 so that it finishes fast; a real system uses far more (600,000 was used above)."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`pbkdf2_hmac` parolayı tuzla birlikte 1000 kez özetleyip bir anahtar (`key`) üretir.",
+    "en": "`pbkdf2_hmac` hashes the password together with the salt 1000 times and produces a key."
+   },
+   "why": {
+    "tr": "Tuz, aynı parolaların farklı özet vermesini sağlar; yineleme, her denemeyi yavaşlatır. Kayıtta parolanın kendisi değil, bu anahtar saklanacak.",
+    "en": "The salt makes equal passwords give different digests; the iterations slow down every guess. The record will store this key, not the password itself."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`return` satırına gelinir: algoritma adı, yineleme sayısı, tuz ve anahtar `$` ile tek metinde birleştirilecek.",
+    "en": "The `return` line is reached: the algorithm name, the iteration count, the salt and the key will be joined into one text with `$`."
+   },
+   "why": {
+    "tr": "Doğrulamak için bu dört bilginin hepsi gerekir; hepsi kayıtta durunca ileride yineleme sayısı yükseltilse bile eski kayıtlar bozulmaz.",
+    "en": "All four pieces are needed to verify; keeping them in the record means old records still work when the iteration count is raised later."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Fonksiyon kayıt metnini geri verir; `record` `'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…'` biçiminde olur.",
+    "en": "The function gives back the record text; `record` looks like `'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…'`."
+   },
+   "why": {
+    "tr": "Parçalar sırayla: algoritma, yineleme sayısı, tuz, anahtar.",
+    "en": "The pieces in order: algorithm, iteration count, salt, key."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`print` kaydın ilk 46 karakterini yazar; sonuna `...` eklenir.",
+    "en": "`print` shows the first 46 characters of the record and adds `...` at the end."
+   },
+   "why": {
+    "tr": "`record[:46]` yalnızca baştan 46 karakteri alır. Anahtarın tamamı ekrana gelmez.",
+    "en": "`record[:46]` takes only the first 46 characters. The whole key does not reach the screen."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`print` içindeki ilk çağrı `verify(\"sunshine1\", record)`: fonksiyona girilir.",
+    "en": "The first call inside `print` is `verify(\"sunshine1\", record)`: we go into the function."
+   },
+   "why": {
+    "tr": "İkinci çağrı `verify(\"sunshine2\", record)` ondan sonra gelecek. Biri doğru, biri yanlış parola.",
+    "en": "The second call, `verify(\"sunshine2\", record)`, comes after it. One password is right, the other is wrong."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`record.split(\"$\")` kaydı `$` işaretinden dört parçaya böler; parçalar dört değişkene dağılır.",
+    "en": "`record.split(\"$\")` cuts the record at every `$` into four pieces; they go into four variables."
+   },
+   "why": {
+    "tr": "Kayıt kendi kendini anlatıyor: tuzu ve yineleme sayısını içinden okuyoruz. Parçaların hepsi metin olarak gelir, yineleme sayısı da.",
+    "en": "The record describes itself: we read the salt and the iteration count from inside it. All pieces arrive as text, the iteration count too."
+   },
+   "ask": {
+    "type": "value",
+    "var": "iterations",
+    "choices": [
+     "'1000'",
+     "1000",
+     "'pbkdf2_sha256'"
+    ],
+    "q": {
+     "tr": "Sence bu satırdan sonra `iterations` ne olur?",
+     "en": "What do you think `iterations` is after this line?"
+    },
+    "explain": {
+     "tr": "`split` metni parçalar ve parçalar metin kalır: `'1000'`, tırnaklı. Sayı gerekince `int(...)` ile çevrilir (birkaç satır aşağıda). `'pbkdf2_sha256'` ilk parça, yani `algorithm`.",
+     "en": "`split` cuts the text and the pieces stay text: `'1000'`, with quotes. When a number is needed it is converted with `int(...)` (a few lines down). `'pbkdf2_sha256'` is the first piece, that is `algorithm`."
+    }
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`bytes.fromhex(salt_hex)` tuzu okunur (onaltılık) yazıdan geri bayt dizisine çevirir.",
+    "en": "`bytes.fromhex(salt_hex)` turns the salt from readable hex text back into bytes."
+   },
+   "why": {
+    "tr": "Kayıtta tuz okunur yazı olarak saklanmıştı; `pbkdf2_hmac` ise bayt ister.",
+    "en": "The salt was stored as readable text in the record, but `pbkdf2_hmac` wants bytes."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Girilen parola, kayıttaki tuz ve `int(iterations)` ile yeniden özetlenir: yeni bir `key` çıkar.",
+    "en": "The entered password is hashed again with the salt from the record and `int(iterations)`: a new `key` comes out."
+   },
+   "why": {
+    "tr": "`int(iterations)` metni sayıya çevirir. Aynı parola, aynı tuz ve aynı sayıyla hep aynı anahtarı verir; bu yüzden doğrulama çalışır.",
+    "en": "`int(iterations)` turns the text into a number. The same password, salt and count always give the same key; that is why verification works."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`hmac.compare_digest` yeni anahtarı kayıttaki anahtarla karşılaştırır.",
+    "en": "`hmac.compare_digest` compares the new key with the key in the record."
+   },
+   "why": {
+    "tr": "`==` ilk farklı karakterde durur ve geçen süre ipucu verebilir; `compare_digest` her zaman aynı sürede bitmeye çalışır.",
+    "en": "`==` stops at the first different character and the time it takes can leak a hint; `compare_digest` tries to always take the same time."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Fonksiyon `True` verir: iki anahtar aynı, parola doğru.",
+    "en": "The function gives back `True`: the two keys are the same, so the password is right."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "İkinci çağrı: `verify(\"sunshine2\", record)`; kayıt yine dört parçaya bölünür.",
+    "en": "The second call: `verify(\"sunshine2\", record)`; the record is cut into four pieces again."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Tuz yine bayta çevrilir.",
+    "en": "The salt is turned into bytes again."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`sunshine2` aynı tuz ve sayıyla özetlenir: bu kez `key` farklı baytlar olur.",
+    "en": "`sunshine2` is hashed with the same salt and count: this time `key` is different bytes."
+   },
+   "why": {
+    "tr": "Parola bir harf bile farklıysa özet tamamen farklı çıkar.",
+    "en": "If the password differs by even one letter, the digest comes out completely different."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`compare_digest` iki anahtarı karşılaştırır.",
+    "en": "`compare_digest` compares the two keys."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Fonksiyon `False` verir; ekrana `True False` yazılır.",
+    "en": "The function gives back `False`; `True False` is shown on the screen."
+   },
+   "why": {
+    "tr": "İki anahtar eşleşmedi: yanlış parola. Sistem parolanın kendisini hiç görmeden, yalnızca özetlerle karar verdi.",
+    "en": "The keys did not match: wrong password. The system decided using only digests, without ever having the password itself."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "out",
+    "choices": [
+     "True False",
+     "True True",
+     "False False"
+    ],
+    "q": {
+     "tr": "Bu `print` ekrana ne yazar?",
+     "en": "What does this `print` show on the screen?"
+    },
+    "explain": {
+     "tr": "Doğru parola `True`, yanlış parola `False` verir; ikisi sırayla yazılır.",
+     "en": "The right password gives `True` and the wrong one gives `False`; they are written in that order."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "make_record": {
+       "r": "make_record",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "make_record": {
+       "r": "make_record",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "make_record": {
+       "r": "make_record",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "make_record",
+     "vars": {
+      "password": {
+       "r": "'sunshine1'",
+       "t": "str"
+      },
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "iterations": {
+       "r": "1000",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "make_record": {
+       "r": "make_record",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "make_record",
+     "vars": {
+      "password": {
+       "r": "'sunshine1'",
+       "t": "str"
+      },
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "iterations": {
+       "r": "1000",
+       "t": "int"
+      },
+      "key": {
+       "r": "b'g\\xafl\\x9f\\xbd\\x0e\\x98:]\\x9d\\xe9\\x08\\x13\\xf3\\r/\\xd2\\x11\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "make_record": {
+       "r": "make_record",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "make_record",
+     "vars": {
+      "password": {
+       "r": "'sunshine1'",
+       "t": "str"
+      },
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "iterations": {
+       "r": "1000",
+       "t": "int"
+      },
+      "key": {
+       "r": "b'g\\xafl\\x9f\\xbd\\x0e\\x98:]\\x9d\\xe9\\x08\\x13\\xf3\\r/\\xd2\\x11\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "make_record": {
+       "r": "make_record",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "make_record": {
+       "r": "make_record",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f...\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "make_record": {
+       "r": "make_record",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "verify",
+     "vars": {
+      "password": {
+       "r": "'sunshine1'",
+       "t": "str"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f...\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "make_record": {
+       "r": "make_record",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "verify",
+     "vars": {
+      "password": {
+       "r": "'sunshine1'",
+       "t": "str"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      },
+      "algorithm": {
+       "r": "'pbkdf2_sha256'",
+       "t": "str"
+      },
+      "iterations": {
+       "r": "'1000'",
+       "t": "str"
+      },
+      "salt_hex": {
+       "r": "'8f2a1c9e5b7d3f60a4c2e8b1d6f09a37'",
+       "t": "str"
+      },
+      "key_hex": {
+       "r": "'67af6c9fbd0e983a5d9de90813f30d2fd211c21b53d929b1ccc4467be9…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f...\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "make_record": {
+       "r": "make_record",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "verify",
+     "vars": {
+      "password": {
+       "r": "'sunshine1'",
+       "t": "str"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      },
+      "algorithm": {
+       "r": "'pbkdf2_sha256'",
+       "t": "str"
+      },
+      "iterations": {
+       "r": "'1000'",
+       "t": "str"
+      },
+      "salt_hex": {
+       "r": "'8f2a1c9e5b7d3f60a4c2e8b1d6f09a37'",
+       "t": "str"
+      },
+      "key_hex": {
+       "r": "'67af6c9fbd0e983a5d9de90813f30d2fd211c21b53d929b1ccc4467be9…",
+       "t": "str"
+      },
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f...\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "make_record": {
+       "r": "make_record",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "verify",
+     "vars": {
+      "password": {
+       "r": "'sunshine1'",
+       "t": "str"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      },
+      "algorithm": {
+       "r": "'pbkdf2_sha256'",
+       "t": "str"
+      },
+      "iterations": {
+       "r": "'1000'",
+       "t": "str"
+      },
+      "salt_hex": {
+       "r": "'8f2a1c9e5b7d3f60a4c2e8b1d6f09a37'",
+       "t": "str"
+      },
+      "key_hex": {
+       "r": "'67af6c9fbd0e983a5d9de90813f30d2fd211c21b53d929b1ccc4467be9…",
+       "t": "str"
+      },
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "key": {
+       "r": "b'g\\xafl\\x9f\\xbd\\x0e\\x98:]\\x9d\\xe9\\x08\\x13\\xf3\\r/\\xd2\\x11\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f...\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "make_record": {
+       "r": "make_record",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "verify",
+     "vars": {
+      "password": {
+       "r": "'sunshine1'",
+       "t": "str"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      },
+      "algorithm": {
+       "r": "'pbkdf2_sha256'",
+       "t": "str"
+      },
+      "iterations": {
+       "r": "'1000'",
+       "t": "str"
+      },
+      "salt_hex": {
+       "r": "'8f2a1c9e5b7d3f60a4c2e8b1d6f09a37'",
+       "t": "str"
+      },
+      "key_hex": {
+       "r": "'67af6c9fbd0e983a5d9de90813f30d2fd211c21b53d929b1ccc4467be9…",
+       "t": "str"
+      },
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "key": {
+       "r": "b'g\\xafl\\x9f\\xbd\\x0e\\x98:]\\x9d\\xe9\\x08\\x13\\xf3\\r/\\xd2\\x11\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f...\n"
+  },
+  {
+   "line": 13,
+   "kind": "return",
+   "value": "True",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "make_record": {
+       "r": "make_record",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "verify",
+     "vars": {
+      "password": {
+       "r": "'sunshine2'",
+       "t": "str"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f...\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "make_record": {
+       "r": "make_record",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "verify",
+     "vars": {
+      "password": {
+       "r": "'sunshine2'",
+       "t": "str"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      },
+      "algorithm": {
+       "r": "'pbkdf2_sha256'",
+       "t": "str"
+      },
+      "iterations": {
+       "r": "'1000'",
+       "t": "str"
+      },
+      "salt_hex": {
+       "r": "'8f2a1c9e5b7d3f60a4c2e8b1d6f09a37'",
+       "t": "str"
+      },
+      "key_hex": {
+       "r": "'67af6c9fbd0e983a5d9de90813f30d2fd211c21b53d929b1ccc4467be9…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f...\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "make_record": {
+       "r": "make_record",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "verify",
+     "vars": {
+      "password": {
+       "r": "'sunshine2'",
+       "t": "str"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      },
+      "algorithm": {
+       "r": "'pbkdf2_sha256'",
+       "t": "str"
+      },
+      "iterations": {
+       "r": "'1000'",
+       "t": "str"
+      },
+      "salt_hex": {
+       "r": "'8f2a1c9e5b7d3f60a4c2e8b1d6f09a37'",
+       "t": "str"
+      },
+      "key_hex": {
+       "r": "'67af6c9fbd0e983a5d9de90813f30d2fd211c21b53d929b1ccc4467be9…",
+       "t": "str"
+      },
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f...\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "make_record": {
+       "r": "make_record",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "verify",
+     "vars": {
+      "password": {
+       "r": "'sunshine2'",
+       "t": "str"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      },
+      "algorithm": {
+       "r": "'pbkdf2_sha256'",
+       "t": "str"
+      },
+      "iterations": {
+       "r": "'1000'",
+       "t": "str"
+      },
+      "salt_hex": {
+       "r": "'8f2a1c9e5b7d3f60a4c2e8b1d6f09a37'",
+       "t": "str"
+      },
+      "key_hex": {
+       "r": "'67af6c9fbd0e983a5d9de90813f30d2fd211c21b53d929b1ccc4467be9…",
+       "t": "str"
+      },
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "key": {
+       "r": "b'\\x14\\x8drk\\xebr\\xa5\\xf3\\xa9Y\\xcc\\x08LA\\xc0=\\xc1f\\xdb\\xf8\\…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f...\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "make_record": {
+       "r": "make_record",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "verify",
+     "vars": {
+      "password": {
+       "r": "'sunshine2'",
+       "t": "str"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      },
+      "algorithm": {
+       "r": "'pbkdf2_sha256'",
+       "t": "str"
+      },
+      "iterations": {
+       "r": "'1000'",
+       "t": "str"
+      },
+      "salt_hex": {
+       "r": "'8f2a1c9e5b7d3f60a4c2e8b1d6f09a37'",
+       "t": "str"
+      },
+      "key_hex": {
+       "r": "'67af6c9fbd0e983a5d9de90813f30d2fd211c21b53d929b1ccc4467be9…",
+       "t": "str"
+      },
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "key": {
+       "r": "b'\\x14\\x8drk\\xebr\\xa5\\xf3\\xa9Y\\xcc\\x08LA\\xc0=\\xc1f\\xdb\\xf8\\…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f...\n"
+  },
+  {
+   "line": 13,
+   "kind": "return",
+   "value": "False",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "salt": {
+       "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+       "t": "bytes"
+      },
+      "make_record": {
+       "r": "make_record",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      },
+      "record": {
+       "r": "'pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f09a37$67af6c…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "pbkdf2_sha256$1000$8f2a1c9e5b7d3f60a4c2e8b1d6f...\nTrue False\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "salt": {
+     "r": "b'\\x8f*\\x1c\\x9e[}?`\\xa4\\xc2\\xe8\\xb1\\xd6\\xf0\\x9a7'",
+     "t": "bytes"
+    }
+   }
+  }
+ ]
+}

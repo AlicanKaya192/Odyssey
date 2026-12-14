@@ -142,6 +142,10 @@ print("site down 3 hours:", pillars(False, False, True))
 print("files locked, copy sold:", pillars(True, True, True))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: stunlar -->
+
 ```text
 grades leaked: ['C']
 amount changed: ['I']

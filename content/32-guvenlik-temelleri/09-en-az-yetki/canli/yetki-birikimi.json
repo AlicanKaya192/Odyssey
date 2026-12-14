@@ -1,0 +1,757 @@
+{
+ "code": [
+  "role_perms = {",
+  "    \"support\": {\"tickets:read\", \"tickets:reply\"},",
+  "    \"sales\": {\"crm:read\", \"crm:write\"},",
+  "    \"finance\": {\"invoices:read\", \"payments:approve\"},",
+  "}",
+  "history = [\"support\", \"sales\", \"finance\"]",
+  "held = set()",
+  "for role in history:",
+  "    held |= role_perms[role]",
+  "needed = role_perms[history[-1]]",
+  "print(\"held:\", len(held), \"needed:\", len(needed))",
+  "print(\"extra:\", sorted(held - needed))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`role_perms` sözlüğü kurulur: her rolün hangi izinleri taşıdığı yazılır.",
+    "en": "The dictionary `role_perms` is created: it lists which permissions each role carries."
+   },
+   "why": {
+    "tr": "Her izin bir kümede (`set`) durur. Küme aynı elemanı iki kez tutmaz ve elemanlar ekleyip birleştirmeye uygundur.",
+    "en": "Each permission set sits in a `set`. A set never keeps the same item twice and is easy to add to and merge."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`history` listesi kurulur: çalışan sırayla destek, satış ve finans ekibinde çalışmış.",
+    "en": "The list `history` is created: the employee worked in support, then sales, then finance."
+   },
+   "why": {
+    "tr": "Son rol, yani `finance`, çalışanın bugünkü işi.",
+    "en": "The last role, `finance`, is the employee's job today."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`held` boş bir küme olur.",
+    "en": "`held` becomes an empty set."
+   },
+   "why": {
+    "tr": "Çalışanın elinde tuttuğu bütün izinler buraya birikecek. Boş küme `{}` değil `set()` ile kurulur; `{}` boş bir sözlük olurdu.",
+    "en": "All the permissions the employee holds will pile up here. An empty set is made with `set()`, not `{}`; `{}` would be an empty dictionary."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "1. tur: `role` `'support'` olur.",
+    "en": "1st pass: `role` is `'support'`."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`held |= role_perms[role]`: destek ekibinin iki izni `held`'e eklenir.",
+    "en": "`held |= role_perms[role]`: the two permissions of the support team are added to `held`."
+   },
+   "why": {
+    "tr": "`|=` iki kümeyi birleştirip sonucu soldaki değişkene yazar. Burada eski rolün izinleri hiçbir yerde geri alınmıyor.",
+    "en": "`|=` joins two sets and stores the result in the variable on the left. Nothing here ever takes the permissions of an old role back."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "2. tur: `role` `'sales'` olur.",
+    "en": "2nd pass: `role` is `'sales'`."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`held` satışın iki iznini de alır; destek izinleri yerinde durur.",
+    "en": "`held` takes both permissions of sales; the support permissions stay where they are."
+   },
+   "why": {
+    "tr": "`|=` kümeyi değiştirmez, yalnızca ekler. Çalışan ekip değiştirdi ama eski yetkiler gitmedi: yetki birikmesi (privilege creep) başladı.",
+    "en": "`|=` does not replace the set, it only adds. The employee changed teams but the old permissions did not go away: privilege creep has started."
+   },
+   "ask": {
+    "type": "value",
+    "var": "held",
+    "choices": [
+     "{'crm:read', 'crm:write', 'tickets:read', 'tickets:reply'}",
+     "{'crm:read', 'crm:write'}",
+     "{'tickets:read', 'tickets:reply'}"
+    ],
+    "q": {
+     "tr": "Sence bu satırdan sonra `held` ne olur?",
+     "en": "What do you think `held` is after this line?"
+    },
+    "explain": {
+     "tr": "`|=` birleştirir: destek ekibinin iki izni yerinde kalır, satışın iki izni eklenir; toplam dört. Yalnızca satışın izinleri kalsaydı `=` yazılmış olurdu; yalnızca desteğinkiler kalsaydı hiçbir şey eklenmemiş olurdu.",
+     "en": "`|=` joins: the two permissions of support stay and the two of sales are added, four in total. Only the sales permissions would remain if `=` had been written; only the support ones would remain if nothing had been added."
+    }
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "3. tur: `role` `'finance'` olur.",
+    "en": "3rd pass: `role` is `'finance'`."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`held` finansın iki iznini de alır: artık altı izin var.",
+    "en": "`held` takes both permissions of finance: there are now six permissions."
+   },
+   "why": {
+    "tr": "`payments:approve` (ödeme onaylama) gibi güçlü bir izin, müşteri kayıtları ve destek talepleriyle aynı hesapta birleşti.",
+    "en": "A strong permission like `payments:approve` now sits in the same account as customer records and support tickets."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Listede rol kalmadı: döngü biter.",
+    "en": "No roles are left in the list: the loop ends."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`needed`, son rolün izinlerine eşitlenir: `{'invoices:read', 'payments:approve'}`.",
+    "en": "`needed` is set to the permissions of the last role: `{'invoices:read', 'payments:approve'}`."
+   },
+   "why": {
+    "tr": "`history[-1]` listenin son elemanıdır. Çalışanın bugünkü işi için gereken izinler yalnızca bunlar.",
+    "en": "`history[-1]` is the last item of the list. These are the only permissions needed for the employee's job today."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`print` elde tutulan ve gereken izin sayısını yazar: `held: 6 needed: 2`.",
+    "en": "`print` shows how many permissions are held and how many are needed: `held: 6 needed: 2`."
+   },
+   "why": {
+    "tr": "`len` bir kümedeki eleman sayısını verir. Elde tutulan, gerekenin üç katı.",
+    "en": "`len` gives the number of items in a set. The employee holds three times what is needed."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "held: 6 needed: 2",
+     "held: 2 needed: 2",
+     "held: 6 needed: 6"
+    ],
+    "q": {
+     "tr": "Bu `print` ekrana ne yazar?",
+     "en": "What does this `print` show on the screen?"
+    },
+    "explain": {
+     "tr": "Üç rolden altı izin birikti (2 + 2 + 2). Bugünkü iş için yalnızca son rolün iki izni gerekli.",
+     "en": "Six permissions piled up from three roles (2 + 2 + 2). Only the two permissions of the last role are needed for today's job."
+    }
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`held - needed` gereksiz izinleri bulur; `sorted` onları sıralı yazar: dört izin.",
+    "en": "`held - needed` finds the extra permissions; `sorted` writes them in order: four permissions."
+   },
+   "why": {
+    "tr": "`-`, soldaki kümede olup sağdakinde olmayanları verir. Bu dört izin bu kişinin bugünkü işi için gereksiz; hesap ele geçirilirse saldırgana boşuna açık kalır. En az yetki ilkesi bunları geri almayı söyler.",
+    "en": "`-` gives what is in the left set but not in the right one. These four permissions are not needed for this person's job today; if the account is taken over they are open to the attacker for no reason. The principle of least privilege says to take them back."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "role_perms": {
+       "r": "{'support': {'tickets:read', 'tickets:reply'}, 'sales': {'c…",
+       "t": "dict",
+       "items": [
+        "'support': {'tickets:read', 'tickets:reply'}",
+        "'sales': {'crm:read', 'crm:write'}",
+        "'finance': {'invoices:read', 'payments:approve'}"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "role_perms": {
+       "r": "{'support': {'tickets:read', 'tickets:reply'}, 'sales': {'c…",
+       "t": "dict",
+       "items": [
+        "'support': {'tickets:read', 'tickets:reply'}",
+        "'sales': {'crm:read', 'crm:write'}",
+        "'finance': {'invoices:read', 'payments:approve'}"
+       ],
+       "ref": 1
+      },
+      "history": {
+       "r": "['support', 'sales', 'finance']",
+       "t": "list",
+       "items": [
+        "'support'",
+        "'sales'",
+        "'finance'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "role_perms": {
+       "r": "{'support': {'tickets:read', 'tickets:reply'}, 'sales': {'c…",
+       "t": "dict",
+       "items": [
+        "'support': {'tickets:read', 'tickets:reply'}",
+        "'sales': {'crm:read', 'crm:write'}",
+        "'finance': {'invoices:read', 'payments:approve'}"
+       ],
+       "ref": 1
+      },
+      "history": {
+       "r": "['support', 'sales', 'finance']",
+       "t": "list",
+       "items": [
+        "'support'",
+        "'sales'",
+        "'finance'"
+       ],
+       "ref": 2
+      },
+      "held": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "role_perms": {
+       "r": "{'support': {'tickets:read', 'tickets:reply'}, 'sales': {'c…",
+       "t": "dict",
+       "items": [
+        "'support': {'tickets:read', 'tickets:reply'}",
+        "'sales': {'crm:read', 'crm:write'}",
+        "'finance': {'invoices:read', 'payments:approve'}"
+       ],
+       "ref": 1
+      },
+      "history": {
+       "r": "['support', 'sales', 'finance']",
+       "t": "list",
+       "items": [
+        "'support'",
+        "'sales'",
+        "'finance'"
+       ],
+       "ref": 2
+      },
+      "held": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 3
+      },
+      "role": {
+       "r": "'support'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "role_perms": {
+       "r": "{'support': {'tickets:read', 'tickets:reply'}, 'sales': {'c…",
+       "t": "dict",
+       "items": [
+        "'support': {'tickets:read', 'tickets:reply'}",
+        "'sales': {'crm:read', 'crm:write'}",
+        "'finance': {'invoices:read', 'payments:approve'}"
+       ],
+       "ref": 1
+      },
+      "history": {
+       "r": "['support', 'sales', 'finance']",
+       "t": "list",
+       "items": [
+        "'support'",
+        "'sales'",
+        "'finance'"
+       ],
+       "ref": 2
+      },
+      "held": {
+       "r": "{'tickets:read', 'tickets:reply'}",
+       "t": "set",
+       "items": [
+        "'tickets:read'",
+        "'tickets:reply'"
+       ],
+       "ref": 3
+      },
+      "role": {
+       "r": "'support'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "role_perms": {
+       "r": "{'support': {'tickets:read', 'tickets:reply'}, 'sales': {'c…",
+       "t": "dict",
+       "items": [
+        "'support': {'tickets:read', 'tickets:reply'}",
+        "'sales': {'crm:read', 'crm:write'}",
+        "'finance': {'invoices:read', 'payments:approve'}"
+       ],
+       "ref": 1
+      },
+      "history": {
+       "r": "['support', 'sales', 'finance']",
+       "t": "list",
+       "items": [
+        "'support'",
+        "'sales'",
+        "'finance'"
+       ],
+       "ref": 2
+      },
+      "held": {
+       "r": "{'tickets:read', 'tickets:reply'}",
+       "t": "set",
+       "items": [
+        "'tickets:read'",
+        "'tickets:reply'"
+       ],
+       "ref": 3
+      },
+      "role": {
+       "r": "'sales'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "role_perms": {
+       "r": "{'support': {'tickets:read', 'tickets:reply'}, 'sales': {'c…",
+       "t": "dict",
+       "items": [
+        "'support': {'tickets:read', 'tickets:reply'}",
+        "'sales': {'crm:read', 'crm:write'}",
+        "'finance': {'invoices:read', 'payments:approve'}"
+       ],
+       "ref": 1
+      },
+      "history": {
+       "r": "['support', 'sales', 'finance']",
+       "t": "list",
+       "items": [
+        "'support'",
+        "'sales'",
+        "'finance'"
+       ],
+       "ref": 2
+      },
+      "held": {
+       "r": "{'crm:read', 'crm:write', 'tickets:read', 'tickets:reply'}",
+       "t": "set",
+       "items": [
+        "'crm:read'",
+        "'crm:write'",
+        "'tickets:read'",
+        "'tickets:reply'"
+       ],
+       "ref": 3
+      },
+      "role": {
+       "r": "'sales'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "role_perms": {
+       "r": "{'support': {'tickets:read', 'tickets:reply'}, 'sales': {'c…",
+       "t": "dict",
+       "items": [
+        "'support': {'tickets:read', 'tickets:reply'}",
+        "'sales': {'crm:read', 'crm:write'}",
+        "'finance': {'invoices:read', 'payments:approve'}"
+       ],
+       "ref": 1
+      },
+      "history": {
+       "r": "['support', 'sales', 'finance']",
+       "t": "list",
+       "items": [
+        "'support'",
+        "'sales'",
+        "'finance'"
+       ],
+       "ref": 2
+      },
+      "held": {
+       "r": "{'crm:read', 'crm:write', 'tickets:read', 'tickets:reply'}",
+       "t": "set",
+       "items": [
+        "'crm:read'",
+        "'crm:write'",
+        "'tickets:read'",
+        "'tickets:reply'"
+       ],
+       "ref": 3
+      },
+      "role": {
+       "r": "'finance'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "role_perms": {
+       "r": "{'support': {'tickets:read', 'tickets:reply'}, 'sales': {'c…",
+       "t": "dict",
+       "items": [
+        "'support': {'tickets:read', 'tickets:reply'}",
+        "'sales': {'crm:read', 'crm:write'}",
+        "'finance': {'invoices:read', 'payments:approve'}"
+       ],
+       "ref": 1
+      },
+      "history": {
+       "r": "['support', 'sales', 'finance']",
+       "t": "list",
+       "items": [
+        "'support'",
+        "'sales'",
+        "'finance'"
+       ],
+       "ref": 2
+      },
+      "held": {
+       "r": "{'crm:read', 'crm:write', 'invoices:read', 'payments:approv…",
+       "t": "set",
+       "items": [
+        "'crm:read'",
+        "'crm:write'",
+        "'invoices:read'",
+        "'payments:approve'",
+        "'tickets:read'",
+        "'tickets:reply'"
+       ],
+       "ref": 3
+      },
+      "role": {
+       "r": "'finance'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "role_perms": {
+       "r": "{'support': {'tickets:read', 'tickets:reply'}, 'sales': {'c…",
+       "t": "dict",
+       "items": [
+        "'support': {'tickets:read', 'tickets:reply'}",
+        "'sales': {'crm:read', 'crm:write'}",
+        "'finance': {'invoices:read', 'payments:approve'}"
+       ],
+       "ref": 1
+      },
+      "history": {
+       "r": "['support', 'sales', 'finance']",
+       "t": "list",
+       "items": [
+        "'support'",
+        "'sales'",
+        "'finance'"
+       ],
+       "ref": 2
+      },
+      "held": {
+       "r": "{'crm:read', 'crm:write', 'invoices:read', 'payments:approv…",
+       "t": "set",
+       "items": [
+        "'crm:read'",
+        "'crm:write'",
+        "'invoices:read'",
+        "'payments:approve'",
+        "'tickets:read'",
+        "'tickets:reply'"
+       ],
+       "ref": 3
+      },
+      "role": {
+       "r": "'finance'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "role_perms": {
+       "r": "{'support': {'tickets:read', 'tickets:reply'}, 'sales': {'c…",
+       "t": "dict",
+       "items": [
+        "'support': {'tickets:read', 'tickets:reply'}",
+        "'sales': {'crm:read', 'crm:write'}",
+        "'finance': {'invoices:read', 'payments:approve'}"
+       ],
+       "ref": 1
+      },
+      "history": {
+       "r": "['support', 'sales', 'finance']",
+       "t": "list",
+       "items": [
+        "'support'",
+        "'sales'",
+        "'finance'"
+       ],
+       "ref": 2
+      },
+      "held": {
+       "r": "{'crm:read', 'crm:write', 'invoices:read', 'payments:approv…",
+       "t": "set",
+       "items": [
+        "'crm:read'",
+        "'crm:write'",
+        "'invoices:read'",
+        "'payments:approve'",
+        "'tickets:read'",
+        "'tickets:reply'"
+       ],
+       "ref": 3
+      },
+      "role": {
+       "r": "'finance'",
+       "t": "str"
+      },
+      "needed": {
+       "r": "{'invoices:read', 'payments:approve'}",
+       "t": "set",
+       "items": [
+        "'invoices:read'",
+        "'payments:approve'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "role_perms": {
+       "r": "{'support': {'tickets:read', 'tickets:reply'}, 'sales': {'c…",
+       "t": "dict",
+       "items": [
+        "'support': {'tickets:read', 'tickets:reply'}",
+        "'sales': {'crm:read', 'crm:write'}",
+        "'finance': {'invoices:read', 'payments:approve'}"
+       ],
+       "ref": 1
+      },
+      "history": {
+       "r": "['support', 'sales', 'finance']",
+       "t": "list",
+       "items": [
+        "'support'",
+        "'sales'",
+        "'finance'"
+       ],
+       "ref": 2
+      },
+      "held": {
+       "r": "{'crm:read', 'crm:write', 'invoices:read', 'payments:approv…",
+       "t": "set",
+       "items": [
+        "'crm:read'",
+        "'crm:write'",
+        "'invoices:read'",
+        "'payments:approve'",
+        "'tickets:read'",
+        "'tickets:reply'"
+       ],
+       "ref": 3
+      },
+      "role": {
+       "r": "'finance'",
+       "t": "str"
+      },
+      "needed": {
+       "r": "{'invoices:read', 'payments:approve'}",
+       "t": "set",
+       "items": [
+        "'invoices:read'",
+        "'payments:approve'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "held: 6 needed: 2\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "role_perms": {
+       "r": "{'support': {'tickets:read', 'tickets:reply'}, 'sales': {'c…",
+       "t": "dict",
+       "items": [
+        "'support': {'tickets:read', 'tickets:reply'}",
+        "'sales': {'crm:read', 'crm:write'}",
+        "'finance': {'invoices:read', 'payments:approve'}"
+       ],
+       "ref": 1
+      },
+      "history": {
+       "r": "['support', 'sales', 'finance']",
+       "t": "list",
+       "items": [
+        "'support'",
+        "'sales'",
+        "'finance'"
+       ],
+       "ref": 2
+      },
+      "held": {
+       "r": "{'crm:read', 'crm:write', 'invoices:read', 'payments:approv…",
+       "t": "set",
+       "items": [
+        "'crm:read'",
+        "'crm:write'",
+        "'invoices:read'",
+        "'payments:approve'",
+        "'tickets:read'",
+        "'tickets:reply'"
+       ],
+       "ref": 3
+      },
+      "role": {
+       "r": "'finance'",
+       "t": "str"
+      },
+      "needed": {
+       "r": "{'invoices:read', 'payments:approve'}",
+       "t": "set",
+       "items": [
+        "'invoices:read'",
+        "'payments:approve'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "held: 6 needed: 2\nextra: ['crm:read', 'crm:write', 'tickets:read', 'tickets:reply']\n"
+  }
+ ]
+}

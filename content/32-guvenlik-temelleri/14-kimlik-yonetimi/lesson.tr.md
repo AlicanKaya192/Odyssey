@@ -212,6 +212,10 @@ print(check(claims, 1000))
 print(check({**claims, "aud": "library-app"}, 900))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: iddia-denetimi -->
+
 ```text
 ok
 expired

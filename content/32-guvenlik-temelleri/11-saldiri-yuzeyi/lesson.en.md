@@ -55,6 +55,10 @@ for name, exposure, needs_auth in entry_points:
 print("total:", total)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yuzey-puani -->
+
 ```text
 login page     internet  auth=True  score=3
 search api     internet  auth=False score=6

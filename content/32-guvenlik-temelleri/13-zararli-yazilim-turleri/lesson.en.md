@@ -93,6 +93,10 @@ for name, e in events.items():
     print(f"{name:<12} {ratio:.2f}", "suspicious" if alarm else "ok")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: fidye-sezgisi -->
+
 ```text
 backup.exe   0.00 ok
 unknown.exe  0.97 suspicious

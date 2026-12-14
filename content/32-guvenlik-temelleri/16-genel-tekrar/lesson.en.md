@@ -80,6 +80,10 @@ print(request("zeynep", "x", "read"))
 print(len(log), "log lines")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: istek-akisi -->
+
 ```text
 allowed
 denied: authentication

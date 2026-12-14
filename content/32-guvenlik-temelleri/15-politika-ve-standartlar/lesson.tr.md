@@ -154,6 +154,10 @@ print("missing:", missing)
 print("partial:", partial)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kapsam -->
+
 ```text
 coverage: 40%
 missing: ['logging', 'patching']

@@ -1,0 +1,4089 @@
+{
+ "code": [
+  "import hashlib",
+  "import hmac",
+  "",
+  "SALT = b\"fixed-salt-for-the-lesson\"",
+  "",
+  "",
+  "def hash_password(password):",
+  "    return hashlib.pbkdf2_hmac(\"sha256\", password.encode(), SALT, 100_000).hex()",
+  "",
+  "",
+  "users = {\"ada\": {\"hash\": hash_password(\"blue-river-42\"), \"role\": \"editor\"}}",
+  "roles = {\"viewer\": {\"read\"}, \"editor\": {\"read\", \"write\"}}",
+  "log = []",
+  "",
+  "",
+  "def request(user, password, action):",
+  "    record = users.get(user)",
+  "    known = record[\"hash\"] if record else \"\"",
+  "    if not hmac.compare_digest(known, hash_password(password)):",
+  "        result = \"denied: authentication\"",
+  "    elif action not in roles[record[\"role\"]]:",
+  "        result = \"denied: authorization\"",
+  "    else:",
+  "        result = \"allowed\"",
+  "    log.append(f\"{user} {action} {result}\")",
+  "    return result",
+  "",
+  "",
+  "print(request(\"ada\", \"blue-river-42\", \"write\"))",
+  "print(request(\"ada\", \"wrong\", \"write\"))",
+  "print(request(\"ada\", \"blue-river-42\", \"delete\"))",
+  "print(request(\"zeynep\", \"x\", \"read\"))",
+  "print(len(log), \"log lines\")"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`hashlib` modülü içe aktarılır: özet (hash) fonksiyonları buradan gelir.",
+    "en": "The `hashlib` module is imported: the hash functions come from here."
+   },
+   "why": {
+    "tr": "Özet, bir veriden üretilen sabit uzunlukta bir parmak izidir; parolanın kendisini saklamak yerine özeti saklanır.",
+    "en": "A hash is a fixed-length fingerprint made from data; instead of storing the password itself, its hash is stored."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`hmac` modülü içe aktarılır: özetleri güvenle karşılaştırmak için.",
+    "en": "The `hmac` module is imported: for comparing hashes safely."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`SALT` sabit bir tuz olur.",
+    "en": "`SALT` becomes a fixed salt."
+   },
+   "why": {
+    "tr": "Tuz, özetlemeden önce parolaya katılan ek değerdir; aynı parolaların aynı özeti vermesini engeller. Gerçek bir sistemde tuz her kullanıcıya ayrı ve rastgele olur; burada sonuç her çalıştırmada aynı çıksın diye sabit.",
+    "en": "A salt is an extra value mixed into the password before hashing; it stops equal passwords from giving equal hashes. In a real system the salt is separate and random for every user; here it is fixed so that the result is the same on every run."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`hash_password` tanımlanır: parolayı tuzlu ve yavaş bir yöntemle özetleyecek.",
+    "en": "`hash_password` is defined: it will hash a password with a salted, slow method."
+   },
+   "why": {
+    "tr": "`def` yalnızca hazırlar, içini çalıştırmaz.",
+    "en": "`def` only sets the function up and does not run its body."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`users` kurulurken `hash_password(\"blue-river-42\")` çağrılır: fonksiyona girilir, `password` o metin olur.",
+    "en": "While `users` is being created, `hash_password(\"blue-river-42\")` is called: we go into the function and `password` is that text."
+   },
+   "why": {
+    "tr": "Bu, ders için uydurulmuş örnek bir parola. Kullanıcı kaydına parolanın kendisi değil, özeti konacak.",
+    "en": "This is an example password made up for the lesson. The user record will hold its hash, not the password itself."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`pbkdf2_hmac` parolayı sabit tuzla 100 000 kez özetler; `.hex()` sonucu okunur metne çevirir.",
+    "en": "`pbkdf2_hmac` hashes the password with the fixed salt 100,000 times; `.hex()` turns the result into readable text."
+   },
+   "why": {
+    "tr": "Yineleme sayısı özeti yavaşlatır; bu, saldırganın saniyedeki deneme sayısını düşürür.",
+    "en": "The number of iterations slows the hash down, which lowers the number of guesses an attacker can make per second."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Fonksiyon özeti geri verir; `users` içinde `ada` için özet ve `editor` rolü saklanır.",
+    "en": "The function gives back the hash; `users` now holds the hash and the `editor` role for `ada`."
+   },
+   "why": {
+    "tr": "Parolanın kendisi hiçbir yerde tutulmuyor.",
+    "en": "The password itself is kept nowhere."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`roles` kurulur: `viewer` yalnızca `read`, `editor` hem `read` hem `write` yapabilir.",
+    "en": "`roles` is created: `viewer` can only `read`, `editor` can both `read` and `write`."
+   },
+   "why": {
+    "tr": "`delete` hiçbir rolde yok. İzin yazılmadıysa yoktur; bilinmeyen her şey reddedilir.",
+    "en": "`delete` is in no role. If a permission is not written down, it does not exist; everything unknown is refused."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`log` boş bir liste olur.",
+    "en": "`log` becomes an empty list."
+   },
+   "why": {
+    "tr": "Her deneme, sonucu ne olursa olsun buraya yazılacak.",
+    "en": "Every attempt will be written here, whatever its result."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`request` tanımlanır: bir isteği önce kimlik doğrulamadan, sonra yetkilendirmeden geçirir ve kayda yazar.",
+    "en": "`request` is defined: it passes a request through authentication, then authorization, and writes it to the log."
+   },
+   "why": {
+    "tr": "Önce \"kimsin?\" (kimlik doğrulama), sonra \"buna iznin var mı?\" (yetkilendirme) sorulur; her durumda kayda geçer.",
+    "en": "First \"who are you?\" (authentication), then \"are you allowed to do this?\" (authorization); every case is logged."
+   }
+  },
+  {
+   "line": 29,
+   "what": {
+    "tr": "1. istek: `request(\"ada\", \"blue-river-42\", \"write\")` çağrılır. Doğru parola, `write` eylemi.",
+    "en": "1st request: `request(\"ada\", \"blue-river-42\", \"write\")` is called. Right password, `write` action."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`record` `ada`'nın kaydı olur.",
+    "en": "`record` becomes the record of `ada`."
+   },
+   "why": {
+    "tr": "`users.get(user)` kullanıcı yoksa hata vermez, `None` verir.",
+    "en": "`users.get(user)` does not raise an error if the user is missing, it gives `None`."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`known` kayıttaki özet olur.",
+    "en": "`known` becomes the hash in the record."
+   },
+   "why": {
+    "tr": "`... if record else \"\"` kayıt varsa özeti, yoksa boş metni alır; böylece kullanıcı yokken de aşağıdaki kod hata vermeden çalışır.",
+    "en": "`... if record else \"\"` takes the hash if there is a record and an empty text if not; so the code below also runs without an error when the user does not exist."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`hmac.compare_digest(known, hash_password(password))` hesaplanacak: önce girilen parolanın özeti çıkarılır.",
+    "en": "`hmac.compare_digest(known, hash_password(password))` is about to be worked out: first the hash of the entered password is computed."
+   },
+   "why": {
+    "tr": "Kayıttaki özetle girilen parolanın özeti karşılaştırılır; parolalar hiç karşılaştırılmaz.",
+    "en": "The stored hash and the hash of the entered password are compared; the passwords themselves are never compared."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`hash_password` girilen parolayı aynı tuz ve yineleme sayısıyla özetler.",
+    "en": "`hash_password` hashes the entered password with the same salt and number of iterations."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Fonksiyon özeti verir: kayıttakiyle aynı çünkü parola aynı.",
+    "en": "The function gives back the hash: the same as the stored one because the password is the same."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "Karşılaştırma eşleşti, kimlik doğrulama geçti; sıra `elif`'e geldi: `'write'` `editor` rolünde var, yani `not in` yanlış.",
+    "en": "The comparison matched, so authentication passed; now the `elif` is checked: `'write'` is in the `editor` role, so `not in` is false."
+   },
+   "why": {
+    "tr": "Parola doğru, 20. satır atlandı. İzin de var, 22. satır da atlanacak.",
+    "en": "The password is right, so line 20 was skipped. The permission exists, so line 22 will be skipped too."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "`result` `'allowed'` olur.",
+    "en": "`result` becomes `'allowed'`."
+   },
+   "why": {
+    "tr": "İki denetim de geçildi; yalnızca bu durumda `else` dalına gelinir.",
+    "en": "Both checks were passed; only in this case does the `else` branch run."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     20,
+     22,
+     24
+    ],
+    "q": {
+     "tr": "İkinci koşul da yanlış çıktı: `write` rolde var. Şimdi hangi satır çalışır?",
+     "en": "The second condition came out false too: `write` is in the role. Which line runs now?"
+    },
+    "explain": {
+     "tr": "`if` ve `elif` yanlış çıkınca ikisinin altındaki satırlar (20 ve 22) atlanır ve `else` altındaki 24. satır çalışır.",
+     "en": "When the `if` and the `elif` are both false, the lines under them (20 and 22) are skipped and the line under `else`, line 24, runs."
+    }
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`log.append(...)` kayda `'ada write allowed'` ekler.",
+    "en": "`log.append(...)` adds `'ada write allowed'` to the log."
+   },
+   "why": {
+    "tr": "Kayıt, sonuç ne olursa olsun yazılır; böylece sonradan \"kim neyi denedi?\" sorusu cevaplanabilir.",
+    "en": "The log is written whatever the result, so the question \"who tried what?\" can be answered later."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "`return result` satırına gelinir.",
+    "en": "The `return result` line is reached."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "Fonksiyon `'allowed'` verir; ekrana `allowed` yazılır.",
+    "en": "The function gives back `'allowed'`; `allowed` is shown on the screen."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 30,
+   "what": {
+    "tr": "2. istek: `request(\"ada\", \"wrong\", \"write\")` çağrılır. Parola yanlış.",
+    "en": "2nd request: `request(\"ada\", \"wrong\", \"write\")` is called. The password is wrong."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`record` yine `ada`'nın kaydı olur.",
+    "en": "`record` is the record of `ada` again."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`known` yine kayıttaki özet olur.",
+    "en": "`known` is the stored hash again."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "Girilen parolanın (`wrong`) özeti hesaplanacak.",
+    "en": "The hash of the entered password (`wrong`) is about to be computed."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`hash_password` `wrong` parolasını özetler.",
+    "en": "`hash_password` hashes the password `wrong`."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Fonksiyon özeti verir: bu kez kayıttakinden farklı.",
+    "en": "The function gives back the hash: different from the stored one this time."
+   },
+   "why": {
+    "tr": "Parola bir harf bile farklıysa özet tamamen farklı çıkar.",
+    "en": "If the password differs by even one letter, the hash comes out completely different."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "Özetler eşleşmedi: `result` `'denied: authentication'` (kimlik doğrulama reddi) olur.",
+    "en": "The hashes did not match: `result` becomes `'denied: authentication'`."
+   },
+   "why": {
+    "tr": "Yetkilendirmeye hiç geçilmedi: kim olduğu kanıtlanamayan birinin neye izni olduğuna bakılmaz. Mesaj, ad mı parola mı yanlış olduğunu söylemez.",
+    "en": "Authorization was never reached: nobody looks at what permissions someone has if they cannot prove who they are. The message does not say whether the name or the password was wrong."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`log.append(...)` kayda `'ada write denied: authentication'` ekler.",
+    "en": "`log.append(...)` adds `'ada write denied: authentication'` to the log."
+   },
+   "why": {
+    "tr": "Reddedilen deneme de kayda girer; art arda çok yanlış deneme saldırı işareti olabilir.",
+    "en": "A refused attempt is logged too; many wrong attempts in a row can be a sign of an attack."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "`return result` satırına gelinir.",
+    "en": "The `return result` line is reached."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "Fonksiyon `'denied: authentication'` verir; ekrana `denied: authentication` yazılır.",
+    "en": "The function gives back `'denied: authentication'`; `denied: authentication` is shown on the screen."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 31,
+   "what": {
+    "tr": "3. istek: `request(\"ada\", \"blue-river-42\", \"delete\")` çağrılır. Parola doğru, eylem `delete`.",
+    "en": "3rd request: `request(\"ada\", \"blue-river-42\", \"delete\")` is called. The password is right, the action is `delete`."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`record` `ada`'nın kaydı olur.",
+    "en": "`record` becomes the record of `ada`."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`known` kayıttaki özet olur.",
+    "en": "`known` becomes the stored hash."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "Girilen parolanın özeti hesaplanacak.",
+    "en": "The hash of the entered password is about to be computed."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`hash_password` parolayı özetler.",
+    "en": "`hash_password` hashes the password."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Fonksiyon özeti verir: kayıttakiyle aynı.",
+    "en": "The function gives back the hash: the same as the stored one."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "Kimlik doğrulama geçti; `elif`: `'delete'` `editor` rolünde yok, yani `not in` doğru.",
+    "en": "Authentication passed; the `elif`: `'delete'` is not in the `editor` role, so `not in` is true."
+   },
+   "why": {
+    "tr": "Kimliğin kanıtlanması her şeye izin vermek demek değildir: kimlik doğrulama ve yetkilendirme ayrı sorulardır.",
+    "en": "Proving who you are does not mean you may do everything: authentication and authorization are separate questions."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`result` `'denied: authorization'` (yetkilendirme reddi) olur.",
+    "en": "`result` becomes `'denied: authorization'`."
+   },
+   "why": {
+    "tr": "`delete` hiçbir rolde yazılmadığı için kendiliğinden reddedilir: izin yazılmadıysa yoktur.",
+    "en": "`delete` is written in no role, so it is refused automatically: if a permission is not written down, it does not exist."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`log.append(...)` kayda `'ada delete denied: authorization'` ekler.",
+    "en": "`log.append(...)` adds `'ada delete denied: authorization'` to the log."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "`return result` satırına gelinir.",
+    "en": "The `return result` line is reached."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "Fonksiyon `'denied: authorization'` verir; ekrana `denied: authorization` yazılır.",
+    "en": "The function gives back `'denied: authorization'`; `denied: authorization` is shown on the screen."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 32,
+   "what": {
+    "tr": "4. istek: `request(\"zeynep\", \"x\", \"read\")` çağrılır. `zeynep` kayıtlı bir kullanıcı değil.",
+    "en": "4th request: `request(\"zeynep\", \"x\", \"read\")` is called. `zeynep` is not a registered user."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`record` `None` olur: `users` içinde `zeynep` yok.",
+    "en": "`record` becomes `None`: `zeynep` is not in `users`."
+   },
+   "why": {
+    "tr": "`None`, \"hiçbir şey yok\" demektir. `.get` bu yüzden hata vermedi.",
+    "en": "`None` means \"nothing\". That is why `.get` did not raise an error."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`known` boş metin (`''`) olur.",
+    "en": "`known` becomes an empty text (`''`)."
+   },
+   "why": {
+    "tr": "Kayıt `None` olduğu için `if record` yanlış; boş metin alınır.",
+    "en": "Because the record is `None`, `if record` is false and the empty text is taken."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "Bilinmeyen kullanıcı için de girilen parolanın özeti hesaplanacak.",
+    "en": "The hash of the entered password is going to be computed even for an unknown user."
+   },
+   "why": {
+    "tr": "Bu, işi gereksiz yapmak gibi görünür ama bilerek yapılıyor: cevap süresi \"böyle bir kullanıcı var mı?\" sorusunu ele vermesin.",
+    "en": "This looks like needless work but it is done on purpose: the response time must not reveal whether such a user exists."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`hash_password` parolayı özetler.",
+    "en": "`hash_password` hashes the password."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Fonksiyon özeti verir.",
+    "en": "The function gives back the hash."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "Boş metin ile özet eşleşmez: `result` `'denied: authentication'` olur.",
+    "en": "The empty text and the hash do not match: `result` becomes `'denied: authentication'`."
+   },
+   "why": {
+    "tr": "Cevap, kullanıcının var olmadığını değil yalnızca kimliğin doğrulanamadığını söyler; yanlış parolayla aynı cevap.",
+    "en": "The answer says only that identity could not be verified, not that the user does not exist; it is the same answer as for a wrong password."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`log.append(...)` bu denemeyi de kayda ekler.",
+    "en": "`log.append(...)` adds this attempt to the log too."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "`return result` satırına gelinir.",
+    "en": "The `return result` line is reached."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "Fonksiyon `'denied: authentication'` verir.",
+    "en": "The function gives back `'denied: authentication'`."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "out",
+    "choices": [
+     "denied: authentication",
+     "denied: authorization"
+    ],
+    "q": {
+     "tr": "Bu `print` ekrana ne yazar?",
+     "en": "What does this `print` show on the screen?"
+    },
+    "explain": {
+     "tr": "Kullanıcı kayıtlı değil, kimliği doğrulanamaz: `denied: authentication`. Yetkilendirme (`denied: authorization`) ancak kimlik doğrulandıktan sonra sorulur.",
+     "en": "The user is not registered and cannot be authenticated: `denied: authentication`. Authorization (`denied: authorization`) is asked only after authentication succeeds."
+    }
+   }
+  },
+  {
+   "line": 33,
+   "what": {
+    "tr": "`print`, kayıt listesinin uzunluğunu yazar: `4 log lines`.",
+    "en": "`print` shows the length of the log list: `4 log lines`."
+   },
+   "why": {
+    "tr": "Dört isteğin dördü de kayda yazıldı: izin verilen de, reddedilen de, bilinmeyen kullanıcı da.",
+    "en": "All four requests were logged: the allowed one, the refused ones, and the unknown user."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "4 log lines",
+     "3 log lines"
+    ],
+    "q": {
+     "tr": "Son `print` ekrana ne yazar?",
+     "en": "What does the last `print` show on the screen?"
+    },
+    "explain": {
+     "tr": "Her istek, sonucu ne olursa olsun `log.append(...)` ile kayda girdi; bilinmeyen kullanıcının denemesi de. Dört istek, dört satır.",
+     "en": "Every request went into the log with `log.append(...)`, whatever its result, including the attempt by the unknown user. Four requests, four lines."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "hash_password",
+     "vars": {
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "hash_password",
+     "vars": {
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "kind": "return",
+   "value": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 2
+      },
+      "log": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 2
+      },
+      "log": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 3
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 29,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 2
+      },
+      "log": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 3
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'write'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'write'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'write'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'write'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "hash_password",
+     "vars": {
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'write'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "hash_password",
+     "vars": {
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "kind": "return",
+   "value": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'write'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'write'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'write'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      },
+      "result": {
+       "r": "'allowed'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "['ada write allowed']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'"
+       ],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'write'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      },
+      "result": {
+       "r": "'allowed'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "['ada write allowed']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'"
+       ],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'write'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      },
+      "result": {
+       "r": "'allowed'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 26,
+   "kind": "return",
+   "value": "'allowed'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 2
+      },
+      "log": {
+       "r": "['ada write allowed']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'"
+       ],
+       "ref": 3
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "allowed\n"
+  },
+  {
+   "line": 30,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 2
+      },
+      "log": {
+       "r": "['ada write allowed']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'"
+       ],
+       "ref": 3
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'wrong'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'write'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "['ada write allowed']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'"
+       ],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'wrong'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'write'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "allowed\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "['ada write allowed']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'"
+       ],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'wrong'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'write'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\n"
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "['ada write allowed']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'"
+       ],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'wrong'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'write'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "hash_password",
+     "vars": {
+      "password": {
+       "r": "'wrong'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "['ada write allowed']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'"
+       ],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'wrong'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'write'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "hash_password",
+     "vars": {
+      "password": {
+       "r": "'wrong'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\n"
+  },
+  {
+   "line": 8,
+   "kind": "return",
+   "value": "'8de72e75182d81534f4fb2c8d13bccfd33dee6784727f7a5f8133c81e9…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "['ada write allowed']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'"
+       ],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'wrong'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'write'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "['ada write allowed']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'"
+       ],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'wrong'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'write'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      },
+      "result": {
+       "r": "'denied: authentication'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\n"
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'"
+       ],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'wrong'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'write'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      },
+      "result": {
+       "r": "'denied: authentication'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\n"
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'"
+       ],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'wrong'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'write'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      },
+      "result": {
+       "r": "'denied: authentication'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\n"
+  },
+  {
+   "line": 26,
+   "kind": "return",
+   "value": "'denied: authentication'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 2
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'"
+       ],
+       "ref": 3
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\n"
+  },
+  {
+   "line": 31,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 2
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'"
+       ],
+       "ref": 3
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'delete'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'"
+       ],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'delete'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'"
+       ],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'delete'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\n"
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'"
+       ],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'delete'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "hash_password",
+     "vars": {
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'"
+       ],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'delete'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "hash_password",
+     "vars": {
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\n"
+  },
+  {
+   "line": 8,
+   "kind": "return",
+   "value": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'"
+       ],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'delete'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'"
+       ],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'delete'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\n"
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication']",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'"
+       ],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'delete'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      },
+      "result": {
+       "r": "'denied: authorization'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\n"
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication', '…",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'",
+        "'ada delete denied: authorization'"
+       ],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'delete'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      },
+      "result": {
+       "r": "'denied: authorization'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\n"
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 2
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 3
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication', '…",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'",
+        "'ada delete denied: authorization'"
+       ],
+       "ref": 4
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'blue-river-42'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'delete'",
+       "t": "str"
+      },
+      "record": {
+       "r": "{'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…",
+       "t": "dict",
+       "items": [
+        "'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+        "'role': 'editor'"
+       ],
+       "ref": 1
+      },
+      "known": {
+       "r": "'1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696ad6d96c9d…",
+       "t": "str"
+      },
+      "result": {
+       "r": "'denied: authorization'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\n"
+  },
+  {
+   "line": 26,
+   "kind": "return",
+   "value": "'denied: authorization'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 2
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication', '…",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'",
+        "'ada delete denied: authorization'"
+       ],
+       "ref": 3
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\ndenied: authorization\n"
+  },
+  {
+   "line": 32,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 2
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication', '…",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'",
+        "'ada delete denied: authorization'"
+       ],
+       "ref": 3
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'zeynep'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'x'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'read'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\ndenied: authorization\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 2
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication', '…",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'",
+        "'ada delete denied: authorization'"
+       ],
+       "ref": 3
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'zeynep'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'x'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'read'",
+       "t": "str"
+      },
+      "record": {
+       "r": "None",
+       "t": "NoneType"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\ndenied: authorization\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 2
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication', '…",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'",
+        "'ada delete denied: authorization'"
+       ],
+       "ref": 3
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'zeynep'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'x'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'read'",
+       "t": "str"
+      },
+      "record": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "known": {
+       "r": "''",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\ndenied: authorization\n"
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 2
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication', '…",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'",
+        "'ada delete denied: authorization'"
+       ],
+       "ref": 3
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'zeynep'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'x'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'read'",
+       "t": "str"
+      },
+      "record": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "known": {
+       "r": "''",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "hash_password",
+     "vars": {
+      "password": {
+       "r": "'x'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\ndenied: authorization\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 2
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication', '…",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'",
+        "'ada delete denied: authorization'"
+       ],
+       "ref": 3
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'zeynep'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'x'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'read'",
+       "t": "str"
+      },
+      "record": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "known": {
+       "r": "''",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "hash_password",
+     "vars": {
+      "password": {
+       "r": "'x'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\ndenied: authorization\n"
+  },
+  {
+   "line": 8,
+   "kind": "return",
+   "value": "'e05f426e9e52dfa57ce91fc003338181ff5f431b521cf5a0512cae45e4…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 2
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication', '…",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'",
+        "'ada delete denied: authorization'"
+       ],
+       "ref": 3
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'zeynep'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'x'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'read'",
+       "t": "str"
+      },
+      "record": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "known": {
+       "r": "''",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\ndenied: authorization\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 2
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication', '…",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'",
+        "'ada delete denied: authorization'"
+       ],
+       "ref": 3
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'zeynep'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'x'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'read'",
+       "t": "str"
+      },
+      "record": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "known": {
+       "r": "''",
+       "t": "str"
+      },
+      "result": {
+       "r": "'denied: authentication'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\ndenied: authorization\n"
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 2
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication', '…",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'",
+        "'ada delete denied: authorization'",
+        "'zeynep read denied: authentication'"
+       ],
+       "ref": 3
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'zeynep'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'x'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'read'",
+       "t": "str"
+      },
+      "record": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "known": {
+       "r": "''",
+       "t": "str"
+      },
+      "result": {
+       "r": "'denied: authentication'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\ndenied: authorization\n"
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 2
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication', '…",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'",
+        "'ada delete denied: authorization'",
+        "'zeynep read denied: authentication'"
+       ],
+       "ref": 3
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "request",
+     "vars": {
+      "user": {
+       "r": "'zeynep'",
+       "t": "str"
+      },
+      "password": {
+       "r": "'x'",
+       "t": "str"
+      },
+      "action": {
+       "r": "'read'",
+       "t": "str"
+      },
+      "record": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "known": {
+       "r": "''",
+       "t": "str"
+      },
+      "result": {
+       "r": "'denied: authentication'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\ndenied: authorization\n"
+  },
+  {
+   "line": 26,
+   "kind": "return",
+   "value": "'denied: authentication'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 2
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication', '…",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'",
+        "'ada delete denied: authorization'",
+        "'zeynep read denied: authentication'"
+       ],
+       "ref": 3
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\ndenied: authorization\ndenied: authentication\n"
+  },
+  {
+   "line": 33,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SALT": {
+       "r": "b'fixed-salt-for-the-lesson'",
+       "t": "bytes"
+      },
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '1df2bf0c79e54fd4b0f07fff1a341a1b061c72f24bbbe1696…"
+       ],
+       "ref": 1
+      },
+      "roles": {
+       "r": "{'viewer': {'read'}, 'editor': {'read', 'write'}}",
+       "t": "dict",
+       "items": [
+        "'viewer': {'read'}",
+        "'editor': {'read', 'write'}"
+       ],
+       "ref": 2
+      },
+      "log": {
+       "r": "['ada write allowed', 'ada write denied: authentication', '…",
+       "t": "list",
+       "items": [
+        "'ada write allowed'",
+        "'ada write denied: authentication'",
+        "'ada delete denied: authorization'",
+        "'zeynep read denied: authentication'"
+       ],
+       "ref": 3
+      },
+      "request": {
+       "r": "request",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "allowed\ndenied: authentication\ndenied: authorization\ndenied: authentication\n4 log lines\n"
+  }
+ ]
+}

@@ -154,6 +154,10 @@ print("missing:", missing)
 print("partial:", partial)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kapsam -->
+
 ```text
 coverage: 40%
 missing: ['logging', 'patching']
