@@ -87,6 +87,10 @@ print(t.floor("h"))                     # 2024-03-09 14:00:00   round down
 print(t.round("15min"))                 # 2024-03-09 14:30:00   to the nearest
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: zaman-damgasi -->
+
 `normalize()`, `floor` and `round` will be very useful later: they are how
 records falling on the same day or in the same hour are brought together.
 

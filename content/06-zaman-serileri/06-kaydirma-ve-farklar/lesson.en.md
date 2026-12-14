@@ -145,6 +145,10 @@ print(round(s.pct_change().loc["2024-03-09"] * 100, 1))     # 33.3   vs yesterda
 print(round(s.pct_change(7).loc["2024-03-09"] * 100, 1))    # 3.2    vs last week
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yuzde-degisim -->
+
 On Saturday 9 March sales rose 33.3% on the day before. That is not news; it
 happens every Saturday. Against the previous Saturday the rise is 3.2%: that
 is the real information.

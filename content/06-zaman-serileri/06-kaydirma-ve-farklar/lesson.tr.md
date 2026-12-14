@@ -141,6 +141,10 @@ print(round(s.pct_change().loc["2024-03-09"] * 100, 1))     # 33.3   dune gore
 print(round(s.pct_change(7).loc["2024-03-09"] * 100, 1))    # 3.2    gecen haftaya gore
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yuzde-degisim -->
+
 9 Mart cumartesi satış düne göre %33.3 arttı. Bu bir haber değil; her
 cumartesi böyle. Geçen cumartesiye göre artış %3.2: asıl bilgi bu.
 

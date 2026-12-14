@@ -156,6 +156,10 @@ print(messy.index.duplicated().sum())          # 4
 print(messy.loc["2024-03-05"].tolist())        # [157, 105]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yinelenen-gun -->
+
 5 Mart için **iki satır** var. Tek bir gün isteyip iki değer almak, sonraki
 her hesabı bozar. Ne yapılacağı verinin anlamına bağlı:
 

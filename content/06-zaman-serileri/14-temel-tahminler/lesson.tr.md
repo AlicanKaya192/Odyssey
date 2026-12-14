@@ -229,6 +229,10 @@ snaive_1 = s.shift(7)                         # yarin = gecen haftanin ayni gunu
 ma7_1 = s.shift(1).rolling(7).mean()          # yarin = son 7 gunun ortalamasi
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: uc-basit-tahmin -->
+
 Bölüm 07'deki kural burada hayati: `rolling` o günü de içerdiği için önce
 `shift(1)`. Yoksa tahmin, tahmin ettiği değeri görmüş olur.
 

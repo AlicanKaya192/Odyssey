@@ -133,6 +133,10 @@ print(w.median().loc["2024-03-10"])     # 262.0
 print(round(w.std().loc["2024-03-10"], 1))   # 51.8
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: pencere-ozetleri -->
+
 **Hareketli standart sapma** serinin o dönemde ne kadar oynak olduğunu
 ölçüyor. Fiyat serilerinde bunun adı **oynaklık** (volatility):
 

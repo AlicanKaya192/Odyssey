@@ -202,6 +202,10 @@ print(reg.resample("W").sum().loc["2024-07-21"])                # 1192.0
 print(reg.resample("W").sum(min_count=7).loc["2024-07-21"])     # nan
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: eksik-hafta -->
+
 - **Look with `count`**: if a bin holds fewer observations than expected, do
   not trust it.
 - **`min_count`**: if the bin does not hold at least this many valid values,

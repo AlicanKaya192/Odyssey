@@ -239,6 +239,10 @@ snaive_1 = s.shift(7)                         # tomorrow = the same day last wee
 ma7_1 = s.shift(1).rolling(7).mean()          # tomorrow = the mean of the last 7 days
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: uc-basit-tahmin -->
+
 The rule from Section 07 is vital here: since `rolling` includes that day,
 `shift(1)` comes first. Otherwise the forecast has seen the value it is
 forecasting.

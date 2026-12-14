@@ -79,6 +79,10 @@ print(gap)          # 6 days, 0:00:00
 print(gap.days)     # 6
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tarih-farki -->
+
 The same two dates are 5 days apart in 2023: in 2024, 29 February sits in
 between. Counting the calendar by hand, this is very easy to miss.
 

@@ -79,6 +79,10 @@ print(gap)          # 6 days, 0:00:00
 print(gap.days)     # 6
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tarih-farki -->
+
 Aynı iki tarih 2023'te 5 gün ediyor: 2024'te araya 29 Şubat giriyor. Takvimi
 elle hesaplasaydın bunu kaçırman çok kolaydı.
 

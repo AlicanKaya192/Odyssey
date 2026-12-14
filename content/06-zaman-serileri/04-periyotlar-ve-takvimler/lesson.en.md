@@ -203,6 +203,10 @@ print(d - MonthBegin(1))    # 2024-03-01   the start of this month
 print(d + MonthBegin(1))    # 2024-04-01   the start of next month
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ay-sonu -->
+
 `MonthEnd(0)` means "if you are already at a month end stay there, otherwise
 go to the month end". `MonthEnd(1)` jumps to the following month end when you
 are already on one (`2024-03-31 + MonthEnd(1)` → `2024-04-30`). The

@@ -116,6 +116,10 @@ long["lag1"] = long.groupby("store")["sales"].shift(1)
 print(long[long["date"] == "2024-01-02"])
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: magaza-gecikmesi -->
+
 ```text
         date store  sales  lag1
 3 2024-01-02     A    288  291.0

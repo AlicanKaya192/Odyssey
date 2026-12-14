@@ -135,6 +135,10 @@ print(w.median().loc["2024-03-10"])     # 262.0
 print(round(w.std().loc["2024-03-10"], 1))   # 51.8
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: pencere-ozetleri -->
+
 A **rolling standard deviation** measures how much the series was moving
 around in that stretch. In price series it is called **volatility**:
 

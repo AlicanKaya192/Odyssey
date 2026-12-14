@@ -197,6 +197,10 @@ print(d - MonthBegin(1))    # 2024-03-01   bu ayin basi
 print(d + MonthBegin(1))    # 2024-04-01   gelecek ayin basi
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ay-sonu -->
+
 `MonthEnd(0)` "zaten ay sonundaysan kıpırdama, değilsen ay sonuna git" demek.
 `MonthEnd(1)` ise ay sonundaysan bir sonraki ay sonuna atlıyor
 (`2024-03-31 + MonthEnd(1)` → `2024-04-30`). Aradaki fark yalnızca tarih tam

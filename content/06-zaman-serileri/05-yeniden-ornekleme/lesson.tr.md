@@ -198,6 +198,10 @@ print(reg.resample("W").sum().loc["2024-07-21"])                # 1192.0
 print(reg.resample("W").sum(min_count=7).loc["2024-07-21"])     # nan
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: eksik-hafta -->
+
 - **`count` ile bak**: kovada beklenenden az gözlem varsa o kovaya güvenme.
 - **`min_count`**: kova en az bu kadar geçerli değer içermiyorsa sonuç `NaN`
   olsun. Eksik bir toplam yerine "bilmiyorum" demek çok daha dürüst.

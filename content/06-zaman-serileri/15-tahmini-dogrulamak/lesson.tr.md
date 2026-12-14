@@ -277,6 +277,10 @@ for train_idx, test_idx in splitter.split(s):
     train, test = s.iloc[train_idx], s.iloc[test_idx]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kayan-bolme -->
+
 Test blokları art arda, sondan geriye doğru diziliyor; eğitim her seferinde
 testten önceki her şey. Bölüm 19'da makine öğrenmesi modellerini bununla
 sınayacaksın.

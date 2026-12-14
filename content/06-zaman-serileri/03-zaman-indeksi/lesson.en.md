@@ -160,6 +160,10 @@ print(messy.index.duplicated().sum())          # 4
 print(messy.loc["2024-03-05"].tolist())        # [157, 105]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yinelenen-gun -->
+
 There are **two rows** for 5 March. Asking for one day and getting two values
 breaks every calculation that follows. What to do depends on what the data
 means:

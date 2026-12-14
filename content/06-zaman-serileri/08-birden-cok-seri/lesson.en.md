@@ -118,6 +118,10 @@ long["lag1"] = long.groupby("store")["sales"].shift(1)
 print(long[long["date"] == "2024-01-02"])
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: magaza-gecikmesi -->
+
 ```text
         date store  sales  lag1
 3 2024-01-02     A    288  291.0

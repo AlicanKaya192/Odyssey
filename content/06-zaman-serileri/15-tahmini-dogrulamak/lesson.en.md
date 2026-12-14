@@ -295,6 +295,10 @@ for train_idx, test_idx in splitter.split(s):
     train, test = s.iloc[train_idx], s.iloc[test_idx]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kayan-bolme -->
+
 The test blocks are lined up one after another, from the end backwards; the
 training is everything before the test each time. In Section 19 you will test
 machine learning models with it.

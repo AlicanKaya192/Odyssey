@@ -86,6 +86,10 @@ print(t.floor("h"))                     # 2024-03-09 14:00:00   asagi yuvarla
 print(t.round("15min"))                 # 2024-03-09 14:30:00   en yakina
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: zaman-damgasi -->
+
 `normalize()`, `floor` ve `round` ileride çok işe yarayacak: aynı güne ya da
 aynı saate düşen kayıtları bir araya getirmenin yolu bunlar.
 
