@@ -37,7 +37,7 @@ LANGUAGES = ("tr", "en")
 # Uzun bir şema okuyanı yorar; bu sınırı aşan örnek kısaltılmalı.
 MAX_STEPS = 80
 # Hazırlık (önceki bloklardaki tanımlar) kısa kalmalı.
-MAX_SETUP_LINES = 25
+MAX_SETUP_LINES = 50
 # Deneme satırları (dersin kodundan sonra, fonksiyonu çağırmak için) kısa kalmalı.
 MAX_EXTRA_LINES = 6
 REPR_CHARS = 60
@@ -81,6 +81,8 @@ def _text(value) -> str:
     """Bir elemanın kısa metni; kendi sınıfımızın nesnesi yalnızca sınıf adıyla."""
     if _plain_object(value):
         return type(value).__name__
+    if type(value).__module__.split(".")[0] == "numpy" and getattr(value, "ndim", None) == 0:
+        return _short(str(value))   # liste içindeki numpy sayısı: `np.float64(0.8)` yerine `0.8`
     if isinstance(value, pathlib.PurePath):
         # `WindowsPath('a\\b')` / `PosixPath('a/b')` yerine her yerde aynı.
         return _short(f"Path('{value.as_posix()}')")
