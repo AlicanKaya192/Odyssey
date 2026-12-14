@@ -94,10 +94,6 @@ for name in sorted(zipfile.ZipFile(wheel).namelist()):
     print("  " + name)
 ```
 
-You can play this code step by step below; now and then it will ask you to guess.
-
-<!-- canli: paket -->
-
 ```text
 greeter-0.1.0-py3-none-any.whl
   greeter-0.1.0.dist-info/METADATA

@@ -93,10 +93,6 @@ for name in sorted(zipfile.ZipFile(wheel).namelist()):
     print("  " + name)
 ```
 
-Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
-
-<!-- canli: paket -->
-
 ```text
 greeter-0.1.0-py3-none-any.whl
   greeter-0.1.0.dist-info/METADATA
