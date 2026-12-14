@@ -53,12 +53,14 @@ def _payload(data: dict, language: str, texts: dict) -> dict:
             kayit["ask"] = {
                 "type": soru.get("type", "value"),
                 "var": soru.get("var", ""),
-                "choices": soru["choices"],
+                "choices": (soru["choices"].get(language) or soru["choices"].get("tr", [])
+                            if isinstance(soru["choices"], dict) else soru["choices"]),
                 "q": _pick(soru.get("q"), language),
                 "explain": _pick(soru.get("explain"), language),
             }
         notlar.append(kayit)
-    return {"steps": data.get("steps", []), "base": data.get("base", []), "notes": notlar, "t": texts,
+    adimlar = data.get("steps_en") if language == "en" and data.get("steps_en") else data.get("steps", [])
+    return {"steps": adimlar, "base": data.get("base", []), "notes": notlar, "t": texts,
             "types": bool(data.get("types")),
             "indexes": bool(data.get("indexes"))}
 

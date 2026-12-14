@@ -432,7 +432,7 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict,
     # atlanır; 2000 turluk döngü ya da 2000 kez çağrılan fonksiyon şemaya
     # sığar. Atlanan adım sayısı bir sonraki gösterilen adıma yazılır.
     gorulen: dict = {}
-    atla = {"n": 0, "acik": False}
+    atla = {"n": 0, "acik": False, "son": None}   # son: en son olay (atlanan da)
     if setup:
         with contextlib.redirect_stdout(io.StringIO()):
             exec(compile(setup, "<hazirlik>", "exec", dont_inherit=True), namespace)
@@ -471,14 +471,17 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict,
             # Çok satırlı bir komutun ara satırları da aynı adım: satır,
             # komutun ilk satırına çevrilir.
             satir = komut.get(frame.f_lineno, frame.f_lineno)
-            onceki = olaylar[-1] if olaylar else None
-            if (onceki is not None and "kind" not in onceki
-                    and onceki["line"] == satir and onceki["_f"] == id(frame)):
+            # Kıyas en son olayla (atlananlar dahil): yoksa katlanan döngüde
+            # aynı satırın sonraki turları "tekrar" sanılıp sayılmıyordu.
+            if atla["son"] == (satir, id(frame)):
                 return yerel
             kaydet(frame, {"line": satir, "_f": id(frame)}, (frame.f_code, satir))
         elif olay == "return" and frame.f_code.co_name != "<module>":
+            # Özyinelemenin en dıştaki dönüşü hiç katlanmaz: sonuç ve sondaki
+            # çıktı şemada kalsın.
+            ic = frame.f_back is not None and frame.f_back.f_code is frame.f_code
             kaydet(frame, {"line": komut.get(frame.f_lineno, frame.f_lineno), "kind": "return",
-                           "value": _value(arg, {})["r"]}, (frame.f_code, "return"))
+                           "value": _value(arg, {})["r"]}, (frame.f_code, "return") if ic else None)
         return yerel
 
     def kaydet(frame, olay: dict, anahtar) -> None:
@@ -487,7 +490,8 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict,
         if atla["acik"]:
             sonralar.append(anlik(frame))
             atla["acik"] = False
-        if fold:
+        atla["son"] = (olay["line"], id(frame)) if "kind" not in olay else None
+        if fold and anahtar is not None:
             gorulen[anahtar] = gorulen.get(anahtar, 0) + 1
             if gorulen[anahtar] > fold:
                 atla["n"] += 1
@@ -596,7 +600,7 @@ def run(data: dict, language: str) -> tuple[list[dict], list[dict]]:
                  data.get("fold"))
 
 
-def problems(data: dict, steps: list[dict]) -> list[str]:
+def problems(data: dict, steps: list[dict], language: str = "tr") -> list[str]:
     """Notların adımlarla tuttuğunu denetler; sorun listesi."""
     sorunlar = []
     if len(data.get("setup", [])) > MAX_SETUP_LINES:
@@ -634,6 +638,8 @@ def problems(data: dict, steps: list[dict]) -> list[str]:
             if set(LANGUAGES) - _localized(soru.get("explain")):
                 sorunlar.append(f"{yer}: sorunun açıklaması iki dilde olmalı")
             secenekler = soru.get("choices", [])
+            if isinstance(secenekler, dict):     # dile göre farklı seçenekler
+                secenekler = secenekler.get(language, [])
             dogru = answer(soru, step)
             if dogru is None:
                 sorunlar.append(f"{yer}: soru '{soru.get('var')}' değişkenini soruyor, adımdan sonra yok")
@@ -685,15 +691,21 @@ def check_all(only: Path | None = None) -> list[str]:
         except ModuleNotFoundError:
             data = _load(path)
             base, steps = data.get("base", []), data.get("steps", [])
-            diger = steps
+            diger = data.get("steps_en", steps)
         except Exception as exc:  # noqa: BLE001 - yazarın örneği her türlü bozulabilir
             sorunlar.append(f"{yer}: çalıştırılamadı ({type(exc).__name__}: {exc})")
             continue
-        if diger != steps:
-            sorunlar.append(f"{yer}: İngilizce kod başka adımlar üretiyor; iki dilde yalnızca yorumlar farklı olmalı")
-        if data.get("steps") != steps or data.get("base", []) != base:
+        # İki dilde satırlar ve adım türleri aynı olmalı (notlar ortak);
+        # yalnızca değerler (metin) farklı olabilir.
+        if [(a["line"], a.get("kind")) for a in diger] != [(a["line"], a.get("kind")) for a in steps]:
+            sorunlar.append(f"{yer}: İngilizce kod başka satırlarda adım üretiyor; iki dilde kod aynı yoldan gitmeli")
+        if (data.get("steps") != steps or data.get("base", []) != base
+                or data.get("steps_en", steps) != diger):
             sorunlar.append(f"{yer}: kayıtlı adımlar eski; `python tools/live_diagrams.py` çalıştır")
         sorunlar.extend(f"{yer}: {sorun}" for sorun in problems(data, steps))
+        if diger != steps:
+            sorunlar.extend(f"{yer} (en): {sorun}" for sorun in problems(data, diger, "en")
+                            if "doğru cevap" in sorun or "değişkenini soruyor" in sorun or "odak" in sorun)
         sorunlar.extend(f"{yer}: {sorun}" for sorun in lesson_problems(path, data))
     return sorunlar
 
@@ -705,6 +717,13 @@ def _write(path: Path) -> None:
         data["base"] = base
     else:
         data.pop("base", None)
+    # İngilizce kod yalnızca metinde ayrılıyorsa (`print("Merhaba")` /
+    # `print("Hello")`) adımları ayrı saklanır; satırlar aynı kalmalı.
+    adimlar_en = run(data, "en")[1]
+    if adimlar_en != data["steps"]:
+        data["steps_en"] = adimlar_en
+    else:
+        data.pop("steps_en", None)
     metin = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
     path.write_bytes(metin.encode("utf-8"))
 
@@ -727,6 +746,15 @@ def _show(path: Path) -> None:
 
 
 def main() -> int:
+    # Bayraksız yol verilince (`live_diagrams.py yol.json`) bütün içerik
+    # yeniden yazılıyordu; tanınmayan argümanda dur.
+    bayraklar = {"--show", "--only", "--check"}
+    argumanlar = sys.argv[1:]
+    for i, arg in enumerate(argumanlar):
+        onceki = argumanlar[i - 1] if i else ""
+        if arg not in bayraklar and onceki not in ("--show", "--only"):
+            print(f"tanınmayan argüman: {arg}\n" + (__doc__ or ""))
+            return 2
     if "--show" in sys.argv:
         _show(Path(sys.argv[sys.argv.index("--show") + 1]))
         return 0
