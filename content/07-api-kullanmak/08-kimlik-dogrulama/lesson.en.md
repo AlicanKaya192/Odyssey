@@ -57,6 +57,10 @@ print(r.status_code, r.json())
 # 200 {'books': 23, 'authors': 8, 'oldest': 1811, 'newest': 1986}
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: api-anahtari -->
+
 The request without a key got `401`: the server does not know you. With the
 header added, `200`.
 

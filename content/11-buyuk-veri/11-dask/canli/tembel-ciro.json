@@ -1,0 +1,575 @@
+{
+ "paths": [
+  "11-buyuk-veri/11-dask/exercises/first-dask-frame"
+ ],
+ "setup": [
+  "import dask.dataframe as dd",
+  "from orders_data import make_orders",
+  "",
+  "orders = make_orders(1_000_000)",
+  "for i in range(4):",
+  "    orders.iloc[i * 250_000:(i + 1) * 250_000].to_csv(f\"orders-{i}.csv\", index=False)",
+  "",
+  "ddf = dd.read_csv(\"orders-*.csv\")"
+ ],
+ "code": [
+  "revenue = (ddf[\"quantity\"] * ddf[\"unit_price\"]).groupby(ddf[\"city\"]).sum()",
+  "print(type(revenue).__name__)",
+  "result = revenue.compute()",
+  "print((result / 1e6).round(2).sort_values(ascending=False).head(3))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`revenue` bir tarif olarak kurulur: şehir başına adet çarpı fiyat toplamı. Hesap henüz yapılmadı; `revenue` içinde değerlerin yerine `...` görünür.",
+    "en": "`revenue` is set up as a recipe: the sum of quantity times price per city. Nothing has been calculated yet; `revenue` shows `...` instead of values."
+   },
+   "why": {
+    "tr": "dask işleri hemen yapmaz, bir görev grafiği olarak kaydeder (tembellik). Dört CSV dosyasından tek satır okunmadı.",
+    "en": "dask does not do the work at once; it records it as a task graph (lazy evaluation). Not a single row was read from the four CSV files."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`print` `Series` yazar.",
+    "en": "`print` shows `Series`."
+   },
+   "why": {
+    "tr": "`revenue` bir dask `Series`'i, yani bir tarif. Hesaplanmış sonuç ya da sayı değil.",
+    "en": "`revenue` is a dask `Series`, which means a recipe. It is not a calculated result or a number."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "Series",
+     "float",
+     "dict"
+    ],
+    "q": {
+     "tr": "`type(revenue).__name__` ne yazar?",
+     "en": "What does `type(revenue).__name__` print?"
+    },
+    "explain": {
+     "tr": "`revenue` dask'ın `Series` türü; içinde sayı değil, yapılacak işlerin kaydı var. Tek bir sayı ya da sözlük değil.",
+     "en": "`revenue` is dask's `Series` type; it holds a record of the work to do, not numbers. It is not a single number or a dict."
+    }
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`compute()` tarifi çalıştırır: dask dört dosyayı okur, bölüm bölüm toplar ve birleştirir. `result` 8 şehirlik sıradan bir pandas `Series`'i olur.",
+    "en": "`compute()` runs the recipe: dask reads the four files, adds up part by part and merges. `result` is an ordinary pandas `Series` with 8 cities."
+   },
+   "why": {
+    "tr": "Ağır iş ilk kez burada olur. `compute()`'tan çıkan sonuç bellekte duran küçük bir pandas nesnesidir.",
+    "en": "The heavy work happens for the first time here. What comes out of `compute()` is a small pandas object in memory."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Ciro milyona bölünür, iki ondalığa yuvarlanır ve büyükten küçüğe sıralanır; ilk üç şehir yazılır: İstanbul 557.00, Ankara 260.83, İzmir 212.50.",
+    "en": "The revenue is divided by a million, rounded to two decimals and sorted from largest to smallest; the first three cities are shown: Istanbul 557.00, Ankara 260.83, Izmir 212.50."
+   },
+   "why": {
+    "tr": "Bu satır artık sıradan pandas. Sayılar Bölüm 3'te dosyayı elle parçalayarak bulduklarımızla aynı.",
+    "en": "This line is plain pandas now. The numbers match what we found in Section 3 by splitting the file by hand."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_orders": {
+       "r": "make_orders",
+       "t": "function"
+      },
+      "orders": {
+       "r": "DataFrame 1000000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'2024-01-01 00:00:47'",
+          "45209",
+          "'Istanbul'",
+          "'toys'"
+         ],
+         [
+          "2",
+          "'2024-01-01 00:01:01'",
+          "86038",
+          "'Trabzon'",
+          "'clothing'"
+         ],
+         [
+          "3",
+          "'2024-01-01 00:02:18'",
+          "64622",
+          "'Konya'",
+          "'clothing'"
+         ],
+         [
+          "4",
+          "'2024-01-01 00:02:19'",
+          "178676",
+          "'Ankara'",
+          "'electronics'"
+         ],
+         [
+          "5",
+          "'2024-01-01 00:02:54'",
+          "99774",
+          "'Ankara'",
+          "'electronics'"
+         ],
+         [
+          "6",
+          "'2024-01-01 00:03:02'",
+          "57563",
+          "'Bursa'",
+          "'clothing'"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "i": {
+       "r": "3",
+       "t": "int"
+      },
+      "ddf": {
+       "r": "Dask DataFrame Structure: order_id order_time customer_id c…",
+       "t": "DataFrame"
+      },
+      "revenue": {
+       "r": "Dask Series Structure: npartitions=1 float64 ... Dask Name:…",
+       "t": "Series"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_orders": {
+       "r": "make_orders",
+       "t": "function"
+      },
+      "orders": {
+       "r": "DataFrame 1000000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'2024-01-01 00:00:47'",
+          "45209",
+          "'Istanbul'",
+          "'toys'"
+         ],
+         [
+          "2",
+          "'2024-01-01 00:01:01'",
+          "86038",
+          "'Trabzon'",
+          "'clothing'"
+         ],
+         [
+          "3",
+          "'2024-01-01 00:02:18'",
+          "64622",
+          "'Konya'",
+          "'clothing'"
+         ],
+         [
+          "4",
+          "'2024-01-01 00:02:19'",
+          "178676",
+          "'Ankara'",
+          "'electronics'"
+         ],
+         [
+          "5",
+          "'2024-01-01 00:02:54'",
+          "99774",
+          "'Ankara'",
+          "'electronics'"
+         ],
+         [
+          "6",
+          "'2024-01-01 00:03:02'",
+          "57563",
+          "'Bursa'",
+          "'clothing'"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "i": {
+       "r": "3",
+       "t": "int"
+      },
+      "ddf": {
+       "r": "Dask DataFrame Structure: order_id order_time customer_id c…",
+       "t": "DataFrame"
+      },
+      "revenue": {
+       "r": "Dask Series Structure: npartitions=1 float64 ... Dask Name:…",
+       "t": "Series"
+      }
+     }
+    }
+   ],
+   "out": "Series\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_orders": {
+       "r": "make_orders",
+       "t": "function"
+      },
+      "orders": {
+       "r": "DataFrame 1000000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'2024-01-01 00:00:47'",
+          "45209",
+          "'Istanbul'",
+          "'toys'"
+         ],
+         [
+          "2",
+          "'2024-01-01 00:01:01'",
+          "86038",
+          "'Trabzon'",
+          "'clothing'"
+         ],
+         [
+          "3",
+          "'2024-01-01 00:02:18'",
+          "64622",
+          "'Konya'",
+          "'clothing'"
+         ],
+         [
+          "4",
+          "'2024-01-01 00:02:19'",
+          "178676",
+          "'Ankara'",
+          "'electronics'"
+         ],
+         [
+          "5",
+          "'2024-01-01 00:02:54'",
+          "99774",
+          "'Ankara'",
+          "'electronics'"
+         ],
+         [
+          "6",
+          "'2024-01-01 00:03:02'",
+          "57563",
+          "'Bursa'",
+          "'clothing'"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "i": {
+       "r": "3",
+       "t": "int"
+      },
+      "ddf": {
+       "r": "Dask DataFrame Structure: order_id order_time customer_id c…",
+       "t": "DataFrame"
+      },
+      "revenue": {
+       "r": "Dask Series Structure: npartitions=1 float64 ... Dask Name:…",
+       "t": "Series"
+      },
+      "result": {
+       "r": "Series (8)",
+       "t": "Series",
+       "items": [
+        "Adana: 115393198.3",
+        "Ankara: 260833466.62",
+        "Antalya: 146010783.48",
+        "Bursa: 147922389.32999998",
+        "Istanbul: 557002650.11",
+        "Izmir: 212501020.76999998",
+        "Konya: 114415479.24000001",
+        "Trabzon: 81658373.92"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "Series\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_orders": {
+       "r": "make_orders",
+       "t": "function"
+      },
+      "orders": {
+       "r": "DataFrame 1000000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'2024-01-01 00:00:47'",
+          "45209",
+          "'Istanbul'",
+          "'toys'"
+         ],
+         [
+          "2",
+          "'2024-01-01 00:01:01'",
+          "86038",
+          "'Trabzon'",
+          "'clothing'"
+         ],
+         [
+          "3",
+          "'2024-01-01 00:02:18'",
+          "64622",
+          "'Konya'",
+          "'clothing'"
+         ],
+         [
+          "4",
+          "'2024-01-01 00:02:19'",
+          "178676",
+          "'Ankara'",
+          "'electronics'"
+         ],
+         [
+          "5",
+          "'2024-01-01 00:02:54'",
+          "99774",
+          "'Ankara'",
+          "'electronics'"
+         ],
+         [
+          "6",
+          "'2024-01-01 00:03:02'",
+          "57563",
+          "'Bursa'",
+          "'clothing'"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "i": {
+       "r": "3",
+       "t": "int"
+      },
+      "ddf": {
+       "r": "Dask DataFrame Structure: order_id order_time customer_id c…",
+       "t": "DataFrame"
+      },
+      "revenue": {
+       "r": "Dask Series Structure: npartitions=1 float64 ... Dask Name:…",
+       "t": "Series"
+      },
+      "result": {
+       "r": "Series (8)",
+       "t": "Series",
+       "items": [
+        "Adana: 115393198.3",
+        "Ankara: 260833466.62",
+        "Antalya: 146010783.48",
+        "Bursa: 147922389.32999998",
+        "Istanbul: 557002650.11",
+        "Izmir: 212501020.76999998",
+        "Konya: 114415479.24000001",
+        "Trabzon: 81658373.92"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "Series\ncity\nIstanbul    557.00\nAnkara      260.83\nIzmir       212.50\ndtype: float64\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "make_orders": {
+     "r": "make_orders",
+     "t": "function"
+    },
+    "orders": {
+     "r": "DataFrame 1000000×8",
+     "t": "DataFrame",
+     "table": {
+      "cols": [
+       "order_id",
+       "order_time",
+       "customer_id",
+       "city",
+       "category"
+      ],
+      "index": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "4",
+       "5"
+      ],
+      "rows": [
+       [
+        "1",
+        "'2024-01-01 00:00:47'",
+        "45209",
+        "'Istanbul'",
+        "'toys'"
+       ],
+       [
+        "2",
+        "'2024-01-01 00:01:01'",
+        "86038",
+        "'Trabzon'",
+        "'clothing'"
+       ],
+       [
+        "3",
+        "'2024-01-01 00:02:18'",
+        "64622",
+        "'Konya'",
+        "'clothing'"
+       ],
+       [
+        "4",
+        "'2024-01-01 00:02:19'",
+        "178676",
+        "'Ankara'",
+        "'electronics'"
+       ],
+       [
+        "5",
+        "'2024-01-01 00:02:54'",
+        "99774",
+        "'Ankara'",
+        "'electronics'"
+       ],
+       [
+        "6",
+        "'2024-01-01 00:03:02'",
+        "57563",
+        "'Bursa'",
+        "'clothing'"
+       ]
+      ],
+      "more": true,
+      "wide": true
+     }
+    },
+    "i": {
+     "r": "3",
+     "t": "int"
+    },
+    "ddf": {
+     "r": "Dask DataFrame Structure: order_id order_time customer_id c…",
+     "t": "DataFrame"
+    }
+   }
+  }
+ ]
+}

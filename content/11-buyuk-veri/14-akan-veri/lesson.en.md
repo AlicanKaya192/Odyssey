@@ -198,6 +198,10 @@ window 300 closed: 42 payments
 window 360 closed: 40 payments
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: pencere -->
+
 The state is now only the open window. The last window (420) was not
 printed: the next event that would tell us it closed never came. In a real
 stream it would have.

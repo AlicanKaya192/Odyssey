@@ -59,6 +59,10 @@ print(r.status_code, r.json())
 # 200 {'books': 23, 'authors': 8, 'oldest': 1811, 'newest': 1986}
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: api-anahtari -->
+
 Anahtarsız istek `401` aldı: sunucu seni tanımıyor. Başlığı ekleyince `200`.
 
 Başlığın adı API'den API'ye değişir: `X-API-Key`, `X-Api-Token`, `apikey`...

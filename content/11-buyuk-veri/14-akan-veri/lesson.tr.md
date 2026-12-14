@@ -195,6 +195,10 @@ window 300 closed: 42 payments
 window 360 closed: 40 payments
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: pencere -->
+
 Durum artık yalnızca açık pencere. Son pencere (420) yazılmadı: o pencerenin
 kapandığını söyleyecek bir sonraki olay gelmedi. Gerçek bir akışta gelecekti.
 

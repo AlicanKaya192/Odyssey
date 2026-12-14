@@ -104,6 +104,10 @@ print(rows, round(total, 2))
 1000000 1635737361.77
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: birikim -->
+
 Had we read the whole file and worked it out, the result would be exactly the
 same: 1 635 737 361.77. But memory never held more than one chunk.
 

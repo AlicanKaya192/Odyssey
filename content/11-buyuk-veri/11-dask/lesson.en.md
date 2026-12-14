@@ -68,6 +68,10 @@ Izmir       212.50
 dtype: float64
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tembel-ciro -->
+
 The syntax is the same as pandas'. The difference: `revenue` is not a result
 but a **recipe**; dask has not read a single row yet. `compute()` runs the
 recipe and gives the result as an ordinary pandas object. The numbers are the

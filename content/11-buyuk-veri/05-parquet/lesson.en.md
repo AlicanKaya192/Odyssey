@@ -261,6 +261,10 @@ for chunk in pd.read_csv("orders.csv", chunksize=200_000, parse_dates=["order_ti
 writer.close()
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yazici -->
+
 - `pa.Table.from_pandas(...)`: turns a pandas table into `pyarrow`'s own
   table type. `preserve_index=False` keeps the index out of the file.
 - `table.schema`: the columns and their types. The writer is opened with the

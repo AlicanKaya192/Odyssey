@@ -1,0 +1,1585 @@
+{
+ "paths": [
+  "11-buyuk-veri/05-parquet/exercises/writer-in-pieces"
+ ],
+ "setup": [
+  "import pandas as pd",
+  "import pyarrow.parquet as pq"
+ ],
+ "fold": 3,
+ "code": [
+  "import pyarrow as pa",
+  "from orders_data import write_orders_csv",
+  "",
+  "write_orders_csv(\"orders.csv\", 1_000_000)",
+  "writer = None",
+  "for chunk in pd.read_csv(\"orders.csv\", chunksize=200_000, parse_dates=[\"order_time\"]):",
+  "    table = pa.Table.from_pandas(chunk, preserve_index=False)",
+  "    if writer is None:",
+  "        writer = pq.ParquetWriter(\"orders.parquet\", table.schema)",
+  "    writer.write_table(table)",
+  "writer.close()"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`pyarrow` kütüphanesi `pa` adıyla içe aktarılır.",
+    "en": "The `pyarrow` library is imported under the name `pa`."
+   },
+   "why": {
+    "tr": "`pyarrow`, Parquet dosyalarını okuyup yazan kütüphane. `pa` onun kısa adı.",
+    "en": "`pyarrow` is the library that reads and writes Parquet files. `pa` is its short name."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`write_orders_csv` adlı yardımcı fonksiyon alıştırma klasöründen içe aktarılır.",
+    "en": "The helper function `write_orders_csv` is imported from the exercise folder."
+   },
+   "why": {
+    "tr": "Bu fonksiyon deneme için sahte sipariş dosyası üretir; dersin asıl konusu değil.",
+    "en": "This function makes a fake orders file for practice; it is not the main topic of the lesson."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`write_orders_csv` bir milyon siparişlik `orders.csv` dosyasını diske yazar.",
+    "en": "`write_orders_csv` writes the `orders.csv` file with one million orders to disk."
+   },
+   "why": {
+    "tr": "Dosya bellekte değil diskte duruyor. Aşağıda onu 200 000'lik parçalarla okuyacağız.",
+    "en": "The file sits on disk, not in memory. Below we read it in pieces of 200,000 rows."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`writer` adında bir değişken kurulur ve `None` olur, yani henüz yazıcı yok.",
+    "en": "A variable called `writer` is created and set to `None`, which means there is no writer yet."
+   },
+   "why": {
+    "tr": "Yazıcıyı ilk parçanın şemasıyla (sütunlar ve türleri) açacağız. Şemayı henüz bilmediğimiz için şimdilik boş bırakıyoruz.",
+    "en": "We will open the writer with the schema (columns and their types) of the first chunk. We do not know the schema yet, so we leave it empty for now."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`read_csv` dosyadan ilk parçayı okur: 200 000 satır, 8 sütun. `chunk` bu parça olur.",
+    "en": "`read_csv` reads the first chunk of the file: 200,000 rows and 8 columns. `chunk` is this chunk."
+   },
+   "why": {
+    "tr": "`parse_dates` `order_time` sütununu metin olarak değil, tarih olarak okutur. Böylece Parquet'e tarih olarak yazılır. Bir milyon satır beş tur eder.",
+    "en": "`parse_dates` reads the `order_time` column as dates instead of text, so it is written to Parquet as dates. One million rows make five passes."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`table`, `chunk`'ın `pyarrow` tablosuna çevrilmiş hâli olur; sütun türleri (`int64`, `timestamp`…) tabloda yazar.",
+    "en": "`table` is `chunk` converted to a `pyarrow` table; the column types (`int64`, `timestamp`…) are listed in it."
+   },
+   "why": {
+    "tr": "`preserve_index=False` pandas'ın satır numaralarını (indeks) dosyaya koymaz; yalnızca sütunlar yazılır.",
+    "en": "`preserve_index=False` keeps pandas's row numbers (the index) out of the file; only the columns are written."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`writer is None` doğru çıkar: yazıcı henüz yok.",
+    "en": "`writer is None` is true: there is no writer yet."
+   },
+   "why": {
+    "tr": "Bu koşul yalnızca ilk turda doğru olur. Sonraki turlarda yazıcı kurulmuş olacak.",
+    "en": "This condition is true only on the first pass. On later passes the writer will already exist."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`writer` artık bir `ParquetWriter`: `orders.parquet` dosyası açıldı ve ilk parçanın şeması ona verildi.",
+    "en": "`writer` is now a `ParquetWriter`: the `orders.parquet` file is open and it was given the first chunk's schema."
+   },
+   "why": {
+    "tr": "Yazıcı dosyayı bir kez açar ve açık tutar. Her parça aynı dosyaya eklenecek.",
+    "en": "The writer opens the file once and keeps it open. Every chunk is added to the same file."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     9,
+     10,
+     6
+    ],
+    "q": {
+     "tr": "Koşul doğru çıktı. Şimdi hangi satır çalışır?",
+     "en": "The condition was true. Which line runs now?"
+    },
+    "explain": {
+     "tr": "`if` doğru olunca içindeki satır, yani 9. satır çalışır. 10. satır yazıcı kurulduktan sonra gelir.",
+     "en": "When the `if` is true, the line inside it runs, which is line 9. Line 10 comes after the writer exists."
+    }
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`write_table` ilk parçayı dosyaya yazar. Dosyada ilk satır grubu oluşur.",
+    "en": "`write_table` writes the first chunk to the file. The file now holds its first row group."
+   },
+   "why": {
+    "tr": "Her `write_table` çağrısı bir satır grubu ekler. Parça bırakılabilir; veri artık diskte.",
+    "en": "Every `write_table` call adds one row group. The chunk can be let go; the data is now on disk."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "İkinci tur: `read_csv` sıradaki 200 000 satırı okur. `chunk` yeni parça olur.",
+    "en": "Second pass: `read_csv` reads the next 200,000 rows. `chunk` is the new chunk."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`table` ikinci parçanın tablosu olur.",
+    "en": "`table` is the second chunk's table."
+   },
+   "why": {
+    "tr": "Şema birinciyle aynı. Parçaların şeması aynı olmak zorunda; yoksa `write_table` hata verir.",
+    "en": "The schema is the same as the first one. Chunks must share the schema, or `write_table` raises an error."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`writer is None` bu kez yanlış çıkar: yazıcı zaten var.",
+    "en": "This time `writer is None` is false: the writer already exists."
+   },
+   "why": {
+    "tr": "`writer` `None` değil, bir `ParquetWriter`. Yeniden açmak dosyayı sıfırlar; bu yüzden koşul onu korur.",
+    "en": "`writer` is not `None`, it is a `ParquetWriter`. Opening it again would wipe the file, and this condition protects against that."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`write_table` ikinci parçayı aynı dosyaya ekler: ikinci satır grubu.",
+    "en": "`write_table` adds the second chunk to the same file: the second row group."
+   },
+   "why": {
+    "tr": "`if` içindeki satır atlandı, yazıcı yeniden kurulmadı.",
+    "en": "The line inside the `if` was skipped, so the writer was not created again."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     9,
+     10,
+     6
+    ],
+    "q": {
+     "tr": "Koşul yanlış çıktı. Şimdi hangi satır çalışır?",
+     "en": "The condition was false. Which line runs now?"
+    },
+    "explain": {
+     "tr": "`if` yanlış olunca içindeki 9. satır atlanır; program doğrudan 10. satıra geçer ve parçayı yazar.",
+     "en": "When the `if` is false, line 9 inside it is skipped; the program goes straight to line 10 and writes the chunk."
+    }
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Üçüncü tur: `chunk` üçüncü parça olur.",
+    "en": "Third pass: `chunk` is the third chunk."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`table` üçüncü parçanın tablosu olur.",
+    "en": "`table` is the third chunk's table."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`writer is None` yine yanlış; yazıcı yerinde.",
+    "en": "`writer is None` is false again; the writer is in place."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`write_table` üçüncü satır grubunu yazar. Dördüncü ve beşinci turlar atlandı; onlar da aynı dört satırı yineler.",
+    "en": "`write_table` writes the third row group. The fourth and fifth passes were skipped; they repeat the same four lines."
+   },
+   "why": {
+    "tr": "Beş turun sonunda dosyada beş satır grubu olacak: bir milyon satır, her grupta 200 000.",
+    "en": "After five passes the file will hold five row groups: one million rows, 200,000 in each."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`writer.close()` dosyayı kapatır ve altbilgiyi (footer) yazar.",
+    "en": "`writer.close()` closes the file and writes the footer."
+   },
+   "why": {
+    "tr": "Altbilgi dosyanın sonundaki özet: şema ve grupların yeri. Kapatmazsan altbilgi olmaz ve dosya okunamaz.",
+    "en": "The footer is the summary at the end of the file: the schema and where the groups are. If you do not close the writer there is no footer and the file cannot be read."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "write_orders_csv": {
+       "r": "write_orders_csv",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "write_orders_csv": {
+       "r": "write_orders_csv",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "write_orders_csv": {
+       "r": "write_orders_csv",
+       "t": "function"
+      },
+      "writer": {
+       "r": "None",
+       "t": "NoneType"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "write_orders_csv": {
+       "r": "write_orders_csv",
+       "t": "function"
+      },
+      "writer": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "chunk": {
+       "r": "DataFrame 200000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "2024-01-01 00:00:47",
+          "45209",
+          "'Istanbul'",
+          "'toys'"
+         ],
+         [
+          "2",
+          "2024-01-01 00:01:01",
+          "86038",
+          "'Trabzon'",
+          "'clothing'"
+         ],
+         [
+          "3",
+          "2024-01-01 00:02:18",
+          "64622",
+          "'Konya'",
+          "'clothing'"
+         ],
+         [
+          "4",
+          "2024-01-01 00:02:19",
+          "178676",
+          "'Ankara'",
+          "'electronics'"
+         ],
+         [
+          "5",
+          "2024-01-01 00:02:54",
+          "99774",
+          "'Ankara'",
+          "'electronics'"
+         ],
+         [
+          "6",
+          "2024-01-01 00:03:02",
+          "57563",
+          "'Bursa'",
+          "'clothing'"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "write_orders_csv": {
+       "r": "write_orders_csv",
+       "t": "function"
+      },
+      "writer": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "chunk": {
+       "r": "DataFrame 200000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "2024-01-01 00:00:47",
+          "45209",
+          "'Istanbul'",
+          "'toys'"
+         ],
+         [
+          "2",
+          "2024-01-01 00:01:01",
+          "86038",
+          "'Trabzon'",
+          "'clothing'"
+         ],
+         [
+          "3",
+          "2024-01-01 00:02:18",
+          "64622",
+          "'Konya'",
+          "'clothing'"
+         ],
+         [
+          "4",
+          "2024-01-01 00:02:19",
+          "178676",
+          "'Ankara'",
+          "'electronics'"
+         ],
+         [
+          "5",
+          "2024-01-01 00:02:54",
+          "99774",
+          "'Ankara'",
+          "'electronics'"
+         ],
+         [
+          "6",
+          "2024-01-01 00:03:02",
+          "57563",
+          "'Bursa'",
+          "'clothing'"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "table": {
+       "r": "pyarrow.Table order_id: int64 order_time: timestamp[us] cus…",
+       "t": "Table"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "write_orders_csv": {
+       "r": "write_orders_csv",
+       "t": "function"
+      },
+      "writer": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "chunk": {
+       "r": "DataFrame 200000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "2024-01-01 00:00:47",
+          "45209",
+          "'Istanbul'",
+          "'toys'"
+         ],
+         [
+          "2",
+          "2024-01-01 00:01:01",
+          "86038",
+          "'Trabzon'",
+          "'clothing'"
+         ],
+         [
+          "3",
+          "2024-01-01 00:02:18",
+          "64622",
+          "'Konya'",
+          "'clothing'"
+         ],
+         [
+          "4",
+          "2024-01-01 00:02:19",
+          "178676",
+          "'Ankara'",
+          "'electronics'"
+         ],
+         [
+          "5",
+          "2024-01-01 00:02:54",
+          "99774",
+          "'Ankara'",
+          "'electronics'"
+         ],
+         [
+          "6",
+          "2024-01-01 00:03:02",
+          "57563",
+          "'Bursa'",
+          "'clothing'"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "table": {
+       "r": "pyarrow.Table order_id: int64 order_time: timestamp[us] cus…",
+       "t": "Table"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "write_orders_csv": {
+       "r": "write_orders_csv",
+       "t": "function"
+      },
+      "writer": {
+       "r": "ParquetWriter",
+       "t": "ParquetWriter",
+       "items": [],
+       "ref": 1
+      },
+      "chunk": {
+       "r": "DataFrame 200000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "2024-01-01 00:00:47",
+          "45209",
+          "'Istanbul'",
+          "'toys'"
+         ],
+         [
+          "2",
+          "2024-01-01 00:01:01",
+          "86038",
+          "'Trabzon'",
+          "'clothing'"
+         ],
+         [
+          "3",
+          "2024-01-01 00:02:18",
+          "64622",
+          "'Konya'",
+          "'clothing'"
+         ],
+         [
+          "4",
+          "2024-01-01 00:02:19",
+          "178676",
+          "'Ankara'",
+          "'electronics'"
+         ],
+         [
+          "5",
+          "2024-01-01 00:02:54",
+          "99774",
+          "'Ankara'",
+          "'electronics'"
+         ],
+         [
+          "6",
+          "2024-01-01 00:03:02",
+          "57563",
+          "'Bursa'",
+          "'clothing'"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "table": {
+       "r": "pyarrow.Table order_id: int64 order_time: timestamp[us] cus…",
+       "t": "Table"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "write_orders_csv": {
+       "r": "write_orders_csv",
+       "t": "function"
+      },
+      "writer": {
+       "r": "ParquetWriter",
+       "t": "ParquetWriter",
+       "items": [],
+       "ref": 1
+      },
+      "chunk": {
+       "r": "DataFrame 200000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "2024-01-01 00:00:47",
+          "45209",
+          "'Istanbul'",
+          "'toys'"
+         ],
+         [
+          "2",
+          "2024-01-01 00:01:01",
+          "86038",
+          "'Trabzon'",
+          "'clothing'"
+         ],
+         [
+          "3",
+          "2024-01-01 00:02:18",
+          "64622",
+          "'Konya'",
+          "'clothing'"
+         ],
+         [
+          "4",
+          "2024-01-01 00:02:19",
+          "178676",
+          "'Ankara'",
+          "'electronics'"
+         ],
+         [
+          "5",
+          "2024-01-01 00:02:54",
+          "99774",
+          "'Ankara'",
+          "'electronics'"
+         ],
+         [
+          "6",
+          "2024-01-01 00:03:02",
+          "57563",
+          "'Bursa'",
+          "'clothing'"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "table": {
+       "r": "pyarrow.Table order_id: int64 order_time: timestamp[us] cus…",
+       "t": "Table"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "write_orders_csv": {
+       "r": "write_orders_csv",
+       "t": "function"
+      },
+      "writer": {
+       "r": "ParquetWriter",
+       "t": "ParquetWriter",
+       "items": [],
+       "ref": 1
+      },
+      "chunk": {
+       "r": "DataFrame 200000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category"
+        ],
+        "index": [
+         "200000",
+         "200001",
+         "200002",
+         "200003",
+         "200004",
+         "200005"
+        ],
+        "rows": [
+         [
+          "200001",
+          "2024-03-14 04:11:56",
+          "182391",
+          "'Istanbul'",
+          "'books'"
+         ],
+         [
+          "200002",
+          "2024-03-14 04:13:45",
+          "142145",
+          "'Izmir'",
+          "'clothing'"
+         ],
+         [
+          "200003",
+          "2024-03-14 04:14:05",
+          "10041",
+          "'Konya'",
+          "'books'"
+         ],
+         [
+          "200004",
+          "2024-03-14 04:14:15",
+          "112884",
+          "'Ankara'",
+          "'home'"
+         ],
+         [
+          "200005",
+          "2024-03-14 04:14:46",
+          "133798",
+          "'Antalya'",
+          "'books'"
+         ],
+         [
+          "200006",
+          "2024-03-14 04:15:23",
+          "5979",
+          "'Izmir'",
+          "'electronics'"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "table": {
+       "r": "pyarrow.Table order_id: int64 order_time: timestamp[us] cus…",
+       "t": "Table"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "write_orders_csv": {
+       "r": "write_orders_csv",
+       "t": "function"
+      },
+      "writer": {
+       "r": "ParquetWriter",
+       "t": "ParquetWriter",
+       "items": [],
+       "ref": 1
+      },
+      "chunk": {
+       "r": "DataFrame 200000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category"
+        ],
+        "index": [
+         "200000",
+         "200001",
+         "200002",
+         "200003",
+         "200004",
+         "200005"
+        ],
+        "rows": [
+         [
+          "200001",
+          "2024-03-14 04:11:56",
+          "182391",
+          "'Istanbul'",
+          "'books'"
+         ],
+         [
+          "200002",
+          "2024-03-14 04:13:45",
+          "142145",
+          "'Izmir'",
+          "'clothing'"
+         ],
+         [
+          "200003",
+          "2024-03-14 04:14:05",
+          "10041",
+          "'Konya'",
+          "'books'"
+         ],
+         [
+          "200004",
+          "2024-03-14 04:14:15",
+          "112884",
+          "'Ankara'",
+          "'home'"
+         ],
+         [
+          "200005",
+          "2024-03-14 04:14:46",
+          "133798",
+          "'Antalya'",
+          "'books'"
+         ],
+         [
+          "200006",
+          "2024-03-14 04:15:23",
+          "5979",
+          "'Izmir'",
+          "'electronics'"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "table": {
+       "r": "pyarrow.Table order_id: int64 order_time: timestamp[us] cus…",
+       "t": "Table"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "write_orders_csv": {
+       "r": "write_orders_csv",
+       "t": "function"
+      },
+      "writer": {
+       "r": "ParquetWriter",
+       "t": "ParquetWriter",
+       "items": [],
+       "ref": 1
+      },
+      "chunk": {
+       "r": "DataFrame 200000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category"
+        ],
+        "index": [
+         "200000",
+         "200001",
+         "200002",
+         "200003",
+         "200004",
+         "200005"
+        ],
+        "rows": [
+         [
+          "200001",
+          "2024-03-14 04:11:56",
+          "182391",
+          "'Istanbul'",
+          "'books'"
+         ],
+         [
+          "200002",
+          "2024-03-14 04:13:45",
+          "142145",
+          "'Izmir'",
+          "'clothing'"
+         ],
+         [
+          "200003",
+          "2024-03-14 04:14:05",
+          "10041",
+          "'Konya'",
+          "'books'"
+         ],
+         [
+          "200004",
+          "2024-03-14 04:14:15",
+          "112884",
+          "'Ankara'",
+          "'home'"
+         ],
+         [
+          "200005",
+          "2024-03-14 04:14:46",
+          "133798",
+          "'Antalya'",
+          "'books'"
+         ],
+         [
+          "200006",
+          "2024-03-14 04:15:23",
+          "5979",
+          "'Izmir'",
+          "'electronics'"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "table": {
+       "r": "pyarrow.Table order_id: int64 order_time: timestamp[us] cus…",
+       "t": "Table"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "write_orders_csv": {
+       "r": "write_orders_csv",
+       "t": "function"
+      },
+      "writer": {
+       "r": "ParquetWriter",
+       "t": "ParquetWriter",
+       "items": [],
+       "ref": 1
+      },
+      "chunk": {
+       "r": "DataFrame 200000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category"
+        ],
+        "index": [
+         "200000",
+         "200001",
+         "200002",
+         "200003",
+         "200004",
+         "200005"
+        ],
+        "rows": [
+         [
+          "200001",
+          "2024-03-14 04:11:56",
+          "182391",
+          "'Istanbul'",
+          "'books'"
+         ],
+         [
+          "200002",
+          "2024-03-14 04:13:45",
+          "142145",
+          "'Izmir'",
+          "'clothing'"
+         ],
+         [
+          "200003",
+          "2024-03-14 04:14:05",
+          "10041",
+          "'Konya'",
+          "'books'"
+         ],
+         [
+          "200004",
+          "2024-03-14 04:14:15",
+          "112884",
+          "'Ankara'",
+          "'home'"
+         ],
+         [
+          "200005",
+          "2024-03-14 04:14:46",
+          "133798",
+          "'Antalya'",
+          "'books'"
+         ],
+         [
+          "200006",
+          "2024-03-14 04:15:23",
+          "5979",
+          "'Izmir'",
+          "'electronics'"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "table": {
+       "r": "pyarrow.Table order_id: int64 order_time: timestamp[us] cus…",
+       "t": "Table"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "write_orders_csv": {
+       "r": "write_orders_csv",
+       "t": "function"
+      },
+      "writer": {
+       "r": "ParquetWriter",
+       "t": "ParquetWriter",
+       "items": [],
+       "ref": 1
+      },
+      "chunk": {
+       "r": "DataFrame 200000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category"
+        ],
+        "index": [
+         "400000",
+         "400001",
+         "400002",
+         "400003",
+         "400004",
+         "400005"
+        ],
+        "rows": [
+         [
+          "400001",
+          "2024-05-26 10:42:04",
+          "89981",
+          "'Trabzon'",
+          "'sports'"
+         ],
+         [
+          "400002",
+          "2024-05-26 10:42:19",
+          "34365",
+          "'Istanbul'",
+          "'home'"
+         ],
+         [
+          "400003",
+          "2024-05-26 10:42:57",
+          "230093",
+          "'Adana'",
+          "'books'"
+         ],
+         [
+          "400004",
+          "2024-05-26 10:42:57",
+          "153648",
+          "'Istanbul'",
+          "'books'"
+         ],
+         [
+          "400005",
+          "2024-05-26 10:43:45",
+          "217521",
+          "'Antalya'",
+          "'home'"
+         ],
+         [
+          "400006",
+          "2024-05-26 10:44:31",
+          "36640",
+          "'Bursa'",
+          "'electronics'"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "table": {
+       "r": "pyarrow.Table order_id: int64 order_time: timestamp[us] cus…",
+       "t": "Table"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "write_orders_csv": {
+       "r": "write_orders_csv",
+       "t": "function"
+      },
+      "writer": {
+       "r": "ParquetWriter",
+       "t": "ParquetWriter",
+       "items": [],
+       "ref": 1
+      },
+      "chunk": {
+       "r": "DataFrame 200000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category"
+        ],
+        "index": [
+         "400000",
+         "400001",
+         "400002",
+         "400003",
+         "400004",
+         "400005"
+        ],
+        "rows": [
+         [
+          "400001",
+          "2024-05-26 10:42:04",
+          "89981",
+          "'Trabzon'",
+          "'sports'"
+         ],
+         [
+          "400002",
+          "2024-05-26 10:42:19",
+          "34365",
+          "'Istanbul'",
+          "'home'"
+         ],
+         [
+          "400003",
+          "2024-05-26 10:42:57",
+          "230093",
+          "'Adana'",
+          "'books'"
+         ],
+         [
+          "400004",
+          "2024-05-26 10:42:57",
+          "153648",
+          "'Istanbul'",
+          "'books'"
+         ],
+         [
+          "400005",
+          "2024-05-26 10:43:45",
+          "217521",
+          "'Antalya'",
+          "'home'"
+         ],
+         [
+          "400006",
+          "2024-05-26 10:44:31",
+          "36640",
+          "'Bursa'",
+          "'electronics'"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "table": {
+       "r": "pyarrow.Table order_id: int64 order_time: timestamp[us] cus…",
+       "t": "Table"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "write_orders_csv": {
+       "r": "write_orders_csv",
+       "t": "function"
+      },
+      "writer": {
+       "r": "ParquetWriter",
+       "t": "ParquetWriter",
+       "items": [],
+       "ref": 1
+      },
+      "chunk": {
+       "r": "DataFrame 200000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category"
+        ],
+        "index": [
+         "400000",
+         "400001",
+         "400002",
+         "400003",
+         "400004",
+         "400005"
+        ],
+        "rows": [
+         [
+          "400001",
+          "2024-05-26 10:42:04",
+          "89981",
+          "'Trabzon'",
+          "'sports'"
+         ],
+         [
+          "400002",
+          "2024-05-26 10:42:19",
+          "34365",
+          "'Istanbul'",
+          "'home'"
+         ],
+         [
+          "400003",
+          "2024-05-26 10:42:57",
+          "230093",
+          "'Adana'",
+          "'books'"
+         ],
+         [
+          "400004",
+          "2024-05-26 10:42:57",
+          "153648",
+          "'Istanbul'",
+          "'books'"
+         ],
+         [
+          "400005",
+          "2024-05-26 10:43:45",
+          "217521",
+          "'Antalya'",
+          "'home'"
+         ],
+         [
+          "400006",
+          "2024-05-26 10:44:31",
+          "36640",
+          "'Bursa'",
+          "'electronics'"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "table": {
+       "r": "pyarrow.Table order_id: int64 order_time: timestamp[us] cus…",
+       "t": "Table"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "write_orders_csv": {
+       "r": "write_orders_csv",
+       "t": "function"
+      },
+      "writer": {
+       "r": "ParquetWriter",
+       "t": "ParquetWriter",
+       "items": [],
+       "ref": 1
+      },
+      "chunk": {
+       "r": "DataFrame 200000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category"
+        ],
+        "index": [
+         "400000",
+         "400001",
+         "400002",
+         "400003",
+         "400004",
+         "400005"
+        ],
+        "rows": [
+         [
+          "400001",
+          "2024-05-26 10:42:04",
+          "89981",
+          "'Trabzon'",
+          "'sports'"
+         ],
+         [
+          "400002",
+          "2024-05-26 10:42:19",
+          "34365",
+          "'Istanbul'",
+          "'home'"
+         ],
+         [
+          "400003",
+          "2024-05-26 10:42:57",
+          "230093",
+          "'Adana'",
+          "'books'"
+         ],
+         [
+          "400004",
+          "2024-05-26 10:42:57",
+          "153648",
+          "'Istanbul'",
+          "'books'"
+         ],
+         [
+          "400005",
+          "2024-05-26 10:43:45",
+          "217521",
+          "'Antalya'",
+          "'home'"
+         ],
+         [
+          "400006",
+          "2024-05-26 10:44:31",
+          "36640",
+          "'Bursa'",
+          "'electronics'"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "table": {
+       "r": "pyarrow.Table order_id: int64 order_time: timestamp[us] cus…",
+       "t": "Table"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "skipped": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "write_orders_csv": {
+       "r": "write_orders_csv",
+       "t": "function"
+      },
+      "writer": {
+       "r": "ParquetWriter",
+       "t": "ParquetWriter",
+       "items": [],
+       "ref": 1
+      },
+      "chunk": {
+       "r": "DataFrame 200000×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "order_id",
+         "order_time",
+         "customer_id",
+         "city",
+         "category"
+        ],
+        "index": [
+         "800000",
+         "800001",
+         "800002",
+         "800003",
+         "800004",
+         "800005"
+        ],
+        "rows": [
+         [
+          "800001",
+          "2024-10-19 23:35:01",
+          "96067",
+          "'Istanbul'",
+          "'books'"
+         ],
+         [
+          "800002",
+          "2024-10-19 23:35:02",
+          "210262",
+          "'Istanbul'",
+          "'toys'"
+         ],
+         [
+          "800003",
+          "2024-10-19 23:35:29",
+          "62544",
+          "'Istanbul'",
+          "'electronics'"
+         ],
+         [
+          "800004",
+          "2024-10-19 23:36:50",
+          "109317",
+          "'Istanbul'",
+          "'home'"
+         ],
+         [
+          "800005",
+          "2024-10-19 23:37:49",
+          "109845",
+          "'Trabzon'",
+          "'books'"
+         ],
+         [
+          "800006",
+          "2024-10-19 23:38:16",
+          "176445",
+          "'Ankara'",
+          "'clothing'"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "table": {
+       "r": "pyarrow.Table order_id: int64 order_time: timestamp[us] cus…",
+       "t": "Table"
+      }
+     }
+    }
+   ],
+   "out": ""
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {}
+  }
+ ]
+}

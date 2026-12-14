@@ -260,6 +260,10 @@ for chunk in pd.read_csv("orders.csv", chunksize=200_000, parse_dates=["order_ti
 writer.close()
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yazici -->
+
 - `pa.Table.from_pandas(...)`: pandas tablosunu `pyarrow`'un kendi tablo
   türüne çeviriyor. `preserve_index=False` indeksi dosyaya koymuyor.
 - `table.schema`: sütunlar ve türleri. Yazıcı ilk parçanın şemasıyla

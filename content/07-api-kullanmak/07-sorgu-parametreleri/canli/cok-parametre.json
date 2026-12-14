@@ -1,0 +1,421 @@
+{
+ "setup": [
+  "import types",
+  "from urllib.parse import urlencode",
+  "",
+  "BOOKS = [",
+  "    {\"title\": \"Fiasco\", \"year\": 1986, \"tags\": [\"scifi\"]},",
+  "    {\"title\": \"The Dispossessed\", \"year\": 1974, \"tags\": [\"scifi\"]},",
+  "    {\"title\": \"The Lathe of Heaven\", \"year\": 1971, \"tags\": [\"scifi\"]},",
+  "    {\"title\": \"Dune\", \"year\": 1965, \"tags\": [\"scifi\"]},",
+  "    {\"title\": \"Emma\", \"year\": 1815, \"tags\": [\"classic\"]},",
+  "]",
+  "",
+  "class Response:",
+  "    def __init__(self, url, data):",
+  "        self.url = url",
+  "        self.body = {\"data\": data}",
+  "",
+  "    def json(self):",
+  "        return self.body",
+  "",
+  "def __get(url, params):",
+  "    query = {key: value for key, value in params.items() if value is not None}",
+  "    books = [book for book in BOOKS if query.get(\"tag\") in (None, *book[\"tags\"])]",
+  "    if query.get(\"sort\") == \"-year\":",
+  "        books = sorted(books, key=lambda book: -book[\"year\"])",
+  "    books = books[: int(query.get(\"per_page\", len(books)))]",
+  "    return Response(url + \"?\" + urlencode(query, doseq=True), books)",
+  "",
+  "requests = types.ModuleType(\"requests\")",
+  "requests.get = __get",
+  "BASE = \"http://api.odyssey.test\""
+ ],
+ "code": [
+  "r = requests.get(BASE + \"/books\", params={\"tag\": \"scifi\", \"sort\": \"-year\", \"per_page\": 3})",
+  "print(r.url)",
+  "# http://api.odyssey.test/books?tag=scifi&sort=-year&per_page=3",
+  "print([(b[\"title\"], b[\"year\"]) for b in r.json()[\"data\"]])",
+  "# [('Fiasco', 1986), ('The Dispossessed', 1974), ('The Lathe of Heaven', 1971)]"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`requests.get` üç parametreyle istek atar; `r` yanıtı tutar. Adres, parametreler eklenmiş hâliyle kurulur.",
+    "en": "`requests.get` sends the request with three parameters; `r` holds the response. The address is built with the parameters added."
+   },
+   "why": {
+    "tr": "`params` sözlüğünü sen verirsin, sorgu dizesini requests kurar. Bu şemada yanıt gerçek bir sunucudan değil, dersteki örnek veriyle hazırlanmıştır; hiçbir yere istek gitmez.",
+    "en": "You give the `params` dictionary and requests builds the query string. In this diagram the response does not come from a real server but is prepared from the lesson's sample data; no request goes anywhere."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`r.url` isteğin gittiği adresi yazar: `http://api.odyssey.test/books?tag=scifi&sort=-year&per_page=3`.",
+    "en": "`r.url` shows the address the request went to: `http://api.odyssey.test/books?tag=scifi&sort=-year&per_page=3`."
+   },
+   "why": {
+    "tr": "Sözlükteki her anahtar `anahtar=değer` olur, hepsi `&` ile birleşir. Sayı olan `3` kendiliğinden metne çevrilir.",
+    "en": "Every key in the dictionary becomes `key=value`, and they are joined with `&`. The number `3` is turned into text automatically."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "http://api.odyssey.test/books?tag=scifi&sort=-year&per_page=3",
+     "http://api.odyssey.test/books?tag=scifi,sort=-year,per_page=3",
+     "http://api.odyssey.test/books?tag=scifi?sort=-year?per_page=3"
+    ],
+    "q": {
+     "tr": "Ekrana hangi adres yazılır?",
+     "en": "Which address is shown?"
+    },
+    "explain": {
+     "tr": "Sorgu dizesi tek bir `?` ile başlar; parametreler `&` ile ayrılır. Virgül ya da ikinci bir `?` kullanılmaz.",
+     "en": "The query string starts with a single `?`; parameters are separated by `&`. No commas or second `?` are used."
+    }
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Yanıttaki kitaplar başlık ve yıl çiftleri olarak yazılır: Fiasco 1986, The Dispossessed 1974, The Lathe of Heaven 1971.",
+    "en": "The books in the response are shown as title and year pairs: Fiasco 1986, The Dispossessed 1974, The Lathe of Heaven 1971."
+   },
+   "why": {
+    "tr": "`tag=scifi` yalnızca bilimkurguyu süzdü, `sort=-year` yeniden eskiye sıraladı, `per_page=3` ilk üçte kesti. Sıralama ve sınır, sunucuda yapıldı.",
+    "en": "`tag=scifi` kept only science fiction, `sort=-year` sorted from newest to oldest and `per_page=3` cut it at the first three. Sorting and limiting were done on the server."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[('Fiasco', 1986), ('The Dispossessed', 1974), ('The Lathe of Heaven', 1971)]",
+     "[('The Lathe of Heaven', 1971), ('The Dispossessed', 1974), ('Fiasco', 1986)]",
+     "[('Fiasco', 1986), ('The Dispossessed', 1974), ('The Lathe of Heaven', 1971), ('Dune', 1965)]"
+    ],
+    "q": {
+     "tr": "Ekrana hangi liste yazılır?",
+     "en": "Which list is shown?"
+    },
+    "explain": {
+     "tr": "`-year` büyükten küçüğe sıralar (en yeni önce) ve `per_page=3` yalnızca üç kitap getirir. Eskiden yeniye sıralama ya da dördüncü kitap yok.",
+     "en": "`-year` sorts from largest to smallest (newest first) and `per_page=3` returns only three books. The order is not oldest first and there is no fourth book."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "urlencode": {
+       "r": "urlencode",
+       "t": "function"
+      },
+      "BOOKS": {
+       "r": "[{'title': 'Fiasco', 'year': 1986, 'tags': ['scifi']}, {'ti…",
+       "t": "list",
+       "table": {
+        "name": "list 5×3",
+        "cols": [
+         "title",
+         "year",
+         "tags"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4"
+        ],
+        "rows": [
+         [
+          "'Fiasco'",
+          "1986",
+          "['scifi']"
+         ],
+         [
+          "'The Dispossessed'",
+          "1974",
+          "['scifi']"
+         ],
+         [
+          "'The Lathe of Heaven'",
+          "1971",
+          "['scifi']"
+         ],
+         [
+          "'Dune'",
+          "1965",
+          "['scifi']"
+         ],
+         [
+          "'Emma'",
+          "1815",
+          "['classic']"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "r": {
+       "r": "Response",
+       "t": "Response",
+       "items": [
+        "url: 'http://api.odyssey.test/books?tag=scifi&sort=-year&per_pag…",
+        "body: {'data': [{'title': 'Fiasco', 'year': 1986, 'tags': ['scifi…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "urlencode": {
+       "r": "urlencode",
+       "t": "function"
+      },
+      "BOOKS": {
+       "r": "[{'title': 'Fiasco', 'year': 1986, 'tags': ['scifi']}, {'ti…",
+       "t": "list",
+       "table": {
+        "name": "list 5×3",
+        "cols": [
+         "title",
+         "year",
+         "tags"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4"
+        ],
+        "rows": [
+         [
+          "'Fiasco'",
+          "1986",
+          "['scifi']"
+         ],
+         [
+          "'The Dispossessed'",
+          "1974",
+          "['scifi']"
+         ],
+         [
+          "'The Lathe of Heaven'",
+          "1971",
+          "['scifi']"
+         ],
+         [
+          "'Dune'",
+          "1965",
+          "['scifi']"
+         ],
+         [
+          "'Emma'",
+          "1815",
+          "['classic']"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "r": {
+       "r": "Response",
+       "t": "Response",
+       "items": [
+        "url: 'http://api.odyssey.test/books?tag=scifi&sort=-year&per_pag…",
+        "body: {'data': [{'title': 'Fiasco', 'year': 1986, 'tags': ['scifi…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "http://api.odyssey.test/books?tag=scifi&sort=-year&per_page=3\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "urlencode": {
+       "r": "urlencode",
+       "t": "function"
+      },
+      "BOOKS": {
+       "r": "[{'title': 'Fiasco', 'year': 1986, 'tags': ['scifi']}, {'ti…",
+       "t": "list",
+       "table": {
+        "name": "list 5×3",
+        "cols": [
+         "title",
+         "year",
+         "tags"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4"
+        ],
+        "rows": [
+         [
+          "'Fiasco'",
+          "1986",
+          "['scifi']"
+         ],
+         [
+          "'The Dispossessed'",
+          "1974",
+          "['scifi']"
+         ],
+         [
+          "'The Lathe of Heaven'",
+          "1971",
+          "['scifi']"
+         ],
+         [
+          "'Dune'",
+          "1965",
+          "['scifi']"
+         ],
+         [
+          "'Emma'",
+          "1815",
+          "['classic']"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "Response": {
+       "r": "Response",
+       "t": "class"
+      },
+      "BASE": {
+       "r": "'http://api.odyssey.test'",
+       "t": "str"
+      },
+      "r": {
+       "r": "Response",
+       "t": "Response",
+       "items": [
+        "url: 'http://api.odyssey.test/books?tag=scifi&sort=-year&per_pag…",
+        "body: {'data': [{'title': 'Fiasco', 'year': 1986, 'tags': ['scifi…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "http://api.odyssey.test/books?tag=scifi&sort=-year&per_page=3\n[('Fiasco', 1986), ('The Dispossessed', 1974), ('The Lathe of Heaven', 1971)]\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "urlencode": {
+     "r": "urlencode",
+     "t": "function"
+    },
+    "BOOKS": {
+     "r": "[{'title': 'Fiasco', 'year': 1986, 'tags': ['scifi']}, {'ti…",
+     "t": "list",
+     "table": {
+      "name": "list 5×3",
+      "cols": [
+       "title",
+       "year",
+       "tags"
+      ],
+      "index": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "4"
+      ],
+      "rows": [
+       [
+        "'Fiasco'",
+        "1986",
+        "['scifi']"
+       ],
+       [
+        "'The Dispossessed'",
+        "1974",
+        "['scifi']"
+       ],
+       [
+        "'The Lathe of Heaven'",
+        "1971",
+        "['scifi']"
+       ],
+       [
+        "'Dune'",
+        "1965",
+        "['scifi']"
+       ],
+       [
+        "'Emma'",
+        "1815",
+        "['classic']"
+       ]
+      ],
+      "more": false,
+      "wide": false
+     },
+     "ref": 1
+    },
+    "Response": {
+     "r": "Response",
+     "t": "class"
+    },
+    "BASE": {
+     "r": "'http://api.odyssey.test'",
+     "t": "str"
+    }
+   }
+  }
+ ]
+}

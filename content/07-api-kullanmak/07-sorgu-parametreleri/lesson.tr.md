@@ -56,6 +56,10 @@ print([(b["title"], b["year"]) for b in r.json()["data"]])
 # [('Fiasco', 1986), ('The Dispossessed', 1974), ('The Lathe of Heaven', 1971)]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: cok-parametre -->
+
 Sayılar (`3`) kendiliğinden metne çevriliyor. Hangi parametrelerin olduğunu
 ve ne anlama geldiklerini **API'nin belgesi** söyler; alıştırma sunucusunun
 belgesi bir önceki bölümün notlarında.

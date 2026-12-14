@@ -93,6 +93,10 @@ for i in range(6):
 print(codes)   # [200, 200, 200, 200, 200, 200]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: aralikli -->
+
 İsteklerin arasına 0,4 saniye koyunca sınırın altında kalıyoruz ve hiç
 `429` almıyoruz. Bu yaklaşıma **hız ayarlama** (throttling) deniyor. Hesap
 basit: sınır saniyede N istekse, istekler arasında en az `1 / N` saniye

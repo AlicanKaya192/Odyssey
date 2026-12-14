@@ -102,6 +102,10 @@ print(rows, round(total, 2))
 1000000 1635737361.77
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: birikim -->
+
 Dosyanın tamamını okuyup hesaplasaydık sonuç birebir aynı olurdu:
 1 635 737 361,77. Ama bellekte hiçbir zaman bir parçadan fazlası durmadı.
 

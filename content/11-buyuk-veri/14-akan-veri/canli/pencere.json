@@ -1,0 +1,1134 @@
+{
+ "paths": [
+  "11-buyuk-veri/14-akan-veri/exercises/five-minute-windows"
+ ],
+ "setup": [
+  "from stream_data import payments"
+ ],
+ "fold": 3,
+ "code": [
+  "current, count = None, 0",
+  "for event in payments(300):",
+  "    start = event[\"ts\"] // 60 * 60",
+  "    if start != current:",
+  "        if current is not None:",
+  "            print(\"window\", current, \"closed:\", count, \"payments\")",
+  "        current, count = start, 0",
+  "    count += 1"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`current` (açık pencerenin başlangıcı) `None`, `count` (pencerede sayılan ödeme) 0 olur.",
+    "en": "`current` (the start of the open window) is `None` and `count` (payments counted in the window) is 0."
+   },
+   "why": {
+    "tr": "Bu iki değişken akıştaki tek durum (*state*): bellekte yalnızca açık pencere duruyor.",
+    "en": "These two variables are the only state in the stream: memory holds just the open window."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`payments(300)` 300 ödemelik bir akış verir. İlk tur: `event` ilk ödeme olur (`ts` 3).",
+    "en": "`payments(300)` gives a stream of 300 payments. First pass: `event` is the first payment (`ts` is 3)."
+   },
+   "why": {
+    "tr": "`ts`, akış başladığından beri geçen saniye. Ödemeler zaman sırasıyla gelir.",
+    "en": "`ts` is the number of seconds since the stream started. Payments arrive in time order."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`start` 0 olur: 3 // 60 * 60 = 0.",
+    "en": "`start` is 0: 3 // 60 * 60 = 0."
+   },
+   "why": {
+    "tr": "`// 60` saniyeyi dakikaya, `* 60` tekrar saniyeye çevirir. Sonuç, ödemenin içinde bulunduğu dakikanın başlangıcıdır.",
+    "en": "`// 60` turns seconds into whole minutes and `* 60` turns them back into seconds. The result is the start of the minute the payment falls in."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`start != current` doğru çıkar: 0, `None`'dan farklı.",
+    "en": "`start != current` is true: 0 is different from `None`."
+   },
+   "why": {
+    "tr": "Başlangıç bir önceki pencereninkinden farklıysa yeni bir pencere açılmış demektir. Akışın ilk ödemesinde henüz pencere yok, bu yüzden de doğru çıkar.",
+    "en": "If the start differs from the previous window's start, a new window has opened. At the very first payment there is no window yet, so it is also true."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`current is not None` yanlış çıkar: `current` hâlâ `None`.",
+    "en": "`current is not None` is false: `current` is still `None`."
+   },
+   "why": {
+    "tr": "Kapatılacak bir önceki pencere yok, bu yüzden 6. satırdaki `print` atlanır.",
+    "en": "There is no earlier window to close, so the `print` on line 6 is skipped."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`current` 0, `count` 0 olur: ilk pencere açıldı.",
+    "en": "`current` becomes 0 and `count` becomes 0: the first window is open."
+   },
+   "why": {
+    "tr": "İki değişken tek satırda birlikte atanır. `count` 0'dan başlar, çünkü bu ödemeyi bir sonraki satır sayacak.",
+    "en": "Both variables are assigned together on one line. `count` starts at 0 because the next line will count this payment."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`count` 1 olur: ilk ödeme sayıldı.",
+    "en": "`count` becomes 1: the first payment is counted."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "İkinci tur: `event` ikinci ödeme olur (`ts` 4).",
+    "en": "Second pass: `event` is the second payment (`ts` is 4)."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`start` yine 0: 4 // 60 * 60 = 0.",
+    "en": "`start` is 0 again: 4 // 60 * 60 = 0."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`start != current` yanlış çıkar: 0, 0'dan farklı değil.",
+    "en": "`start != current` is false: 0 is not different from 0."
+   },
+   "why": {
+    "tr": "Ödeme hâlâ açık pencerede olduğundan pencere değişmedi. İçerideki satırlar atlanıp 8. satıra geçilir.",
+    "en": "The payment is still in the open window, so nothing changed. The lines inside are skipped and the program goes to line 8."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`count` 2 olur.",
+    "en": "`count` becomes 2."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Üçüncü tur: `event` üçüncü ödeme olur (`ts` 5).",
+    "en": "Third pass: `event` is the third payment (`ts` is 5)."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`start` yine 0.",
+    "en": "`start` is 0 again."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`start != current` yine yanlış: pencere değişmedi.",
+    "en": "`start != current` is false again: the window did not change."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`count` 3 olur. Ödemeler aynı pencerede sayılmaya devam eder; 38. ödemeye kadar olan turlar atlandı.",
+    "en": "`count` becomes 3. Payments keep being counted in the same window; the passes up to the 38th payment were skipped."
+   },
+   "why": {
+    "tr": "Bu üç satırlık tur her ödemede tekrarlanır. Pencerenin dışına çıkan ilk ödemeye kadar bir şey değişmez, yalnızca `count` artar.",
+    "en": "This three-line pass repeats for every payment. Nothing changes until the first payment outside the window; only `count` goes up."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "39. ödeme geldi: `ts` 60, yani `start` 60. `current` hâlâ 0, `count` 38. Pencere değişti, bu yüzden `start != current` doğru çıktı ve şimdi `current is not None` sorulur.",
+    "en": "The 39th payment arrived: `ts` is 60, so `start` is 60. `current` is still 0 and `count` is 38. The window changed, so `start != current` came out true and now `current is not None` is checked."
+   },
+   "why": {
+    "tr": "Yeni pencerenin ilk ödemesi, bir önceki pencerenin bittiğini haber verir. Önce eskiyi kapatırız, sonra yenisini açarız.",
+    "en": "The first payment of a new window announces that the previous window is over. We close the old one first, then open the new one."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     5,
+     8,
+     7
+    ],
+    "q": {
+     "tr": "39. ödeme geldi: `start` 60, `current` 0. Bu pencere değişimi demek; 4. satırdaki koşul doğru çıktı. Şimdi hangi satır çalışır?",
+     "en": "The 39th payment arrived: `start` is 60 and `current` is 0. That means the window changed; the condition on line 4 came out true. Which line runs now?"
+    },
+    "explain": {
+     "tr": "Koşul doğru olunca içindeki ilk satır, yani 5. satır çalışır. 8. satıra yalnızca pencere değişmediğinde geçilir.",
+     "en": "When the condition is true, its first inner line, line 5, runs. Line 8 only runs straight away when the window has not changed."
+    }
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`print` ilk pencereyi kapatır: `window 0 closed: 38 payments`.",
+    "en": "`print` closes the first window: `window 0 closed: 38 payments`."
+   },
+   "why": {
+    "tr": "Pencerenin sonucu hemen yazılıp unutulur; bellekte yalnızca `count` kalır. Burada `start` değil `current` yazılır, çünkü kapanan pencere eski penceredir.",
+    "en": "The window's result is written out at once and then forgotten; only `count` stays in memory. It prints `current`, not `start`, because the window being closed is the old one."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`current` 60, `count` 0 olur: yeni pencere açıldı.",
+    "en": "`current` becomes 60 and `count` becomes 0: the new window is open."
+   },
+   "why": {
+    "tr": "Sayaç sıfırlanır; 39. ödemeyi bir sonraki satır sayacak. 60. saniyeden başlayan pencerede 45 ödeme olacak.",
+    "en": "The counter is reset; the next line counts the 39th payment. The window that starts at second 60 will hold 45 payments."
+   },
+   "ask": {
+    "type": "value",
+    "var": "count",
+    "choices": [
+     "0",
+     "38",
+     "1"
+    ],
+    "q": {
+     "tr": "Bu satırdan sonra `count` kaç olur?",
+     "en": "What is `count` after this line?"
+    },
+    "explain": {
+     "tr": "Yeni pencere için sayaç sıfırlanır. Eski pencerenin 38'i `print` ile yazıldı, `count`'ta kalmaz. 39. ödemeyi bir sonraki satır sayacak.",
+     "en": "The counter is reset for the new window. The old window's 38 was already printed and does not stay in `count`. The next line will count the 39th payment."
+    }
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Sonraki pencere değişimi: 84. ödeme (`ts` 122), `start` 120. `current` 60, `count` 45.",
+    "en": "The next window change: the 84th payment (`ts` 122), `start` is 120. `current` is 60 and `count` is 45."
+   },
+   "why": {
+    "tr": "Aradaki ödemeler 60. saniyeden başlayan pencerede sayıldı (atlanan turlar).",
+    "en": "The payments in between were counted in the window that starts at second 60 (the skipped passes)."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`print` ikinci pencereyi kapatır: `window 60 closed: 45 payments`.",
+    "en": "`print` closes the second window: `window 60 closed: 45 payments`."
+   },
+   "why": {
+    "tr": "`current` hâlâ 60: eski pencerenin başlangıcı. Yeni pencerenin başlangıcı (`start`) 120.",
+    "en": "`current` is still 60: the start of the old window. The new window's start (`start`) is 120."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "window 60 closed: 45 payments",
+     "window 120 closed: 45 payments",
+     "window 120 closed: 0 payments"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar?",
+     "en": "What does it show?"
+    },
+    "explain": {
+     "tr": "`print` `current`'ı yazar; o hâlâ 60. 45 de eski pencerede sayılan ödeme sayısı. `start` (120) yeni pencerenin başlangıcıdır.",
+     "en": "`print` shows `current`, which is still 60. 45 is the number of payments counted in the old window. `start` (120) is the start of the new window."
+    }
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`current` 120, `count` 0 olur: üçüncü pencere açıldı.",
+    "en": "`current` becomes 120 and `count` becomes 0: the third window is open."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Üçüncü pencere kapanır (124. ödeme, `ts` 180): `window 120 closed: 40 payments`. Döngü 300 ödemeye kadar böyle sürer; kalan pencereler (180'den 360'a) aynı yolla kapanır. Son pencere (420) yazılmaz, çünkü onu kapatacak sonraki ödeme gelmez.",
+    "en": "The third window closes (the 124th payment, `ts` 180): `window 120 closed: 40 payments`. The loop goes on like this until 300 payments; the remaining windows (180 to 360) close the same way. The last window (420) is never printed because no later payment arrives to close it."
+   },
+   "why": {
+    "tr": "Bellekte hiçbir zaman iki pencere birden durmadı: akış ne kadar uzun olursa olsun durum iki değişkenden ibaret.",
+    "en": "Memory never held two windows at once: however long the stream is, the state is just two variables."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "count": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "count": {
+       "r": "0",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 1, 'ts': 3, 'card': 'C116', 'amount': 182.01, …",
+       "t": "dict",
+       "items": [
+        "'event_id': 1",
+        "'ts': 3",
+        "'card': 'C116'",
+        "'amount': 182.01",
+        "'city': 'Bursa'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "count": {
+       "r": "0",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 1, 'ts': 3, 'card': 'C116', 'amount': 182.01, …",
+       "t": "dict",
+       "items": [
+        "'event_id': 1",
+        "'ts': 3",
+        "'card': 'C116'",
+        "'amount': 182.01",
+        "'city': 'Bursa'"
+       ],
+       "ref": 1
+      },
+      "start": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "count": {
+       "r": "0",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 1, 'ts': 3, 'card': 'C116', 'amount': 182.01, …",
+       "t": "dict",
+       "items": [
+        "'event_id': 1",
+        "'ts': 3",
+        "'card': 'C116'",
+        "'amount': 182.01",
+        "'city': 'Bursa'"
+       ],
+       "ref": 1
+      },
+      "start": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "count": {
+       "r": "0",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 1, 'ts': 3, 'card': 'C116', 'amount': 182.01, …",
+       "t": "dict",
+       "items": [
+        "'event_id': 1",
+        "'ts': 3",
+        "'card': 'C116'",
+        "'amount': 182.01",
+        "'city': 'Bursa'"
+       ],
+       "ref": 1
+      },
+      "start": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "0",
+       "t": "int"
+      },
+      "count": {
+       "r": "0",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 1, 'ts': 3, 'card': 'C116', 'amount': 182.01, …",
+       "t": "dict",
+       "items": [
+        "'event_id': 1",
+        "'ts': 3",
+        "'card': 'C116'",
+        "'amount': 182.01",
+        "'city': 'Bursa'"
+       ],
+       "ref": 1
+      },
+      "start": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "0",
+       "t": "int"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 1, 'ts': 3, 'card': 'C116', 'amount': 182.01, …",
+       "t": "dict",
+       "items": [
+        "'event_id': 1",
+        "'ts': 3",
+        "'card': 'C116'",
+        "'amount': 182.01",
+        "'city': 'Bursa'"
+       ],
+       "ref": 1
+      },
+      "start": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "0",
+       "t": "int"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 2, 'ts': 4, 'card': 'C049', 'amount': 82.59, '…",
+       "t": "dict",
+       "items": [
+        "'event_id': 2",
+        "'ts': 4",
+        "'card': 'C049'",
+        "'amount': 82.59",
+        "'city': 'Istanbul'"
+       ],
+       "ref": 1
+      },
+      "start": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "0",
+       "t": "int"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 2, 'ts': 4, 'card': 'C049', 'amount': 82.59, '…",
+       "t": "dict",
+       "items": [
+        "'event_id': 2",
+        "'ts': 4",
+        "'card': 'C049'",
+        "'amount': 82.59",
+        "'city': 'Istanbul'"
+       ],
+       "ref": 1
+      },
+      "start": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "0",
+       "t": "int"
+      },
+      "count": {
+       "r": "1",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 2, 'ts': 4, 'card': 'C049', 'amount': 82.59, '…",
+       "t": "dict",
+       "items": [
+        "'event_id': 2",
+        "'ts': 4",
+        "'card': 'C049'",
+        "'amount': 82.59",
+        "'city': 'Istanbul'"
+       ],
+       "ref": 1
+      },
+      "start": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "0",
+       "t": "int"
+      },
+      "count": {
+       "r": "2",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 2, 'ts': 4, 'card': 'C049', 'amount': 82.59, '…",
+       "t": "dict",
+       "items": [
+        "'event_id': 2",
+        "'ts': 4",
+        "'card': 'C049'",
+        "'amount': 82.59",
+        "'city': 'Istanbul'"
+       ],
+       "ref": 1
+      },
+      "start": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "0",
+       "t": "int"
+      },
+      "count": {
+       "r": "2",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 3, 'ts': 5, 'card': 'C115', 'amount': 146.12, …",
+       "t": "dict",
+       "items": [
+        "'event_id': 3",
+        "'ts': 5",
+        "'card': 'C115'",
+        "'amount': 146.12",
+        "'city': 'Ankara'"
+       ],
+       "ref": 1
+      },
+      "start": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "0",
+       "t": "int"
+      },
+      "count": {
+       "r": "2",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 3, 'ts': 5, 'card': 'C115', 'amount': 146.12, …",
+       "t": "dict",
+       "items": [
+        "'event_id': 3",
+        "'ts': 5",
+        "'card': 'C115'",
+        "'amount': 146.12",
+        "'city': 'Ankara'"
+       ],
+       "ref": 1
+      },
+      "start": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "0",
+       "t": "int"
+      },
+      "count": {
+       "r": "2",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 3, 'ts': 5, 'card': 'C115', 'amount': 146.12, …",
+       "t": "dict",
+       "items": [
+        "'event_id': 3",
+        "'ts': 5",
+        "'card': 'C115'",
+        "'amount': 146.12",
+        "'city': 'Ankara'"
+       ],
+       "ref": 1
+      },
+      "start": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "0",
+       "t": "int"
+      },
+      "count": {
+       "r": "3",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 3, 'ts': 5, 'card': 'C115', 'amount': 146.12, …",
+       "t": "dict",
+       "items": [
+        "'event_id': 3",
+        "'ts': 5",
+        "'card': 'C115'",
+        "'amount': 146.12",
+        "'city': 'Ankara'"
+       ],
+       "ref": 1
+      },
+      "start": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "skipped": 108,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "0",
+       "t": "int"
+      },
+      "count": {
+       "r": "38",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 39, 'ts': 60, 'card': 'C184', 'amount': 175.35…",
+       "t": "dict",
+       "items": [
+        "'event_id': 39",
+        "'ts': 60",
+        "'card': 'C184'",
+        "'amount': 175.35",
+        "'city': 'Istanbul'"
+       ],
+       "ref": 1
+      },
+      "start": {
+       "r": "60",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "0",
+       "t": "int"
+      },
+      "count": {
+       "r": "38",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 39, 'ts': 60, 'card': 'C184', 'amount': 175.35…",
+       "t": "dict",
+       "items": [
+        "'event_id': 39",
+        "'ts': 60",
+        "'card': 'C184'",
+        "'amount': 175.35",
+        "'city': 'Istanbul'"
+       ],
+       "ref": 1
+      },
+      "start": {
+       "r": "60",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "window 0 closed: 38 payments\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "60",
+       "t": "int"
+      },
+      "count": {
+       "r": "0",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 39, 'ts': 60, 'card': 'C184', 'amount': 175.35…",
+       "t": "dict",
+       "items": [
+        "'event_id': 39",
+        "'ts': 60",
+        "'card': 'C184'",
+        "'amount': 175.35",
+        "'city': 'Istanbul'"
+       ],
+       "ref": 1
+      },
+      "start": {
+       "r": "60",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "window 0 closed: 38 payments\n"
+  },
+  {
+   "line": 5,
+   "skipped": 180,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "60",
+       "t": "int"
+      },
+      "count": {
+       "r": "45",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 84, 'ts': 122, 'card': 'C107', 'amount': 156.9…",
+       "t": "dict",
+       "items": [
+        "'event_id': 84",
+        "'ts': 122",
+        "'card': 'C107'",
+        "'amount': 156.96",
+        "'city': 'Istanbul'"
+       ],
+       "ref": 1
+      },
+      "start": {
+       "r": "120",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "window 0 closed: 38 payments\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "60",
+       "t": "int"
+      },
+      "count": {
+       "r": "45",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 84, 'ts': 122, 'card': 'C107', 'amount': 156.9…",
+       "t": "dict",
+       "items": [
+        "'event_id': 84",
+        "'ts': 122",
+        "'card': 'C107'",
+        "'amount': 156.96",
+        "'city': 'Istanbul'"
+       ],
+       "ref": 1
+      },
+      "start": {
+       "r": "120",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "window 0 closed: 38 payments\nwindow 60 closed: 45 payments\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "120",
+       "t": "int"
+      },
+      "count": {
+       "r": "0",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 84, 'ts': 122, 'card': 'C107', 'amount': 156.9…",
+       "t": "dict",
+       "items": [
+        "'event_id': 84",
+        "'ts': 122",
+        "'card': 'C107'",
+        "'amount': 156.96",
+        "'city': 'Istanbul'"
+       ],
+       "ref": 1
+      },
+      "start": {
+       "r": "120",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "window 0 closed: 38 payments\nwindow 60 closed: 45 payments\n"
+  },
+  {
+   "line": 6,
+   "skipped": 161,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "payments": {
+       "r": "payments",
+       "t": "function"
+      },
+      "current": {
+       "r": "120",
+       "t": "int"
+      },
+      "count": {
+       "r": "40",
+       "t": "int"
+      },
+      "event": {
+       "r": "{'event_id': 124, 'ts': 180, 'card': 'C125', 'amount': 55.7…",
+       "t": "dict",
+       "items": [
+        "'event_id': 124",
+        "'ts': 180",
+        "'card': 'C125'",
+        "'amount': 55.77",
+        "'city': 'Antalya'"
+       ],
+       "ref": 1
+      },
+      "start": {
+       "r": "180",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "window 0 closed: 38 payments\nwindow 60 closed: 45 payments\nwindow 120 closed: 40 payments\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "payments": {
+     "r": "payments",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

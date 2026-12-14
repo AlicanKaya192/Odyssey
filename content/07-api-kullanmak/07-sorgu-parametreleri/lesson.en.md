@@ -57,6 +57,10 @@ print([(b["title"], b["year"]) for b in r.json()["data"]])
 # [('Fiasco', 1986), ('The Dispossessed', 1974), ('The Lathe of Heaven', 1971)]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: cok-parametre -->
+
 Numbers (`3`) are turned into text on their own. **The API's documentation**
 says which parameters exist and what they mean; the practice server's
 documentation is in the previous section's notes.

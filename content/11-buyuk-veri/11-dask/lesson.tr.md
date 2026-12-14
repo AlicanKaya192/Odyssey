@@ -67,6 +67,10 @@ Izmir       212.50
 dtype: float64
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tembel-ciro -->
+
 Yazım pandas'ınkiyle aynı. Fark şu: `revenue` bir sonuç değil, bir
 **tarif**; dask henüz tek bir satır okumadı. `compute()` tarifi çalıştırıyor
 ve sonucu sıradan bir pandas nesnesi olarak veriyor. Sayılar Bölüm 3'te elle

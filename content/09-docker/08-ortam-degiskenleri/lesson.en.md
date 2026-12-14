@@ -19,6 +19,10 @@ port = int(os.environ.get("PORT", "8000"))
 print("env:", env, "port:", port)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ortamdan-oku -->
+
 - `os.environ.get("NAME", "default")`: the default if the variable is
   missing.
 - Values are **always text**; if a number is needed, `int(...)`.

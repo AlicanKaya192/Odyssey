@@ -93,6 +93,10 @@ for i in range(6):
 print(codes)   # [200, 200, 200, 200, 200, 200]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: aralikli -->
+
 With 0.4 seconds between requests we stay under the limit and never get a
 `429`. This approach is called **throttling**. The arithmetic is simple: if
 the limit is N requests a second, leave at least `1 / N` seconds between

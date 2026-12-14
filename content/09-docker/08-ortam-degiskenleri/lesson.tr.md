@@ -19,6 +19,10 @@ port = int(os.environ.get("PORT", "8000"))
 print("env:", env, "port:", port)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ortamdan-oku -->
+
 - `os.environ.get("AD", "varsayılan")`: değişken yoksa varsayılan.
 - Değerler **her zaman metin**; sayı gerekiyorsa `int(...)`.
 

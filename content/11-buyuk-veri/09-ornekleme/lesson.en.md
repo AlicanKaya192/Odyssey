@@ -244,6 +244,10 @@ print(sorted(reservoir(range(1, 1_000_001), 10, seed=7)))
 [241872, 242003, 265420, 441598, 474876, 500179, 562811, 653273, 783341, 819875]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: rezervuar -->
+
 The idea:
 
 1. Put the first k items into the reservoir.
