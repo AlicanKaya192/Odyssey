@@ -147,6 +147,10 @@ def subset_sum(values, target, prune):
     return len(found), nodes[0]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: alt-kume-toplami -->
+
 1 ile 59 arasından seçilmiş 20 farklı sayıda, budamasız ve budamalı
 hâlinin ziyaret ettiği düğüm sayısı:
 

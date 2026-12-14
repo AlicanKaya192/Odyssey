@@ -43,6 +43,10 @@ for i in range(1, 33):
 25 312
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: liste-boyutu -->
+
 Out of 32 additions, the list grew in only a few (the number on the left is
 the element count, on the right the bytes). When it grows, all elements are
 copied to a new, wider place, which is expensive; but the reserved room

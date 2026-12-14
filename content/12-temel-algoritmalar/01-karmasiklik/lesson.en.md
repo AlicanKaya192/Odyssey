@@ -41,6 +41,10 @@ print(linear_search(data, 5000))
 (-1, 1000)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: dogrusal-arama -->
+
 Same function, same list: if the target is at the start, **1** step; if it
 is at the end or missing, **1000** steps. Two important ideas follow.
 

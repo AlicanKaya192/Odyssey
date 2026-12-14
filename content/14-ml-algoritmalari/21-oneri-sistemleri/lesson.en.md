@@ -62,6 +62,10 @@ print(rmse(lambda u, i: mu + bu[u] + bi[i]))
 0.93
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: temel-cizgiler -->
+
 Only 3928 of the 20 000 cells are filled (19.6%). The measure is **RMSE**: the
 square root of the mean squared prediction error on the test ratings. Telling
 everyone the mean (3.08) gives an error of 1.156. The item's mean gives 1.003.

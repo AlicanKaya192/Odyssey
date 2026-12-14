@@ -161,6 +161,10 @@ print([counts[i] for i in range(10)])
 [2064, 1976, 1926, 2054, 2046, 1959, 1932, 2068, 2006, 1969]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: havuz -->
+
 Two of ten items are chosen; in 10,000 trials each item should be chosen about
 2000 times, and the counts are between 1926 and 2068. The first and the last
 item have the same chance.

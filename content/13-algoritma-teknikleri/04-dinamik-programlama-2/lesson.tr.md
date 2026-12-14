@@ -293,6 +293,10 @@ print(lis_slow([10, 9, 2, 5, 3, 7, 101, 18]), lis_fast([10, 9, 2, 5, 3, 7, 101, 
 4 4
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: lis -->
+
 5000 rastgele sayıda iki yöntem:
 
 ```text

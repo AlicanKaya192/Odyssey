@@ -191,6 +191,10 @@ print(jug_steps(2, 4, 3))
 None
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sulu-bulmaca -->
+
 Altı hamle; BFS bundan kısa yol olmadığını garanti eder. 2 ve 4 litrelik
 kovalarla 3 litre ise imkânsız: bütün durumlar gezilip bitti. (Kovalarla
 yalnızca hacimlerin EBOB'unun katları ölçülebilir; `gcd(2, 4) = 2`.)

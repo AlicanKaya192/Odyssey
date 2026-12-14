@@ -160,6 +160,10 @@ print([counts[i] for i in range(10)])
 [2064, 1976, 1926, 2054, 2046, 1959, 1932, 2068, 2006, 1969]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: havuz -->
+
 On öğeden ikisi seçiliyor; 10 000 denemede her öğe yaklaşık 2000 kez seçilmeli
 ve sayılar 1926 ile 2068 arasında. İlk gelen ile son gelen aynı şansa sahip.
 

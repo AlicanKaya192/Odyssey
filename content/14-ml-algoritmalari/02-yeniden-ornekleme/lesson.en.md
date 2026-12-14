@@ -157,6 +157,10 @@ print(strat)
 [10, 10, 10, 10, 10, 10, 10, 10, 10, 10]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: katmanli-bolme -->
+
 With a random split, a test set of 30 has between 5 and 14 samples of class 1;
 with a stratified split, 10 every time. The smaller the minority class, the
 more this matters: for classification scikit-learn uses `StratifiedKFold`.

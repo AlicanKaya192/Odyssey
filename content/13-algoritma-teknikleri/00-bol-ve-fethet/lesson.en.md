@@ -276,6 +276,10 @@ def closest(points):                     # points sorted by x
     return d
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: en-yakin-cift -->
+
 The number of distances computed by the two methods on 2000 random points:
 
 ```text

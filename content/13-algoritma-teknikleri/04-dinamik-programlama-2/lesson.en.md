@@ -296,6 +296,10 @@ print(lis_slow([10, 9, 2, 5, 3, 7, 101, 18]), lis_fast([10, 9, 2, 5, 3, 7, 101, 
 4 4
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: lis -->
+
 The two methods on 5000 random numbers:
 
 ```text

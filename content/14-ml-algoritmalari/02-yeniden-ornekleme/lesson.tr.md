@@ -156,6 +156,10 @@ print(strat)
 [10, 10, 10, 10, 10, 10, 10, 10, 10, 10]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: katmanli-bolme -->
+
 Rastgele ayrımda 30 kişilik testte sınıf 1'den 5 ile 14 arasında örnek var;
 katmanlı ayrımda her seferinde 10. Azınlık sınıfı ne kadar küçükse bu fark o
 kadar önemli: scikit-learn sınıflandırmada `StratifiedKFold` kullanır.

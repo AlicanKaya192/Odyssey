@@ -39,6 +39,10 @@ print(linear_search(data, 5000))
 (-1, 1000)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: dogrusal-arama -->
+
 Aynı fonksiyon, aynı liste: aranan baştaysa **1** adım, sondaysa ya da hiç
 yoksa **1000** adım. Buradan iki önemli fikir çıkıyor.
 

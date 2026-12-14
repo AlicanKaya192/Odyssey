@@ -270,6 +270,10 @@ def closest(points):                     # points x'e göre sıralı
     return d
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: en-yakin-cift -->
+
 2000 rastgele noktada iki yöntemin hesapladığı uzaklık sayısı:
 
 ```text

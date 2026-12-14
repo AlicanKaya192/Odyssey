@@ -149,6 +149,10 @@ def subset_sum(values, target, prune):
     return len(found), nodes[0]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: alt-kume-toplami -->
+
 On 20 different numbers chosen between 1 and 59, the number of nodes visited
 without and with pruning:
 

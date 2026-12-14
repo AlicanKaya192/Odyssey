@@ -62,6 +62,10 @@ print(rmse(lambda u, i: mu + bu[u] + bi[i]))
 0.93
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: temel-cizgiler -->
+
 20 000 hücrenin yalnızca 3928'i dolu (%19,6). Ölçü **RMSE**: test
 puanlarındaki tahmin hatasının karelerinin ortalamasının kökü. Herkese
 ortalamayı (3,08) söylemek 1,156 hata veriyor. Ürünün ortalaması 1,003.

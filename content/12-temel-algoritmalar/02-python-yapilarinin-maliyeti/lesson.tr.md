@@ -43,6 +43,10 @@ for i in range(1, 33):
 25 312
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: liste-boyutu -->
+
 32 eklemenin yalnızca birkaçında liste büyüdü (soldaki sayı eleman sayısı,
 sağdaki bayt). Büyüdüğü anlarda bütün elemanlar yeni, daha geniş bir yere
 kopyalanıyor, bu pahalı; ama ayrılan pay her seferinde büyüdüğü için bu an

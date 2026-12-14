@@ -193,6 +193,10 @@ print(jug_steps(2, 4, 3))
 None
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sulu-bulmaca -->
+
 Six moves; BFS guarantees there is no shorter way. With buckets of 2 and 4
 litres, 3 litres is impossible: all states were visited. (With buckets, only
 multiples of the gcd of the volumes can be measured; `gcd(2, 4) = 2`.)
