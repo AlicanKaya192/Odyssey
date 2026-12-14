@@ -1,0 +1,4312 @@
+{
+ "paths": [
+  "19-nlp-temelleri/16-genel-tekrar/exercises/ticket-helper"
+ ],
+ "code": [
+  "import re",
+  "",
+  "import numpy as np",
+  "from sklearn.feature_extraction.text import TfidfVectorizer",
+  "from sklearn.metrics.pairwise import cosine_similarity",
+  "from sklearn.model_selection import cross_val_score",
+  "from sklearn.pipeline import Pipeline",
+  "from sklearn.svm import LinearSVC",
+  "from text_data import make_articles, make_tickets",
+  "",
+  "tickets = make_tickets(2000)",
+  "texts = [t[\"text\"] for t in tickets]",
+  "labels = np.array([t[\"category\"] for t in tickets])",
+  "",
+  "",
+  "def mask(text):",
+  "    text = re.sub(r\"\\bORD-\\d+\\b\", \" ordernum \", text)",
+  "    return \" \".join(text.lower().split())",
+  "",
+  "",
+  "vectorizer = TfidfVectorizer(preprocessor=mask, ngram_range=(1, 2))",
+  "pipe = Pipeline([(\"tfidf\", vectorizer), (\"model\", LinearSVC())])",
+  "scores = cross_val_score(pipe, texts, labels, cv=5, scoring=\"f1_macro\")",
+  "print(round(scores.mean(), 3))",
+  "pipe.fit(texts, labels)",
+  "articles = make_articles()",
+  "search = TfidfVectorizer(stop_words=\"english\")",
+  "A = search.fit_transform([a[\"title\"] + \" \" + a[\"text\"] for a in articles])",
+  "question = \"My parcel ORD-55120 arrived damaged, can I get a refund?\"",
+  "best = cosine_similarity(search.transform([question]), A).argmax()",
+  "print(pipe.predict([question])[0], re.findall(r\"\\bORD-\\d{5}\\b\", question))",
+  "print(articles[best][\"title\"])"
+ ],
+ "fold": 2,
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`re` (düzenli ifadeler) modülü içe aktarılır.",
+    "en": "The `re` module (regular expressions) is imported."
+   },
+   "why": {
+    "tr": "Düzenli ifade, metinde bir kalıbı aramanın yoludur. Sipariş numarasını bununla bulacağız.",
+    "en": "A regular expression is a way to search a text for a pattern. We will use it to find order numbers."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`numpy` içe aktarılır ve `np` adıyla kullanılır.",
+    "en": "`numpy` is imported and used under the name `np`."
+   },
+   "why": {
+    "tr": "Etiketleri `numpy` dizisinde tutacağız.",
+    "en": "We will keep the labels in a `numpy` array."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`TfidfVectorizer` içe aktarılır.",
+    "en": "`TfidfVectorizer` is imported."
+   },
+   "why": {
+    "tr": "Metni, her kelimenin önemini gösteren sayılara çevirir (TF-IDF).",
+    "en": "It turns text into numbers that show how important each word is (TF-IDF)."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`cosine_similarity` içe aktarılır.",
+    "en": "`cosine_similarity` is imported."
+   },
+   "why": {
+    "tr": "İki metin vektörünün ne kadar aynı yöne baktığını ölçer; arama için kullanılacak.",
+    "en": "It measures how closely two text vectors point the same way; it will be used for the search."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`cross_val_score` içe aktarılır.",
+    "en": "`cross_val_score` is imported."
+   },
+   "why": {
+    "tr": "Modeli, eğitimde görmediği parçalar üzerinde sınayan çapraz doğrulama puanlarını hesaplar.",
+    "en": "It works out cross-validation scores: the model is tested on parts it did not see during training."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`Pipeline` içe aktarılır.",
+    "en": "`Pipeline` is imported."
+   },
+   "why": {
+    "tr": "Birden çok adımı (sayıya çevirme, model) tek bir nesnede birleştirir.",
+    "en": "It joins several steps (turning text into numbers, then the model) into one object."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`LinearSVC` içe aktarılır.",
+    "en": "`LinearSVC` is imported."
+   },
+   "why": {
+    "tr": "Metni sınıflandıran doğrusal bir modeldir.",
+    "en": "It is a linear model that classifies text."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`make_articles` ve `make_tickets` içe aktarılır.",
+    "en": "`make_articles` and `make_tickets` are imported."
+   },
+   "why": {
+    "tr": "Bunlar dersin deneme verisini üretir: destek talepleri ve yardım makaleleri.",
+    "en": "They produce the lesson's practice data: support tickets and help articles."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`tickets` 2000 destek talebinden oluşan bir liste olur.",
+    "en": "`tickets` becomes a list of 2000 support tickets."
+   },
+   "why": {
+    "tr": "Her talep bir sözlüktür: bir numara, talebin metni (`text`) ve kategorisi (`category`) var.",
+    "en": "Each ticket is a dictionary: it has a number, the ticket text (`text`) and its category (`category`)."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`texts` yalnızca 2000 talep metnini tutar.",
+    "en": "`texts` holds just the 2000 ticket texts."
+   },
+   "why": {
+    "tr": "Model girdi olarak metinleri, hedef olarak da kategorileri alacak.",
+    "en": "The model will take the texts as input and the categories as the target."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`labels`, 2000 kategori adını içeren bir `numpy` dizisi olur.",
+    "en": "`labels` becomes a `numpy` array of the 2000 category names."
+   },
+   "why": {
+    "tr": "Beş kategori var: `account`, `billing`, `refund`, `shipping`, `technical`. Modelin tahmin edeceği şey bu.",
+    "en": "There are five categories: `account`, `billing`, `refund`, `shipping`, `technical`. This is what the model will predict."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`mask` fonksiyonu tanımlanır; henüz çalışmaz.",
+    "en": "The `mask` function is defined; it does not run yet."
+   },
+   "why": {
+    "tr": "Sipariş numarasını (`ORD-12345` gibi) `ordernum` yer tutucusuyla değiştirir, metni küçük harfe çevirir ve fazla boşlukları siler. Numara her talepte başka olduğundan modele bir şey öğretmez; hepsi aynı kelimeye dönüşür.",
+    "en": "It replaces an order number (like `ORD-12345`) with the placeholder `ordernum`, lowercases the text and removes extra spaces. The number is different in every ticket and teaches the model nothing, so all of them become one word."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`vectorizer` kurulur: metin sayıya çevrilmeden önce `mask`'tan geçecek; tek kelimelerin yanında kelime çiftleri de sayılacak.",
+    "en": "`vectorizer` is created: text will go through `mask` before it is turned into numbers, and word pairs will be counted besides single words."
+   },
+   "why": {
+    "tr": "`preprocessor=mask` her metne önce `mask` uygular. `ngram_range=(1, 2)` hem tek kelimeleri hem de yan yana iki kelimeyi sütun yapar.",
+    "en": "`preprocessor=mask` applies `mask` to each text first. `ngram_range=(1, 2)` makes columns of both single words and pairs of neighbouring words."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`pipe`, iki adımlı bir hat olur: önce `vectorizer`, sonra `LinearSVC` modeli.",
+    "en": "`pipe` becomes a two-step pipeline: first `vectorizer`, then the `LinearSVC` model."
+   },
+   "why": {
+    "tr": "Hat, her adımı doğru sırayla ve her seferinde aynı biçimde çalıştırır. Böylece sınama sırasında dönüşümü yeniden yazmak gerekmez.",
+    "en": "The pipeline runs each step in the right order and in the same way every time, so you do not rewrite the transformation when testing."
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "Çapraz doğrulama başlar: veri 5 parçaya bölünür; her turda bir parça sınama, dördü eğitim için kullanılır.",
+    "en": "Cross-validation starts: the data is split into 5 parts; in each round one part is for testing and four are for training."
+   },
+   "why": {
+    "tr": "Hattın içindeki `mask` her talep için çalışır. Aşağıda onun ilk iki çağrısı görünüyor.",
+    "en": "The `mask` inside the pipeline runs for every ticket. Its first two calls are shown below."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`mask` ilk talepte çalışır: sipariş numarası varsa `ordernum` olur.",
+    "en": "`mask` runs on the first ticket: an order number, if there is one, becomes `ordernum`."
+   },
+   "why": {
+    "tr": "`re.sub`, kalıba uyan her yeri verilen metinle değiştirir. Bu talepte sipariş numarası yoksa metin aynı kalır.",
+    "en": "`re.sub` replaces every match of the pattern with the given text. If this ticket has no order number, the text stays as it is."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "Metin küçük harfe çevrilir ve fazla boşluklar tek boşluğa indirilir.",
+    "en": "The text is lowercased and extra spaces are reduced to one."
+   },
+   "why": {
+    "tr": "`split()` metni kelimelere ayırır, `\" \".join(...)` onları tek boşlukla yeniden birleştirir.",
+    "en": "`split()` cuts the text into words and `\" \".join(...)` puts them back together with single spaces."
+   }
+  },
+  {
+   "line": 18,
+   "kind": "return",
+   "what": {
+    "tr": "`mask` temizlenmiş metni döndürür.",
+    "en": "`mask` returns the cleaned text."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`mask` ikinci talepte çalışır.",
+    "en": "`mask` runs on the second ticket."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "İkinci talep de küçük harfe çevrilip boşlukları düzeltilir.",
+    "en": "The second ticket is lowercased and its spaces are tidied too."
+   }
+  },
+  {
+   "line": 18,
+   "kind": "return",
+   "what": {
+    "tr": "`mask` ikinci temiz metni döndürür.",
+    "en": "`mask` returns the second clean text."
+   },
+   "why": {
+    "tr": "Toplam 10000 çağrı oldu: 5 tur × 2000 talep. 1600'ü eğitimde, 400'ü sınamada. Kalan çağrıların 29994 adımı atlandı.",
+    "en": "There were 10000 calls in all: 5 rounds × 2000 tickets, 1600 for training and 400 for testing in each round. The 29994 steps of the remaining calls are skipped."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "Ekrana `0.962` yazılır: 5 turun macro F1 puanlarının ortalaması.",
+    "en": "`0.962` is printed: the average of the 5 rounds' macro F1 scores."
+   },
+   "why": {
+    "tr": "Macro F1, her kategorinin F1 puanının ortalamasıdır; böylece küçük kategoriler de aynı ağırlıkta sayılır. Her puan modelin görmediği parçada ölçüldü.",
+    "en": "Macro F1 is the average of each category's F1 score, so small categories count just as much. Each score was measured on a part the model had not seen."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "0.962",
+     "1.0",
+     "0.5"
+    ],
+    "q": {
+     "tr": "5 katlı çapraz doğrulamanın ortalama macro F1 puanı ekrana ne yazar?",
+     "en": "What does the average macro F1 of the 5-fold cross-validation print?"
+    },
+    "explain": {
+     "tr": "Model her turda görmediği parçada sınandığı için puan 1,0 olmaz; ama bu veride kategoriler oldukça ayrışıyor: beş puanın ortalaması 0,962.",
+     "en": "In each round the model is tested on a part it has not seen, so the score is not 1.0; but the categories separate well in this data: the five scores average 0.962."
+    }
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`pipe.fit(texts, labels)` hattı bütün 2000 talepte eğitir.",
+    "en": "`pipe.fit(texts, labels)` trains the pipeline on all 2000 tickets."
+   },
+   "why": {
+    "tr": "Puan ölçüldükten sonra son model bütün veriyle eğitilir; `mask` bir kez daha 2000 talepte çalışır (6000 adım atlandı).",
+    "en": "After the score is measured, the final model is trained on all the data; `mask` runs on 2000 more tickets (6000 steps skipped)."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "`articles` 15 yardım makalesinin listesi olur.",
+    "en": "`articles` becomes the list of 15 help articles."
+   },
+   "why": {
+    "tr": "Her makalenin kategorisi, başlığı ve metni var.",
+    "en": "Each article has a category, a title and a text."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "`search` adında ikinci bir `TfidfVectorizer` kurulur; İngilizce durak kelimeleri (`the`, `is` gibi) atar.",
+    "en": "A second `TfidfVectorizer` named `search` is created; it drops English stop words (like `the` and `is`)."
+   },
+   "why": {
+    "tr": "Arama için sınıflandırmadaki hattan ayrı bir sayıya çevirici kullanılır; ona `mask` gerekmez.",
+    "en": "The search uses its own vectorizer, separate from the classification pipeline; it does not need `mask`."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`A`, 15 makalenin TF-IDF sayılarından oluşan bir tablo olur.",
+    "en": "`A` becomes a table of the TF-IDF numbers of the 15 articles."
+   },
+   "why": {
+    "tr": "Her satır bir makale, her sütun bir kelime. `fit_transform` önce kelimeleri öğrenir, sonra makaleleri sayıya çevirir.",
+    "en": "Each row is an article and each column a word. `fit_transform` first learns the words, then turns the articles into numbers."
+   }
+  },
+  {
+   "line": 29,
+   "what": {
+    "tr": "`question` müşterinin sorusu olur.",
+    "en": "`question` becomes the customer's question."
+   },
+   "why": {
+    "tr": "Soruda sipariş numarası, hasar ve iade geçiyor.",
+    "en": "The question mentions an order number, damage and a refund."
+   }
+  },
+  {
+   "line": 30,
+   "what": {
+    "tr": "`best` 5 olur: sorulan soruya en çok benzeyen makalenin sırası.",
+    "en": "`best` is 5: the position of the article most similar to the question."
+   },
+   "why": {
+    "tr": "`search.transform` soruyu makalelerle aynı sütunlara çevirir; `cosine_similarity` her makaleye benzerliği verir; `argmax` en büyüğün sırasını bulur. Sıra 0'dan başladığı için 5, listenin 6. makalesidir.",
+    "en": "`search.transform` turns the question into the same columns as the articles; `cosine_similarity` gives the similarity to each article; `argmax` finds the position of the largest. Counting starts at 0, so 5 is the 6th article."
+   }
+  },
+  {
+   "line": 31,
+   "what": {
+    "tr": "Ekrana `refund ['ORD-55120']` yazılır: hat talebi `refund` kategorisine koydu, düzenli ifade sipariş numarasını çıkardı.",
+    "en": "`refund ['ORD-55120']` is printed: the pipeline put the ticket in the `refund` category and the regular expression pulled out the order number."
+   },
+   "why": {
+    "tr": "`pipe.predict` aynı `mask` adımını soruya da uygular. `re.findall`, 5 haneli sipariş numaralarını liste olarak verir.",
+    "en": "`pipe.predict` applies the same `mask` step to the question. `re.findall` returns the 5-digit order numbers as a list."
+   }
+  },
+  {
+   "line": 32,
+   "what": {
+    "tr": "Seçilen makalenin başlığı yazılır.",
+    "en": "The title of the chosen article is printed."
+   },
+   "why": {
+    "tr": "Soru \"hasarlı\" ve \"parcel\" (paket) diyor; arama yalnızca kelime örtüşmesine baktığı için paket sözcüğü geçen makaleyi seçti.",
+    "en": "The question says \"damaged\" and \"parcel\"; because the search only looks at word overlap, it picked the article that contains the word parcel."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "Lost, late or damaged parcels",
+     "How refunds work",
+     "Refund or replacement for a damaged item"
+    ],
+    "q": {
+     "tr": "Soru hasar ve iade diyor. Arama hangi makaleyi önerir?",
+     "en": "The question talks about damage and a refund. Which article does the search suggest?"
+    },
+    "explain": {
+     "tr": "Arama anlama değil kelime örtüşmesine bakar. \"parcel\" kelimesi yalnızca \"Lost, late or damaged parcels\" makalesinde geçtiği için o seçilir; \"iade\" makaleleri daha uygun olsa da kaçar.",
+     "en": "The search looks at word overlap, not meaning. \"parcel\" appears only in \"Lost, late or damaged parcels\", so that one wins, even though the refund articles may fit better."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'account', …",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'account', …",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'account', …",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "vectorizer": {
+       "r": "TfidfVectorizer(ngram_range=(1, 2), preprocessor=<function …",
+       "t": "TfidfVectorizer"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'account', …",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "vectorizer": {
+       "r": "TfidfVectorizer(ngram_range=(1, 2), preprocessor=<function …",
+       "t": "TfidfVectorizer"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'account', …",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "vectorizer": {
+       "r": "TfidfVectorizer(ngram_range=(1, 2), preprocessor=<function …",
+       "t": "TfidfVectorizer"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      }
+     }
+    },
+    {
+     "func": "mask",
+     "vars": {
+      "text": {
+       "r": "'I get error E500 when I log in on the app. The app does no…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'account', …",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "vectorizer": {
+       "r": "TfidfVectorizer(ngram_range=(1, 2), preprocessor=<function …",
+       "t": "TfidfVectorizer"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      }
+     }
+    },
+    {
+     "func": "mask",
+     "vars": {
+      "text": {
+       "r": "'I get error E500 when I log in on the app. The app does no…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'account', …",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "vectorizer": {
+       "r": "TfidfVectorizer(ngram_range=(1, 2), preprocessor=<function …",
+       "t": "TfidfVectorizer"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      }
+     }
+    },
+    {
+     "func": "mask",
+     "vars": {
+      "text": {
+       "r": "'I get error E500 when I log in on the app. The app does no…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "kind": "return",
+   "value": "'i get error e500 when i log in on the app. the app does no…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'account', …",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "vectorizer": {
+       "r": "TfidfVectorizer(ngram_range=(1, 2), preprocessor=<function …",
+       "t": "TfidfVectorizer"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      }
+     }
+    },
+    {
+     "func": "mask",
+     "vars": {
+      "text": {
+       "r": "'Hello, The app crsahes every time I open the order page. W…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'account', …",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "vectorizer": {
+       "r": "TfidfVectorizer(ngram_range=(1, 2), preprocessor=<function …",
+       "t": "TfidfVectorizer"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      }
+     }
+    },
+    {
+     "func": "mask",
+     "vars": {
+      "text": {
+       "r": "'Hello, The app crsahes every time I open the order page. W…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'account', …",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "vectorizer": {
+       "r": "TfidfVectorizer(ngram_range=(1, 2), preprocessor=<function …",
+       "t": "TfidfVectorizer"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      }
+     }
+    },
+    {
+     "func": "mask",
+     "vars": {
+      "text": {
+       "r": "'Hello, The app crsahes every time I open the order page. W…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "kind": "return",
+   "value": "'hello, the app crsahes every time i open the order page. w…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'account', …",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "vectorizer": {
+       "r": "TfidfVectorizer(ngram_range=(1, 2), preprocessor=<function …",
+       "t": "TfidfVectorizer"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      }
+     }
+    },
+    {
+     "func": "mask",
+     "vars": {
+      "text": {
+       "r": "'The login page shows a blank screen. You refunded $197.49 …",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 24,
+   "skipped": 29994,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'account', …",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "vectorizer": {
+       "r": "TfidfVectorizer(ngram_range=(1, 2), preprocessor=<function …",
+       "t": "TfidfVectorizer"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "scores": {
+       "r": "array([0.9816353 , 0.95362968, 0.95718371, 0.96889891, 0.94…",
+       "t": "ndarray",
+       "items": [
+        "0.9816352984352175",
+        "0.9536296750995531",
+        "0.957183706278458",
+        "0.9688989070580878",
+        "0.9494193213758431"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.962\n"
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'account', …",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "vectorizer": {
+       "r": "TfidfVectorizer(ngram_range=(1, 2), preprocessor=<function …",
+       "t": "TfidfVectorizer"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "scores": {
+       "r": "array([0.9816353 , 0.95362968, 0.95718371, 0.96889891, 0.94…",
+       "t": "ndarray",
+       "items": [
+        "0.9816352984352175",
+        "0.9536296750995531",
+        "0.957183706278458",
+        "0.9688989070580878",
+        "0.9494193213758431"
+       ]
+      }
+     }
+    },
+    {
+     "func": "mask",
+     "vars": {
+      "text": {
+       "r": "'Hi, The website is very slow on my phone. How long does sh…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "0.962\n"
+  },
+  {
+   "line": 26,
+   "skipped": 6000,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'account', …",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "vectorizer": {
+       "r": "TfidfVectorizer(ngram_range=(1, 2), preprocessor=<function …",
+       "t": "TfidfVectorizer"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "scores": {
+       "r": "array([0.9816353 , 0.95362968, 0.95718371, 0.96889891, 0.94…",
+       "t": "ndarray",
+       "items": [
+        "0.9816352984352175",
+        "0.9536296750995531",
+        "0.957183706278458",
+        "0.9688989070580878",
+        "0.9494193213758431"
+       ]
+      },
+      "articles": {
+       "r": "[{'id': 1, 'category': 'billing', 'title': 'Understanding y…",
+       "t": "list",
+       "table": {
+        "name": "list 15×4",
+        "cols": [
+         "id",
+         "category",
+         "title",
+         "text"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'billing'",
+          "'Understanding your invoice'",
+          "'Every order gets an invoice. The invoice lists each item, …"
+         ],
+         [
+          "2",
+          "'billing'",
+          "'Double charges and pending payments'",
+          "'A pending payment can look like a second charge on your ca…"
+         ],
+         [
+          "3",
+          "'billing'",
+          "'Changing your payment method or billing address'",
+          "'You can update your card and your billing address in the p…"
+         ],
+         [
+          "4",
+          "'shipping'",
+          "'Tracking your order'",
+          "'Once your order ships we send a tracking number by email. …"
+         ],
+         [
+          "5",
+          "'shipping'",
+          "'Delivery times by country'",
+          "'Standard delivery takes three to five working days in most…"
+         ],
+         [
+          "6",
+          "'shipping'",
+          "'Lost, late or damaged parcels'",
+          "'If your parcel says delivered but you never got it, check …"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "0.962\n"
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'account', …",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "vectorizer": {
+       "r": "TfidfVectorizer(ngram_range=(1, 2), preprocessor=<function …",
+       "t": "TfidfVectorizer"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "scores": {
+       "r": "array([0.9816353 , 0.95362968, 0.95718371, 0.96889891, 0.94…",
+       "t": "ndarray",
+       "items": [
+        "0.9816352984352175",
+        "0.9536296750995531",
+        "0.957183706278458",
+        "0.9688989070580878",
+        "0.9494193213758431"
+       ]
+      },
+      "articles": {
+       "r": "[{'id': 1, 'category': 'billing', 'title': 'Understanding y…",
+       "t": "list",
+       "table": {
+        "name": "list 15×4",
+        "cols": [
+         "id",
+         "category",
+         "title",
+         "text"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'billing'",
+          "'Understanding your invoice'",
+          "'Every order gets an invoice. The invoice lists each item, …"
+         ],
+         [
+          "2",
+          "'billing'",
+          "'Double charges and pending payments'",
+          "'A pending payment can look like a second charge on your ca…"
+         ],
+         [
+          "3",
+          "'billing'",
+          "'Changing your payment method or billing address'",
+          "'You can update your card and your billing address in the p…"
+         ],
+         [
+          "4",
+          "'shipping'",
+          "'Tracking your order'",
+          "'Once your order ships we send a tracking number by email. …"
+         ],
+         [
+          "5",
+          "'shipping'",
+          "'Delivery times by country'",
+          "'Standard delivery takes three to five working days in most…"
+         ],
+         [
+          "6",
+          "'shipping'",
+          "'Lost, late or damaged parcels'",
+          "'If your parcel says delivered but you never got it, check …"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "search": {
+       "r": "TfidfVectorizer(stop_words='english')",
+       "t": "TfidfVectorizer"
+      }
+     }
+    }
+   ],
+   "out": "0.962\n"
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'account', …",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "vectorizer": {
+       "r": "TfidfVectorizer(ngram_range=(1, 2), preprocessor=<function …",
+       "t": "TfidfVectorizer"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "scores": {
+       "r": "array([0.9816353 , 0.95362968, 0.95718371, 0.96889891, 0.94…",
+       "t": "ndarray",
+       "items": [
+        "0.9816352984352175",
+        "0.9536296750995531",
+        "0.957183706278458",
+        "0.9688989070580878",
+        "0.9494193213758431"
+       ]
+      },
+      "articles": {
+       "r": "[{'id': 1, 'category': 'billing', 'title': 'Understanding y…",
+       "t": "list",
+       "table": {
+        "name": "list 15×4",
+        "cols": [
+         "id",
+         "category",
+         "title",
+         "text"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'billing'",
+          "'Understanding your invoice'",
+          "'Every order gets an invoice. The invoice lists each item, …"
+         ],
+         [
+          "2",
+          "'billing'",
+          "'Double charges and pending payments'",
+          "'A pending payment can look like a second charge on your ca…"
+         ],
+         [
+          "3",
+          "'billing'",
+          "'Changing your payment method or billing address'",
+          "'You can update your card and your billing address in the p…"
+         ],
+         [
+          "4",
+          "'shipping'",
+          "'Tracking your order'",
+          "'Once your order ships we send a tracking number by email. …"
+         ],
+         [
+          "5",
+          "'shipping'",
+          "'Delivery times by country'",
+          "'Standard delivery takes three to five working days in most…"
+         ],
+         [
+          "6",
+          "'shipping'",
+          "'Lost, late or damaged parcels'",
+          "'If your parcel says delivered but you never got it, check …"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "search": {
+       "r": "TfidfVectorizer(stop_words='english')",
+       "t": "TfidfVectorizer"
+      },
+      "A": {
+       "r": "<Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+       "t": "csr_matrix"
+      }
+     }
+    }
+   ],
+   "out": "0.962\n"
+  },
+  {
+   "line": 29,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'account', …",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "vectorizer": {
+       "r": "TfidfVectorizer(ngram_range=(1, 2), preprocessor=<function …",
+       "t": "TfidfVectorizer"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "scores": {
+       "r": "array([0.9816353 , 0.95362968, 0.95718371, 0.96889891, 0.94…",
+       "t": "ndarray",
+       "items": [
+        "0.9816352984352175",
+        "0.9536296750995531",
+        "0.957183706278458",
+        "0.9688989070580878",
+        "0.9494193213758431"
+       ]
+      },
+      "articles": {
+       "r": "[{'id': 1, 'category': 'billing', 'title': 'Understanding y…",
+       "t": "list",
+       "table": {
+        "name": "list 15×4",
+        "cols": [
+         "id",
+         "category",
+         "title",
+         "text"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'billing'",
+          "'Understanding your invoice'",
+          "'Every order gets an invoice. The invoice lists each item, …"
+         ],
+         [
+          "2",
+          "'billing'",
+          "'Double charges and pending payments'",
+          "'A pending payment can look like a second charge on your ca…"
+         ],
+         [
+          "3",
+          "'billing'",
+          "'Changing your payment method or billing address'",
+          "'You can update your card and your billing address in the p…"
+         ],
+         [
+          "4",
+          "'shipping'",
+          "'Tracking your order'",
+          "'Once your order ships we send a tracking number by email. …"
+         ],
+         [
+          "5",
+          "'shipping'",
+          "'Delivery times by country'",
+          "'Standard delivery takes three to five working days in most…"
+         ],
+         [
+          "6",
+          "'shipping'",
+          "'Lost, late or damaged parcels'",
+          "'If your parcel says delivered but you never got it, check …"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "search": {
+       "r": "TfidfVectorizer(stop_words='english')",
+       "t": "TfidfVectorizer"
+      },
+      "A": {
+       "r": "<Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+       "t": "csr_matrix"
+      },
+      "question": {
+       "r": "'My parcel ORD-55120 arrived damaged, can I get a refund?'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "0.962\n"
+  },
+  {
+   "line": 30,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'account', …",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "vectorizer": {
+       "r": "TfidfVectorizer(ngram_range=(1, 2), preprocessor=<function …",
+       "t": "TfidfVectorizer"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "scores": {
+       "r": "array([0.9816353 , 0.95362968, 0.95718371, 0.96889891, 0.94…",
+       "t": "ndarray",
+       "items": [
+        "0.9816352984352175",
+        "0.9536296750995531",
+        "0.957183706278458",
+        "0.9688989070580878",
+        "0.9494193213758431"
+       ]
+      },
+      "articles": {
+       "r": "[{'id': 1, 'category': 'billing', 'title': 'Understanding y…",
+       "t": "list",
+       "table": {
+        "name": "list 15×4",
+        "cols": [
+         "id",
+         "category",
+         "title",
+         "text"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'billing'",
+          "'Understanding your invoice'",
+          "'Every order gets an invoice. The invoice lists each item, …"
+         ],
+         [
+          "2",
+          "'billing'",
+          "'Double charges and pending payments'",
+          "'A pending payment can look like a second charge on your ca…"
+         ],
+         [
+          "3",
+          "'billing'",
+          "'Changing your payment method or billing address'",
+          "'You can update your card and your billing address in the p…"
+         ],
+         [
+          "4",
+          "'shipping'",
+          "'Tracking your order'",
+          "'Once your order ships we send a tracking number by email. …"
+         ],
+         [
+          "5",
+          "'shipping'",
+          "'Delivery times by country'",
+          "'Standard delivery takes three to five working days in most…"
+         ],
+         [
+          "6",
+          "'shipping'",
+          "'Lost, late or damaged parcels'",
+          "'If your parcel says delivered but you never got it, check …"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "search": {
+       "r": "TfidfVectorizer(stop_words='english')",
+       "t": "TfidfVectorizer"
+      },
+      "A": {
+       "r": "<Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+       "t": "csr_matrix"
+      },
+      "question": {
+       "r": "'My parcel ORD-55120 arrived damaged, can I get a refund?'",
+       "t": "str"
+      },
+      "best": {
+       "r": "5",
+       "t": "int64"
+      }
+     }
+    }
+   ],
+   "out": "0.962\n"
+  },
+  {
+   "line": 31,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'account', …",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "vectorizer": {
+       "r": "TfidfVectorizer(ngram_range=(1, 2), preprocessor=<function …",
+       "t": "TfidfVectorizer"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "scores": {
+       "r": "array([0.9816353 , 0.95362968, 0.95718371, 0.96889891, 0.94…",
+       "t": "ndarray",
+       "items": [
+        "0.9816352984352175",
+        "0.9536296750995531",
+        "0.957183706278458",
+        "0.9688989070580878",
+        "0.9494193213758431"
+       ]
+      },
+      "articles": {
+       "r": "[{'id': 1, 'category': 'billing', 'title': 'Understanding y…",
+       "t": "list",
+       "table": {
+        "name": "list 15×4",
+        "cols": [
+         "id",
+         "category",
+         "title",
+         "text"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'billing'",
+          "'Understanding your invoice'",
+          "'Every order gets an invoice. The invoice lists each item, …"
+         ],
+         [
+          "2",
+          "'billing'",
+          "'Double charges and pending payments'",
+          "'A pending payment can look like a second charge on your ca…"
+         ],
+         [
+          "3",
+          "'billing'",
+          "'Changing your payment method or billing address'",
+          "'You can update your card and your billing address in the p…"
+         ],
+         [
+          "4",
+          "'shipping'",
+          "'Tracking your order'",
+          "'Once your order ships we send a tracking number by email. …"
+         ],
+         [
+          "5",
+          "'shipping'",
+          "'Delivery times by country'",
+          "'Standard delivery takes three to five working days in most…"
+         ],
+         [
+          "6",
+          "'shipping'",
+          "'Lost, late or damaged parcels'",
+          "'If your parcel says delivered but you never got it, check …"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "search": {
+       "r": "TfidfVectorizer(stop_words='english')",
+       "t": "TfidfVectorizer"
+      },
+      "A": {
+       "r": "<Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+       "t": "csr_matrix"
+      },
+      "question": {
+       "r": "'My parcel ORD-55120 arrived damaged, can I get a refund?'",
+       "t": "str"
+      },
+      "best": {
+       "r": "5",
+       "t": "int64"
+      }
+     }
+    },
+    {
+     "func": "mask",
+     "vars": {
+      "text": {
+       "r": "'My parcel ORD-55120 arrived damaged, can I get a refund?'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "0.962\n"
+  },
+  {
+   "line": 32,
+   "skipped": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TfidfVectorizer": {
+       "r": "TfidfVectorizer",
+       "t": "class"
+      },
+      "cosine_similarity": {
+       "r": "cosine_similarity",
+       "t": "function"
+      },
+      "cross_val_score": {
+       "r": "cross_val_score",
+       "t": "function"
+      },
+      "Pipeline": {
+       "r": "Pipeline",
+       "t": "class"
+      },
+      "LinearSVC": {
+       "r": "LinearSVC",
+       "t": "class"
+      },
+      "make_articles": {
+       "r": "make_articles",
+       "t": "function"
+      },
+      "make_tickets": {
+       "r": "make_tickets",
+       "t": "function"
+      },
+      "tickets": {
+       "r": "[{'id': 1, 'text': 'Hi, The website is very slow on my phon…",
+       "t": "list",
+       "table": {
+        "name": "list 2000×4",
+        "cols": [
+         "id",
+         "text",
+         "category",
+         "priority"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'Hi, The website is very slow on my phone. How long does sh…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "2",
+          "'Dear support, I cannot log in to my acconut since Friday. …",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "3",
+          "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+          "'shipping'",
+          "'normal'"
+         ],
+         [
+          "4",
+          "'Please reset the password for jo11@example.com. My order n…",
+          "'account'",
+          "'normal'"
+         ],
+         [
+          "5",
+          "'The app crashes every time I open the order page. Order OR…",
+          "'technical'",
+          "'normal'"
+         ],
+         [
+          "6",
+          "'Hey there, When will I get my money back for ORD-86146? I …",
+          "'refund'",
+          "'normal'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 1
+      },
+      "texts": {
+       "r": "['Hi, The website is very slow on my phone. How long does s…",
+       "t": "list",
+       "items": [
+        "'Hi, The website is very slow on my phone. How long does sh…",
+        "'Dear support, I cannot log in to my acconut since Friday. …",
+        "'Hi, The tracking number for ORD-65149 does not work. I pai…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "labels": {
+       "r": "array(['technical', 'account', 'shipping', ..., 'account', …",
+       "t": "ndarray",
+       "items": [
+        "technical",
+        "account",
+        "shipping",
+        "account",
+        "technical",
+        "refund",
+        "billing",
+        "refund",
+        "shipping",
+        "account",
+        "technical",
+        "billing",
+        "…"
+       ]
+      },
+      "mask": {
+       "r": "mask",
+       "t": "function"
+      },
+      "vectorizer": {
+       "r": "TfidfVectorizer(ngram_range=(1, 2), preprocessor=<function …",
+       "t": "TfidfVectorizer"
+      },
+      "pipe": {
+       "r": "Pipeline(steps=[('tfidf', TfidfVectorizer(ngram_range=(1, 2…",
+       "t": "Pipeline"
+      },
+      "scores": {
+       "r": "array([0.9816353 , 0.95362968, 0.95718371, 0.96889891, 0.94…",
+       "t": "ndarray",
+       "items": [
+        "0.9816352984352175",
+        "0.9536296750995531",
+        "0.957183706278458",
+        "0.9688989070580878",
+        "0.9494193213758431"
+       ]
+      },
+      "articles": {
+       "r": "[{'id': 1, 'category': 'billing', 'title': 'Understanding y…",
+       "t": "list",
+       "table": {
+        "name": "list 15×4",
+        "cols": [
+         "id",
+         "category",
+         "title",
+         "text"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'billing'",
+          "'Understanding your invoice'",
+          "'Every order gets an invoice. The invoice lists each item, …"
+         ],
+         [
+          "2",
+          "'billing'",
+          "'Double charges and pending payments'",
+          "'A pending payment can look like a second charge on your ca…"
+         ],
+         [
+          "3",
+          "'billing'",
+          "'Changing your payment method or billing address'",
+          "'You can update your card and your billing address in the p…"
+         ],
+         [
+          "4",
+          "'shipping'",
+          "'Tracking your order'",
+          "'Once your order ships we send a tracking number by email. …"
+         ],
+         [
+          "5",
+          "'shipping'",
+          "'Delivery times by country'",
+          "'Standard delivery takes three to five working days in most…"
+         ],
+         [
+          "6",
+          "'shipping'",
+          "'Lost, late or damaged parcels'",
+          "'If your parcel says delivered but you never got it, check …"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "search": {
+       "r": "TfidfVectorizer(stop_words='english')",
+       "t": "TfidfVectorizer"
+      },
+      "A": {
+       "r": "<Compressed Sparse Row sparse matrix of dtype 'float64' wit…",
+       "t": "csr_matrix"
+      },
+      "question": {
+       "r": "'My parcel ORD-55120 arrived damaged, can I get a refund?'",
+       "t": "str"
+      },
+      "best": {
+       "r": "5",
+       "t": "int64"
+      }
+     }
+    }
+   ],
+   "out": "0.962\nrefund ['ORD-55120']\nLost, late or damaged parcels\n"
+  }
+ ]
+}

@@ -244,6 +244,10 @@ release  done at minute 7
 test without lint first: 6
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: is-sirasi -->
+
 Lint'i testten önce koymak yeşil bir yayını bir dakika uzatıyor; buna
 karşılık biçim hatası olan bir PR'da iki test makinesi hiç açılmıyor. Bu
 bir seçim: hat yavaşsa ve lint nadiren düşüyorsa ikisi paralel de

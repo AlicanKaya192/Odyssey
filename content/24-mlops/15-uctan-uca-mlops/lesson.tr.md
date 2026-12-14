@@ -141,6 +141,10 @@ def run_month(month, state):
     return f"{report} v{state['version']} promoted ({score:.3f})"
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: aylik-karar -->
+
 Adımlar haritadaki sırayla:
 
 - **İzle:** `today` bu ayın girdileri (etiketsiz), `holdout` geçen ayın

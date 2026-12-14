@@ -82,6 +82,10 @@ print(table)
 {'correct': 15, 'retrieval miss': 7, 'reading error': 2}
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: hata-nerede -->
+
 Seven of the nine missed answers are retrieval errors: the right sentence is
 not among the first three sources, and whatever the reader does it cannot find
 the answer. Only two are reading errors. So in this system the first job is to

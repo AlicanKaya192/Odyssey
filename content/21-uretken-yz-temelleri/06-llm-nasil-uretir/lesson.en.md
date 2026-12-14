@@ -156,6 +156,10 @@ print(ask("france", max_tokens=3))
 ('the capital of', 'length')
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: uretim-dongusu -->
+
 At temperature 0 the most likely token is chosen at every step (greedy
 choice); that is why the answer is the same on every run. With
 `max_tokens=3` the answer was cut at the third token and the finish reason is

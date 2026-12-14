@@ -129,6 +129,10 @@ print(model.predict([question])[0], "|", best)
 shipping | Lost, late or damaged parcels
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: anlam-uzayi -->
+
 - **Embeddings:** 50-dimensional vectors with PPMI + SVD from 20,000
   unlabelled tickets (01).
 - **Pretraining and transfer:** a classifier with only 100 labels; the

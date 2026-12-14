@@ -173,6 +173,10 @@ print(*cohen_kappa(always, gold))
 0.671 0.671 0.0
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: cohen-kappa -->
+
 - İki etiketleyici %77,2 anlaşıyor; ama rastlantıyla %44,2 beklenirdi
   (yorumların çoğu olumlu). Kappa 0,591: "orta" uyuşma.
 - Her yoruma "positive" diyen biri gerçek etiketlerle %67,1 uyuşuyor; kappa

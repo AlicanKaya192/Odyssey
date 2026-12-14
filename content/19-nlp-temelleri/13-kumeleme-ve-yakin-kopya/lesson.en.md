@@ -224,6 +224,10 @@ for s in [0.5, 0.7, 0.8, 0.9]:
 0.9 0.989
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: lsh-kovalar -->
+
 - Instead of 499,500 pairs we compared only 77 candidate pairs with the real
   Jaccard and found 44 of the 46 pairs above the threshold (95.7%). The two
   missed pairs are the ones unlucky in their signatures.

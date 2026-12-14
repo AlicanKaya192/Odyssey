@@ -119,6 +119,10 @@ refund ['ORD-55120']
 Lost, late or damaged parcels
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: uctan-uca -->
+
 - **Preparation:** masking turned order numbers into one placeholder and
   lowercased the text (01, 15).
 - **Classification:** TF-IDF + word pairs + a linear SVM in one Pipeline;

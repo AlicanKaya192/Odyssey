@@ -178,6 +178,10 @@ print(*cohen_kappa(always, gold))
 0.671 0.671 0.0
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: cohen-kappa -->
+
 - The two annotators agree 77.2%; but 44.2% would be expected by chance
   (most reviews are positive). Kappa is 0.591: "moderate" agreement.
 - Someone who says "positive" to every review agrees with the true labels

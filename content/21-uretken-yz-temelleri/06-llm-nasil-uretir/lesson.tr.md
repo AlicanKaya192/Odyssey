@@ -155,6 +155,10 @@ print(ask("france", max_tokens=3))
 ('the capital of', 'length')
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: uretim-dongusu -->
+
 Sıcaklık 0 iken her adımda en olası token seçiliyor (açgözlü seçim); bu
 yüzden cevap her çalıştırmada aynı. `max_tokens=3` ile cevap üçüncü
 token'da kesildi ve bitiş nedeni `length`.

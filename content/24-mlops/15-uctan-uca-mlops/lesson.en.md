@@ -145,6 +145,10 @@ def run_month(month, state):
     return f"{report} v{state['version']} promoted ({score:.3f})"
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: aylik-karar -->
+
 The steps follow the map:
 
 - **Monitor:** `today` is this month's inputs (no labels), `holdout` is

@@ -80,6 +80,10 @@ print(table)
 {'correct': 15, 'retrieval miss': 7, 'reading error': 2}
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: hata-nerede -->
+
 Kaçan dokuz cevabın yedisi getirme hatası: doğru cümle ilk üç kaynağın
 içinde yok ve okuyucu ne yaparsa yapsın cevabı bulamaz. Yalnızca ikisi okuma
 hatası. Demek ki bu sistemde ilk iş aramayı iyileştirmek (09: gömme ya da

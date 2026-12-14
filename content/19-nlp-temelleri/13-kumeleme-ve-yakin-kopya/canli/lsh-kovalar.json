@@ -1,0 +1,7627 @@
+{
+ "paths": [
+  "19-nlp-temelleri/13-kumeleme-ve-yakin-kopya/exercises/dedupe-reviews"
+ ],
+ "setup": [
+  "import zlib",
+  "from itertools import combinations",
+  "from text_data import make_reviews",
+  "reviews = [r[\"text\"] for r in make_reviews(1000)]",
+  "def normalize(text):",
+  "    return \" \".join(text.lower().split())",
+  "def shingles(text, n=5):",
+  "    text = normalize(text)",
+  "    return {text[i:i + n] for i in range(len(text) - n + 1)}",
+  "def jaccard(a, b):",
+  "    return len(a & b) / len(a | b)",
+  "S = [shingles(t) for t in reviews]",
+  "near = {(i, j) for i, j in combinations(range(len(S)), 2) if jaccard(S[i], S[j]) >= 0.8}",
+  "NUM = 64",
+  "def minhash(shingle_set):",
+  "    return [min(zlib.crc32(f\"{seed}:{s}\".encode()) for s in shingle_set)",
+  "            for seed in range(NUM)]",
+  "signatures = [minhash(s) for s in S]"
+ ],
+ "code": [
+  "from collections import defaultdict",
+  "",
+  "BANDS, ROWS = 8, 8",
+  "buckets = defaultdict(list)",
+  "for idx, sig in enumerate(signatures):",
+  "    for b in range(BANDS):",
+  "        buckets[(b, tuple(sig[b * ROWS:(b + 1) * ROWS]))].append(idx)",
+  "candidates = set()",
+  "for members in buckets.values():",
+  "    candidates.update(combinations(members, 2))",
+  "found = {(i, j) for i, j in candidates if jaccard(S[i], S[j]) >= 0.8}",
+  "print(len(candidates), len(found), round(len(found) / len(near), 3))",
+  "for s in [0.5, 0.7, 0.8, 0.9]:",
+  "    print(s, round(1 - (1 - s ** ROWS) ** BANDS, 3))"
+ ],
+ "fold": 4,
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`defaultdict` içe aktarılır.",
+    "en": "`defaultdict` is imported."
+   },
+   "why": {
+    "tr": "Normal sözlükte olmayan bir anahtarı okumak hata verir. `defaultdict(list)` ise anahtar yoksa boş bir liste açar; kovalara yorum eklemek kolaylaşır.",
+    "en": "Reading a key that is missing from a normal dictionary gives an error. `defaultdict(list)` creates an empty list instead, which makes it easy to drop reviews into buckets."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`BANDS` ve `ROWS` ikisi de 8 olur.",
+    "en": "`BANDS` and `ROWS` both become 8."
+   },
+   "why": {
+    "tr": "64 sayılık imza 8 banda bölünecek, her bantta 8 sayı olacak: 8 × 8 = 64.",
+    "en": "The 64-number signature will be cut into 8 bands of 8 numbers each: 8 × 8 = 64."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`buckets` (kovalar) boş bir `defaultdict` olarak kurulur.",
+    "en": "`buckets` is created as an empty `defaultdict`."
+   },
+   "why": {
+    "tr": "Anahtar: bandın numarası ve o bandın 8 sayısı. Değer: o banda sahip yorumların sıra numaraları. Aynı anahtarı paylaşan yorumlar aynı kovaya düşer.",
+    "en": "The key is the band number plus that band's 8 numbers. The value is the list of review numbers that have this band. Reviews sharing a key fall into the same bucket."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "İlk tur: `idx` 0 olur, `sig` ilk yorumun 64 sayılık imzasıdır.",
+    "en": "First pass: `idx` is 0 and `sig` is the 64-number signature of the first review."
+   },
+   "why": {
+    "tr": "`enumerate` hem sırayı (`idx`) hem imzayı (`sig`) verir. Kovaya imzayı değil, sıra numarasını yazacağız.",
+    "en": "`enumerate` gives both the position (`idx`) and the signature (`sig`). We will write the position, not the signature, into the bucket."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "İç döngü başlar: `b` 0 olur, yani ilk bant.",
+    "en": "The inner loop starts: `b` is 0, the first band."
+   },
+   "why": {
+    "tr": "Her yorumun 8 bandı var; iç döngü bunları tek tek gezer.",
+    "en": "Every review has 8 bands; the inner loop visits them one by one."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Yorum 0, ilk bandın 8 sayısıyla adlandırılan bir kovaya konur. `buckets` ilk kovasını alır: değeri `[0]`.",
+    "en": "Review 0 is put into a bucket named after the first band and its 8 numbers. `buckets` gets its first bucket, with the value `[0]`."
+   },
+   "why": {
+    "tr": "Dilim `sig[b * ROWS:(b + 1) * ROWS]` bandın 8 sayısını keser. Bu 8 sayı kovanın adının parçası olur.",
+    "en": "The slice `sig[b * ROWS:(b + 1) * ROWS]` cuts out the 8 numbers of the band. Those 8 numbers become part of the bucket's name."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`b` 1 olur: sıra ikinci bantta.",
+    "en": "`b` is 1: it is the second band's turn."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Yorum 0, ikinci bandın kendi kovasına konur.",
+    "en": "Review 0 goes into the bucket of the second band."
+   },
+   "why": {
+    "tr": "Kova adına bant numarası da girdiği için iki bandın sayıları aynı çıksa bile kovalar karışmaz.",
+    "en": "The band number is part of the bucket name, so buckets never mix, even if two bands happen to hold equal numbers."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`b` 2 olur.",
+    "en": "`b` is 2."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Yorum 0, üçüncü bandın kovasına konur.",
+    "en": "Review 0 goes into the bucket of the third band."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`b` 3 olur.",
+    "en": "`b` is 3."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Yorum 0, dördüncü bandın kovasına konur.",
+    "en": "Review 0 goes into the bucket of the fourth band."
+   },
+   "why": {
+    "tr": "Yorum 0'ın kalan 4 bandı da aynı şekilde kovalara konur; bu adımlar atlandı.",
+    "en": "The remaining 4 bands of review 0 are handled the same way; those steps are skipped."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Yorum 0 bitti, döngü yorum 1'e geçer: `idx` 1 olur.",
+    "en": "Review 0 is done; the loop moves on to review 1: `idx` is 1."
+   },
+   "why": {
+    "tr": "Sonraki 999 yorum da 8'er banda bölünüp kovalara konur. Araya giren 16983 adım bu yüzden atlandı.",
+    "en": "The other 999 reviews are cut into 8 bands and put into buckets the same way. That is why the 16983 steps in between are skipped."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "1000 yorumun hepsi kovalara konmuş olur. `buckets` içinde 7813 kova var; `candidates` (adaylar) boş bir küme olur.",
+    "en": "All 1000 reviews have been put into buckets. `buckets` holds 7813 buckets; `candidates` is an empty set."
+   },
+   "why": {
+    "tr": "1000 yorum × 8 bant = 8000 yerleştirme yapıldı, ama kova sayısı 7813. Demek ki bazı yorumlar başkasıyla aynı bandı taşıdığı için onun kovasına katıldı. Aday çiftler oradan çıkacak.",
+    "en": "1000 reviews × 8 bands = 8000 placements, yet there are 7813 buckets. So some reviews joined a bucket because they share a band with an earlier review. The candidate pairs will come from there."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Kovaların üzerinde dönen döngü başlar: `members` ilk kovanın içindekiler, yani `[0]`.",
+    "en": "The loop over the buckets starts: `members` is the content of the first bucket, `[0]`."
+   },
+   "why": {
+    "tr": "`buckets.values()` kovaların adlarını değil, içindeki yorum numaralarını verir.",
+    "en": "`buckets.values()` gives the lists inside the buckets, not their names."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`combinations([0], 2)` boş çıkar, `candidates` hâlâ boş.",
+    "en": "`combinations([0], 2)` is empty, so `candidates` is still empty."
+   },
+   "why": {
+    "tr": "`combinations(members, 2)` kovadaki yorumlardan olası bütün ikilileri kurar. Tek yorumlu kovadan ikili çıkmaz.",
+    "en": "`combinations(members, 2)` builds every possible pair from the reviews in the bucket. A bucket with one review gives no pair."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Sıradaki kova: `members` yine `[0]`.",
+    "en": "Next bucket: `members` is `[0]` again."
+   },
+   "why": {
+    "tr": "İlk 8 kovayı yorum 0 açmıştı; her birinde yalnız o var.",
+    "en": "Review 0 opened the first 8 buckets, so it is alone in each of them."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "Yine ikili çıkmaz.",
+    "en": "Again no pair comes out."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Üçüncü kova, yine `[0]`.",
+    "en": "Third bucket, `[0]` again."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "Yine ikili çıkmaz.",
+    "en": "Again no pair."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Dördüncü kova, yine `[0]`.",
+    "en": "Fourth bucket, `[0]` again."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "Yine ikili çıkmaz.",
+    "en": "Again no pair."
+   },
+   "why": {
+    "tr": "Kalan kovalar da aynı şekilde gezilir. 7813 kovanın çoğu tek yorumludur; ikili yalnızca birden çok yorum taşıyan 115 kovadan çıkar. Araya giren 7810 adım atlandı.",
+    "en": "The remaining buckets are visited the same way. Most of the 7813 buckets hold a single review; pairs come only from the 115 buckets with more than one review. The 7810 steps in between are skipped."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`candidates` 77 aday çift içerir. Bunların gerçek Jaccard'ı 0,8 ya da üstündeyse `found` (bulunanlar) kümesine girer: 44 çift.",
+    "en": "`candidates` holds 77 candidate pairs. Those whose real Jaccard is 0.8 or higher go into `found`: 44 pairs."
+   },
+   "why": {
+    "tr": "Gerçek Jaccard hesabı yalnızca 77 çift için yapıldı; 1000 yorumun bütün çiftleri için değil. Kovaların işi bu elemeydi.",
+    "en": "The real Jaccard was worked out for just 77 pairs, not for all pairs of 1000 reviews. Sifting like this is the job of the buckets."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Ekrana `77 44 0.957` yazılır: 77 aday, 44 bulunan ve gerçek benzer çiftlerin (`near`) bulunan oranı.",
+    "en": "The screen shows `77 44 0.957`: 77 candidates, 44 found, and the share of the truly similar pairs (`near`) that were found."
+   },
+   "why": {
+    "tr": "`near` içinde eşik üstü 46 çift vardı; 44'ü bulundu: 44 / 46 = 0,957. Kaçan 2 çiftin imzalarında hiçbir bant tutmamıştı.",
+    "en": "`near` held 46 pairs above the threshold; 44 were found: 44 / 46 = 0.957. The 2 missed pairs had no band in common."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "77 44 0.957",
+     "499500 44 0.957",
+     "77 77 1.0"
+    ],
+    "q": {
+     "tr": "Aday çiftler gerçek Jaccard ile süzülünce ekrana ne yazılır? (Bütün çiftlerin sayısı 499500.)",
+     "en": "After the candidate pairs are filtered with the real Jaccard, what is printed? (All pairs together: 499500.)"
+    },
+    "explain": {
+     "tr": "Gerçek karşılaştırma yalnızca 77 aday için yapılır, 499500 çift için değil. Bunlardan 44'ü eşiği geçer ve gerçek 46 çiftin 0,957'si bulunmuş olur.",
+     "en": "The real comparison runs for the 77 candidates only, not for 499500 pairs. 44 of them pass the threshold, and 0.957 of the real 46 pairs are found."
+    }
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Tablo döngüsü başlar: `s` 0,5 olur.",
+    "en": "The table loop starts: `s` is 0.5."
+   },
+   "why": {
+    "tr": "`s` iki yorumun gerçek Jaccard benzerliğidir. Aşağıdaki formül, böyle bir çiftin aday olma olasılığını verir.",
+    "en": "`s` is the real Jaccard similarity of two reviews. The formula below gives the chance that such a pair becomes a candidate."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "Jaccard 0,5 olan bir çift yalnızca yüzde 3,1 olasılıkla aday olur: `0.5 0.031`.",
+    "en": "A pair with Jaccard 0.5 becomes a candidate with only 3.1 percent chance: `0.5 0.031`."
+   },
+   "why": {
+    "tr": "Bir bandın tutması için 8 sayının hepsi aynı çıkmalı: olasılık `s ** 8`. Küçük `s` için bu çok küçük bir sayıdır.",
+    "en": "For a band to match, all 8 numbers must be equal: the chance is `s ** 8`. For a small `s` that is tiny."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`s` 0,7 olur.",
+    "en": "`s` is 0.7."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "0,7 benzerlikte aday olma olasılığı 0,378 olur.",
+    "en": "At similarity 0.7 the chance of becoming a candidate is 0.378."
+   },
+   "why": {
+    "tr": "8 bandın en az biri tutarsa çift aday olur; formül bu \"en az biri\" ihtimalini hesaplar.",
+    "en": "The pair becomes a candidate if at least one of the 8 bands matches; the formula works out that chance."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`s` 0,8 olur: eşiğin tam üstü.",
+    "en": "`s` is 0.8: right at the threshold."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "0,8 benzerlikte olasılık 0,77 olur.",
+    "en": "At similarity 0.8 the chance is 0.77."
+   },
+   "why": {
+    "tr": "Eşikteki bir çiftin bile aday olması garanti değil; ama 0,8'in üstündeki çiftlerin çoğu yakalanır.",
+    "en": "Even a pair right at the threshold is not guaranteed to become a candidate, but most pairs above 0.8 are caught."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "0.8 0.77",
+     "0.8 0.8",
+     "0.8 1.0"
+    ],
+    "q": {
+     "tr": "Jaccard 0,8 olan bir çift için bu satır ne yazar?",
+     "en": "What does this line print for a pair with Jaccard 0.8?"
+    },
+    "explain": {
+     "tr": "Olasılık benzerliğin kendisi değildir. 8 bandın en az birinin tutma ihtimali hesaplanır ve 0,77 çıkar.",
+     "en": "The chance is not the similarity itself. The formula gives the chance that at least one of 8 bands matches, which is 0.77."
+    }
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`s` 0,9 olur.",
+    "en": "`s` is 0.9."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "0,9 benzerlikte olasılık 0,989 olur: neredeyse her çift yakalanır.",
+    "en": "At similarity 0.9 the chance is 0.989: almost every such pair is caught."
+   },
+   "why": {
+    "tr": "Benzerlik arttıkça olasılık hızla 1'e yaklaşır. Bu yüzden LSH, çok benzer çiftleri kaçırmadan eler.",
+    "en": "As similarity grows, the chance climbs quickly towards 1. That is why LSH sifts the pairs without missing the very similar ones."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {})",
+       "t": "defaultdict",
+       "items": [],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {})",
+       "t": "defaultdict",
+       "items": [],
+       "ref": 5
+      },
+      "idx": {
+       "r": "0",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[232885581, 285940784, 56333290, 19828193, 211303178, 17964…",
+       "t": "list",
+       "items": [
+        "232885581",
+        "285940784",
+        "56333290",
+        "19828193",
+        "211303178",
+        "17964222",
+        "11013523",
+        "367605802",
+        "53074203",
+        "22857488",
+        "9387611",
+        "120809942",
+        "…"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {})",
+       "t": "defaultdict",
+       "items": [],
+       "ref": 5
+      },
+      "idx": {
+       "r": "0",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[232885581, 285940784, 56333290, 19828193, 211303178, 17964…",
+       "t": "list",
+       "items": [
+        "232885581",
+        "285940784",
+        "56333290",
+        "19828193",
+        "211303178",
+        "17964222",
+        "11013523",
+        "367605802",
+        "53074203",
+        "22857488",
+        "9387611",
+        "120809942",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "0",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[232885581, 285940784, 56333290, 19828193, 211303178, 17964…",
+       "t": "list",
+       "items": [
+        "232885581",
+        "285940784",
+        "56333290",
+        "19828193",
+        "211303178",
+        "17964222",
+        "11013523",
+        "367605802",
+        "53074203",
+        "22857488",
+        "9387611",
+        "120809942",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "0",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[232885581, 285940784, 56333290, 19828193, 211303178, 17964…",
+       "t": "list",
+       "items": [
+        "232885581",
+        "285940784",
+        "56333290",
+        "19828193",
+        "211303178",
+        "17964222",
+        "11013523",
+        "367605802",
+        "53074203",
+        "22857488",
+        "9387611",
+        "120809942",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "0",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[232885581, 285940784, 56333290, 19828193, 211303178, 17964…",
+       "t": "list",
+       "items": [
+        "232885581",
+        "285940784",
+        "56333290",
+        "19828193",
+        "211303178",
+        "17964222",
+        "11013523",
+        "367605802",
+        "53074203",
+        "22857488",
+        "9387611",
+        "120809942",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "0",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[232885581, 285940784, 56333290, 19828193, 211303178, 17964…",
+       "t": "list",
+       "items": [
+        "232885581",
+        "285940784",
+        "56333290",
+        "19828193",
+        "211303178",
+        "17964222",
+        "11013523",
+        "367605802",
+        "53074203",
+        "22857488",
+        "9387611",
+        "120809942",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "0",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[232885581, 285940784, 56333290, 19828193, 211303178, 17964…",
+       "t": "list",
+       "items": [
+        "232885581",
+        "285940784",
+        "56333290",
+        "19828193",
+        "211303178",
+        "17964222",
+        "11013523",
+        "367605802",
+        "53074203",
+        "22857488",
+        "9387611",
+        "120809942",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "0",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[232885581, 285940784, 56333290, 19828193, 211303178, 17964…",
+       "t": "list",
+       "items": [
+        "232885581",
+        "285940784",
+        "56333290",
+        "19828193",
+        "211303178",
+        "17964222",
+        "11013523",
+        "367605802",
+        "53074203",
+        "22857488",
+        "9387611",
+        "120809942",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "0",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[232885581, 285940784, 56333290, 19828193, 211303178, 17964…",
+       "t": "list",
+       "items": [
+        "232885581",
+        "285940784",
+        "56333290",
+        "19828193",
+        "211303178",
+        "17964222",
+        "11013523",
+        "367605802",
+        "53074203",
+        "22857488",
+        "9387611",
+        "120809942",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "skipped": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]",
+        "(4, (132873481, 301147309, 178453975, 278009473, 68739952, …: [0]",
+        "(5, (16702524, 127427309, 221148176, 303125612, 6812878, 31…: [0]",
+        "(6, (269877398, 254353642, 94751346, 117778813, 273146369, …: [0]",
+        "(7, (11337330, 135494809, 191733284, 278039577, 42777369, 1…: [0]"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "1",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[36814291, 137461500, 16831378, 121724391, 23520807, 153866…",
+       "t": "list",
+       "items": [
+        "36814291",
+        "137461500",
+        "16831378",
+        "121724391",
+        "23520807",
+        "153866067",
+        "70104109",
+        "82204040",
+        "88307182",
+        "50825064",
+        "457758931",
+        "54956717",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "7",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "skipped": 16983,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]",
+        "(4, (132873481, 301147309, 178453975, 278009473, 68739952, …: [0]",
+        "(5, (16702524, 127427309, 221148176, 303125612, 6812878, 31…: [0]",
+        "(6, (269877398, 254353642, 94751346, 117778813, 273146369, …: [0]",
+        "(7, (11337330, 135494809, 191733284, 278039577, 42777369, 1…: [0]",
+        "(0, (36814291, 137461500, 16831378, 121724391, 23520807, 15…: [1]",
+        "(1, (88307182, 50825064, 457758931, 54956717, 147453535, 13…: [1]",
+        "(2, (44762452, 65556404, 168273731, 181314213, 12343016, 41…: [1]",
+        "(3, (23391385, 9675071, 124092889, 113820058, 85860534, 626…: [1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "999",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[51425487, 80595696, 81630168, 26593064, 88515362, 36066140…",
+       "t": "list",
+       "items": [
+        "51425487",
+        "80595696",
+        "81630168",
+        "26593064",
+        "88515362",
+        "36066140",
+        "7760159",
+        "38214406",
+        "15557499",
+        "115001122",
+        "33791167",
+        "32502390",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "7",
+       "t": "int"
+      },
+      "candidates": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 7
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]",
+        "(4, (132873481, 301147309, 178453975, 278009473, 68739952, …: [0]",
+        "(5, (16702524, 127427309, 221148176, 303125612, 6812878, 31…: [0]",
+        "(6, (269877398, 254353642, 94751346, 117778813, 273146369, …: [0]",
+        "(7, (11337330, 135494809, 191733284, 278039577, 42777369, 1…: [0]",
+        "(0, (36814291, 137461500, 16831378, 121724391, 23520807, 15…: [1]",
+        "(1, (88307182, 50825064, 457758931, 54956717, 147453535, 13…: [1]",
+        "(2, (44762452, 65556404, 168273731, 181314213, 12343016, 41…: [1]",
+        "(3, (23391385, 9675071, 124092889, 113820058, 85860534, 626…: [1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "999",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[51425487, 80595696, 81630168, 26593064, 88515362, 36066140…",
+       "t": "list",
+       "items": [
+        "51425487",
+        "80595696",
+        "81630168",
+        "26593064",
+        "88515362",
+        "36066140",
+        "7760159",
+        "38214406",
+        "15557499",
+        "115001122",
+        "33791167",
+        "32502390",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "7",
+       "t": "int"
+      },
+      "candidates": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 7
+      },
+      "members": {
+       "r": "[0]",
+       "t": "list",
+       "items": [
+        "0"
+       ],
+       "ref": 8
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]",
+        "(4, (132873481, 301147309, 178453975, 278009473, 68739952, …: [0]",
+        "(5, (16702524, 127427309, 221148176, 303125612, 6812878, 31…: [0]",
+        "(6, (269877398, 254353642, 94751346, 117778813, 273146369, …: [0]",
+        "(7, (11337330, 135494809, 191733284, 278039577, 42777369, 1…: [0]",
+        "(0, (36814291, 137461500, 16831378, 121724391, 23520807, 15…: [1]",
+        "(1, (88307182, 50825064, 457758931, 54956717, 147453535, 13…: [1]",
+        "(2, (44762452, 65556404, 168273731, 181314213, 12343016, 41…: [1]",
+        "(3, (23391385, 9675071, 124092889, 113820058, 85860534, 626…: [1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "999",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[51425487, 80595696, 81630168, 26593064, 88515362, 36066140…",
+       "t": "list",
+       "items": [
+        "51425487",
+        "80595696",
+        "81630168",
+        "26593064",
+        "88515362",
+        "36066140",
+        "7760159",
+        "38214406",
+        "15557499",
+        "115001122",
+        "33791167",
+        "32502390",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "7",
+       "t": "int"
+      },
+      "candidates": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 7
+      },
+      "members": {
+       "r": "[0]",
+       "t": "list",
+       "items": [
+        "0"
+       ],
+       "ref": 8
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]",
+        "(4, (132873481, 301147309, 178453975, 278009473, 68739952, …: [0]",
+        "(5, (16702524, 127427309, 221148176, 303125612, 6812878, 31…: [0]",
+        "(6, (269877398, 254353642, 94751346, 117778813, 273146369, …: [0]",
+        "(7, (11337330, 135494809, 191733284, 278039577, 42777369, 1…: [0]",
+        "(0, (36814291, 137461500, 16831378, 121724391, 23520807, 15…: [1]",
+        "(1, (88307182, 50825064, 457758931, 54956717, 147453535, 13…: [1]",
+        "(2, (44762452, 65556404, 168273731, 181314213, 12343016, 41…: [1]",
+        "(3, (23391385, 9675071, 124092889, 113820058, 85860534, 626…: [1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "999",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[51425487, 80595696, 81630168, 26593064, 88515362, 36066140…",
+       "t": "list",
+       "items": [
+        "51425487",
+        "80595696",
+        "81630168",
+        "26593064",
+        "88515362",
+        "36066140",
+        "7760159",
+        "38214406",
+        "15557499",
+        "115001122",
+        "33791167",
+        "32502390",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "7",
+       "t": "int"
+      },
+      "candidates": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 7
+      },
+      "members": {
+       "r": "[0]",
+       "t": "list",
+       "items": [
+        "0"
+       ],
+       "ref": 8
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]",
+        "(4, (132873481, 301147309, 178453975, 278009473, 68739952, …: [0]",
+        "(5, (16702524, 127427309, 221148176, 303125612, 6812878, 31…: [0]",
+        "(6, (269877398, 254353642, 94751346, 117778813, 273146369, …: [0]",
+        "(7, (11337330, 135494809, 191733284, 278039577, 42777369, 1…: [0]",
+        "(0, (36814291, 137461500, 16831378, 121724391, 23520807, 15…: [1]",
+        "(1, (88307182, 50825064, 457758931, 54956717, 147453535, 13…: [1]",
+        "(2, (44762452, 65556404, 168273731, 181314213, 12343016, 41…: [1]",
+        "(3, (23391385, 9675071, 124092889, 113820058, 85860534, 626…: [1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "999",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[51425487, 80595696, 81630168, 26593064, 88515362, 36066140…",
+       "t": "list",
+       "items": [
+        "51425487",
+        "80595696",
+        "81630168",
+        "26593064",
+        "88515362",
+        "36066140",
+        "7760159",
+        "38214406",
+        "15557499",
+        "115001122",
+        "33791167",
+        "32502390",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "7",
+       "t": "int"
+      },
+      "candidates": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 7
+      },
+      "members": {
+       "r": "[0]",
+       "t": "list",
+       "items": [
+        "0"
+       ],
+       "ref": 8
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]",
+        "(4, (132873481, 301147309, 178453975, 278009473, 68739952, …: [0]",
+        "(5, (16702524, 127427309, 221148176, 303125612, 6812878, 31…: [0]",
+        "(6, (269877398, 254353642, 94751346, 117778813, 273146369, …: [0]",
+        "(7, (11337330, 135494809, 191733284, 278039577, 42777369, 1…: [0]",
+        "(0, (36814291, 137461500, 16831378, 121724391, 23520807, 15…: [1]",
+        "(1, (88307182, 50825064, 457758931, 54956717, 147453535, 13…: [1]",
+        "(2, (44762452, 65556404, 168273731, 181314213, 12343016, 41…: [1]",
+        "(3, (23391385, 9675071, 124092889, 113820058, 85860534, 626…: [1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "999",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[51425487, 80595696, 81630168, 26593064, 88515362, 36066140…",
+       "t": "list",
+       "items": [
+        "51425487",
+        "80595696",
+        "81630168",
+        "26593064",
+        "88515362",
+        "36066140",
+        "7760159",
+        "38214406",
+        "15557499",
+        "115001122",
+        "33791167",
+        "32502390",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "7",
+       "t": "int"
+      },
+      "candidates": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 7
+      },
+      "members": {
+       "r": "[0]",
+       "t": "list",
+       "items": [
+        "0"
+       ],
+       "ref": 8
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]",
+        "(4, (132873481, 301147309, 178453975, 278009473, 68739952, …: [0]",
+        "(5, (16702524, 127427309, 221148176, 303125612, 6812878, 31…: [0]",
+        "(6, (269877398, 254353642, 94751346, 117778813, 273146369, …: [0]",
+        "(7, (11337330, 135494809, 191733284, 278039577, 42777369, 1…: [0]",
+        "(0, (36814291, 137461500, 16831378, 121724391, 23520807, 15…: [1]",
+        "(1, (88307182, 50825064, 457758931, 54956717, 147453535, 13…: [1]",
+        "(2, (44762452, 65556404, 168273731, 181314213, 12343016, 41…: [1]",
+        "(3, (23391385, 9675071, 124092889, 113820058, 85860534, 626…: [1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "999",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[51425487, 80595696, 81630168, 26593064, 88515362, 36066140…",
+       "t": "list",
+       "items": [
+        "51425487",
+        "80595696",
+        "81630168",
+        "26593064",
+        "88515362",
+        "36066140",
+        "7760159",
+        "38214406",
+        "15557499",
+        "115001122",
+        "33791167",
+        "32502390",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "7",
+       "t": "int"
+      },
+      "candidates": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 7
+      },
+      "members": {
+       "r": "[0]",
+       "t": "list",
+       "items": [
+        "0"
+       ],
+       "ref": 8
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]",
+        "(4, (132873481, 301147309, 178453975, 278009473, 68739952, …: [0]",
+        "(5, (16702524, 127427309, 221148176, 303125612, 6812878, 31…: [0]",
+        "(6, (269877398, 254353642, 94751346, 117778813, 273146369, …: [0]",
+        "(7, (11337330, 135494809, 191733284, 278039577, 42777369, 1…: [0]",
+        "(0, (36814291, 137461500, 16831378, 121724391, 23520807, 15…: [1]",
+        "(1, (88307182, 50825064, 457758931, 54956717, 147453535, 13…: [1]",
+        "(2, (44762452, 65556404, 168273731, 181314213, 12343016, 41…: [1]",
+        "(3, (23391385, 9675071, 124092889, 113820058, 85860534, 626…: [1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "999",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[51425487, 80595696, 81630168, 26593064, 88515362, 36066140…",
+       "t": "list",
+       "items": [
+        "51425487",
+        "80595696",
+        "81630168",
+        "26593064",
+        "88515362",
+        "36066140",
+        "7760159",
+        "38214406",
+        "15557499",
+        "115001122",
+        "33791167",
+        "32502390",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "7",
+       "t": "int"
+      },
+      "candidates": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 7
+      },
+      "members": {
+       "r": "[0]",
+       "t": "list",
+       "items": [
+        "0"
+       ],
+       "ref": 8
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]",
+        "(4, (132873481, 301147309, 178453975, 278009473, 68739952, …: [0]",
+        "(5, (16702524, 127427309, 221148176, 303125612, 6812878, 31…: [0]",
+        "(6, (269877398, 254353642, 94751346, 117778813, 273146369, …: [0]",
+        "(7, (11337330, 135494809, 191733284, 278039577, 42777369, 1…: [0]",
+        "(0, (36814291, 137461500, 16831378, 121724391, 23520807, 15…: [1]",
+        "(1, (88307182, 50825064, 457758931, 54956717, 147453535, 13…: [1]",
+        "(2, (44762452, 65556404, 168273731, 181314213, 12343016, 41…: [1]",
+        "(3, (23391385, 9675071, 124092889, 113820058, 85860534, 626…: [1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "999",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[51425487, 80595696, 81630168, 26593064, 88515362, 36066140…",
+       "t": "list",
+       "items": [
+        "51425487",
+        "80595696",
+        "81630168",
+        "26593064",
+        "88515362",
+        "36066140",
+        "7760159",
+        "38214406",
+        "15557499",
+        "115001122",
+        "33791167",
+        "32502390",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "7",
+       "t": "int"
+      },
+      "candidates": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 7
+      },
+      "members": {
+       "r": "[0]",
+       "t": "list",
+       "items": [
+        "0"
+       ],
+       "ref": 8
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "skipped": 7810,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]",
+        "(4, (132873481, 301147309, 178453975, 278009473, 68739952, …: [0]",
+        "(5, (16702524, 127427309, 221148176, 303125612, 6812878, 31…: [0]",
+        "(6, (269877398, 254353642, 94751346, 117778813, 273146369, …: [0]",
+        "(7, (11337330, 135494809, 191733284, 278039577, 42777369, 1…: [0]",
+        "(0, (36814291, 137461500, 16831378, 121724391, 23520807, 15…: [1]",
+        "(1, (88307182, 50825064, 457758931, 54956717, 147453535, 13…: [1]",
+        "(2, (44762452, 65556404, 168273731, 181314213, 12343016, 41…: [1]",
+        "(3, (23391385, 9675071, 124092889, 113820058, 85860534, 626…: [1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "999",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[51425487, 80595696, 81630168, 26593064, 88515362, 36066140…",
+       "t": "list",
+       "items": [
+        "51425487",
+        "80595696",
+        "81630168",
+        "26593064",
+        "88515362",
+        "36066140",
+        "7760159",
+        "38214406",
+        "15557499",
+        "115001122",
+        "33791167",
+        "32502390",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "7",
+       "t": "int"
+      },
+      "candidates": {
+       "r": "{(105, 364), (105, 989), (122, 410), (150, 245), (151, 332)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(122, 410)",
+        "(150, 245)",
+        "(151, 332)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(171, 874)",
+        "(188, 518)",
+        "…"
+       ],
+       "ref": 7
+      },
+      "members": {
+       "r": "[999]",
+       "t": "list",
+       "items": [
+        "999"
+       ],
+       "ref": 8
+      },
+      "found": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 9
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]",
+        "(4, (132873481, 301147309, 178453975, 278009473, 68739952, …: [0]",
+        "(5, (16702524, 127427309, 221148176, 303125612, 6812878, 31…: [0]",
+        "(6, (269877398, 254353642, 94751346, 117778813, 273146369, …: [0]",
+        "(7, (11337330, 135494809, 191733284, 278039577, 42777369, 1…: [0]",
+        "(0, (36814291, 137461500, 16831378, 121724391, 23520807, 15…: [1]",
+        "(1, (88307182, 50825064, 457758931, 54956717, 147453535, 13…: [1]",
+        "(2, (44762452, 65556404, 168273731, 181314213, 12343016, 41…: [1]",
+        "(3, (23391385, 9675071, 124092889, 113820058, 85860534, 626…: [1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "999",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[51425487, 80595696, 81630168, 26593064, 88515362, 36066140…",
+       "t": "list",
+       "items": [
+        "51425487",
+        "80595696",
+        "81630168",
+        "26593064",
+        "88515362",
+        "36066140",
+        "7760159",
+        "38214406",
+        "15557499",
+        "115001122",
+        "33791167",
+        "32502390",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "7",
+       "t": "int"
+      },
+      "candidates": {
+       "r": "{(105, 364), (105, 989), (122, 410), (150, 245), (151, 332)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(122, 410)",
+        "(150, 245)",
+        "(151, 332)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(171, 874)",
+        "(188, 518)",
+        "…"
+       ],
+       "ref": 7
+      },
+      "members": {
+       "r": "[999]",
+       "t": "list",
+       "items": [
+        "999"
+       ],
+       "ref": 8
+      },
+      "found": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 9
+      }
+     }
+    }
+   ],
+   "out": "77 44 0.957\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]",
+        "(4, (132873481, 301147309, 178453975, 278009473, 68739952, …: [0]",
+        "(5, (16702524, 127427309, 221148176, 303125612, 6812878, 31…: [0]",
+        "(6, (269877398, 254353642, 94751346, 117778813, 273146369, …: [0]",
+        "(7, (11337330, 135494809, 191733284, 278039577, 42777369, 1…: [0]",
+        "(0, (36814291, 137461500, 16831378, 121724391, 23520807, 15…: [1]",
+        "(1, (88307182, 50825064, 457758931, 54956717, 147453535, 13…: [1]",
+        "(2, (44762452, 65556404, 168273731, 181314213, 12343016, 41…: [1]",
+        "(3, (23391385, 9675071, 124092889, 113820058, 85860534, 626…: [1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "999",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[51425487, 80595696, 81630168, 26593064, 88515362, 36066140…",
+       "t": "list",
+       "items": [
+        "51425487",
+        "80595696",
+        "81630168",
+        "26593064",
+        "88515362",
+        "36066140",
+        "7760159",
+        "38214406",
+        "15557499",
+        "115001122",
+        "33791167",
+        "32502390",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "7",
+       "t": "int"
+      },
+      "candidates": {
+       "r": "{(105, 364), (105, 989), (122, 410), (150, 245), (151, 332)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(122, 410)",
+        "(150, 245)",
+        "(151, 332)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(171, 874)",
+        "(188, 518)",
+        "…"
+       ],
+       "ref": 7
+      },
+      "members": {
+       "r": "[999]",
+       "t": "list",
+       "items": [
+        "999"
+       ],
+       "ref": 8
+      },
+      "found": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 9
+      },
+      "s": {
+       "r": "0.5",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "77 44 0.957\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]",
+        "(4, (132873481, 301147309, 178453975, 278009473, 68739952, …: [0]",
+        "(5, (16702524, 127427309, 221148176, 303125612, 6812878, 31…: [0]",
+        "(6, (269877398, 254353642, 94751346, 117778813, 273146369, …: [0]",
+        "(7, (11337330, 135494809, 191733284, 278039577, 42777369, 1…: [0]",
+        "(0, (36814291, 137461500, 16831378, 121724391, 23520807, 15…: [1]",
+        "(1, (88307182, 50825064, 457758931, 54956717, 147453535, 13…: [1]",
+        "(2, (44762452, 65556404, 168273731, 181314213, 12343016, 41…: [1]",
+        "(3, (23391385, 9675071, 124092889, 113820058, 85860534, 626…: [1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "999",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[51425487, 80595696, 81630168, 26593064, 88515362, 36066140…",
+       "t": "list",
+       "items": [
+        "51425487",
+        "80595696",
+        "81630168",
+        "26593064",
+        "88515362",
+        "36066140",
+        "7760159",
+        "38214406",
+        "15557499",
+        "115001122",
+        "33791167",
+        "32502390",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "7",
+       "t": "int"
+      },
+      "candidates": {
+       "r": "{(105, 364), (105, 989), (122, 410), (150, 245), (151, 332)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(122, 410)",
+        "(150, 245)",
+        "(151, 332)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(171, 874)",
+        "(188, 518)",
+        "…"
+       ],
+       "ref": 7
+      },
+      "members": {
+       "r": "[999]",
+       "t": "list",
+       "items": [
+        "999"
+       ],
+       "ref": 8
+      },
+      "found": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 9
+      },
+      "s": {
+       "r": "0.5",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "77 44 0.957\n0.5 0.031\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]",
+        "(4, (132873481, 301147309, 178453975, 278009473, 68739952, …: [0]",
+        "(5, (16702524, 127427309, 221148176, 303125612, 6812878, 31…: [0]",
+        "(6, (269877398, 254353642, 94751346, 117778813, 273146369, …: [0]",
+        "(7, (11337330, 135494809, 191733284, 278039577, 42777369, 1…: [0]",
+        "(0, (36814291, 137461500, 16831378, 121724391, 23520807, 15…: [1]",
+        "(1, (88307182, 50825064, 457758931, 54956717, 147453535, 13…: [1]",
+        "(2, (44762452, 65556404, 168273731, 181314213, 12343016, 41…: [1]",
+        "(3, (23391385, 9675071, 124092889, 113820058, 85860534, 626…: [1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "999",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[51425487, 80595696, 81630168, 26593064, 88515362, 36066140…",
+       "t": "list",
+       "items": [
+        "51425487",
+        "80595696",
+        "81630168",
+        "26593064",
+        "88515362",
+        "36066140",
+        "7760159",
+        "38214406",
+        "15557499",
+        "115001122",
+        "33791167",
+        "32502390",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "7",
+       "t": "int"
+      },
+      "candidates": {
+       "r": "{(105, 364), (105, 989), (122, 410), (150, 245), (151, 332)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(122, 410)",
+        "(150, 245)",
+        "(151, 332)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(171, 874)",
+        "(188, 518)",
+        "…"
+       ],
+       "ref": 7
+      },
+      "members": {
+       "r": "[999]",
+       "t": "list",
+       "items": [
+        "999"
+       ],
+       "ref": 8
+      },
+      "found": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 9
+      },
+      "s": {
+       "r": "0.7",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "77 44 0.957\n0.5 0.031\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]",
+        "(4, (132873481, 301147309, 178453975, 278009473, 68739952, …: [0]",
+        "(5, (16702524, 127427309, 221148176, 303125612, 6812878, 31…: [0]",
+        "(6, (269877398, 254353642, 94751346, 117778813, 273146369, …: [0]",
+        "(7, (11337330, 135494809, 191733284, 278039577, 42777369, 1…: [0]",
+        "(0, (36814291, 137461500, 16831378, 121724391, 23520807, 15…: [1]",
+        "(1, (88307182, 50825064, 457758931, 54956717, 147453535, 13…: [1]",
+        "(2, (44762452, 65556404, 168273731, 181314213, 12343016, 41…: [1]",
+        "(3, (23391385, 9675071, 124092889, 113820058, 85860534, 626…: [1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "999",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[51425487, 80595696, 81630168, 26593064, 88515362, 36066140…",
+       "t": "list",
+       "items": [
+        "51425487",
+        "80595696",
+        "81630168",
+        "26593064",
+        "88515362",
+        "36066140",
+        "7760159",
+        "38214406",
+        "15557499",
+        "115001122",
+        "33791167",
+        "32502390",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "7",
+       "t": "int"
+      },
+      "candidates": {
+       "r": "{(105, 364), (105, 989), (122, 410), (150, 245), (151, 332)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(122, 410)",
+        "(150, 245)",
+        "(151, 332)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(171, 874)",
+        "(188, 518)",
+        "…"
+       ],
+       "ref": 7
+      },
+      "members": {
+       "r": "[999]",
+       "t": "list",
+       "items": [
+        "999"
+       ],
+       "ref": 8
+      },
+      "found": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 9
+      },
+      "s": {
+       "r": "0.7",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "77 44 0.957\n0.5 0.031\n0.7 0.378\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]",
+        "(4, (132873481, 301147309, 178453975, 278009473, 68739952, …: [0]",
+        "(5, (16702524, 127427309, 221148176, 303125612, 6812878, 31…: [0]",
+        "(6, (269877398, 254353642, 94751346, 117778813, 273146369, …: [0]",
+        "(7, (11337330, 135494809, 191733284, 278039577, 42777369, 1…: [0]",
+        "(0, (36814291, 137461500, 16831378, 121724391, 23520807, 15…: [1]",
+        "(1, (88307182, 50825064, 457758931, 54956717, 147453535, 13…: [1]",
+        "(2, (44762452, 65556404, 168273731, 181314213, 12343016, 41…: [1]",
+        "(3, (23391385, 9675071, 124092889, 113820058, 85860534, 626…: [1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "999",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[51425487, 80595696, 81630168, 26593064, 88515362, 36066140…",
+       "t": "list",
+       "items": [
+        "51425487",
+        "80595696",
+        "81630168",
+        "26593064",
+        "88515362",
+        "36066140",
+        "7760159",
+        "38214406",
+        "15557499",
+        "115001122",
+        "33791167",
+        "32502390",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "7",
+       "t": "int"
+      },
+      "candidates": {
+       "r": "{(105, 364), (105, 989), (122, 410), (150, 245), (151, 332)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(122, 410)",
+        "(150, 245)",
+        "(151, 332)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(171, 874)",
+        "(188, 518)",
+        "…"
+       ],
+       "ref": 7
+      },
+      "members": {
+       "r": "[999]",
+       "t": "list",
+       "items": [
+        "999"
+       ],
+       "ref": 8
+      },
+      "found": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 9
+      },
+      "s": {
+       "r": "0.8",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "77 44 0.957\n0.5 0.031\n0.7 0.378\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]",
+        "(4, (132873481, 301147309, 178453975, 278009473, 68739952, …: [0]",
+        "(5, (16702524, 127427309, 221148176, 303125612, 6812878, 31…: [0]",
+        "(6, (269877398, 254353642, 94751346, 117778813, 273146369, …: [0]",
+        "(7, (11337330, 135494809, 191733284, 278039577, 42777369, 1…: [0]",
+        "(0, (36814291, 137461500, 16831378, 121724391, 23520807, 15…: [1]",
+        "(1, (88307182, 50825064, 457758931, 54956717, 147453535, 13…: [1]",
+        "(2, (44762452, 65556404, 168273731, 181314213, 12343016, 41…: [1]",
+        "(3, (23391385, 9675071, 124092889, 113820058, 85860534, 626…: [1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "999",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[51425487, 80595696, 81630168, 26593064, 88515362, 36066140…",
+       "t": "list",
+       "items": [
+        "51425487",
+        "80595696",
+        "81630168",
+        "26593064",
+        "88515362",
+        "36066140",
+        "7760159",
+        "38214406",
+        "15557499",
+        "115001122",
+        "33791167",
+        "32502390",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "7",
+       "t": "int"
+      },
+      "candidates": {
+       "r": "{(105, 364), (105, 989), (122, 410), (150, 245), (151, 332)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(122, 410)",
+        "(150, 245)",
+        "(151, 332)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(171, 874)",
+        "(188, 518)",
+        "…"
+       ],
+       "ref": 7
+      },
+      "members": {
+       "r": "[999]",
+       "t": "list",
+       "items": [
+        "999"
+       ],
+       "ref": 8
+      },
+      "found": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 9
+      },
+      "s": {
+       "r": "0.8",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "77 44 0.957\n0.5 0.031\n0.7 0.378\n0.8 0.77\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]",
+        "(4, (132873481, 301147309, 178453975, 278009473, 68739952, …: [0]",
+        "(5, (16702524, 127427309, 221148176, 303125612, 6812878, 31…: [0]",
+        "(6, (269877398, 254353642, 94751346, 117778813, 273146369, …: [0]",
+        "(7, (11337330, 135494809, 191733284, 278039577, 42777369, 1…: [0]",
+        "(0, (36814291, 137461500, 16831378, 121724391, 23520807, 15…: [1]",
+        "(1, (88307182, 50825064, 457758931, 54956717, 147453535, 13…: [1]",
+        "(2, (44762452, 65556404, 168273731, 181314213, 12343016, 41…: [1]",
+        "(3, (23391385, 9675071, 124092889, 113820058, 85860534, 626…: [1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "999",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[51425487, 80595696, 81630168, 26593064, 88515362, 36066140…",
+       "t": "list",
+       "items": [
+        "51425487",
+        "80595696",
+        "81630168",
+        "26593064",
+        "88515362",
+        "36066140",
+        "7760159",
+        "38214406",
+        "15557499",
+        "115001122",
+        "33791167",
+        "32502390",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "7",
+       "t": "int"
+      },
+      "candidates": {
+       "r": "{(105, 364), (105, 989), (122, 410), (150, 245), (151, 332)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(122, 410)",
+        "(150, 245)",
+        "(151, 332)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(171, 874)",
+        "(188, 518)",
+        "…"
+       ],
+       "ref": 7
+      },
+      "members": {
+       "r": "[999]",
+       "t": "list",
+       "items": [
+        "999"
+       ],
+       "ref": 8
+      },
+      "found": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 9
+      },
+      "s": {
+       "r": "0.9",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "77 44 0.957\n0.5 0.031\n0.7 0.378\n0.8 0.77\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "make_reviews": {
+       "r": "make_reviews",
+       "t": "function"
+      },
+      "reviews": {
+       "r": "['Not bad for the price. The weight is not fragile at all.'…",
+       "t": "list",
+       "items": [
+        "'Not bad for the price. The weight is not fragile at all.'",
+        "'exactly what i needed. it does the job. the coffee is fant…",
+        "'The back support is acceptable. Delivery took 16 days.'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "normalize": {
+       "r": "normalize",
+       "t": "function"
+      },
+      "shingles": {
+       "r": "shingles",
+       "t": "function"
+      },
+      "jaccard": {
+       "r": "jaccard",
+       "t": "function"
+      },
+      "S": {
+       "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+       "t": "list",
+       "items": [
+        "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+        "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+        "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "near": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "NUM": {
+       "r": "64",
+       "t": "int"
+      },
+      "minhash": {
+       "r": "minhash",
+       "t": "function"
+      },
+      "signatures": {
+       "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+       "t": "list",
+       "table": {
+        "name": "list 1000×64",
+        "cols": [],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "232885581",
+          "285940784",
+          "56333290",
+          "19828193",
+          "211303178",
+          "17964222"
+         ],
+         [
+          "36814291",
+          "137461500",
+          "16831378",
+          "121724391",
+          "23520807",
+          "153866067"
+         ],
+         [
+          "18211076",
+          "110243080",
+          "202392496",
+          "29127969",
+          "141381434",
+          "60612904"
+         ],
+         [
+          "67272336",
+          "177880353",
+          "81630168",
+          "218566276",
+          "125880684",
+          "145734645"
+         ],
+         [
+          "4672153",
+          "140165182",
+          "58481037",
+          "31637716",
+          "11145560",
+          "6421467"
+         ],
+         [
+          "113763292",
+          "101415254",
+          "268688415",
+          "111309430",
+          "13754051",
+          "93399296"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       },
+       "ref": 4
+      },
+      "defaultdict": {
+       "r": "defaultdict",
+       "t": "class"
+      },
+      "BANDS": {
+       "r": "8",
+       "t": "int"
+      },
+      "ROWS": {
+       "r": "8",
+       "t": "int"
+      },
+      "buckets": {
+       "r": "defaultdict(<class 'list'>, {(0, (232885581, 285940784, 563…",
+       "t": "defaultdict",
+       "items": [
+        "(0, (232885581, 285940784, 56333290, 19828193, 211303178, 1…: [0]",
+        "(1, (53074203, 22857488, 9387611, 120809942, 124636334, 103…: [0]",
+        "(2, (32377975, 56189832, 69265206, 90871892, 88392620, 2298…: [0]",
+        "(3, (284607121, 249971481, 72373732, 47609216, 27825981, 32…: [0]",
+        "(4, (132873481, 301147309, 178453975, 278009473, 68739952, …: [0]",
+        "(5, (16702524, 127427309, 221148176, 303125612, 6812878, 31…: [0]",
+        "(6, (269877398, 254353642, 94751346, 117778813, 273146369, …: [0]",
+        "(7, (11337330, 135494809, 191733284, 278039577, 42777369, 1…: [0]",
+        "(0, (36814291, 137461500, 16831378, 121724391, 23520807, 15…: [1]",
+        "(1, (88307182, 50825064, 457758931, 54956717, 147453535, 13…: [1]",
+        "(2, (44762452, 65556404, 168273731, 181314213, 12343016, 41…: [1]",
+        "(3, (23391385, 9675071, 124092889, 113820058, 85860534, 626…: [1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "idx": {
+       "r": "999",
+       "t": "int"
+      },
+      "sig": {
+       "r": "[51425487, 80595696, 81630168, 26593064, 88515362, 36066140…",
+       "t": "list",
+       "items": [
+        "51425487",
+        "80595696",
+        "81630168",
+        "26593064",
+        "88515362",
+        "36066140",
+        "7760159",
+        "38214406",
+        "15557499",
+        "115001122",
+        "33791167",
+        "32502390",
+        "…"
+       ],
+       "ref": 6
+      },
+      "b": {
+       "r": "7",
+       "t": "int"
+      },
+      "candidates": {
+       "r": "{(105, 364), (105, 989), (122, 410), (150, 245), (151, 332)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(122, 410)",
+        "(150, 245)",
+        "(151, 332)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(171, 874)",
+        "(188, 518)",
+        "…"
+       ],
+       "ref": 7
+      },
+      "members": {
+       "r": "[999]",
+       "t": "list",
+       "items": [
+        "999"
+       ],
+       "ref": 8
+      },
+      "found": {
+       "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+       "t": "set",
+       "items": [
+        "(105, 364)",
+        "(105, 989)",
+        "(151, 372)",
+        "(151, 483)",
+        "(151, 694)",
+        "(151, 730)",
+        "(151, 857)",
+        "(188, 518)",
+        "(200, 403)",
+        "(200, 703)",
+        "(24, 426)",
+        "(258, 370)",
+        "…"
+       ],
+       "ref": 9
+      },
+      "s": {
+       "r": "0.9",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "77 44 0.957\n0.5 0.031\n0.7 0.378\n0.8 0.77\n0.9 0.989\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "combinations": {
+     "r": "combinations",
+     "t": "class"
+    },
+    "make_reviews": {
+     "r": "make_reviews",
+     "t": "function"
+    },
+    "reviews": {
+     "r": "['Not bad for the price. The weight is not fragile at all.'…",
+     "t": "list",
+     "items": [
+      "'Not bad for the price. The weight is not fragile at all.'",
+      "'exactly what i needed. it does the job. the coffee is fant…",
+      "'The back support is acceptable. Delivery took 16 days.'",
+      "…"
+     ],
+     "ref": 1
+    },
+    "normalize": {
+     "r": "normalize",
+     "t": "function"
+    },
+    "shingles": {
+     "r": "shingles",
+     "t": "function"
+    },
+    "jaccard": {
+     "r": "jaccard",
+     "t": "function"
+    },
+    "S": {
+     "r": "[{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' n…",
+     "t": "list",
+     "items": [
+      "{' all.', ' at a', ' bad ', ' for ', ' frag', ' is n', ' no…",
+      "{' coff', ' does', ' fant', ' i ne', ' is f', ' it d', ' jo…",
+      "{' 16 d', ' acce', ' back', ' days', ' deli', ' is a', ' su…",
+      "…"
+     ],
+     "ref": 2
+    },
+    "near": {
+     "r": "{(105, 364), (105, 989), (151, 372), (151, 483), (151, 694)…",
+     "t": "set",
+     "items": [
+      "(105, 364)",
+      "(105, 989)",
+      "(151, 372)",
+      "(151, 483)",
+      "(151, 694)",
+      "(151, 730)",
+      "(151, 857)",
+      "(188, 518)",
+      "(200, 403)",
+      "(200, 703)",
+      "(24, 426)",
+      "(258, 370)",
+      "…"
+     ],
+     "ref": 3
+    },
+    "NUM": {
+     "r": "64",
+     "t": "int"
+    },
+    "minhash": {
+     "r": "minhash",
+     "t": "function"
+    },
+    "signatures": {
+     "r": "[[232885581, 285940784, 56333290, 19828193, 211303178, 1796…",
+     "t": "list",
+     "table": {
+      "name": "list 1000×64",
+      "cols": [],
+      "index": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "4",
+       "5"
+      ],
+      "rows": [
+       [
+        "232885581",
+        "285940784",
+        "56333290",
+        "19828193",
+        "211303178",
+        "17964222"
+       ],
+       [
+        "36814291",
+        "137461500",
+        "16831378",
+        "121724391",
+        "23520807",
+        "153866067"
+       ],
+       [
+        "18211076",
+        "110243080",
+        "202392496",
+        "29127969",
+        "141381434",
+        "60612904"
+       ],
+       [
+        "67272336",
+        "177880353",
+        "81630168",
+        "218566276",
+        "125880684",
+        "145734645"
+       ],
+       [
+        "4672153",
+        "140165182",
+        "58481037",
+        "31637716",
+        "11145560",
+        "6421467"
+       ],
+       [
+        "113763292",
+        "101415254",
+        "268688415",
+        "111309430",
+        "13754051",
+        "93399296"
+       ]
+      ],
+      "more": true,
+      "wide": true
+     },
+     "ref": 4
+    }
+   }
+  }
+ ]
+}

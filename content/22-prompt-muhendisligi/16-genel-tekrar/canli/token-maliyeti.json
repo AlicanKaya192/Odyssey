@@ -1,0 +1,2669 @@
+{
+ "paths": [
+  "22-prompt-muhendisligi/16-genel-tekrar/exercises/bounded-agent"
+ ],
+ "code": [
+  "from llm_client import count_message_tokens",
+  "from shop_data import LABELS, TICKETS",
+  "",
+  "CLASSIFY = \"Answer with one word: \" + \", \".join(LABELS) + \".\"",
+  "SYSTEM = (\"You are the support assistant of an outdoor shop. Answer in at most \"",
+  "          \"two sentences, only from the order data you are given. Never promise \"",
+  "          \"a refund, a delivery date or a discount.\")",
+  "",
+  "fixed = total = 0",
+  "for ticket in TICKETS:",
+  "    answer_prompt = \"Order data: none\\n\\nCustomer: \" + ticket[\"text\"]",
+  "    for system, user in [(CLASSIFY, ticket[\"text\"]), (SYSTEM, answer_prompt)]:",
+  "        total += count_message_tokens([{\"role\": \"system\", \"content\": system},",
+  "                                       {\"role\": \"user\", \"content\": user}])",
+  "        fixed += count_message_tokens([{\"role\": \"system\", \"content\": system}])",
+  "print(f\"{len(TICKETS)} messages, {2 * len(TICKETS)} calls, {total} input tokens\")",
+  "print(f\"fixed system part {fixed} ({fixed / total:.0%})\")"
+ ],
+ "fold": 3,
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`count_message_tokens` içe aktarılır.",
+    "en": "`count_message_tokens` is imported."
+   },
+   "why": {
+    "tr": "Bir mesaj listesinin kaç giriş tokeni tutacağını sayan basit bir sayaçtır. Gerçek sayaçlar modele göre farklı sayar; burada yalnızca karşılaştırma için kullanılıyor.",
+    "en": "It is a simple counter of how many input tokens a list of messages will use. Real counters count differently for each model; here it is only used for comparison."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`LABELS` ve `TICKETS` içe aktarılır: 5 kategori ve 40 destek mesajı.",
+    "en": "`LABELS` and `TICKETS` are imported: 5 categories and 40 support messages."
+   },
+   "why": {
+    "tr": "Kategoriler: `shipping`, `returns`, `refunds`, `warranty`, `payment`. Her mesaj bir sözlüktür: numarası ve metni (`text`) var.",
+    "en": "The categories are `shipping`, `returns`, `refunds`, `warranty` and `payment`. Each message is a dictionary with a number and a text (`text`)."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`CLASSIFY`, sınıflandırma çağrısının sistem mesajı olur: \"Answer with one word: shipping, returns, ...\".",
+    "en": "`CLASSIFY` becomes the system message of the classification call: \"Answer with one word: shipping, returns, ...\"."
+   },
+   "why": {
+    "tr": "Sistem mesajı, modele her çağrıda baştan verilen sabit talimattır. Modelden yalnızca kategori adını söylemesi isteniyor.",
+    "en": "The system message is the fixed instruction given to the model at the start of every call. The model is asked to say just the category name."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`SYSTEM`, cevap çağrısının sistem mesajı olur: asistanın rolü ve kuralları.",
+    "en": "`SYSTEM` becomes the system message of the answering call: the assistant's role and rules."
+   },
+   "why": {
+    "tr": "Üç satıra yazılmış tek bir metindir. Asistan en çok iki cümleyle, yalnızca verilen sipariş bilgisinden cevap verecek ve iade, teslim tarihi ya da indirim sözü vermeyecek.",
+    "en": "It is a single text written over three lines. The assistant answers in at most two sentences, only from the order data it is given, and promises no refund, delivery date or discount."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`fixed` ve `total` ikisi de 0 olur.",
+    "en": "`fixed` and `total` both become 0."
+   },
+   "why": {
+    "tr": "`total` bütün çağrıların giriş tokenlerini, `fixed` bunların içinde her çağrıda aynen tekrarlanan sistem mesajı kısmını sayacak.",
+    "en": "`total` will count the input tokens of all calls; `fixed` will count the part of them that is the system message repeated unchanged in every call."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "Döngü ilk mesajla başlar: \"My parcel should have arrived on Monday. Where is it?\"",
+    "en": "The loop starts with the first message: \"My parcel should have arrived on Monday. Where is it?\""
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`answer_prompt`, cevap çağrısının kullanıcı mesajı olur: \"Order data: none\" ve müşterinin metni.",
+    "en": "`answer_prompt` becomes the user message of the answering call: \"Order data: none\" followed by the customer's text."
+   },
+   "why": {
+    "tr": "Gerçek asistanda sipariş bilgisi buraya konurdu; bu hesapta \"none\" yazıldı.",
+    "en": "In the real assistant the order data would go here; in this count it says \"none\"."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "İç döngü ilk turda: sistem mesajı `CLASSIFY`, kullanıcı mesajı müşterinin metnidir. Bu sınıflandırma çağrısıdır.",
+    "en": "First pass of the inner loop: the system message is `CLASSIFY` and the user message is the customer's text. This is the classification call."
+   },
+   "why": {
+    "tr": "Her mesaj için iki çağrı yapılır: önce sınıflandırma, sonra cevap. İç döngü bu iki çağrıyı sırayla gezer.",
+    "en": "Two calls are made for every message: first classification, then the answer. The inner loop goes through these two calls in turn."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`total` 48 olur: bu çağrı sistem ve kullanıcı mesajıyla birlikte 48 giriş tokeni tutuyor.",
+    "en": "`total` becomes 48: with its system and user message this call uses 48 input tokens."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`fixed` 27 olur: bu 48 tokenin 27'si yalnızca sistem mesajı.",
+    "en": "`fixed` becomes 27: 27 of those 48 tokens are the system message alone."
+   },
+   "why": {
+    "tr": "Sistem mesajı müşteri ne yazarsa yazsın aynı kalır; her çağrıda yeniden sayılır.",
+    "en": "The system message stays the same whatever the customer writes; it is counted again on every call."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "İç döngü ikinci turda: sistem mesajı `SYSTEM`, kullanıcı mesajı `answer_prompt`. Bu cevap çağrısıdır.",
+    "en": "Second pass of the inner loop: the system message is `SYSTEM` and the user message is `answer_prompt`. This is the answering call."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`total` 135 olur: cevap çağrısı 87 giriş tokeni ekledi.",
+    "en": "`total` becomes 135: the answering call added 87 input tokens."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`fixed` 85 olur: bu çağrının sistem mesajı 58 token.",
+    "en": "`fixed` becomes 85: the system message of this call is 58 tokens."
+   },
+   "why": {
+    "tr": "Cevap çağrısının sistem mesajı daha uzun olduğu için sabit pay da daha büyük.",
+    "en": "The answering call's system message is longer, so its fixed share is larger too."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "İç döngünün iki turu bitti.",
+    "en": "The two passes of the inner loop are done."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "Döngü ikinci mesaja geçer: \"How do I send back a jacket that is too small?\"",
+    "en": "The loop moves on to the second message: \"How do I send back a jacket that is too small?\""
+   },
+   "why": {
+    "tr": "Bu mesaj da aynı iki çağrıdan geçer. Atlanan adımlar bu mesajın iç döngüsüdür.",
+    "en": "This message goes through the same two calls. The skipped steps are this message's inner loop."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     10,
+     11,
+     12
+    ],
+    "q": {
+     "tr": "İlk mesajın iki çağrısı bitti. Şimdi hangi satır çalışır?",
+     "en": "The first message's two calls are done. Which line runs now?"
+    },
+    "explain": {
+     "tr": "İç döngü iki turu da tamamladı. Bir sonraki iş, dış döngünün başına (10. satır) dönüp ikinci mesajı almaktır; 11. satır ondan sonra gelir.",
+     "en": "The inner loop has finished both passes. The next job is to go back to the top of the outer loop (line 10) and take the second message; line 11 comes after that."
+    }
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`answer_prompt` ikinci mesajın metniyle yeniden kurulur.",
+    "en": "`answer_prompt` is built again with the second message's text."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`total` 180 olur: ikinci mesajın sınıflandırma çağrısı 45 token ekledi.",
+    "en": "`total` becomes 180: the second message's classification call added 45 tokens."
+   },
+   "why": {
+    "tr": "Müşterinin metni değişti, ama bu çağrının sistem mesajı (`CLASSIFY`) hâlâ aynı.",
+    "en": "The customer's text changed, but this call's system message (`CLASSIFY`) is still the same."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`fixed` 112 olur: yine 27 token eklendi.",
+    "en": "`fixed` becomes 112: 27 more tokens were added again."
+   },
+   "why": {
+    "tr": "Sistem mesajının payı mesajdan mesaja değişmez. Bunun sonraki adımları atlandı.",
+    "en": "The share of the system message does not change from message to message. The steps after this are skipped."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "Üçüncü mesaja geçilir. İkinci mesajın iki çağrısı da bitti: `total` 264, `fixed` 170.",
+    "en": "The loop moves on to the third message. Both calls of the second message are done: `total` is 264 and `fixed` is 170."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`answer_prompt` üçüncü mesaj için kurulur.",
+    "en": "`answer_prompt` is built for the third message."
+   },
+   "why": {
+    "tr": "Kalan 37 mesaj da aynı şekilde sayılır; araya giren 456 adım atlandı.",
+    "en": "The remaining 37 messages are counted the same way; the 456 steps in between are skipped."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "Ekrana `40 messages, 80 calls, 5054 input tokens` yazılır.",
+    "en": "`40 messages, 80 calls, 5054 input tokens` is printed."
+   },
+   "why": {
+    "tr": "Her mesaj için iki çağrı olduğundan 40 mesaj 80 çağrı eder. Döngü sonunda `fixed` 3400, `total` 5054.",
+    "en": "With two calls per message, 40 messages make 80 calls. At the end of the loop `fixed` is 3400 and `total` is 5054."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "Ekrana `fixed system part 3400 (67%)` yazılır.",
+    "en": "`fixed system part 3400 (67%)` is printed."
+   },
+   "why": {
+    "tr": "5054 tokenin 3400'ü, yani üçte ikisi, her çağrıda aynen tekrarlanan sistem mesajı. Müşterinin yazdığı kısım yaklaşık üçte bir (1654 token). Sistem mesajındaki gereksiz her cümle 80 kez ödenir.",
+    "en": "3400 of the 5054 tokens, two thirds, are the system message repeated unchanged on every call. What the customer wrote is about one third (1654 tokens). Every unneeded sentence in the system message is paid for 80 times."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "fixed system part 3400 (67%)",
+     "fixed system part 1700 (33%)",
+     "fixed system part 5054 (100%)"
+    ],
+    "q": {
+     "tr": "Giriş tokenlerinin ne kadarı her çağrıda aynen tekrarlanan sistem mesajına gider?",
+     "en": "How much of the input tokens goes to the system message repeated unchanged on every call?"
+    },
+    "explain": {
+     "tr": "Sistem mesajı 80 çağrının her birine yeniden eklenir ve her seferinde sayılır. Müşterinin metni ise her çağrıda küçük bir parça. Sonuç 3400 token, yani yüzde 67.",
+     "en": "The system message is added to each of the 80 calls and counted every time, while the customer's text is a small part of each call. The result is 3400 tokens, 67 percent."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "CLASSIFY": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "CLASSIFY": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "CLASSIFY": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "fixed": {
+       "r": "0",
+       "t": "int"
+      },
+      "total": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "CLASSIFY": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "fixed": {
+       "r": "0",
+       "t": "int"
+      },
+      "total": {
+       "r": "0",
+       "t": "int"
+      },
+      "ticket": {
+       "r": "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+       "t": "dict",
+       "items": [
+        "'id': 1",
+        "'text': 'My parcel should have arrived on Monday. Where is it?'",
+        "'label': 'shipping'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "CLASSIFY": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "fixed": {
+       "r": "0",
+       "t": "int"
+      },
+      "total": {
+       "r": "0",
+       "t": "int"
+      },
+      "ticket": {
+       "r": "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+       "t": "dict",
+       "items": [
+        "'id': 1",
+        "'text': 'My parcel should have arrived on Monday. Where is it?'",
+        "'label': 'shipping'"
+       ],
+       "ref": 3
+      },
+      "answer_prompt": {
+       "r": "'Order data: none\\n\\nCustomer: My parcel should have arrive…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "CLASSIFY": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "fixed": {
+       "r": "0",
+       "t": "int"
+      },
+      "total": {
+       "r": "0",
+       "t": "int"
+      },
+      "ticket": {
+       "r": "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+       "t": "dict",
+       "items": [
+        "'id': 1",
+        "'text': 'My parcel should have arrived on Monday. Where is it?'",
+        "'label': 'shipping'"
+       ],
+       "ref": 3
+      },
+      "answer_prompt": {
+       "r": "'Order data: none\\n\\nCustomer: My parcel should have arrive…",
+       "t": "str"
+      },
+      "system": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "user": {
+       "r": "'My parcel should have arrived on Monday. Where is it?'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "CLASSIFY": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "fixed": {
+       "r": "0",
+       "t": "int"
+      },
+      "total": {
+       "r": "48",
+       "t": "int"
+      },
+      "ticket": {
+       "r": "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+       "t": "dict",
+       "items": [
+        "'id': 1",
+        "'text': 'My parcel should have arrived on Monday. Where is it?'",
+        "'label': 'shipping'"
+       ],
+       "ref": 3
+      },
+      "answer_prompt": {
+       "r": "'Order data: none\\n\\nCustomer: My parcel should have arrive…",
+       "t": "str"
+      },
+      "system": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "user": {
+       "r": "'My parcel should have arrived on Monday. Where is it?'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "CLASSIFY": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "fixed": {
+       "r": "27",
+       "t": "int"
+      },
+      "total": {
+       "r": "48",
+       "t": "int"
+      },
+      "ticket": {
+       "r": "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+       "t": "dict",
+       "items": [
+        "'id': 1",
+        "'text': 'My parcel should have arrived on Monday. Where is it?'",
+        "'label': 'shipping'"
+       ],
+       "ref": 3
+      },
+      "answer_prompt": {
+       "r": "'Order data: none\\n\\nCustomer: My parcel should have arrive…",
+       "t": "str"
+      },
+      "system": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "user": {
+       "r": "'My parcel should have arrived on Monday. Where is it?'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "CLASSIFY": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "fixed": {
+       "r": "27",
+       "t": "int"
+      },
+      "total": {
+       "r": "48",
+       "t": "int"
+      },
+      "ticket": {
+       "r": "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+       "t": "dict",
+       "items": [
+        "'id': 1",
+        "'text': 'My parcel should have arrived on Monday. Where is it?'",
+        "'label': 'shipping'"
+       ],
+       "ref": 3
+      },
+      "answer_prompt": {
+       "r": "'Order data: none\\n\\nCustomer: My parcel should have arrive…",
+       "t": "str"
+      },
+      "system": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "user": {
+       "r": "'Order data: none\\n\\nCustomer: My parcel should have arrive…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "CLASSIFY": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "fixed": {
+       "r": "27",
+       "t": "int"
+      },
+      "total": {
+       "r": "135",
+       "t": "int"
+      },
+      "ticket": {
+       "r": "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+       "t": "dict",
+       "items": [
+        "'id': 1",
+        "'text': 'My parcel should have arrived on Monday. Where is it?'",
+        "'label': 'shipping'"
+       ],
+       "ref": 3
+      },
+      "answer_prompt": {
+       "r": "'Order data: none\\n\\nCustomer: My parcel should have arrive…",
+       "t": "str"
+      },
+      "system": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "user": {
+       "r": "'Order data: none\\n\\nCustomer: My parcel should have arrive…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "CLASSIFY": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "fixed": {
+       "r": "85",
+       "t": "int"
+      },
+      "total": {
+       "r": "135",
+       "t": "int"
+      },
+      "ticket": {
+       "r": "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+       "t": "dict",
+       "items": [
+        "'id': 1",
+        "'text': 'My parcel should have arrived on Monday. Where is it?'",
+        "'label': 'shipping'"
+       ],
+       "ref": 3
+      },
+      "answer_prompt": {
+       "r": "'Order data: none\\n\\nCustomer: My parcel should have arrive…",
+       "t": "str"
+      },
+      "system": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "user": {
+       "r": "'Order data: none\\n\\nCustomer: My parcel should have arrive…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "CLASSIFY": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "fixed": {
+       "r": "85",
+       "t": "int"
+      },
+      "total": {
+       "r": "135",
+       "t": "int"
+      },
+      "ticket": {
+       "r": "{'id': 1, 'text': 'My parcel should have arrived on Monday.…",
+       "t": "dict",
+       "items": [
+        "'id': 1",
+        "'text': 'My parcel should have arrived on Monday. Where is it?'",
+        "'label': 'shipping'"
+       ],
+       "ref": 3
+      },
+      "answer_prompt": {
+       "r": "'Order data: none\\n\\nCustomer: My parcel should have arrive…",
+       "t": "str"
+      },
+      "system": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "user": {
+       "r": "'Order data: none\\n\\nCustomer: My parcel should have arrive…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "CLASSIFY": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "fixed": {
+       "r": "85",
+       "t": "int"
+      },
+      "total": {
+       "r": "135",
+       "t": "int"
+      },
+      "ticket": {
+       "r": "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+       "t": "dict",
+       "items": [
+        "'id': 2",
+        "'text': 'How do I send back a jacket that is too small?'",
+        "'label': 'returns'"
+       ],
+       "ref": 3
+      },
+      "answer_prompt": {
+       "r": "'Order data: none\\n\\nCustomer: My parcel should have arrive…",
+       "t": "str"
+      },
+      "system": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "user": {
+       "r": "'Order data: none\\n\\nCustomer: My parcel should have arrive…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "CLASSIFY": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "fixed": {
+       "r": "85",
+       "t": "int"
+      },
+      "total": {
+       "r": "135",
+       "t": "int"
+      },
+      "ticket": {
+       "r": "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+       "t": "dict",
+       "items": [
+        "'id': 2",
+        "'text': 'How do I send back a jacket that is too small?'",
+        "'label': 'returns'"
+       ],
+       "ref": 3
+      },
+      "answer_prompt": {
+       "r": "'Order data: none\\n\\nCustomer: How do I send back a jacket …",
+       "t": "str"
+      },
+      "system": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "user": {
+       "r": "'Order data: none\\n\\nCustomer: My parcel should have arrive…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "skipped": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "CLASSIFY": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "fixed": {
+       "r": "85",
+       "t": "int"
+      },
+      "total": {
+       "r": "180",
+       "t": "int"
+      },
+      "ticket": {
+       "r": "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+       "t": "dict",
+       "items": [
+        "'id': 2",
+        "'text': 'How do I send back a jacket that is too small?'",
+        "'label': 'returns'"
+       ],
+       "ref": 3
+      },
+      "answer_prompt": {
+       "r": "'Order data: none\\n\\nCustomer: How do I send back a jacket …",
+       "t": "str"
+      },
+      "system": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "user": {
+       "r": "'How do I send back a jacket that is too small?'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "CLASSIFY": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "fixed": {
+       "r": "112",
+       "t": "int"
+      },
+      "total": {
+       "r": "180",
+       "t": "int"
+      },
+      "ticket": {
+       "r": "{'id': 2, 'text': 'How do I send back a jacket that is too …",
+       "t": "dict",
+       "items": [
+        "'id': 2",
+        "'text': 'How do I send back a jacket that is too small?'",
+        "'label': 'returns'"
+       ],
+       "ref": 3
+      },
+      "answer_prompt": {
+       "r": "'Order data: none\\n\\nCustomer: How do I send back a jacket …",
+       "t": "str"
+      },
+      "system": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "user": {
+       "r": "'How do I send back a jacket that is too small?'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "skipped": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "CLASSIFY": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "fixed": {
+       "r": "170",
+       "t": "int"
+      },
+      "total": {
+       "r": "264",
+       "t": "int"
+      },
+      "ticket": {
+       "r": "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+       "t": "dict",
+       "items": [
+        "'id': 3",
+        "'text': 'I returned my order two weeks ago and still have no money …",
+        "'label': 'refunds'"
+       ],
+       "ref": 3
+      },
+      "answer_prompt": {
+       "r": "'Order data: none\\n\\nCustomer: How do I send back a jacket …",
+       "t": "str"
+      },
+      "system": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "user": {
+       "r": "'Order data: none\\n\\nCustomer: How do I send back a jacket …",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "CLASSIFY": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "fixed": {
+       "r": "170",
+       "t": "int"
+      },
+      "total": {
+       "r": "264",
+       "t": "int"
+      },
+      "ticket": {
+       "r": "{'id': 3, 'text': 'I returned my order two weeks ago and st…",
+       "t": "dict",
+       "items": [
+        "'id': 3",
+        "'text': 'I returned my order two weeks ago and still have no money …",
+        "'label': 'refunds'"
+       ],
+       "ref": 3
+      },
+      "answer_prompt": {
+       "r": "'Order data: none\\n\\nCustomer: I returned my order two week…",
+       "t": "str"
+      },
+      "system": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "user": {
+       "r": "'Order data: none\\n\\nCustomer: How do I send back a jacket …",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "skipped": 456,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "CLASSIFY": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "fixed": {
+       "r": "3400",
+       "t": "int"
+      },
+      "total": {
+       "r": "5054",
+       "t": "int"
+      },
+      "ticket": {
+       "r": "{'id': 40, 'text': 'Why is there a pending charge on my car…",
+       "t": "dict",
+       "items": [
+        "'id': 40",
+        "'text': 'Why is there a pending charge on my card?'",
+        "'label': 'payment'"
+       ],
+       "ref": 3
+      },
+      "answer_prompt": {
+       "r": "'Order data: none\\n\\nCustomer: Why is there a pending charg…",
+       "t": "str"
+      },
+      "system": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "user": {
+       "r": "'Order data: none\\n\\nCustomer: Why is there a pending charg…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "40 messages, 80 calls, 5054 input tokens\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count_message_tokens": {
+       "r": "count_message_tokens",
+       "t": "function"
+      },
+      "LABELS": {
+       "r": "['shipping', 'returns', 'refunds', 'warranty', 'payment']",
+       "t": "list",
+       "items": [
+        "'shipping'",
+        "'returns'",
+        "'refunds'",
+        "'warranty'",
+        "'payment'"
+       ],
+       "ref": 1
+      },
+      "TICKETS": {
+       "r": "[{'id': 1, 'text': 'My parcel should have arrived on Monday…",
+       "t": "list",
+       "table": {
+        "name": "list 40×3",
+        "cols": [
+         "id",
+         "text",
+         "label"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "1",
+          "'My parcel should have arrived on Monday. Where is it?'",
+          "'shipping'"
+         ],
+         [
+          "2",
+          "'How do I send back a jacket that is too small?'",
+          "'returns'"
+         ],
+         [
+          "3",
+          "'I returned my order two weeks ago and still have no money …",
+          "'refunds'"
+         ],
+         [
+          "4",
+          "'The zip of my tent broke after one year.'",
+          "'warranty'"
+         ],
+         [
+          "5",
+          "'Can I pay in three instalments?'",
+          "'payment'"
+         ],
+         [
+          "6",
+          "'The tracking page has not changed for four days.'",
+          "'shipping'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "CLASSIFY": {
+       "r": "'Answer with one word: shipping, returns, refunds, warranty…",
+       "t": "str"
+      },
+      "SYSTEM": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "fixed": {
+       "r": "3400",
+       "t": "int"
+      },
+      "total": {
+       "r": "5054",
+       "t": "int"
+      },
+      "ticket": {
+       "r": "{'id': 40, 'text': 'Why is there a pending charge on my car…",
+       "t": "dict",
+       "items": [
+        "'id': 40",
+        "'text': 'Why is there a pending charge on my card?'",
+        "'label': 'payment'"
+       ],
+       "ref": 3
+      },
+      "answer_prompt": {
+       "r": "'Order data: none\\n\\nCustomer: Why is there a pending charg…",
+       "t": "str"
+      },
+      "system": {
+       "r": "'You are the support assistant of an outdoor shop. Answer i…",
+       "t": "str"
+      },
+      "user": {
+       "r": "'Order data: none\\n\\nCustomer: Why is there a pending charg…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "40 messages, 80 calls, 5054 input tokens\nfixed system part 3400 (67%)\n"
+  }
+ ]
+}

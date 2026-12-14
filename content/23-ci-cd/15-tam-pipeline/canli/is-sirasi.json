@@ -1,0 +1,1967 @@
+{
+ "code": [
+  "jobs = {",
+  "    \"lint\": (1, []),",
+  "    \"test\": (4, [\"lint\"]),",
+  "    \"build\": (1, [\"test\"]),",
+  "    \"ci-ok\": (0, [\"lint\", \"test\", \"build\"]),",
+  "    \"release\": (1, [\"ci-ok\"]),",
+  "}",
+  "",
+  "",
+  "def finish(name):",
+  "    minutes, needs = jobs[name]",
+  "    return minutes + max((finish(n) for n in needs), default=0)",
+  "",
+  "",
+  "for name in jobs:",
+  "    print(f\"{name:<8} done at minute {finish(name)}\")",
+  "",
+  "jobs[\"test\"] = (4, [])",
+  "print(\"test without lint first:\", finish(\"release\"))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`jobs` beş işi anlatan bir sözlük olur: her işin adı, sürdüğü dakika ve bağlı olduğu işlerin listesi.",
+    "en": "`jobs` becomes a dictionary describing five jobs: each job's name, the minutes it takes and the list of jobs it depends on."
+   },
+   "why": {
+    "tr": "`\"test\": (4, [\"lint\"])` şu demek: `test` 4 dakika sürer ve `lint` bitmeden başlayamaz. Bu liste iş akışındaki `needs` satırına denk gelir.",
+    "en": "`\"test\": (4, [\"lint\"])` means: `test` takes 4 minutes and cannot start before `lint` is done. This list matches the `needs` line in the workflow file."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`finish` fonksiyonu tanımlanır; henüz çalışmaz.",
+    "en": "The `finish` function is defined; it does not run yet."
+   },
+   "why": {
+    "tr": "Bir işin hattın başından itibaren kaçıncı dakikada biteceğini hesaplayacak. Bunu yaparken bağlı olduğu işler için kendini yeniden çağırır (özyineleme).",
+    "en": "It will work out at which minute from the start of the pipeline a job finishes. To do that it calls itself for the jobs this job depends on (recursion)."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Döngü ilk işle başlar: `name` `'lint'` olur.",
+    "en": "The loop starts with the first job: `name` is `'lint'`."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`print` satırı çalışır; önce içindeki `finish('lint')` çağrısı hesaplanır.",
+    "en": "The `print` line runs; first the call `finish('lint')` inside it is worked out."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`finish` içinde `minutes` 1, `needs` boş liste olur.",
+    "en": "Inside `finish`, `minutes` is 1 and `needs` is an empty list."
+   },
+   "why": {
+    "tr": "`lint` hiçbir işe bağlı değil, o yüzden bekleyeceği bir şey yok.",
+    "en": "`lint` does not depend on any job, so there is nothing to wait for."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`return` satırı çalışmaya başlar: `max(...)` bağlı olunan işlerin bitiş dakikalarına bakar.",
+    "en": "The `return` line starts to run: `max(...)` looks at the finish minutes of the jobs depended on."
+   },
+   "why": {
+    "tr": "Liste boş olduğu için `max` hata vermesin diye `default=0` verilmiş: bekleme 0 dakika.",
+    "en": "The list is empty, so `default=0` is given to keep `max` from failing: the wait is 0 minutes."
+   }
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "what": {
+    "tr": "`finish('lint')` 1 döndürür: 1 + 0. Ekrana `lint     done at minute 1` yazılır.",
+    "en": "`finish('lint')` returns 1: 1 + 0. `lint     done at minute 1` is printed."
+   },
+   "why": {
+    "tr": "Bağımlılığı olmayan iş, kendi süresi kadar sürede biter.",
+    "en": "A job with no dependencies finishes after its own duration."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Döngü ikinci işe geçer: `name` `'test'` olur.",
+    "en": "The loop moves on to the second job: `name` is `'test'`."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`print` satırı yine önce `finish('test')`'i hesaplar.",
+    "en": "The `print` line again works out `finish('test')` first."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`minutes` 4, `needs` `['lint']` olur.",
+    "en": "`minutes` is 4 and `needs` is `['lint']`."
+   },
+   "why": {
+    "tr": "`test`, `lint` bitmeden başlamaz.",
+    "en": "`test` cannot start before `lint` is done."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`return` satırı çalışır ve `needs` içindeki her iş için `finish` çağrılır: sıra `'lint'`te.",
+    "en": "The `return` line runs and `finish` is called for each job in `needs`: it is `'lint'`'s turn."
+   },
+   "why": {
+    "tr": "`finish` kendini çağırdı. Yeni çağrının kendi `name`, `minutes` ve `needs` değişkenleri var; dıştaki çağrı cevap bekliyor.",
+    "en": "`finish` called itself. The new call has its own `name`, `minutes` and `needs`; the outer call is waiting for the answer."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "İçteki çağrıda `minutes` 1, `needs` boş.",
+    "en": "In the inner call `minutes` is 1 and `needs` is empty."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "İçteki çağrı, `return` satırına gelir.",
+    "en": "The inner call reaches its `return` line."
+   }
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "what": {
+    "tr": "İçteki çağrı 1 döndürür (`lint` 1. dakikada biter) ve dıştaki çağrıya geri dönülür.",
+    "en": "The inner call returns 1 (`lint` finishes at minute 1) and control goes back to the outer call."
+   }
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "what": {
+    "tr": "`finish('test')` 5 döndürür: `test`'in süresi 4 + `lint`'in bitiş dakikası 1. Ekrana `test     done at minute 5` yazılır.",
+    "en": "`finish('test')` returns 5: `test`'s own 4 minutes + the minute 1 at which `lint` finishes. `test     done at minute 5` is printed."
+   },
+   "why": {
+    "tr": "Bir iş, bağlı olduğu en geç iş bitince başlar. `test` 1. dakikada başlar ve 4 dakika sürer.",
+    "en": "A job starts when the latest job it depends on is done. `test` starts at minute 1 and takes 4 minutes."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "test     done at minute 5",
+     "test     done at minute 4",
+     "test     done at minute 1"
+    ],
+    "q": {
+     "tr": "`test` 4 dakika sürer ve `lint`'e bağlıdır. Ekrana ne yazılır?",
+     "en": "`test` takes 4 minutes and depends on `lint`. What is printed?"
+    },
+    "explain": {
+     "tr": "`test` ancak `lint` bittikten sonra, 1. dakikada başlayabilir. 1 + 4 = 5. Yalnızca kendi süresine bakıp 4 yazmak bağımlılığı unutmak olur.",
+     "en": "`test` can start only after `lint` is done, at minute 1. 1 + 4 = 5. Writing 4 from its own duration alone would forget the dependency."
+    }
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Üçüncü iş: `name` `'build'` olur.",
+    "en": "Third job: `name` is `'build'`."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`print` satırı `finish('build')`'i hesaplar.",
+    "en": "The `print` line works out `finish('build')`."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`minutes` 1, `needs` `['test']` olur.",
+    "en": "`minutes` is 1 and `needs` is `['test']`."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`build`, `test` için `finish`'i çağırır.",
+    "en": "`build` calls `finish` for `test`."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`test`'in çağrısında `minutes` 4, `needs` `['lint']`.",
+    "en": "In the call for `test`, `minutes` is 4 and `needs` is `['lint']`."
+   },
+   "why": {
+    "tr": "Aynı hesap bu sefer `build`'in içinden tekrar yapılıyor. Fonksiyon hangi işten gelirse gelsin aynı kuralı uygular.",
+    "en": "The same calculation is done again, this time from inside `build`. The function applies the same rule whichever job it comes from."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`test` da `lint` için `finish`'i çağırır.",
+    "en": "`test` calls `finish` for `lint`."
+   },
+   "why": {
+    "tr": "Zincir üç çağrı derinliğinde: `build` → `test` → `lint`.",
+    "en": "The chain is three calls deep: `build` → `test` → `lint`."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`lint` çağrısında `minutes` 1, `needs` boş.",
+    "en": "In the call for `lint`, `minutes` is 1 and `needs` is empty."
+   },
+   "why": {
+    "tr": "Zincirin en altı: daha öteye bağımlılık yok, özyineleme burada biter.",
+    "en": "The bottom of the chain: no further dependency, so the recursion stops here."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`lint` çağrısı `return` satırına gelir.",
+    "en": "The `lint` call reaches its `return` line."
+   }
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "what": {
+    "tr": "`lint` 1 döndürür.",
+    "en": "`lint` returns 1."
+   },
+   "why": {
+    "tr": "Değerler zincirde yukarı doğru döner: 1, sonra 5, sonra 6.",
+    "en": "The values travel back up the chain: 1, then 5, then 6."
+   }
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "what": {
+    "tr": "`test` 5 döndürür: 4 + 1.",
+    "en": "`test` returns 5: 4 + 1."
+   }
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "what": {
+    "tr": "`build` 6 döndürür: 1 + 5. Ekrana `build    done at minute 6` yazılır.",
+    "en": "`build` returns 6: 1 + 5. `build    done at minute 6` is printed."
+   },
+   "why": {
+    "tr": "`build` 5. dakikada başlar ve 1 dakika sürer.",
+    "en": "`build` starts at minute 5 and takes 1 minute."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "build    done at minute 6",
+     "build    done at minute 1",
+     "build    done at minute 5"
+    ],
+    "q": {
+     "tr": "`build` 1 dakika sürer ve `test`'e bağlıdır; `test` ise `lint`'e bağlıdır. Ekrana ne yazılır?",
+     "en": "`build` takes 1 minute and depends on `test`, which depends on `lint`. What is printed?"
+    },
+    "explain": {
+     "tr": "Süreler zincir boyunca toplanır: `lint` 1, `test` 1 + 4 = 5, `build` 5 + 1 = 6. Bir iş yalnızca doğrudan bağlı olduğu işe değil, o işin bağlı olduğu bütün işlere de bağlıdır.",
+     "en": "The durations add up along the chain: `lint` 1, `test` 1 + 4 = 5, `build` 5 + 1 = 6. A job depends not only on the job it names but on everything that job depends on."
+    }
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Döngü dördüncü işe geçer: `name` `'ci-ok'` olur.",
+    "en": "The loop moves on to the fourth job: `name` is `'ci-ok'`."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`print` satırı `finish('ci-ok')`'u hesaplar.",
+    "en": "The `print` line works out `finish('ci-ok')`."
+   },
+   "why": {
+    "tr": "`ci-ok` üç işe bağlı: `lint`, `test`, `build`. `finish` her biri için çağrılır ve `max` en geç biteni seçer: `build` 6. dakikada. `ci-ok`'un kendi süresi 0, yani 6. dakikada biter. Araya giren 21 adım atlandı.",
+    "en": "`ci-ok` depends on three jobs: `lint`, `test` and `build`. `finish` is called for each, and `max` picks the latest: `build` at minute 6. `ci-ok`'s own duration is 0, so it finishes at minute 6. The 21 steps in between are skipped."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`name` `'release'` olur; `ci-ok` için `ci-ok    done at minute 6` yazıldı.",
+    "en": "`name` is `'release'`; `ci-ok    done at minute 6` has been printed for `ci-ok`."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`print` satırı `finish('release')`'i hesaplar.",
+    "en": "The `print` line works out `finish('release')`."
+   },
+   "why": {
+    "tr": "`release`, `ci-ok`'a bağlı ve 1 dakika sürer: 6 + 1 = 7. Araya giren 24 adım atlandı.",
+    "en": "`release` depends on `ci-ok` and takes 1 minute: 6 + 1 = 7. The 24 steps in between are skipped."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Liste bitti, döngü kapanır; ekrana `release  done at minute 7` yazılmış olur.",
+    "en": "The list is done and the loop closes; `release  done at minute 7` has been printed."
+   },
+   "why": {
+    "tr": "Bütün hattın bitişi 7. dakika. Hat en az bu kadar sürer.",
+    "en": "The whole pipeline finishes at minute 7, the least it can take."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`jobs[\"test\"]`, `(4, [])` ile değiştirilir: `test` artık `lint`'e bağlı değil.",
+    "en": "`jobs[\"test\"]` is replaced with `(4, [])`: `test` no longer depends on `lint`."
+   },
+   "why": {
+    "tr": "Sözlük değişti; `finish` her çağrıda sözlüğe baktığı için yeni değeri görür. Bu, lint ile testi paralel çalıştırmanın hesabı.",
+    "en": "The dictionary changed; since `finish` looks at the dictionary on every call, it sees the new value. This is the calculation for running lint and test in parallel."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "Ekrana `test without lint first: 6` yazılır.",
+    "en": "`test without lint first: 6` is printed."
+   },
+   "why": {
+    "tr": "`test` artık 0. dakikada başlar ve 4. dakikada biter; `build` 5'te, `ci-ok` 5'te (lint 1, test 4, build 5 arasındaki en geç), `release` 6'da biter. Lint'i beklememek yayını 1 dakika kısaltır.",
+    "en": "`test` now starts at minute 0 and finishes at 4; `build` finishes at 5, `ci-ok` at 5 (the latest of lint 1, test 4, build 5) and `release` at 6. Not waiting for lint makes the release 1 minute shorter."
+   }
+  }
+ ],
+ "fold": 6,
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 1
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 1
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'lint'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 1
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'lint'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'lint'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'lint'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'lint'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "1",
+       "t": "int"
+      },
+      "needs": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'lint'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'lint'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "1",
+       "t": "int"
+      },
+      "needs": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "1",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 1
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'lint'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 1
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 1
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "4",
+       "t": "int"
+      },
+      "needs": {
+       "r": "['lint']",
+       "t": "list",
+       "items": [
+        "'lint'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "4",
+       "t": "int"
+      },
+      "needs": {
+       "r": "['lint']",
+       "t": "list",
+       "items": [
+        "'lint'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'lint'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 3
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "4",
+       "t": "int"
+      },
+      "needs": {
+       "r": "['lint']",
+       "t": "list",
+       "items": [
+        "'lint'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'lint'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "1",
+       "t": "int"
+      },
+      "needs": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 3
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "4",
+       "t": "int"
+      },
+      "needs": {
+       "r": "['lint']",
+       "t": "list",
+       "items": [
+        "'lint'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'lint'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "1",
+       "t": "int"
+      },
+      "needs": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\n"
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "1",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "4",
+       "t": "int"
+      },
+      "needs": {
+       "r": "['lint']",
+       "t": "list",
+       "items": [
+        "'lint'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\n"
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "5",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 1
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\ntest     done at minute 5\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 1
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'build'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\ntest     done at minute 5\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 1
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'build'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'build'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\ntest     done at minute 5\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'build'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'build'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "1",
+       "t": "int"
+      },
+      "needs": {
+       "r": "['test']",
+       "t": "list",
+       "items": [
+        "'test'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\ntest     done at minute 5\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'build'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'build'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "1",
+       "t": "int"
+      },
+      "needs": {
+       "r": "['test']",
+       "t": "list",
+       "items": [
+        "'test'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\ntest     done at minute 5\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 3
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'build'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'build'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "1",
+       "t": "int"
+      },
+      "needs": {
+       "r": "['test']",
+       "t": "list",
+       "items": [
+        "'test'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "4",
+       "t": "int"
+      },
+      "needs": {
+       "r": "['lint']",
+       "t": "list",
+       "items": [
+        "'lint'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\ntest     done at minute 5\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 3
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'build'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'build'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "1",
+       "t": "int"
+      },
+      "needs": {
+       "r": "['test']",
+       "t": "list",
+       "items": [
+        "'test'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "4",
+       "t": "int"
+      },
+      "needs": {
+       "r": "['lint']",
+       "t": "list",
+       "items": [
+        "'lint'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'lint'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\ntest     done at minute 5\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 4
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'build'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'build'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "1",
+       "t": "int"
+      },
+      "needs": {
+       "r": "['test']",
+       "t": "list",
+       "items": [
+        "'test'"
+       ],
+       "ref": 3
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "4",
+       "t": "int"
+      },
+      "needs": {
+       "r": "['lint']",
+       "t": "list",
+       "items": [
+        "'lint'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'lint'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "1",
+       "t": "int"
+      },
+      "needs": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\ntest     done at minute 5\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 4
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'build'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'build'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "1",
+       "t": "int"
+      },
+      "needs": {
+       "r": "['test']",
+       "t": "list",
+       "items": [
+        "'test'"
+       ],
+       "ref": 3
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "4",
+       "t": "int"
+      },
+      "needs": {
+       "r": "['lint']",
+       "t": "list",
+       "items": [
+        "'lint'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'lint'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "1",
+       "t": "int"
+      },
+      "needs": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\ntest     done at minute 5\n"
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "1",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 3
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'build'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'build'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "1",
+       "t": "int"
+      },
+      "needs": {
+       "r": "['test']",
+       "t": "list",
+       "items": [
+        "'test'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'test'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "4",
+       "t": "int"
+      },
+      "needs": {
+       "r": "['lint']",
+       "t": "list",
+       "items": [
+        "'lint'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\ntest     done at minute 5\n"
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "5",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'build'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'build'",
+       "t": "str"
+      },
+      "minutes": {
+       "r": "1",
+       "t": "int"
+      },
+      "needs": {
+       "r": "['test']",
+       "t": "list",
+       "items": [
+        "'test'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\ntest     done at minute 5\n"
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "6",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 1
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'build'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\ntest     done at minute 5\nbuild    done at minute 6\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 1
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'ci-ok'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\ntest     done at minute 5\nbuild    done at minute 6\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 1
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'ci-ok'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'ci-ok'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\ntest     done at minute 5\nbuild    done at minute 6\n"
+  },
+  {
+   "line": 15,
+   "skipped": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 1
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'release'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\ntest     done at minute 5\nbuild    done at minute 6\nci-ok    done at minute 6\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 1
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'release'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'release'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\ntest     done at minute 5\nbuild    done at minute 6\nci-ok    done at minute 6\n"
+  },
+  {
+   "line": 15,
+   "skipped": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, ['lint']), 'build': (1, ['tes…",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, ['lint'])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 1
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'release'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\ntest     done at minute 5\nbuild    done at minute 6\nci-ok    done at minute 6\nrelease  done at minute 7\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, []), 'build': (1, ['test']), …",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, [])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 1
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'release'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\ntest     done at minute 5\nbuild    done at minute 6\nci-ok    done at minute 6\nrelease  done at minute 7\n"
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jobs": {
+       "r": "{'lint': (1, []), 'test': (4, []), 'build': (1, ['test']), …",
+       "t": "dict",
+       "items": [
+        "'lint': (1, [])",
+        "'test': (4, [])",
+        "'build': (1, ['test'])",
+        "'ci-ok': (0, ['lint', 'test', 'build'])",
+        "'release': (1, ['ci-ok'])"
+       ],
+       "ref": 1
+      },
+      "finish": {
+       "r": "finish",
+       "t": "function"
+      },
+      "name": {
+       "r": "'release'",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "finish",
+     "vars": {
+      "name": {
+       "r": "'release'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "lint     done at minute 1\ntest     done at minute 5\nbuild    done at minute 6\nci-ok    done at minute 6\nrelease  done at minute 7\n"
+  }
+ ]
+}

@@ -220,6 +220,10 @@ for s in [0.5, 0.7, 0.8, 0.9]:
 0.9 0.989
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: lsh-kovalar -->
+
 - 499 500 çift yerine yalnızca 77 aday çifti gerçek Jaccard ile
   karşılaştırdık ve eşiği geçen 46 çiftin 44'ünü (%95,7) bulduk. Kaçan iki
   çift imzada şanssız kalanlar.

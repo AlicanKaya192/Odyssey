@@ -126,6 +126,10 @@ print(model.predict([question])[0], "|", best)
 shipping | Lost, late or damaged parcels
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: anlam-uzayi -->
+
 - **Gömmeler:** 20 000 etiketsiz talepten PPMI + SVD ile 50 boyutlu
   vektörler (01).
 - **Ön eğitim ve aktarım:** yalnızca 100 etiketle sınıflandırıcı; talep

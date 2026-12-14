@@ -119,6 +119,10 @@ refund ['ORD-55120']
 Lost, late or damaged parcels
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: uctan-uca -->
+
 - **Hazırlık:** maskeleme sipariş numaralarını tek bir yer tutucuya
   çevirdi ve küçük harfe indirdi (01, 15).
 - **Sınıflandırma:** TF-IDF + kelime çiftleri + doğrusal SVM bir

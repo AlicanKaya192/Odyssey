@@ -249,6 +249,10 @@ release  done at minute 7
 test without lint first: 6
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: is-sirasi -->
+
 Putting lint before the tests makes a green release one minute longer; in
 return, in a PR with a format error the two test machines never start.
 This is a choice: if the pipeline is slow and lint rarely fails, the two

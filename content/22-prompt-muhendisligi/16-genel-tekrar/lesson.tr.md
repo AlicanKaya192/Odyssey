@@ -103,6 +103,10 @@ print(f"fixed system part {fixed} ({fixed / total:.0%})")
 fixed system part 3400 (67%)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: token-maliyeti -->
+
 40 mesaj, mesaj başına iki çağrıyla 80 çağrı ve 5054 giren token; bunun
 3400'ü (%67) her çağrıda aynen tekrar eden sistem mesajları. Müşterinin
 yazdığı kısım üçte birin biraz üstünde. Bu sayı modülün birkaç dersini bir

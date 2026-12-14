@@ -1,0 +1,5825 @@
+{
+ "paths": [
+  "21-uretken-yz-temelleri/10-rag/exercises/rag-pipeline"
+ ],
+ "setup": [
+  "from rag_tools import index, rag, NOT_FOUND, QUESTIONS",
+  "answerable = [q for q in QUESTIONS if q[\"doc\"]]",
+  "def first_rank(question, key, k=10):",
+  "    found = index.search(question, k)",
+  "    for rank, ((_, text), _) in enumerate(found, 1):",
+  "        if key in text:",
+  "            return rank",
+  "    return None",
+  "ranks = [first_rank(q[\"q\"], q[\"key\"]) for q in answerable]"
+ ],
+ "code": [
+  "table = {\"correct\": 0, \"retrieval miss\": 0, \"reading error\": 0}",
+  "for q, rank in zip(answerable, ranks):",
+  "    reply = rag(q[\"q\"], 3, 2)",
+  "    if q[\"key\"] in reply.text:",
+  "        table[\"correct\"] += 1",
+  "    elif rank is None or rank > 3:",
+  "        table[\"retrieval miss\"] += 1",
+  "    else:",
+  "        table[\"reading error\"] += 1",
+  "print(table)"
+ ],
+ "fold": 4,
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`table`, üç sayaçlı bir sözlük olur: `correct` (doğru), `retrieval miss` (getirme hatası), `reading error` (okuma hatası). Üçü de 0.",
+    "en": "`table` becomes a dictionary with three counters: `correct`, `retrieval miss` and `reading error`. All three are 0."
+   },
+   "why": {
+    "tr": "Her yanlış ya da eksik cevap bu üç kovadan birine konacak. Amaç, hatanın nerede olduğunu ayırmak.",
+    "en": "Every wrong or missing answer will be put into one of these three. The aim is to separate where the error is."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Döngü ilk soruyla başlar: `q` kargo ücretini sorar, `rank` 7.",
+    "en": "The loop starts with the first question: `q` asks about the shipping cost and `rank` is 7."
+   },
+   "why": {
+    "tr": "`rank`, cevabı içeren ilk parçanın aramada kaçıncı sırada çıktığıdır (hazırlıkta hesaplandı). Burada doğru cümle 7. sırada.",
+    "en": "`rank` is the position at which the first chunk containing the answer appeared in the search (it was worked out in the setup). Here the right sentence is 7th."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`reply`, bu soruya `rag` ile verilen cevap olur: \"Shipping costs are refunded only if you return the w…\".",
+    "en": "`reply` becomes the answer `rag` gives to this question: \"Shipping costs are refunded only if you return the w…\"."
+   },
+   "why": {
+    "tr": "`rag(q[\"q\"], 3, 2)` aramadan en iyi 3 cümleyi alır ve okuyucuya verir. Doğru cümle 7. sıradaydı, okuyucuya hiç ulaşmadı; o da elindeki başka bir cümleyi söyledi.",
+    "en": "`rag(q[\"q\"], 3, 2)` takes the best 3 sentences from the search and gives them to the reader. The right sentence was 7th, so it never reached the reader, which repeated another sentence it had."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`q[\"key\"]` (cevapta bulunması gereken ifade, `4.90`) cevabın içinde aranır: yok, koşul yanlış çıkar.",
+    "en": "`q[\"key\"]` (the phrase a correct answer must contain, `4.90`) is looked for in the answer: it is not there, so the condition is false."
+   },
+   "why": {
+    "tr": "Her sorunun yanında elle yazılmış bir `key` var. Cevapta o yoksa cevap doğru sayılmaz.",
+    "en": "Each question comes with a hand-written `key`. If the answer does not contain it, the answer is not counted as correct."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`rank is None or rank > 3` doğru çıkar: 7, 3'ten büyük.",
+    "en": "`rank is None or rank > 3` is true: 7 is greater than 3."
+   },
+   "why": {
+    "tr": "Doğru cümle ilk üç kaynakta yok. Okuyucu ne yaparsa yapsın cevabı bulamazdı.",
+    "en": "The right sentence is not among the first three sources. Whatever the reader did, it could not find the answer."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`table[\"retrieval miss\"]` 1 olur.",
+    "en": "`table[\"retrieval miss\"]` becomes 1."
+   },
+   "why": {
+    "tr": "Bu bir getirme hatası: sorun arama tarafında. Düzeltmek için arama iyileştirilmeli.",
+    "en": "This is a retrieval error: the problem is on the search side. To fix it, the search has to get better."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "İkinci soru: öğlen verilen ekspres siparişin ne zaman geleceğini soruyor; `rank` 1.",
+    "en": "Second question: it asks when an express order placed at noon arrives; `rank` is 1."
+   },
+   "why": {
+    "tr": "Doğru cümle aramada birinci sırada.",
+    "en": "The right sentence is first in the search."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`reply` \"Express delivery costs 9.90 euros and arrives on the…\" olur.",
+    "en": "`reply` becomes \"Express delivery costs 9.90 euros and arrives on the…\"."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`q[\"key\"]`, yani `next working day`, cevabın içinde bulunur: koşul doğru.",
+    "en": "`q[\"key\"]`, which is `next working day`, is found in the answer: the condition is true."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`table[\"correct\"]` 1 olur.",
+    "en": "`table[\"correct\"]` becomes 1."
+   },
+   "why": {
+    "tr": "`elif` ve `else` dalları atlanır; bir soru yalnızca bir kovaya girer.",
+    "en": "The `elif` and `else` branches are skipped; a question goes into exactly one of the three."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Üçüncü soru: botların geri alınıp alınmayacağı; `rank` 6.",
+    "en": "Third question: whether boots can be returned; `rank` is 6."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`reply` \"I could not find this in the sources.\" olur: okuyucu \"bulamadım\" dedi.",
+    "en": "`reply` becomes \"I could not find this in the sources.\": the reader said it could not find it."
+   },
+   "why": {
+    "tr": "Okuyucu, soruyla en az 2 ortak kelimesi olan bir cümle bulamayınca \"bulamadım\" der (`rag` çağrısındaki son sayı 2).",
+    "en": "The reader says \"could not find\" when no sentence shares at least 2 words with the question (the last number in the `rag` call is 2)."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`key` (`cannot be returned`) cevapta yok: koşul yanlış.",
+    "en": "The `key` (`cannot be returned`) is not in the answer: the condition is false."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`rank` 6, 3'ten büyük: getirme hatası.",
+    "en": "`rank` is 6, which is greater than 3: a retrieval error."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`retrieval miss` 2 olur.",
+    "en": "`retrieval miss` becomes 2."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Dördüncü soru: geri gönderme süresi; `rank` 8.",
+    "en": "Fourth question: the time allowed for sending something back; `rank` is 8."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`reply` yine \"bulamadım\" olur.",
+    "en": "`reply` is \"could not find\" again."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`key` (`30 days`) cevapta yok.",
+    "en": "The `key` (`30 days`) is not in the answer."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`rank` 8 > 3: getirme hatası.",
+    "en": "`rank` is 8 > 3: a retrieval error."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`retrieval miss` 3 olur.",
+    "en": "`retrieval miss` becomes 3."
+   },
+   "why": {
+    "tr": "Sıradaki üç adım atlandı.",
+    "en": "The next three steps are skipped."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Beşinci soru (paranın ne zaman iade edildiği): `rank` `None`; doğru cümle ilk 10 sonuçta bile yok. `rank is None` doğru çıkar.",
+    "en": "Fifth question (when the money is refunded): `rank` is `None`; the right sentence is not even in the first 10 results. `rank is None` is true."
+   },
+   "why": {
+    "tr": "`None`, \"hiç bulunamadı\" demek. Bu yüzden koşulda `rank > 3`ten önce `rank is None` yazılmış: `None > 3` yazmak hata verirdi.",
+    "en": "`None` means \"never found\". That is why `rank is None` comes before `rank > 3` in the condition: writing `None > 3` would give an error."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`retrieval miss` 4 olur.",
+    "en": "`retrieval miss` becomes 4."
+   },
+   "why": {
+    "tr": "Sıradaki üç adım atlandı.",
+    "en": "The next three steps are skipped."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Altıncı soru (hediye kartıyla ödeme, `rank` 1) doğru cevaplanır: `correct` 2 olur.",
+    "en": "The sixth question (paying with a gift card, `rank` 1) is answered correctly: `correct` becomes 2."
+   },
+   "why": {
+    "tr": "Doğru cümle ilk sırada geldi ve okuyucu onu seçti. Araya giren 9 adım atlandı.",
+    "en": "The right sentence came first and the reader chose it. The 9 steps in between are skipped."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Sekizinci soru (taksitle ödeme): doğru cümle 1. sırada, ama cevap \"bulamadım\". `table[\"reading error\"]` 1 olur.",
+    "en": "Eighth question (paying in instalments): the right sentence is first, yet the answer is \"could not find\". `table[\"reading error\"]` becomes 1."
+   },
+   "why": {
+    "tr": "`rank` 3 ya da daha küçük olduğu için `elif` yanlış çıktı ve son dala girildi. Cümle okuyucunun önündeydi ama soruyla yalnızca 1 ortak kelime (`instalments`) taşıdığı için okuyucu cevap vermedi; bu bir okuma hatası.",
+    "en": "`rank` was 3 or less, so the `elif` was false and the last branch ran. The sentence was in front of the reader, but it shares only 1 word (`instalments`) with the question, so the reader gave no answer: this is a reading error."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     9,
+     7,
+     5
+    ],
+    "q": {
+     "tr": "Doğru cümle aramada 1. sırada, ama okuyucu \"bulamadım\" dedi. Hangi satır çalışır?",
+     "en": "The right sentence is first in the search, yet the reader said \"could not find\". Which line runs?"
+    },
+    "explain": {
+     "tr": "Cevap doğru değil ve `rank` 3'ten büyük değil. Önceki iki koşul da yanlış olduğu için `else` dalındaki 9. satır çalışır: okuma hatası.",
+     "en": "The answer is not correct and `rank` is not greater than 3. Both earlier conditions are false, so the `else` branch on line 9 runs: a reading error."
+    }
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Dokuzuncu soru (hediye kartları): cevap doğru; `correct` 3 olur.",
+    "en": "Ninth question (gift cards): the answer is correct; `correct` becomes 3."
+   },
+   "why": {
+    "tr": "Araya giren 3 adım atlandı.",
+    "en": "The 3 steps in between are skipped."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "On dokuzuncu soru (tamir süresi): bu da bir okuma hatası; `reading error` 2 olur.",
+    "en": "Nineteenth question (repair time): another reading error; `reading error` becomes 2."
+   },
+   "why": {
+    "tr": "Doğru cümle (\"A repair usually takes 3 weeks.\") 1. sırada, ama soruyla yalnızca `repair` kelimesini paylaşıyor. Araya giren 33 adım atlandı; o sırada `correct` 11'e, `retrieval miss` 6'ya çıktı.",
+    "en": "The right sentence (\"A repair usually takes 3 weeks.\") is first, but it shares only the word `repair` with the question. The 33 steps in between are skipped; meanwhile `correct` reached 11 and `retrieval miss` reached 6."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Yirminci soru (hesap kilidi) doğru cevaplanır: `correct` 12 olur.",
+    "en": "The twentieth question (locked account) is answered correctly: `correct` becomes 12."
+   },
+   "why": {
+    "tr": "Kalan sorular da aynı üç dallı denetimden geçer; araya giren 15 adım atlandı.",
+    "en": "The remaining questions go through the same three-way check; the 15 steps in between are skipped."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "Ekrana `{'correct': 15, 'retrieval miss': 7, 'reading error': 2}` yazılır.",
+    "en": "`{'correct': 15, 'retrieval miss': 7, 'reading error': 2}` is printed."
+   },
+   "why": {
+    "tr": "24 sorudan 9'u yanlış ya da eksik; bunların 7'si getirme, yalnızca 2'si okuma hatası. İlk iş aramayı düzeltmek; istemi ya da modeli değiştirmek en çok 2 soruyu kurtarırdı.",
+    "en": "9 of the 24 questions went wrong or were missed; 7 of them are retrieval errors and only 2 are reading errors. The first job is to improve the search; changing the prompt or the model could save at most 2 questions."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "{'correct': 15, 'retrieval miss': 7, 'reading error': 2}",
+     "{'correct': 15, 'retrieval miss': 2, 'reading error': 7}",
+     "{'correct': 24, 'retrieval miss': 0, 'reading error': 0}"
+    ],
+    "q": {
+     "tr": "24 sorunun sonunda tablo ne yazar?",
+     "en": "What does the table show after the 24 questions?"
+    },
+    "explain": {
+     "tr": "Doğru cevap sayısı 15. Kaçan 9 cevabın 7'si getirme, 2'si okuma hatası: ilk sorun aramada.",
+     "en": "15 answers are correct. Of the 9 misses, 7 are retrieval errors and 2 are reading errors: the first problem is in the search."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 0, 'retrieval miss': 0, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 0",
+        "'retrieval miss': 0",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 0, 'retrieval miss': 0, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 0",
+        "'retrieval miss': 0",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+       "t": "dict",
+       "items": [
+        "'q': 'How much does shipping cost for a 30 euro order?'",
+        "'doc': 'shipping'",
+        "'key': '4.90'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "7",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 0, 'retrieval miss': 0, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 0",
+        "'retrieval miss': 0",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+       "t": "dict",
+       "items": [
+        "'q': 'How much does shipping cost for a 30 euro order?'",
+        "'doc': 'shipping'",
+        "'key': '4.90'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "7",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('Shipping costs are refunded only if you return the w…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 0, 'retrieval miss': 0, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 0",
+        "'retrieval miss': 0",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+       "t": "dict",
+       "items": [
+        "'q': 'How much does shipping cost for a 30 euro order?'",
+        "'doc': 'shipping'",
+        "'key': '4.90'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "7",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('Shipping costs are refunded only if you return the w…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 0, 'retrieval miss': 0, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 0",
+        "'retrieval miss': 0",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+       "t": "dict",
+       "items": [
+        "'q': 'How much does shipping cost for a 30 euro order?'",
+        "'doc': 'shipping'",
+        "'key': '4.90'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "7",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('Shipping costs are refunded only if you return the w…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 0, 'retrieval miss': 1, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 0",
+        "'retrieval miss': 1",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'How much does shipping cost for a 30 euro order?', '…",
+       "t": "dict",
+       "items": [
+        "'q': 'How much does shipping cost for a 30 euro order?'",
+        "'doc': 'shipping'",
+        "'key': '4.90'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "7",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('Shipping costs are refunded only if you return the w…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 0, 'retrieval miss': 1, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 0",
+        "'retrieval miss': 1",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'When will my express order arrive if I order at noon…",
+       "t": "dict",
+       "items": [
+        "'q': 'When will my express order arrive if I order at noon?'",
+        "'doc': 'shipping'",
+        "'key': 'next working day'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('Shipping costs are refunded only if you return the w…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 0, 'retrieval miss': 1, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 0",
+        "'retrieval miss': 1",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'When will my express order arrive if I order at noon…",
+       "t": "dict",
+       "items": [
+        "'q': 'When will my express order arrive if I order at noon?'",
+        "'doc': 'shipping'",
+        "'key': 'next working day'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('Express delivery costs 9.90 euros and arrives on the…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 0, 'retrieval miss': 1, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 0",
+        "'retrieval miss': 1",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'When will my express order arrive if I order at noon…",
+       "t": "dict",
+       "items": [
+        "'q': 'When will my express order arrive if I order at noon?'",
+        "'doc': 'shipping'",
+        "'key': 'next working day'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('Express delivery costs 9.90 euros and arrives on the…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 1, 'retrieval miss': 1, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 1",
+        "'retrieval miss': 1",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'When will my express order arrive if I order at noon…",
+       "t": "dict",
+       "items": [
+        "'q': 'When will my express order arrive if I order at noon?'",
+        "'doc': 'shipping'",
+        "'key': 'next working day'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('Express delivery costs 9.90 euros and arrives on the…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 1, 'retrieval miss': 1, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 1",
+        "'retrieval miss': 1",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+       "t": "dict",
+       "items": [
+        "'q': 'Can I return boots I wore on a hike?'",
+        "'doc': 'returns'",
+        "'key': 'cannot be returned'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "6",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('Express delivery costs 9.90 euros and arrives on the…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 1, 'retrieval miss': 1, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 1",
+        "'retrieval miss': 1",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+       "t": "dict",
+       "items": [
+        "'q': 'Can I return boots I wore on a hike?'",
+        "'doc': 'returns'",
+        "'key': 'cannot be returned'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "6",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('I could not find this in the sources.', finish_reaso…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 1, 'retrieval miss': 1, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 1",
+        "'retrieval miss': 1",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+       "t": "dict",
+       "items": [
+        "'q': 'Can I return boots I wore on a hike?'",
+        "'doc': 'returns'",
+        "'key': 'cannot be returned'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "6",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('I could not find this in the sources.', finish_reaso…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 1, 'retrieval miss': 1, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 1",
+        "'retrieval miss': 1",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+       "t": "dict",
+       "items": [
+        "'q': 'Can I return boots I wore on a hike?'",
+        "'doc': 'returns'",
+        "'key': 'cannot be returned'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "6",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('I could not find this in the sources.', finish_reaso…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 1, 'retrieval miss': 2, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 1",
+        "'retrieval miss': 2",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'Can I return boots I wore on a hike?', 'doc': 'retur…",
+       "t": "dict",
+       "items": [
+        "'q': 'Can I return boots I wore on a hike?'",
+        "'doc': 'returns'",
+        "'key': 'cannot be returned'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "6",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('I could not find this in the sources.', finish_reaso…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 1, 'retrieval miss': 2, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 1",
+        "'retrieval miss': 2",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'How long do I have to send something back?', 'doc': …",
+       "t": "dict",
+       "items": [
+        "'q': 'How long do I have to send something back?'",
+        "'doc': 'returns'",
+        "'key': '30 days'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "8",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('I could not find this in the sources.', finish_reaso…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 1, 'retrieval miss': 2, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 1",
+        "'retrieval miss': 2",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'How long do I have to send something back?', 'doc': …",
+       "t": "dict",
+       "items": [
+        "'q': 'How long do I have to send something back?'",
+        "'doc': 'returns'",
+        "'key': '30 days'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "8",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('I could not find this in the sources.', finish_reaso…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 1, 'retrieval miss': 2, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 1",
+        "'retrieval miss': 2",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'How long do I have to send something back?', 'doc': …",
+       "t": "dict",
+       "items": [
+        "'q': 'How long do I have to send something back?'",
+        "'doc': 'returns'",
+        "'key': '30 days'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "8",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('I could not find this in the sources.', finish_reaso…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 1, 'retrieval miss': 2, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 1",
+        "'retrieval miss': 2",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'How long do I have to send something back?', 'doc': …",
+       "t": "dict",
+       "items": [
+        "'q': 'How long do I have to send something back?'",
+        "'doc': 'returns'",
+        "'key': '30 days'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "8",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('I could not find this in the sources.', finish_reaso…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 1, 'retrieval miss': 3, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 1",
+        "'retrieval miss': 3",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'How long do I have to send something back?', 'doc': …",
+       "t": "dict",
+       "items": [
+        "'q': 'How long do I have to send something back?'",
+        "'doc': 'returns'",
+        "'key': '30 days'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "8",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('I could not find this in the sources.', finish_reaso…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "skipped": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 1, 'retrieval miss': 3, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 1",
+        "'retrieval miss': 3",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+       "t": "dict",
+       "items": [
+        "'q': 'When will I get my money back?'",
+        "'doc': 'refunds'",
+        "'key': '7 days'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "reply": {
+       "r": "Reply('I could not find this in the sources.', finish_reaso…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 1, 'retrieval miss': 4, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 1",
+        "'retrieval miss': 4",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'When will I get my money back?', 'doc': 'refunds', '…",
+       "t": "dict",
+       "items": [
+        "'q': 'When will I get my money back?'",
+        "'doc': 'refunds'",
+        "'key': '7 days'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "reply": {
+       "r": "Reply('I could not find this in the sources.', finish_reaso…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "skipped": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 2, 'retrieval miss': 4, 'reading error': 0}",
+       "t": "dict",
+       "items": [
+        "'correct': 2",
+        "'retrieval miss': 4",
+        "'reading error': 0"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'I paid with a gift card, how is my refund paid?', 'd…",
+       "t": "dict",
+       "items": [
+        "'q': 'I paid with a gift card, how is my refund paid?'",
+        "'doc': 'refunds'",
+        "'key': 'new gift card'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('Purchases paid with a gift card are refunded as a ne…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "skipped": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 2, 'retrieval miss': 5, 'reading error': 1}",
+       "t": "dict",
+       "items": [
+        "'correct': 2",
+        "'retrieval miss': 5",
+        "'reading error': 1"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'Can I pay in instalments?', 'doc': 'payment', 'key':…",
+       "t": "dict",
+       "items": [
+        "'q': 'Can I pay in instalments?'",
+        "'doc': 'payment'",
+        "'key': '3 monthly instalments'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('I could not find this in the sources.', finish_reaso…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "skipped": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 3, 'retrieval miss': 5, 'reading error': 1}",
+       "t": "dict",
+       "items": [
+        "'correct': 3",
+        "'retrieval miss': 5",
+        "'reading error': 1"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'Do gift cards expire?', 'doc': 'giftcards', 'key': '…",
+       "t": "dict",
+       "items": [
+        "'q': 'Do gift cards expire?'",
+        "'doc': 'giftcards'",
+        "'key': '3 years'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('Gift cards are available for 25, 50 and 100 euros an…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "skipped": 33,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 11, 'retrieval miss': 6, 'reading error': 2}",
+       "t": "dict",
+       "items": [
+        "'correct': 11",
+        "'retrieval miss': 6",
+        "'reading error': 2"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'How long does a repair take?', 'doc': 'repairs', 'ke…",
+       "t": "dict",
+       "items": [
+        "'q': 'How long does a repair take?'",
+        "'doc': 'repairs'",
+        "'key': '3 weeks'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('I could not find this in the sources.', finish_reaso…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "skipped": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 12, 'retrieval miss': 6, 'reading error': 2}",
+       "t": "dict",
+       "items": [
+        "'correct': 12",
+        "'retrieval miss': 6",
+        "'reading error': 2"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'Why is my account locked?', 'doc': 'account', 'key':…",
+       "t": "dict",
+       "items": [
+        "'q': 'Why is my account locked?'",
+        "'doc': 'account'",
+        "'key': '5 failed login attempts'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('After 5 failed login attempts your account is locked…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "skipped": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "index": {
+       "r": "Index",
+       "t": "Index",
+       "items": [
+        "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+        "vectorizer: TfidfVectorizer(stop_words='english')",
+        "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+       ],
+       "ref": 1
+      },
+      "rag": {
+       "r": "rag",
+       "t": "function"
+      },
+      "NOT_FOUND": {
+       "r": "'I could not find this in the sources.'",
+       "t": "str"
+      },
+      "QUESTIONS": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 27×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 2
+      },
+      "answerable": {
+       "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+       "t": "list",
+       "table": {
+        "name": "list 24×3",
+        "cols": [
+         "q",
+         "doc",
+         "key"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'How much does shipping cost for a 30 euro order?'",
+          "'shipping'",
+          "'4.90'"
+         ],
+         [
+          "'When will my express order arrive if I order at noon?'",
+          "'shipping'",
+          "'next working day'"
+         ],
+         [
+          "'Can I return boots I wore on a hike?'",
+          "'returns'",
+          "'cannot be returned'"
+         ],
+         [
+          "'How long do I have to send something back?'",
+          "'returns'",
+          "'30 days'"
+         ],
+         [
+          "'When will I get my money back?'",
+          "'refunds'",
+          "'7 days'"
+         ],
+         [
+          "'I paid with a gift card, how is my refund paid?'",
+          "'refunds'",
+          "'new gift card'"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       },
+       "ref": 3
+      },
+      "first_rank": {
+       "r": "first_rank",
+       "t": "function"
+      },
+      "ranks": {
+       "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+       "t": "list",
+       "items": [
+        "7",
+        "1",
+        "6",
+        "8",
+        "None",
+        "1",
+        "6",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "table": {
+       "r": "{'correct': 15, 'retrieval miss': 7, 'reading error': 2}",
+       "t": "dict",
+       "items": [
+        "'correct': 15",
+        "'retrieval miss': 7",
+        "'reading error': 2"
+       ],
+       "ref": 5
+      },
+      "q": {
+       "r": "{'q': 'What does the comfort temperature of a sleeping bag …",
+       "t": "dict",
+       "items": [
+        "'q': 'What does the comfort temperature of a sleeping bag mean?'",
+        "'doc': 'sleeping'",
+        "'key': 'stays warm'"
+       ],
+       "ref": 6
+      },
+      "rank": {
+       "r": "1",
+       "t": "int"
+      },
+      "reply": {
+       "r": "Reply('The comfort temperature is the lowest temperature at…",
+       "t": "Reply"
+      }
+     }
+    }
+   ],
+   "out": "{'correct': 15, 'retrieval miss': 7, 'reading error': 2}\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "index": {
+     "r": "Index",
+     "t": "Index",
+     "items": [
+      "chunks: [('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+      "vectorizer: TfidfVectorizer(stop_words='english')",
+      "matrix: <Compressed Sparse Row sparse matrix of dtype 'float64' wit…"
+     ],
+     "ref": 1
+    },
+    "rag": {
+     "r": "rag",
+     "t": "function"
+    },
+    "NOT_FOUND": {
+     "r": "'I could not find this in the sources.'",
+     "t": "str"
+    },
+    "QUESTIONS": {
+     "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+     "t": "list",
+     "table": {
+      "name": "list 27×3",
+      "cols": [
+       "q",
+       "doc",
+       "key"
+      ],
+      "index": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "4",
+       "5"
+      ],
+      "rows": [
+       [
+        "'How much does shipping cost for a 30 euro order?'",
+        "'shipping'",
+        "'4.90'"
+       ],
+       [
+        "'When will my express order arrive if I order at noon?'",
+        "'shipping'",
+        "'next working day'"
+       ],
+       [
+        "'Can I return boots I wore on a hike?'",
+        "'returns'",
+        "'cannot be returned'"
+       ],
+       [
+        "'How long do I have to send something back?'",
+        "'returns'",
+        "'30 days'"
+       ],
+       [
+        "'When will I get my money back?'",
+        "'refunds'",
+        "'7 days'"
+       ],
+       [
+        "'I paid with a gift card, how is my refund paid?'",
+        "'refunds'",
+        "'new gift card'"
+       ]
+      ],
+      "more": true,
+      "wide": false
+     },
+     "ref": 2
+    },
+    "answerable": {
+     "r": "[{'q': 'How much does shipping cost for a 30 euro order?', …",
+     "t": "list",
+     "table": {
+      "name": "list 24×3",
+      "cols": [
+       "q",
+       "doc",
+       "key"
+      ],
+      "index": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "4",
+       "5"
+      ],
+      "rows": [
+       [
+        "'How much does shipping cost for a 30 euro order?'",
+        "'shipping'",
+        "'4.90'"
+       ],
+       [
+        "'When will my express order arrive if I order at noon?'",
+        "'shipping'",
+        "'next working day'"
+       ],
+       [
+        "'Can I return boots I wore on a hike?'",
+        "'returns'",
+        "'cannot be returned'"
+       ],
+       [
+        "'How long do I have to send something back?'",
+        "'returns'",
+        "'30 days'"
+       ],
+       [
+        "'When will I get my money back?'",
+        "'refunds'",
+        "'7 days'"
+       ],
+       [
+        "'I paid with a gift card, how is my refund paid?'",
+        "'refunds'",
+        "'new gift card'"
+       ]
+      ],
+      "more": true,
+      "wide": false
+     },
+     "ref": 3
+    },
+    "first_rank": {
+     "r": "first_rank",
+     "t": "function"
+    },
+    "ranks": {
+     "r": "[7, 1, 6, 8, None, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1…",
+     "t": "list",
+     "items": [
+      "7",
+      "1",
+      "6",
+      "8",
+      "None",
+      "1",
+      "6",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "…"
+     ],
+     "ref": 4
+    }
+   }
+  }
+ ]
+}

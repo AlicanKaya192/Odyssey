@@ -113,6 +113,10 @@ print(f"fixed system part {fixed} ({fixed / total:.0%})")
 fixed system part 3400 (67%)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: token-maliyeti -->
+
 40 messages, 80 calls with two calls per message and 5054 input tokens; 3400
 of them (67%) are the system messages repeated unchanged on every call. The
 part the customer wrote is a little over a third. This number brings
