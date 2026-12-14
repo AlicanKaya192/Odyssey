@@ -41,6 +41,10 @@ print(key1 == again)
 print(key1 == key2)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tuz -->
+
 ```text
 32
 True

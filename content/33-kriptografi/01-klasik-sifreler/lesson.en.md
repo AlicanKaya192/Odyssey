@@ -74,6 +74,10 @@ keys = math.factorial(26)
 print(f"{keys:.2e} keys, {math.log2(keys):.1f} bits")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yerine-koyma -->
+
 ```text
 qzzqea qz rqvf
 attack at dawn

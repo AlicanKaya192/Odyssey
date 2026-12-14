@@ -63,6 +63,10 @@ print(verify(key, b"transfer 900 to eve", tag))
 print(verify(b"wrong-key", message, tag))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: dogrulama -->
+
 ```text
 True
 False

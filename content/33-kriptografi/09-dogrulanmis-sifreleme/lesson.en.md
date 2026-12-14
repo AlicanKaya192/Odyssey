@@ -78,6 +78,10 @@ print(len(box))
 print(open_box(enc_key, mac_key, box))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: muhurlu-kutu -->
+
 ```text
 55
 b'pay 100 to ada'

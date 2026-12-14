@@ -64,6 +64,10 @@ print(verify(key, b"transfer 900 to eve", tag))
 print(verify(b"wrong-key", message, tag))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: dogrulama -->
+
 ```text
 True
 False

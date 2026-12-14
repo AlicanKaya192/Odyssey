@@ -1,0 +1,992 @@
+{
+ "code": [
+  "def ecb_encrypt(key, data):",
+  "    out = b\"\"",
+  "    for i in range(0, len(data), 16):",
+  "        out += encrypt_block(key, data[i:i + 16])",
+  "    return out",
+  "",
+  "",
+  "message = b\"YELLOW SUBMARINE\" * 2 + b\"another block 16\"",
+  "cipher = ecb_encrypt(key, message)",
+  "blocks = [cipher[i:i + 16].hex()[:8] for i in range(0, len(cipher), 16)]",
+  "print(blocks)",
+  "print(blocks[0] == blocks[1])"
+ ],
+ "setup": [
+  "import hashlib",
+  "",
+  "",
+  "def round_fn(key, i, half):",
+  "    return hashlib.sha256(key + bytes([i]) + half).digest()[:8]",
+  "",
+  "",
+  "def encrypt_block(key, block):",
+  "    left, right = block[:8], block[8:]",
+  "    for i in range(4):",
+  "        mixed = bytes(a ^ b for a, b in zip(left, round_fn(key, i, right)))",
+  "        left, right = right, mixed",
+  "    return left + right",
+  "",
+  "",
+  "key = b\"toy-block-key-16\""
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`ecb_encrypt` işlevi tanımlanır.",
+    "en": "The function `ecb_encrypt` is defined."
+   },
+   "why": {
+    "tr": "İşlev yalnızca kaydedilir. Hazırlıkta tanımlı `encrypt_block`, tek bir 16 baytlık bloğu şifreler; bu işlev onu her blok için çağıracak.",
+    "en": "The function is only stored. `encrypt_block`, defined in the setup, encrypts a single 16-byte block; this function will call it for every block."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`message` 48 baytlık mesaj olur: `YELLOW SUBMARINE` iki kez, sonra `another block 16`.",
+    "en": "`message` becomes a 48-byte message: `YELLOW SUBMARINE` twice, then `another block 16`."
+   },
+   "why": {
+    "tr": "Her parça tam 16 bayt, yani 3 blok. İlk iki blok birbirinin aynısı.",
+    "en": "Each part is exactly 16 bytes, so there are 3 blocks. The first two blocks are identical."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`ecb_encrypt(key, message)` çağrılır; içine girilir.",
+    "en": "`ecb_encrypt(key, message)` is called; the function body starts."
+   },
+   "why": {
+    "tr": "ECB kipinde (Electronic Codebook) her blok ötekilerden bağımsız, aynı anahtarla şifrelenir.",
+    "en": "In ECB mode (Electronic Codebook) every block is encrypted on its own, with the same key."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`out` boş bayt dizisi olur.",
+    "en": "`out` becomes an empty byte sequence."
+   },
+   "why": {
+    "tr": "Şifreli bloklar buraya sırayla eklenecek.",
+    "en": "The encrypted blocks will be added here one after another."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "1. tur: `i` 0 olur.",
+    "en": "1st pass: `i` becomes 0."
+   },
+   "why": {
+    "tr": "`range(0, 48, 16)` 0, 16, 32 sayılarını verir: her bloğun başladığı bayt sırası.",
+    "en": "`range(0, 48, 16)` gives 0, 16, 32: the byte position where each block starts."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "İlk blok (`YELLOW SUBMARINE`) şifrelenir ve `out`'a eklenir.",
+    "en": "The first block (`YELLOW SUBMARINE`) is encrypted and added to `out`."
+   },
+   "why": {
+    "tr": "`data[i:i + 16]` 16 baytlık bir dilimdir: 0'dan 16'ya kadar.",
+    "en": "`data[i:i + 16]` is a 16-byte slice: from 0 up to 16."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "2. tur: `i` 16 olur.",
+    "en": "2nd pass: `i` becomes 16."
+   },
+   "why": {
+    "tr": "`i` blok numarası değil, bloğun başladığı bayt sırasıdır: 0, 16, 32.",
+    "en": "`i` is not the block number but the byte position where the block starts: 0, 16, 32."
+   },
+   "ask": {
+    "type": "value",
+    "var": "i",
+    "choices": [
+     "16",
+     "1",
+     "2"
+    ],
+    "q": {
+     "tr": "İkinci turda `i` kaç olur?",
+     "en": "What is `i` on the second pass?"
+    },
+    "explain": {
+     "tr": "`range(0, len(data), 16)` 16'şar atlar: 0, 16, 32. İkinci tur 16.",
+     "en": "`range(0, len(data), 16)` steps by 16: 0, 16, 32. The second pass is 16."
+    }
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "İkinci blok şifrelenir ve `out`'a eklenir: o da `YELLOW SUBMARINE`.",
+    "en": "The second block is encrypted and added to `out`: it is also `YELLOW SUBMARINE`."
+   },
+   "why": {
+    "tr": "Aynı blok, aynı anahtar: bu yüzden bu şifreli blok, birincinin aynısı olacak.",
+    "en": "Same block, same key: so this encrypted block will be identical to the first."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "3. tur: `i` 32 olur.",
+    "en": "3rd pass: `i` becomes 32."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Üçüncü blok (`another block 16`) şifrelenir ve `out`'a eklenir.",
+    "en": "The third block (`another block 16`) is encrypted and added to `out`."
+   },
+   "why": {
+    "tr": "Bu blok başka olduğu için başka bir şifreli blok verir.",
+    "en": "This block is different, so it gives a different encrypted block."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`for` listede yeni sayı bulamaz; döngü biter.",
+    "en": "`for` finds no new number; the loop ends."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`return out` için sıra geldi.",
+    "en": "It is time for `return out`."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`return` 48 baytlık şifreli metni geri verir; `cipher` olur.",
+    "en": "`return` gives back the 48-byte encrypted text; it becomes `cipher`."
+   },
+   "why": {
+    "tr": "Şifreli metin, üç şifreli bloğun art arda eklenmiş hâli.",
+    "en": "The encrypted text is the three encrypted blocks joined one after another."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`blocks`, her şifreli bloğun ilk 8 hanesini içeren liste olur: `['48fd288d', '48fd288d', '88cf223f']`.",
+    "en": "`blocks` becomes a list with the first 8 characters of each encrypted block: `['48fd288d', '48fd288d', '88cf223f']`."
+   },
+   "why": {
+    "tr": "`hex()` baytları onaltılık yazıya çevirir. İlk ikisi birebir aynı.",
+    "en": "`hex()` writes bytes in hexadecimal. The first two are exactly the same."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Ekrana `['48fd288d', '48fd288d', '88cf223f']` yazılır.",
+    "en": "`['48fd288d', '48fd288d', '88cf223f']` is printed."
+   },
+   "why": {
+    "tr": "Anahtarı bilmeyen biri bile bu listeye bakınca mesajın ilk iki bloğunun aynı olduğunu anlar.",
+    "en": "Even someone who does not know the key can see from this list that the first two blocks of the message are the same."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Ekrana `True` yazılır.",
+    "en": "`True` is printed."
+   },
+   "why": {
+    "tr": "ECB'de aynı düz metin bloğu her zaman aynı şifreli bloğa dönüşür; bu yüzden ECB kullanılmaz. Sonraki kipler (CBC, CTR) bunu önler.",
+    "en": "In ECB the same plain block always becomes the same encrypted block; that is why ECB is not used. The next modes (CBC, CTR) prevent this."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "True",
+     "False"
+    ],
+    "q": {
+     "tr": "İlk iki şifreli blok birbirine eşit mi?",
+     "en": "Are the first two encrypted blocks equal?"
+    },
+    "explain": {
+     "tr": "İki düz metin bloğu aynıydı ve ECB her bloğu ayrı ayrı, aynı anahtarla şifreler. Aynı girdi aynı çıktıyı verir.",
+     "en": "The two plain blocks were identical and ECB encrypts each block separately with the same key. The same input gives the same output."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "round_fn": {
+       "r": "round_fn",
+       "t": "function"
+      },
+      "encrypt_block": {
+       "r": "encrypt_block",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "ecb_encrypt": {
+       "r": "ecb_encrypt",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "round_fn": {
+       "r": "round_fn",
+       "t": "function"
+      },
+      "encrypt_block": {
+       "r": "encrypt_block",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "ecb_encrypt": {
+       "r": "ecb_encrypt",
+       "t": "function"
+      },
+      "message": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "round_fn": {
+       "r": "round_fn",
+       "t": "function"
+      },
+      "encrypt_block": {
+       "r": "encrypt_block",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "ecb_encrypt": {
+       "r": "ecb_encrypt",
+       "t": "function"
+      },
+      "message": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "ecb_encrypt",
+     "vars": {
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "round_fn": {
+       "r": "round_fn",
+       "t": "function"
+      },
+      "encrypt_block": {
+       "r": "encrypt_block",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "ecb_encrypt": {
+       "r": "ecb_encrypt",
+       "t": "function"
+      },
+      "message": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "ecb_encrypt",
+     "vars": {
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      },
+      "out": {
+       "r": "b''",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "round_fn": {
+       "r": "round_fn",
+       "t": "function"
+      },
+      "encrypt_block": {
+       "r": "encrypt_block",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "ecb_encrypt": {
+       "r": "ecb_encrypt",
+       "t": "function"
+      },
+      "message": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "ecb_encrypt",
+     "vars": {
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      },
+      "out": {
+       "r": "b''",
+       "t": "bytes"
+      },
+      "i": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "round_fn": {
+       "r": "round_fn",
+       "t": "function"
+      },
+      "encrypt_block": {
+       "r": "encrypt_block",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "ecb_encrypt": {
+       "r": "ecb_encrypt",
+       "t": "function"
+      },
+      "message": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "ecb_encrypt",
+     "vars": {
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      },
+      "out": {
+       "r": "b'H\\xfd(\\x8d\\xbd\\x9cm\\xd1\\xdcK M\\x13g\\x8eX'",
+       "t": "bytes"
+      },
+      "i": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "round_fn": {
+       "r": "round_fn",
+       "t": "function"
+      },
+      "encrypt_block": {
+       "r": "encrypt_block",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "ecb_encrypt": {
+       "r": "ecb_encrypt",
+       "t": "function"
+      },
+      "message": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "ecb_encrypt",
+     "vars": {
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      },
+      "out": {
+       "r": "b'H\\xfd(\\x8d\\xbd\\x9cm\\xd1\\xdcK M\\x13g\\x8eX'",
+       "t": "bytes"
+      },
+      "i": {
+       "r": "16",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "round_fn": {
+       "r": "round_fn",
+       "t": "function"
+      },
+      "encrypt_block": {
+       "r": "encrypt_block",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "ecb_encrypt": {
+       "r": "ecb_encrypt",
+       "t": "function"
+      },
+      "message": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "ecb_encrypt",
+     "vars": {
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      },
+      "out": {
+       "r": "b'H\\xfd(\\x8d\\xbd\\x9cm\\xd1\\xdcK M\\x13g\\x8eXH\\xfd(\\x8d\\xbd\\x9…",
+       "t": "bytes"
+      },
+      "i": {
+       "r": "16",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "round_fn": {
+       "r": "round_fn",
+       "t": "function"
+      },
+      "encrypt_block": {
+       "r": "encrypt_block",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "ecb_encrypt": {
+       "r": "ecb_encrypt",
+       "t": "function"
+      },
+      "message": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "ecb_encrypt",
+     "vars": {
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      },
+      "out": {
+       "r": "b'H\\xfd(\\x8d\\xbd\\x9cm\\xd1\\xdcK M\\x13g\\x8eXH\\xfd(\\x8d\\xbd\\x9…",
+       "t": "bytes"
+      },
+      "i": {
+       "r": "32",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "round_fn": {
+       "r": "round_fn",
+       "t": "function"
+      },
+      "encrypt_block": {
+       "r": "encrypt_block",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "ecb_encrypt": {
+       "r": "ecb_encrypt",
+       "t": "function"
+      },
+      "message": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "ecb_encrypt",
+     "vars": {
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      },
+      "out": {
+       "r": "b'H\\xfd(\\x8d\\xbd\\x9cm\\xd1\\xdcK M\\x13g\\x8eXH\\xfd(\\x8d\\xbd\\x9…",
+       "t": "bytes"
+      },
+      "i": {
+       "r": "32",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "round_fn": {
+       "r": "round_fn",
+       "t": "function"
+      },
+      "encrypt_block": {
+       "r": "encrypt_block",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "ecb_encrypt": {
+       "r": "ecb_encrypt",
+       "t": "function"
+      },
+      "message": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "ecb_encrypt",
+     "vars": {
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      },
+      "out": {
+       "r": "b'H\\xfd(\\x8d\\xbd\\x9cm\\xd1\\xdcK M\\x13g\\x8eXH\\xfd(\\x8d\\xbd\\x9…",
+       "t": "bytes"
+      },
+      "i": {
+       "r": "32",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "round_fn": {
+       "r": "round_fn",
+       "t": "function"
+      },
+      "encrypt_block": {
+       "r": "encrypt_block",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "ecb_encrypt": {
+       "r": "ecb_encrypt",
+       "t": "function"
+      },
+      "message": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "ecb_encrypt",
+     "vars": {
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      },
+      "out": {
+       "r": "b'H\\xfd(\\x8d\\xbd\\x9cm\\xd1\\xdcK M\\x13g\\x8eXH\\xfd(\\x8d\\xbd\\x9…",
+       "t": "bytes"
+      },
+      "i": {
+       "r": "32",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "kind": "return",
+   "value": "b'H\\xfd(\\x8d\\xbd\\x9cm\\xd1\\xdcK M\\x13g\\x8eXH\\xfd(\\x8d\\xbd\\x9…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "round_fn": {
+       "r": "round_fn",
+       "t": "function"
+      },
+      "encrypt_block": {
+       "r": "encrypt_block",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "ecb_encrypt": {
+       "r": "ecb_encrypt",
+       "t": "function"
+      },
+      "message": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'H\\xfd(\\x8d\\xbd\\x9cm\\xd1\\xdcK M\\x13g\\x8eXH\\xfd(\\x8d\\xbd\\x9…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "round_fn": {
+       "r": "round_fn",
+       "t": "function"
+      },
+      "encrypt_block": {
+       "r": "encrypt_block",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "ecb_encrypt": {
+       "r": "ecb_encrypt",
+       "t": "function"
+      },
+      "message": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'H\\xfd(\\x8d\\xbd\\x9cm\\xd1\\xdcK M\\x13g\\x8eXH\\xfd(\\x8d\\xbd\\x9…",
+       "t": "bytes"
+      },
+      "blocks": {
+       "r": "['48fd288d', '48fd288d', '88cf223f']",
+       "t": "list",
+       "items": [
+        "'48fd288d'",
+        "'48fd288d'",
+        "'88cf223f'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "round_fn": {
+       "r": "round_fn",
+       "t": "function"
+      },
+      "encrypt_block": {
+       "r": "encrypt_block",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "ecb_encrypt": {
+       "r": "ecb_encrypt",
+       "t": "function"
+      },
+      "message": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'H\\xfd(\\x8d\\xbd\\x9cm\\xd1\\xdcK M\\x13g\\x8eXH\\xfd(\\x8d\\xbd\\x9…",
+       "t": "bytes"
+      },
+      "blocks": {
+       "r": "['48fd288d', '48fd288d', '88cf223f']",
+       "t": "list",
+       "items": [
+        "'48fd288d'",
+        "'48fd288d'",
+        "'88cf223f'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "['48fd288d', '48fd288d', '88cf223f']\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "round_fn": {
+       "r": "round_fn",
+       "t": "function"
+      },
+      "encrypt_block": {
+       "r": "encrypt_block",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'toy-block-key-16'",
+       "t": "bytes"
+      },
+      "ecb_encrypt": {
+       "r": "ecb_encrypt",
+       "t": "function"
+      },
+      "message": {
+       "r": "b'YELLOW SUBMARINEYELLOW SUBMARINEanother block 16'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'H\\xfd(\\x8d\\xbd\\x9cm\\xd1\\xdcK M\\x13g\\x8eXH\\xfd(\\x8d\\xbd\\x9…",
+       "t": "bytes"
+      },
+      "blocks": {
+       "r": "['48fd288d', '48fd288d', '88cf223f']",
+       "t": "list",
+       "items": [
+        "'48fd288d'",
+        "'48fd288d'",
+        "'88cf223f'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "['48fd288d', '48fd288d', '88cf223f']\nTrue\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "round_fn": {
+     "r": "round_fn",
+     "t": "function"
+    },
+    "encrypt_block": {
+     "r": "encrypt_block",
+     "t": "function"
+    },
+    "key": {
+     "r": "b'toy-block-key-16'",
+     "t": "bytes"
+    }
+   }
+  }
+ ]
+}

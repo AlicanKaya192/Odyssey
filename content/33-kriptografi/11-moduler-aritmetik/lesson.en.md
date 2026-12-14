@@ -132,6 +132,10 @@ print(3 * x + 11 * y)
 print(x % 11)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: oklid -->
+
 ```text
 1 4 -1
 1

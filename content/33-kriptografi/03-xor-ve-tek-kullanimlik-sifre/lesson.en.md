@@ -122,6 +122,10 @@ print(leak == xor_bytes(m1, m2))
 print(xor_bytes(leak, m1))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: iki-kez-anahtar -->
+
 ```text
 True
 b'RETREAT AT TEN'

@@ -147,6 +147,10 @@ print("right at first try:", right)
 print("most common:", order[0], "->", guess[order[0]])
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: frekans-tahmini -->
+
 ```text
 letters in text: 22
 right at first try: 5

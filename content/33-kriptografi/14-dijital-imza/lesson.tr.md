@@ -39,6 +39,10 @@ signature = sign(b"release 2.4.1")
 print(verify(b"release 2.4.1", signature))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: imza -->
+
 ```text
 True
 ```

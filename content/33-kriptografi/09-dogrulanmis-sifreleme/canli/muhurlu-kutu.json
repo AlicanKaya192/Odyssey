@@ -1,0 +1,1155 @@
+{
+ "code": [
+  "import hmac",
+  "",
+  "mac_key = b\"mac-key-fedcba9876543210\"",
+  "",
+  "",
+  "def seal(enc_key, mac_key, nonce, message):",
+  "    cipher = toy_cipher(enc_key, nonce, message)",
+  "    tag = hmac.new(mac_key, nonce + cipher, hashlib.sha256).digest()",
+  "    return nonce + cipher + tag",
+  "",
+  "",
+  "def open_box(enc_key, mac_key, box):",
+  "    nonce, cipher, tag = box[:9], box[9:-32], box[-32:]",
+  "    expected = hmac.new(mac_key, nonce + cipher, hashlib.sha256).digest()",
+  "    if not hmac.compare_digest(tag, expected):",
+  "        return None",
+  "    return toy_cipher(enc_key, nonce, cipher)",
+  "",
+  "",
+  "box = seal(enc_key, mac_key, nonce, b\"pay 100 to ada\")",
+  "print(len(box))",
+  "print(open_box(enc_key, mac_key, box))"
+ ],
+ "setup": [
+  "import hashlib",
+  "",
+  "",
+  "def keystream(key, nonce, length):",
+  "    out, counter = b\"\", 0",
+  "    while len(out) < length:",
+  "        out += hashlib.sha256(key + nonce + counter.to_bytes(4, \"big\")).digest()",
+  "        counter += 1",
+  "    return out[:length]",
+  "",
+  "",
+  "def toy_cipher(key, nonce, data):",
+  "    return bytes(d ^ s for d, s in zip(data, keystream(key, nonce, len(data))))",
+  "",
+  "",
+  "enc_key = b\"enc-key-0123456789abcdef\"",
+  "nonce = b\"nonce-001\""
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`hmac` modülü getirilir.",
+    "en": "The `hmac` module is imported."
+   },
+   "why": {
+    "tr": "Etiketi (mesajın değişmediğini gösteren kısa değeri) HMAC üretecek. Şifreleme için gereken `toy_cipher` ve anahtarlar hazırlıktan geldi.",
+    "en": "HMAC will make the tag (the short value that shows the message was not changed). `toy_cipher` and the keys needed for encryption come from the setup."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`mac_key` olur: `b'mac-key-fedcba9876543210'`.",
+    "en": "`mac_key` becomes `b'mac-key-fedcba9876543210'`."
+   },
+   "why": {
+    "tr": "Şifreleme anahtarından (`enc_key`) ayrı, etiket için ikinci bir anahtar. Bir anahtarı iki işte kullanmak tehlikelidir.",
+    "en": "A second key for the tag, separate from the encryption key (`enc_key`). Using one key for two jobs is dangerous."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`seal` işlevi tanımlanır: mesajı şifreler ve etiketler.",
+    "en": "The function `seal` is defined: it encrypts the message and tags it."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`open_box` işlevi tanımlanır: önce etiketi denetler, sonra çözer.",
+    "en": "The function `open_box` is defined: it checks the tag first, then decrypts."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`seal(enc_key, mac_key, nonce, b\"pay 100 to ada\")` çağrılır; içine girilir.",
+    "en": "`seal(enc_key, mac_key, nonce, b\"pay 100 to ada\")` is called; the function body starts."
+   },
+   "why": {
+    "tr": "Mesaj `message` adıyla işleve girer.",
+    "en": "The message enters the function under the name `message`."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`cipher` mesajın şifreli hâli olur: 14 bayt, okunamaz.",
+    "en": "`cipher` becomes the encrypted message: 14 bytes, unreadable."
+   },
+   "why": {
+    "tr": "Mesaj 14 bayt (`pay 100 to ada`), şifreli metin de 14 bayt.",
+    "en": "The message is 14 bytes (`pay 100 to ada`), and so is the encrypted text."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`tag` olur: 32 baytlık HMAC etiketi.",
+    "en": "`tag` becomes the 32-byte HMAC tag."
+   },
+   "why": {
+    "tr": "Etiket `nonce + cipher` üzerinden hesaplanır, yani **şifreli** metne bakar. Şifreli metinde tek bayt değişse etiket tutmaz.",
+    "en": "The tag is computed over `nonce + cipher`, so it covers the **encrypted** text. If even one byte of the encrypted text changes, the tag no longer matches."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`return` için sıra geldi: nonce, şifreli metin ve etiket birleştirilecek.",
+    "en": "It is time for `return`: the nonce, the encrypted text and the tag will be joined."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`return` paketi geri verir; `box` olur: `nonce + cipher + tag`.",
+    "en": "`return` gives back the package; it becomes `box`: `nonce + cipher + tag`."
+   },
+   "why": {
+    "tr": "Paket üç parçadan oluşur: 9 bayt nonce, 14 bayt şifreli metin, 32 bayt etiket.",
+    "en": "The package has three parts: 9 bytes of nonce, 14 bytes of encrypted text, 32 bytes of tag."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "Ekrana `55` yazılır.",
+    "en": "`55` is printed."
+   },
+   "why": {
+    "tr": "9 + 14 + 32 = 55. Etiket paketi 32 bayt büyütür; doğrulamanın bedeli bu.",
+    "en": "9 + 14 + 32 = 55. The tag makes the package 32 bytes bigger; that is the price of verification."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "55",
+     "14",
+     "23"
+    ],
+    "q": {
+     "tr": "`len(box)` ekrana ne yazar?",
+     "en": "What does `len(box)` print?"
+    },
+    "explain": {
+     "tr": "`box` yalnızca şifreli metin değil: 9 bayt nonce + 14 bayt şifreli metin + 32 bayt etiket = 55.",
+     "en": "`box` is not only the encrypted text: 9 bytes of nonce + 14 bytes of encrypted text + 32 bytes of tag = 55."
+    }
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`open_box(enc_key, mac_key, box)` çağrılır; içine girilir.",
+    "en": "`open_box(enc_key, mac_key, box)` is called; the function body starts."
+   },
+   "why": {
+    "tr": "Alıcı paketi açmaya çalışıyor.",
+    "en": "The receiver tries to open the package."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Paket üçe bölünür: `nonce` ilk 9 bayt, `cipher` ortadaki 14 bayt, `tag` son 32 bayt.",
+    "en": "The package is split in three: `nonce` is the first 9 bytes, `cipher` the 14 in the middle, `tag` the last 32."
+   },
+   "why": {
+    "tr": "Dilimde `[:9]` baştan 9 bayt, `[-32:]` sondan 32 bayt alır.",
+    "en": "In a slice `[:9]` takes 9 bytes from the start, `[-32:]` takes 32 bytes from the end."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`expected` olur: gelen nonce ve şifreli metinden yeniden hesaplanan etiket.",
+    "en": "`expected` becomes the tag recomputed from the received nonce and encrypted text."
+   },
+   "why": {
+    "tr": "Alıcı, göndericiyle aynı `mac_key`'e sahip olduğu için aynı etiketi hesaplayabilir.",
+    "en": "The receiver has the same `mac_key` as the sender, so it can compute the same tag."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`hmac.compare_digest(tag, expected)` etiketleri karşılaştırır: ikisi aynı, `if` koşulu sağlanmaz.",
+    "en": "`hmac.compare_digest(tag, expected)` compares the tags: they are the same, so the `if` condition does not hold."
+   },
+   "why": {
+    "tr": "`not` doğruyu yanlışa çevirir. Etiketler tutunca `return None` satırı atlanır.",
+    "en": "`not` turns true into false. When the tags match, the `return None` line is skipped."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`return toy_cipher(...)`: etiket tutuyor, şifreli metin çözülür.",
+    "en": "`return toy_cipher(...)`: the tag matches, so the encrypted text is decrypted."
+   },
+   "why": {
+    "tr": "Çözme ancak etiket doğrulanınca yapılır: önce doğrula, sonra çöz.",
+    "en": "Decrypting happens only after the tag is verified: verify first, then decrypt."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     17,
+     16,
+     14
+    ],
+    "q": {
+     "tr": "Etiketler tuttu. `if not ...` koşulundan sonra hangi satır çalışır?",
+     "en": "The tags matched. Which line runs after the `if not ...` condition?"
+    },
+    "explain": {
+     "tr": "Etiketler tutunca `compare_digest` `True` verir, `not True` yanlıştır; `return None` (16. satır) atlanır, 17. satır çalışır.",
+     "en": "When the tags match, `compare_digest` gives `True`, `not True` is false; `return None` (line 16) is skipped and line 17 runs."
+    }
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`return` düz metni geri verir; ekrana `b'pay 100 to ada'` yazılır.",
+    "en": "`return` gives back the plain text; `b'pay 100 to ada'` is printed."
+   },
+   "why": {
+    "tr": "Alıcı mesajı okudu ve hiçbir değişiklik olmadığından emin. Değişmiş bir paket `None` döndürürdü; ders metninin devamında bu gösteriliyor.",
+    "en": "The receiver read the message and is sure nothing was changed. A changed package would give `None`; the rest of the lesson shows this."
+   },
+   "kind": "return"
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "seal",
+     "vars": {
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'pay 100 to ada'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "seal",
+     "vars": {
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'pay 100 to ada'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "seal",
+     "vars": {
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'pay 100 to ada'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xaeB7N\\xaa\\x9az\\xdb\\x1c\\xd6jLK\\xdc\\x82\\xde\\xae\\xd9\\xde\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "seal",
+     "vars": {
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'pay 100 to ada'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xaeB7N\\xaa\\x9az\\xdb\\x1c\\xd6jLK\\xdc\\x82\\xde\\xae\\xd9\\xde\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "kind": "return",
+   "value": "b'nonce-001(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a\\xaeB7N…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-001(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a\\xaeB7N…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-001(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a\\xaeB7N…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "55\n"
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-001(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a\\xaeB7N…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "box": {
+       "r": "b'nonce-001(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a\\xaeB7N…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "55\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-001(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a\\xaeB7N…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "box": {
+       "r": "b'nonce-001(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a\\xaeB7N…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xaeB7N\\xaa\\x9az\\xdb\\x1c\\xd6jLK\\xdc\\x82\\xde\\xae\\xd9\\xde\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "55\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-001(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a\\xaeB7N…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "box": {
+       "r": "b'nonce-001(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a\\xaeB7N…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xaeB7N\\xaa\\x9az\\xdb\\x1c\\xd6jLK\\xdc\\x82\\xde\\xae\\xd9\\xde\\x…",
+       "t": "bytes"
+      },
+      "expected": {
+       "r": "b'\\xaeB7N\\xaa\\x9az\\xdb\\x1c\\xd6jLK\\xdc\\x82\\xde\\xae\\xd9\\xde\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "55\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-001(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a\\xaeB7N…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "box": {
+       "r": "b'nonce-001(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a\\xaeB7N…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xaeB7N\\xaa\\x9az\\xdb\\x1c\\xd6jLK\\xdc\\x82\\xde\\xae\\xd9\\xde\\x…",
+       "t": "bytes"
+      },
+      "expected": {
+       "r": "b'\\xaeB7N\\xaa\\x9az\\xdb\\x1c\\xd6jLK\\xdc\\x82\\xde\\xae\\xd9\\xde\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "55\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-001(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a\\xaeB7N…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "box": {
+       "r": "b'nonce-001(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a\\xaeB7N…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xaeB7N\\xaa\\x9az\\xdb\\x1c\\xd6jLK\\xdc\\x82\\xde\\xae\\xd9\\xde\\x…",
+       "t": "bytes"
+      },
+      "expected": {
+       "r": "b'\\xaeB7N\\xaa\\x9az\\xdb\\x1c\\xd6jLK\\xdc\\x82\\xde\\xae\\xd9\\xde\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "55\n"
+  },
+  {
+   "line": 17,
+   "kind": "return",
+   "value": "b'pay 100 to ada'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "enc_key": {
+       "r": "b'enc-key-0123456789abcdef'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-001'",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b'mac-key-fedcba9876543210'",
+       "t": "bytes"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-001(3\\xf23\\x14\\xba\\x08\\xb7\\xba\\xf7p3\\xf9\\x9a\\xaeB7N…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "55\nb'pay 100 to ada'\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "keystream": {
+     "r": "keystream",
+     "t": "function"
+    },
+    "toy_cipher": {
+     "r": "toy_cipher",
+     "t": "function"
+    },
+    "enc_key": {
+     "r": "b'enc-key-0123456789abcdef'",
+     "t": "bytes"
+    },
+    "nonce": {
+     "r": "b'nonce-001'",
+     "t": "bytes"
+    }
+   }
+  }
+ ]
+}

@@ -40,6 +40,10 @@ signature = sign(b"release 2.4.1")
 print(verify(b"release 2.4.1", signature))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: imza -->
+
 ```text
 True
 ```

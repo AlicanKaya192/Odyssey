@@ -70,6 +70,10 @@ for number, line in enumerate(source.splitlines(), 1):
         print(number, line.split("=")[0].strip())
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sir-tarama -->
+
 ```text
 2 SECRET_KEY
 ```

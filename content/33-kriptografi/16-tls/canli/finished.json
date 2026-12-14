@@ -1,0 +1,1040 @@
+{
+ "code": [
+  "finished_key = hkdf_expand(prk, b\"finished\")",
+  "client_finished = hmac.new(finished_key, th, hashlib.sha256).digest()",
+  "",
+  "changed = dict(client_hello, suites=[\"TLS_WEAK_SUITE\"])",
+  "server_view = transcript_hash([changed, server_hello])",
+  "server_expects = hmac.new(finished_key, server_view, hashlib.sha256).digest()",
+  "same = hmac.new(finished_key, th, hashlib.sha256).digest()",
+  "print(hmac.compare_digest(client_finished, same))",
+  "print(hmac.compare_digest(client_finished, server_expects))"
+ ],
+ "setup": [
+  "import hashlib",
+  "import hmac",
+  "import json",
+  "",
+  "p, g = 4294967291, 5",
+  "client_secret, server_secret = 1234567, 7654321",
+  "client_hello = {\"type\": \"client_hello\", \"versions\": [\"TLSv1.3\"],",
+  "                \"suites\": [\"TLS_AES_128_GCM_SHA256\", \"TLS_CHACHA20_POLY1305_SHA256\"],",
+  "                \"key_share\": pow(g, client_secret, p)}",
+  "server_hello = {\"type\": \"server_hello\", \"version\": \"TLSv1.3\",",
+  "                \"suite\": \"TLS_AES_128_GCM_SHA256\",",
+  "                \"key_share\": pow(g, server_secret, p)}",
+  "",
+  "",
+  "def transcript_hash(messages):",
+  "    h = hashlib.sha256()",
+  "    for m in messages:",
+  "        h.update(json.dumps(m, sort_keys=True).encode())",
+  "    return h.digest()",
+  "",
+  "",
+  "client_shared = pow(server_hello[\"key_share\"], client_secret, p)",
+  "server_shared = pow(client_hello[\"key_share\"], server_secret, p)",
+  "th = transcript_hash([client_hello, server_hello])",
+  "",
+  "",
+  "def hkdf_extract(salt, secret):",
+  "    return hmac.new(salt, secret, hashlib.sha256).digest()",
+  "",
+  "",
+  "def hkdf_expand(prk, info, length=32):",
+  "    out, block, counter = b\"\", b\"\", 1",
+  "    while len(out) < length:",
+  "        block = hmac.new(prk, block + info + bytes([counter]), hashlib.sha256).digest()",
+  "        out += block",
+  "        counter += 1",
+  "    return out[:length]",
+  "",
+  "",
+  "prk = hkdf_extract(b\"toy-tls\", client_shared.to_bytes(4, \"big\"))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`finished_key` olur: ortak sırdan türetilen, Finished mesajına özel 32 baytlık anahtar.",
+    "en": "`finished_key` becomes the 32-byte key derived from the shared secret, meant only for the Finished message."
+   },
+   "why": {
+    "tr": "Ortak sırrı bilen iki taraf aynı anahtara ulaşır. `prk` ve `th` (o ana kadarki mesajların özeti) dersin önceki kodundan geldiği için baştan \"hazır\" görünür.",
+    "en": "The two sides that know the shared secret reach the same key. `prk` and `th` (the digest of the messages so far) come from the lesson's earlier code, so they show as ready from the start."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`client_finished` olur: istemcinin gönderdiği Finished değeri, 32 bayt.",
+    "en": "`client_finished` becomes the Finished value the client sends, 32 bytes."
+   },
+   "why": {
+    "tr": "İstemci, el sıkışmanın özetini (`th`) HMAC ile mühürler. HMAC, anahtarı bilmeyen birinin üretemeyeceği bir etiket.",
+    "en": "The client seals the handshake's digest (`th`) with HMAC. HMAC makes a tag that someone without the key cannot produce."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`changed` olur: ClientHello'nun kopyası, ama `suites` yalnızca `['TLS_WEAK_SUITE']`.",
+    "en": "`changed` becomes a copy of the ClientHello whose `suites` is only `['TLS_WEAK_SUITE']`."
+   },
+   "why": {
+    "tr": "Hattaki bir saldırgan, istemcinin teklif ettiği güçlü şifre takımlarını silip zayıf bir tanesini bıraktı. Buna sürüm düşürme saldırısı (downgrade) denir.",
+    "en": "An attacker on the line removed the strong cipher suites the client offered and left a weak one. This is called a downgrade attack."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`server_view` olur: sunucunun gördüğü mesajların özeti.",
+    "en": "`server_view` becomes the digest of the messages as the server saw them."
+   },
+   "why": {
+    "tr": "Sunucu ClientHello'nun değişmiş hâlini aldı; kendi cevabıyla birlikte özetledi. Bu özet, istemcinin `th`'sinden farklı çıkar.",
+    "en": "The server received the changed ClientHello and digested it together with its own reply. This digest differs from the client's `th`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`server_expects` olur: sunucunun, Finished için beklediği değer.",
+    "en": "`server_expects` becomes the value the server expects for Finished."
+   },
+   "why": {
+    "tr": "Sunucu aynı `finished_key`'i kullanıyor, ama özeti kendi gördüğünden (`server_view`) alıyor.",
+    "en": "The server uses the same `finished_key`, but takes the digest from what it saw (`server_view`)."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`same` olur: saldırı olmasaydı sunucunun hesaplayacağı değer.",
+    "en": "`same` becomes the value the server would compute if there had been no attack."
+   },
+   "why": {
+    "tr": "Mesajlar değişmeseydi sunucunun özeti de `th` olurdu; HMAC sonucu `client_finished` ile aynı çıkardı.",
+    "en": "Had the messages not been changed, the server's digest would also be `th`, and the HMAC would equal `client_finished`."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Ekrana `True` yazılır.",
+    "en": "`True` is printed."
+   },
+   "why": {
+    "tr": "Değişiklik olmasaydı iki değer tutardı. `compare_digest` iki değeri güvenli biçimde karşılaştırır.",
+    "en": "Without a change the two values would match. `compare_digest` compares the two values in a safe way."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "True",
+     "False"
+    ],
+    "q": {
+     "tr": "`client_finished` ile `same` aynı mı?",
+     "en": "Are `client_finished` and `same` the same?"
+    },
+    "explain": {
+     "tr": "İkisi de aynı anahtar ve aynı `th` ile HMAC'lendi; sonuçları aynıdır.",
+     "en": "Both were HMACed with the same key and the same `th`; their results are equal."
+    }
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Ekrana `False` yazılır.",
+    "en": "`False` is printed."
+   },
+   "why": {
+    "tr": "Sunucunun gördüğü ClientHello farklı olduğu için özeti de HMAC'i de farklı: Finished tutmaz ve el sıkışma reddedilir. Yolda tek bayt değişse bile fark edilir.",
+    "en": "The ClientHello the server saw was different, so its digest and its HMAC differ: Finished does not match and the handshake is rejected. Even a single changed byte on the way is noticed."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "False",
+     "True"
+    ],
+    "q": {
+     "tr": "`client_finished` ile `server_expects` aynı mı?",
+     "en": "Are `client_finished` and `server_expects` the same?"
+    },
+    "explain": {
+     "tr": "Saldırgan ClientHello'yu değiştirdi. Sunucunun özeti istemcininkinden ayrıldı; HMAC anahtarı aynı olsa da girdileri farklı olduğundan sonuçlar farklıdır.",
+     "en": "The attacker changed the ClientHello. The server's digest split from the client's; even with the same HMAC key, the inputs differ, so the results differ."
+    }
+   }
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "p": {
+     "r": "4294967291",
+     "t": "int"
+    },
+    "g": {
+     "r": "5",
+     "t": "int"
+    },
+    "client_secret": {
+     "r": "1234567",
+     "t": "int"
+    },
+    "server_secret": {
+     "r": "7654321",
+     "t": "int"
+    },
+    "client_hello": {
+     "r": "{'type': 'client_hello', 'versions': ['TLSv1.3'], 'suites':…",
+     "t": "dict",
+     "items": [
+      "'type': 'client_hello'",
+      "'versions': ['TLSv1.3']",
+      "'suites': ['TLS_AES_128_GCM_SHA256', 'TLS_CHACHA20_POLY1305_SHA256']",
+      "'key_share': 905455665"
+     ],
+     "ref": 1
+    },
+    "server_hello": {
+     "r": "{'type': 'server_hello', 'version': 'TLSv1.3', 'suite': 'TL…",
+     "t": "dict",
+     "items": [
+      "'type': 'server_hello'",
+      "'version': 'TLSv1.3'",
+      "'suite': 'TLS_AES_128_GCM_SHA256'",
+      "'key_share': 2404903262"
+     ],
+     "ref": 2
+    },
+    "transcript_hash": {
+     "r": "transcript_hash",
+     "t": "function"
+    },
+    "client_shared": {
+     "r": "3182263990",
+     "t": "int"
+    },
+    "server_shared": {
+     "r": "3182263990",
+     "t": "int"
+    },
+    "th": {
+     "r": "b'Wh\\x9d)\\xfb\\x0b\\x01\\x9f\\x0bQ\\x06<\\x11\\x81H\\x05\\xbbK\\xfc\\x…",
+     "t": "bytes"
+    },
+    "hkdf_extract": {
+     "r": "hkdf_extract",
+     "t": "function"
+    },
+    "hkdf_expand": {
+     "r": "hkdf_expand",
+     "t": "function"
+    },
+    "prk": {
+     "r": "b'D\\x98\\x12\\xc8\\xba\\xc5\\xa3\\xdc\\ty\\'\\xdd\\xf8\\xad\\x8dw\\xda\",…",
+     "t": "bytes"
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "4294967291",
+       "t": "int"
+      },
+      "g": {
+       "r": "5",
+       "t": "int"
+      },
+      "client_secret": {
+       "r": "1234567",
+       "t": "int"
+      },
+      "server_secret": {
+       "r": "7654321",
+       "t": "int"
+      },
+      "client_hello": {
+       "r": "{'type': 'client_hello', 'versions': ['TLSv1.3'], 'suites':…",
+       "t": "dict",
+       "items": [
+        "'type': 'client_hello'",
+        "'versions': ['TLSv1.3']",
+        "'suites': ['TLS_AES_128_GCM_SHA256', 'TLS_CHACHA20_POLY1305_SHA256']",
+        "'key_share': 905455665"
+       ],
+       "ref": 1
+      },
+      "server_hello": {
+       "r": "{'type': 'server_hello', 'version': 'TLSv1.3', 'suite': 'TL…",
+       "t": "dict",
+       "items": [
+        "'type': 'server_hello'",
+        "'version': 'TLSv1.3'",
+        "'suite': 'TLS_AES_128_GCM_SHA256'",
+        "'key_share': 2404903262"
+       ],
+       "ref": 2
+      },
+      "transcript_hash": {
+       "r": "transcript_hash",
+       "t": "function"
+      },
+      "client_shared": {
+       "r": "3182263990",
+       "t": "int"
+      },
+      "server_shared": {
+       "r": "3182263990",
+       "t": "int"
+      },
+      "th": {
+       "r": "b'Wh\\x9d)\\xfb\\x0b\\x01\\x9f\\x0bQ\\x06<\\x11\\x81H\\x05\\xbbK\\xfc\\x…",
+       "t": "bytes"
+      },
+      "hkdf_extract": {
+       "r": "hkdf_extract",
+       "t": "function"
+      },
+      "hkdf_expand": {
+       "r": "hkdf_expand",
+       "t": "function"
+      },
+      "prk": {
+       "r": "b'D\\x98\\x12\\xc8\\xba\\xc5\\xa3\\xdc\\ty\\'\\xdd\\xf8\\xad\\x8dw\\xda\",…",
+       "t": "bytes"
+      },
+      "finished_key": {
+       "r": "b'\\xcfK\\x8c\\x18\\xeb,\\xc6\\xad &\\xcc\\xa2\\xea`(U\\xe8\\xbc\\x88\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "4294967291",
+       "t": "int"
+      },
+      "g": {
+       "r": "5",
+       "t": "int"
+      },
+      "client_secret": {
+       "r": "1234567",
+       "t": "int"
+      },
+      "server_secret": {
+       "r": "7654321",
+       "t": "int"
+      },
+      "client_hello": {
+       "r": "{'type': 'client_hello', 'versions': ['TLSv1.3'], 'suites':…",
+       "t": "dict",
+       "items": [
+        "'type': 'client_hello'",
+        "'versions': ['TLSv1.3']",
+        "'suites': ['TLS_AES_128_GCM_SHA256', 'TLS_CHACHA20_POLY1305_SHA256']",
+        "'key_share': 905455665"
+       ],
+       "ref": 1
+      },
+      "server_hello": {
+       "r": "{'type': 'server_hello', 'version': 'TLSv1.3', 'suite': 'TL…",
+       "t": "dict",
+       "items": [
+        "'type': 'server_hello'",
+        "'version': 'TLSv1.3'",
+        "'suite': 'TLS_AES_128_GCM_SHA256'",
+        "'key_share': 2404903262"
+       ],
+       "ref": 2
+      },
+      "transcript_hash": {
+       "r": "transcript_hash",
+       "t": "function"
+      },
+      "client_shared": {
+       "r": "3182263990",
+       "t": "int"
+      },
+      "server_shared": {
+       "r": "3182263990",
+       "t": "int"
+      },
+      "th": {
+       "r": "b'Wh\\x9d)\\xfb\\x0b\\x01\\x9f\\x0bQ\\x06<\\x11\\x81H\\x05\\xbbK\\xfc\\x…",
+       "t": "bytes"
+      },
+      "hkdf_extract": {
+       "r": "hkdf_extract",
+       "t": "function"
+      },
+      "hkdf_expand": {
+       "r": "hkdf_expand",
+       "t": "function"
+      },
+      "prk": {
+       "r": "b'D\\x98\\x12\\xc8\\xba\\xc5\\xa3\\xdc\\ty\\'\\xdd\\xf8\\xad\\x8dw\\xda\",…",
+       "t": "bytes"
+      },
+      "finished_key": {
+       "r": "b'\\xcfK\\x8c\\x18\\xeb,\\xc6\\xad &\\xcc\\xa2\\xea`(U\\xe8\\xbc\\x88\\x…",
+       "t": "bytes"
+      },
+      "client_finished": {
+       "r": "b'J\\xd2\\xceb^\\x0f\\xcc\\xfc\\xc2\\x87\\x9a\\x03J\\xabD`\\xd3r\\x13\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "4294967291",
+       "t": "int"
+      },
+      "g": {
+       "r": "5",
+       "t": "int"
+      },
+      "client_secret": {
+       "r": "1234567",
+       "t": "int"
+      },
+      "server_secret": {
+       "r": "7654321",
+       "t": "int"
+      },
+      "client_hello": {
+       "r": "{'type': 'client_hello', 'versions': ['TLSv1.3'], 'suites':…",
+       "t": "dict",
+       "items": [
+        "'type': 'client_hello'",
+        "'versions': ['TLSv1.3']",
+        "'suites': ['TLS_AES_128_GCM_SHA256', 'TLS_CHACHA20_POLY1305_SHA256']",
+        "'key_share': 905455665"
+       ],
+       "ref": 1
+      },
+      "server_hello": {
+       "r": "{'type': 'server_hello', 'version': 'TLSv1.3', 'suite': 'TL…",
+       "t": "dict",
+       "items": [
+        "'type': 'server_hello'",
+        "'version': 'TLSv1.3'",
+        "'suite': 'TLS_AES_128_GCM_SHA256'",
+        "'key_share': 2404903262"
+       ],
+       "ref": 2
+      },
+      "transcript_hash": {
+       "r": "transcript_hash",
+       "t": "function"
+      },
+      "client_shared": {
+       "r": "3182263990",
+       "t": "int"
+      },
+      "server_shared": {
+       "r": "3182263990",
+       "t": "int"
+      },
+      "th": {
+       "r": "b'Wh\\x9d)\\xfb\\x0b\\x01\\x9f\\x0bQ\\x06<\\x11\\x81H\\x05\\xbbK\\xfc\\x…",
+       "t": "bytes"
+      },
+      "hkdf_extract": {
+       "r": "hkdf_extract",
+       "t": "function"
+      },
+      "hkdf_expand": {
+       "r": "hkdf_expand",
+       "t": "function"
+      },
+      "prk": {
+       "r": "b'D\\x98\\x12\\xc8\\xba\\xc5\\xa3\\xdc\\ty\\'\\xdd\\xf8\\xad\\x8dw\\xda\",…",
+       "t": "bytes"
+      },
+      "finished_key": {
+       "r": "b'\\xcfK\\x8c\\x18\\xeb,\\xc6\\xad &\\xcc\\xa2\\xea`(U\\xe8\\xbc\\x88\\x…",
+       "t": "bytes"
+      },
+      "client_finished": {
+       "r": "b'J\\xd2\\xceb^\\x0f\\xcc\\xfc\\xc2\\x87\\x9a\\x03J\\xabD`\\xd3r\\x13\\x…",
+       "t": "bytes"
+      },
+      "changed": {
+       "r": "{'type': 'client_hello', 'versions': ['TLSv1.3'], 'suites':…",
+       "t": "dict",
+       "items": [
+        "'type': 'client_hello'",
+        "'versions': ['TLSv1.3']",
+        "'suites': ['TLS_WEAK_SUITE']",
+        "'key_share': 905455665"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "4294967291",
+       "t": "int"
+      },
+      "g": {
+       "r": "5",
+       "t": "int"
+      },
+      "client_secret": {
+       "r": "1234567",
+       "t": "int"
+      },
+      "server_secret": {
+       "r": "7654321",
+       "t": "int"
+      },
+      "client_hello": {
+       "r": "{'type': 'client_hello', 'versions': ['TLSv1.3'], 'suites':…",
+       "t": "dict",
+       "items": [
+        "'type': 'client_hello'",
+        "'versions': ['TLSv1.3']",
+        "'suites': ['TLS_AES_128_GCM_SHA256', 'TLS_CHACHA20_POLY1305_SHA256']",
+        "'key_share': 905455665"
+       ],
+       "ref": 1
+      },
+      "server_hello": {
+       "r": "{'type': 'server_hello', 'version': 'TLSv1.3', 'suite': 'TL…",
+       "t": "dict",
+       "items": [
+        "'type': 'server_hello'",
+        "'version': 'TLSv1.3'",
+        "'suite': 'TLS_AES_128_GCM_SHA256'",
+        "'key_share': 2404903262"
+       ],
+       "ref": 2
+      },
+      "transcript_hash": {
+       "r": "transcript_hash",
+       "t": "function"
+      },
+      "client_shared": {
+       "r": "3182263990",
+       "t": "int"
+      },
+      "server_shared": {
+       "r": "3182263990",
+       "t": "int"
+      },
+      "th": {
+       "r": "b'Wh\\x9d)\\xfb\\x0b\\x01\\x9f\\x0bQ\\x06<\\x11\\x81H\\x05\\xbbK\\xfc\\x…",
+       "t": "bytes"
+      },
+      "hkdf_extract": {
+       "r": "hkdf_extract",
+       "t": "function"
+      },
+      "hkdf_expand": {
+       "r": "hkdf_expand",
+       "t": "function"
+      },
+      "prk": {
+       "r": "b'D\\x98\\x12\\xc8\\xba\\xc5\\xa3\\xdc\\ty\\'\\xdd\\xf8\\xad\\x8dw\\xda\",…",
+       "t": "bytes"
+      },
+      "finished_key": {
+       "r": "b'\\xcfK\\x8c\\x18\\xeb,\\xc6\\xad &\\xcc\\xa2\\xea`(U\\xe8\\xbc\\x88\\x…",
+       "t": "bytes"
+      },
+      "client_finished": {
+       "r": "b'J\\xd2\\xceb^\\x0f\\xcc\\xfc\\xc2\\x87\\x9a\\x03J\\xabD`\\xd3r\\x13\\x…",
+       "t": "bytes"
+      },
+      "changed": {
+       "r": "{'type': 'client_hello', 'versions': ['TLSv1.3'], 'suites':…",
+       "t": "dict",
+       "items": [
+        "'type': 'client_hello'",
+        "'versions': ['TLSv1.3']",
+        "'suites': ['TLS_WEAK_SUITE']",
+        "'key_share': 905455665"
+       ],
+       "ref": 3
+      },
+      "server_view": {
+       "r": "b'!/\\x92v##\\xd9\\x1e*\\xeb\\x01JQ\\xb8e\\x13\\x03\\x9c|V\\x0c)W\\xdb…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "4294967291",
+       "t": "int"
+      },
+      "g": {
+       "r": "5",
+       "t": "int"
+      },
+      "client_secret": {
+       "r": "1234567",
+       "t": "int"
+      },
+      "server_secret": {
+       "r": "7654321",
+       "t": "int"
+      },
+      "client_hello": {
+       "r": "{'type': 'client_hello', 'versions': ['TLSv1.3'], 'suites':…",
+       "t": "dict",
+       "items": [
+        "'type': 'client_hello'",
+        "'versions': ['TLSv1.3']",
+        "'suites': ['TLS_AES_128_GCM_SHA256', 'TLS_CHACHA20_POLY1305_SHA256']",
+        "'key_share': 905455665"
+       ],
+       "ref": 1
+      },
+      "server_hello": {
+       "r": "{'type': 'server_hello', 'version': 'TLSv1.3', 'suite': 'TL…",
+       "t": "dict",
+       "items": [
+        "'type': 'server_hello'",
+        "'version': 'TLSv1.3'",
+        "'suite': 'TLS_AES_128_GCM_SHA256'",
+        "'key_share': 2404903262"
+       ],
+       "ref": 2
+      },
+      "transcript_hash": {
+       "r": "transcript_hash",
+       "t": "function"
+      },
+      "client_shared": {
+       "r": "3182263990",
+       "t": "int"
+      },
+      "server_shared": {
+       "r": "3182263990",
+       "t": "int"
+      },
+      "th": {
+       "r": "b'Wh\\x9d)\\xfb\\x0b\\x01\\x9f\\x0bQ\\x06<\\x11\\x81H\\x05\\xbbK\\xfc\\x…",
+       "t": "bytes"
+      },
+      "hkdf_extract": {
+       "r": "hkdf_extract",
+       "t": "function"
+      },
+      "hkdf_expand": {
+       "r": "hkdf_expand",
+       "t": "function"
+      },
+      "prk": {
+       "r": "b'D\\x98\\x12\\xc8\\xba\\xc5\\xa3\\xdc\\ty\\'\\xdd\\xf8\\xad\\x8dw\\xda\",…",
+       "t": "bytes"
+      },
+      "finished_key": {
+       "r": "b'\\xcfK\\x8c\\x18\\xeb,\\xc6\\xad &\\xcc\\xa2\\xea`(U\\xe8\\xbc\\x88\\x…",
+       "t": "bytes"
+      },
+      "client_finished": {
+       "r": "b'J\\xd2\\xceb^\\x0f\\xcc\\xfc\\xc2\\x87\\x9a\\x03J\\xabD`\\xd3r\\x13\\x…",
+       "t": "bytes"
+      },
+      "changed": {
+       "r": "{'type': 'client_hello', 'versions': ['TLSv1.3'], 'suites':…",
+       "t": "dict",
+       "items": [
+        "'type': 'client_hello'",
+        "'versions': ['TLSv1.3']",
+        "'suites': ['TLS_WEAK_SUITE']",
+        "'key_share': 905455665"
+       ],
+       "ref": 3
+      },
+      "server_view": {
+       "r": "b'!/\\x92v##\\xd9\\x1e*\\xeb\\x01JQ\\xb8e\\x13\\x03\\x9c|V\\x0c)W\\xdb…",
+       "t": "bytes"
+      },
+      "server_expects": {
+       "r": "b'\\xd8^\\xde\\x8d0a\\xf5dw4\\xefJ\\x98>\\xc7/\"\\xa7\\x1a\\xcctDT\\xb9…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "4294967291",
+       "t": "int"
+      },
+      "g": {
+       "r": "5",
+       "t": "int"
+      },
+      "client_secret": {
+       "r": "1234567",
+       "t": "int"
+      },
+      "server_secret": {
+       "r": "7654321",
+       "t": "int"
+      },
+      "client_hello": {
+       "r": "{'type': 'client_hello', 'versions': ['TLSv1.3'], 'suites':…",
+       "t": "dict",
+       "items": [
+        "'type': 'client_hello'",
+        "'versions': ['TLSv1.3']",
+        "'suites': ['TLS_AES_128_GCM_SHA256', 'TLS_CHACHA20_POLY1305_SHA256']",
+        "'key_share': 905455665"
+       ],
+       "ref": 1
+      },
+      "server_hello": {
+       "r": "{'type': 'server_hello', 'version': 'TLSv1.3', 'suite': 'TL…",
+       "t": "dict",
+       "items": [
+        "'type': 'server_hello'",
+        "'version': 'TLSv1.3'",
+        "'suite': 'TLS_AES_128_GCM_SHA256'",
+        "'key_share': 2404903262"
+       ],
+       "ref": 2
+      },
+      "transcript_hash": {
+       "r": "transcript_hash",
+       "t": "function"
+      },
+      "client_shared": {
+       "r": "3182263990",
+       "t": "int"
+      },
+      "server_shared": {
+       "r": "3182263990",
+       "t": "int"
+      },
+      "th": {
+       "r": "b'Wh\\x9d)\\xfb\\x0b\\x01\\x9f\\x0bQ\\x06<\\x11\\x81H\\x05\\xbbK\\xfc\\x…",
+       "t": "bytes"
+      },
+      "hkdf_extract": {
+       "r": "hkdf_extract",
+       "t": "function"
+      },
+      "hkdf_expand": {
+       "r": "hkdf_expand",
+       "t": "function"
+      },
+      "prk": {
+       "r": "b'D\\x98\\x12\\xc8\\xba\\xc5\\xa3\\xdc\\ty\\'\\xdd\\xf8\\xad\\x8dw\\xda\",…",
+       "t": "bytes"
+      },
+      "finished_key": {
+       "r": "b'\\xcfK\\x8c\\x18\\xeb,\\xc6\\xad &\\xcc\\xa2\\xea`(U\\xe8\\xbc\\x88\\x…",
+       "t": "bytes"
+      },
+      "client_finished": {
+       "r": "b'J\\xd2\\xceb^\\x0f\\xcc\\xfc\\xc2\\x87\\x9a\\x03J\\xabD`\\xd3r\\x13\\x…",
+       "t": "bytes"
+      },
+      "changed": {
+       "r": "{'type': 'client_hello', 'versions': ['TLSv1.3'], 'suites':…",
+       "t": "dict",
+       "items": [
+        "'type': 'client_hello'",
+        "'versions': ['TLSv1.3']",
+        "'suites': ['TLS_WEAK_SUITE']",
+        "'key_share': 905455665"
+       ],
+       "ref": 3
+      },
+      "server_view": {
+       "r": "b'!/\\x92v##\\xd9\\x1e*\\xeb\\x01JQ\\xb8e\\x13\\x03\\x9c|V\\x0c)W\\xdb…",
+       "t": "bytes"
+      },
+      "server_expects": {
+       "r": "b'\\xd8^\\xde\\x8d0a\\xf5dw4\\xefJ\\x98>\\xc7/\"\\xa7\\x1a\\xcctDT\\xb9…",
+       "t": "bytes"
+      },
+      "same": {
+       "r": "b'J\\xd2\\xceb^\\x0f\\xcc\\xfc\\xc2\\x87\\x9a\\x03J\\xabD`\\xd3r\\x13\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "4294967291",
+       "t": "int"
+      },
+      "g": {
+       "r": "5",
+       "t": "int"
+      },
+      "client_secret": {
+       "r": "1234567",
+       "t": "int"
+      },
+      "server_secret": {
+       "r": "7654321",
+       "t": "int"
+      },
+      "client_hello": {
+       "r": "{'type': 'client_hello', 'versions': ['TLSv1.3'], 'suites':…",
+       "t": "dict",
+       "items": [
+        "'type': 'client_hello'",
+        "'versions': ['TLSv1.3']",
+        "'suites': ['TLS_AES_128_GCM_SHA256', 'TLS_CHACHA20_POLY1305_SHA256']",
+        "'key_share': 905455665"
+       ],
+       "ref": 1
+      },
+      "server_hello": {
+       "r": "{'type': 'server_hello', 'version': 'TLSv1.3', 'suite': 'TL…",
+       "t": "dict",
+       "items": [
+        "'type': 'server_hello'",
+        "'version': 'TLSv1.3'",
+        "'suite': 'TLS_AES_128_GCM_SHA256'",
+        "'key_share': 2404903262"
+       ],
+       "ref": 2
+      },
+      "transcript_hash": {
+       "r": "transcript_hash",
+       "t": "function"
+      },
+      "client_shared": {
+       "r": "3182263990",
+       "t": "int"
+      },
+      "server_shared": {
+       "r": "3182263990",
+       "t": "int"
+      },
+      "th": {
+       "r": "b'Wh\\x9d)\\xfb\\x0b\\x01\\x9f\\x0bQ\\x06<\\x11\\x81H\\x05\\xbbK\\xfc\\x…",
+       "t": "bytes"
+      },
+      "hkdf_extract": {
+       "r": "hkdf_extract",
+       "t": "function"
+      },
+      "hkdf_expand": {
+       "r": "hkdf_expand",
+       "t": "function"
+      },
+      "prk": {
+       "r": "b'D\\x98\\x12\\xc8\\xba\\xc5\\xa3\\xdc\\ty\\'\\xdd\\xf8\\xad\\x8dw\\xda\",…",
+       "t": "bytes"
+      },
+      "finished_key": {
+       "r": "b'\\xcfK\\x8c\\x18\\xeb,\\xc6\\xad &\\xcc\\xa2\\xea`(U\\xe8\\xbc\\x88\\x…",
+       "t": "bytes"
+      },
+      "client_finished": {
+       "r": "b'J\\xd2\\xceb^\\x0f\\xcc\\xfc\\xc2\\x87\\x9a\\x03J\\xabD`\\xd3r\\x13\\x…",
+       "t": "bytes"
+      },
+      "changed": {
+       "r": "{'type': 'client_hello', 'versions': ['TLSv1.3'], 'suites':…",
+       "t": "dict",
+       "items": [
+        "'type': 'client_hello'",
+        "'versions': ['TLSv1.3']",
+        "'suites': ['TLS_WEAK_SUITE']",
+        "'key_share': 905455665"
+       ],
+       "ref": 3
+      },
+      "server_view": {
+       "r": "b'!/\\x92v##\\xd9\\x1e*\\xeb\\x01JQ\\xb8e\\x13\\x03\\x9c|V\\x0c)W\\xdb…",
+       "t": "bytes"
+      },
+      "server_expects": {
+       "r": "b'\\xd8^\\xde\\x8d0a\\xf5dw4\\xefJ\\x98>\\xc7/\"\\xa7\\x1a\\xcctDT\\xb9…",
+       "t": "bytes"
+      },
+      "same": {
+       "r": "b'J\\xd2\\xceb^\\x0f\\xcc\\xfc\\xc2\\x87\\x9a\\x03J\\xabD`\\xd3r\\x13\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "4294967291",
+       "t": "int"
+      },
+      "g": {
+       "r": "5",
+       "t": "int"
+      },
+      "client_secret": {
+       "r": "1234567",
+       "t": "int"
+      },
+      "server_secret": {
+       "r": "7654321",
+       "t": "int"
+      },
+      "client_hello": {
+       "r": "{'type': 'client_hello', 'versions': ['TLSv1.3'], 'suites':…",
+       "t": "dict",
+       "items": [
+        "'type': 'client_hello'",
+        "'versions': ['TLSv1.3']",
+        "'suites': ['TLS_AES_128_GCM_SHA256', 'TLS_CHACHA20_POLY1305_SHA256']",
+        "'key_share': 905455665"
+       ],
+       "ref": 1
+      },
+      "server_hello": {
+       "r": "{'type': 'server_hello', 'version': 'TLSv1.3', 'suite': 'TL…",
+       "t": "dict",
+       "items": [
+        "'type': 'server_hello'",
+        "'version': 'TLSv1.3'",
+        "'suite': 'TLS_AES_128_GCM_SHA256'",
+        "'key_share': 2404903262"
+       ],
+       "ref": 2
+      },
+      "transcript_hash": {
+       "r": "transcript_hash",
+       "t": "function"
+      },
+      "client_shared": {
+       "r": "3182263990",
+       "t": "int"
+      },
+      "server_shared": {
+       "r": "3182263990",
+       "t": "int"
+      },
+      "th": {
+       "r": "b'Wh\\x9d)\\xfb\\x0b\\x01\\x9f\\x0bQ\\x06<\\x11\\x81H\\x05\\xbbK\\xfc\\x…",
+       "t": "bytes"
+      },
+      "hkdf_extract": {
+       "r": "hkdf_extract",
+       "t": "function"
+      },
+      "hkdf_expand": {
+       "r": "hkdf_expand",
+       "t": "function"
+      },
+      "prk": {
+       "r": "b'D\\x98\\x12\\xc8\\xba\\xc5\\xa3\\xdc\\ty\\'\\xdd\\xf8\\xad\\x8dw\\xda\",…",
+       "t": "bytes"
+      },
+      "finished_key": {
+       "r": "b'\\xcfK\\x8c\\x18\\xeb,\\xc6\\xad &\\xcc\\xa2\\xea`(U\\xe8\\xbc\\x88\\x…",
+       "t": "bytes"
+      },
+      "client_finished": {
+       "r": "b'J\\xd2\\xceb^\\x0f\\xcc\\xfc\\xc2\\x87\\x9a\\x03J\\xabD`\\xd3r\\x13\\x…",
+       "t": "bytes"
+      },
+      "changed": {
+       "r": "{'type': 'client_hello', 'versions': ['TLSv1.3'], 'suites':…",
+       "t": "dict",
+       "items": [
+        "'type': 'client_hello'",
+        "'versions': ['TLSv1.3']",
+        "'suites': ['TLS_WEAK_SUITE']",
+        "'key_share': 905455665"
+       ],
+       "ref": 3
+      },
+      "server_view": {
+       "r": "b'!/\\x92v##\\xd9\\x1e*\\xeb\\x01JQ\\xb8e\\x13\\x03\\x9c|V\\x0c)W\\xdb…",
+       "t": "bytes"
+      },
+      "server_expects": {
+       "r": "b'\\xd8^\\xde\\x8d0a\\xf5dw4\\xefJ\\x98>\\xc7/\"\\xa7\\x1a\\xcctDT\\xb9…",
+       "t": "bytes"
+      },
+      "same": {
+       "r": "b'J\\xd2\\xceb^\\x0f\\xcc\\xfc\\xc2\\x87\\x9a\\x03J\\xabD`\\xd3r\\x13\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "True\nFalse\n"
+  }
+ ]
+}

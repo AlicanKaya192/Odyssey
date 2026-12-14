@@ -136,6 +136,10 @@ for bits in [40, 56, 80, 128]:
     print(f"{bits:>3} bits: {years:.2e} years")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: anahtar-suresi -->
+
 ```text
  40 bits: 3.49e-08 years
  56 bits: 2.28e-03 years

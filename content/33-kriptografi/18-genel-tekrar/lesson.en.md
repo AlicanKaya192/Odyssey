@@ -92,6 +92,10 @@ print(open_box(broken))
 print(enc_key != mac_key)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kutu -->
+
 ```text
 52
 b'meet at noon'

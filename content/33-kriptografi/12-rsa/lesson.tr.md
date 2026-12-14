@@ -29,6 +29,10 @@ print(d)
 print(e * d % phi)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: anahtar-uretimi -->
+
 ```text
 3233 3120
 1

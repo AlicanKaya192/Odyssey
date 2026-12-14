@@ -30,6 +30,10 @@ print(d)
 print(e * d % phi)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: anahtar-uretimi -->
+
 ```text
 3233 3120
 1

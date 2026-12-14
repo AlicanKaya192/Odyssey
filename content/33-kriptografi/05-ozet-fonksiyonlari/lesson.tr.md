@@ -61,6 +61,10 @@ print("total bits:", len(h1) * 8)
 print("differing bits:", bit_diff(h1, h2))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ozet-farki -->
+
 ```text
 total bits: 256
 differing bits: 117

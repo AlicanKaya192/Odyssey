@@ -1,0 +1,1241 @@
+{
+ "code": [
+  "import hashlib",
+  "",
+  "p, q = 104723, 104729",
+  "n = p * q",
+  "e = 65537",
+  "d = pow(e, -1, (p - 1) * (q - 1))",
+  "",
+  "",
+  "def digest(message):",
+  "    h = hashlib.sha256(message).digest()",
+  "    return int.from_bytes(h, \"big\") % n",
+  "",
+  "",
+  "def sign(message):",
+  "    return pow(digest(message), d, n)",
+  "",
+  "",
+  "def verify(message, signature):",
+  "    return pow(signature, e, n) == digest(message)",
+  "",
+  "",
+  "signature = sign(b\"release 2.4.1\")",
+  "print(verify(b\"release 2.4.1\", signature))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`hashlib` modülü getirilir.",
+    "en": "The `hashlib` module is imported."
+   },
+   "why": {
+    "tr": "Mesajın SHA-256 özeti buradan hesaplanacak.",
+    "en": "The SHA-256 digest of the message will be computed from here."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`p` 104723, `q` 104729 olur: iki asal.",
+    "en": "`p` becomes 104723 and `q` becomes 104729: two primes."
+   },
+   "why": {
+    "tr": "Bir önceki bölümdeki RSA oyuncak sayıları. Gerçek RSA'da yüzlerce haneli olurlar.",
+    "en": "The toy RSA numbers from the previous lesson. In real RSA they have hundreds of digits."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`n` 10967535067 olur: `p * q`.",
+    "en": "`n` becomes 10967535067: `p * q`."
+   },
+   "why": {
+    "tr": "`n` açık anahtarın parçası.",
+    "en": "`n` is part of the public key."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`e` 65537 olur: açık üs.",
+    "en": "`e` becomes 65537: the public exponent."
+   },
+   "why": {
+    "tr": "65537, RSA'da çok kullanılan bir açık üstür.",
+    "en": "65537 is a very common public exponent in RSA."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`d` 10195862609 olur: özel üs.",
+    "en": "`d` becomes 10195862609: the private exponent."
+   },
+   "why": {
+    "tr": "`d`, `e`'nin mod `(p - 1) * (q - 1)`'deki tersidir ve yalnızca imzalayan tarafta kalır. Herkesin bildiği ise `e` ve `n`.",
+    "en": "`d` is the inverse of `e` mod `(p - 1) * (q - 1)` and stays only with the signer. What everyone knows is `e` and `n`."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`digest` işlevi tanımlanır.",
+    "en": "The function `digest` is defined."
+   },
+   "why": {
+    "tr": "Mesajı bir sayıya çevirir. İşlev yalnızca kaydedilir; çağrılınca çalışır.",
+    "en": "It turns a message into a number. The function is only stored; it runs when called."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`sign` işlevi tanımlanır.",
+    "en": "The function `sign` is defined."
+   },
+   "why": {
+    "tr": "İmzalamak, mesajın özetini **özel** üsle (`d`) üssüne almaktır.",
+    "en": "Signing means raising the message's digest to the **private** exponent (`d`)."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`verify` işlevi tanımlanır.",
+    "en": "The function `verify` is defined."
+   },
+   "why": {
+    "tr": "Doğrulamak, imzayı **açık** üsle (`e`) üssüne alıp mesajın özetiyle karşılaştırmaktır.",
+    "en": "Verifying means raising the signature to the **public** exponent (`e`) and comparing it with the message's digest."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`sign(b\"release 2.4.1\")` çağrılır; içine girilir.",
+    "en": "`sign(b\"release 2.4.1\")` is called; the function body starts."
+   },
+   "why": {
+    "tr": "İmzalanacak mesaj bir yazılım sürümü: `release 2.4.1`.",
+    "en": "The message to sign is a software release: `release 2.4.1`."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`return pow(digest(message), d, n)` hesaplanırken önce `digest(message)` çağrılır.",
+    "en": "While `return pow(digest(message), d, n)` is worked out, `digest(message)` is called first."
+   },
+   "why": {
+    "tr": "İç içe çağrıda en içteki önce çalışır: `pow`'un girdisi mesajın özeti olmalı.",
+    "en": "In a nested call the innermost runs first: the input of `pow` must be the digest of the message."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`h` mesajın SHA-256 özeti olur: 32 bayt.",
+    "en": "`h` becomes the SHA-256 digest of the message: 32 bytes."
+   },
+   "why": {
+    "tr": "İmzalanan şey mesajın kendisi değil, özeti. Mesaj ne kadar uzun olursa olsun özet hep 32 bayt.",
+    "en": "What gets signed is not the message itself but its digest. However long the message is, the digest is always 32 bytes."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`return int.from_bytes(h, \"big\") % n` hesaplanır.",
+    "en": "`return int.from_bytes(h, \"big\") % n` is worked out."
+   },
+   "why": {
+    "tr": "`from_bytes` baytları tek bir sayıya çevirir; `% n` onu `n`'den küçük yapar. Oyuncak `n` küçük olduğu için bu gerekli; gerçek imzada özet anahtara sığar.",
+    "en": "`from_bytes` turns the bytes into one number; `% n` makes it smaller than `n`. This is needed because the toy `n` is small; in a real signature the digest fits in the key."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`return` 3788289489 verir: mesajın özeti bir sayı olarak.",
+    "en": "`return` gives 3788289489: the digest of the message as a number."
+   },
+   "why": {
+    "tr": "Bu sayı `pow`'a girdi olacak.",
+    "en": "This number becomes the input to `pow`."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`return` imzayı geri verir; `signature` 1827243129 olur.",
+    "en": "`return` gives back the signature; `signature` becomes 1827243129."
+   },
+   "why": {
+    "tr": "`pow(özet, d, n)`: özet, özel üsle üssüne alındı. `d`'yi bilmeyen biri bu sayıyı üretemez.",
+    "en": "`pow(digest, d, n)`: the digest was raised to the private exponent. Someone without `d` cannot produce this number."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "`verify(b\"release 2.4.1\", signature)` çağrılır; içine girilir.",
+    "en": "`verify(b\"release 2.4.1\", signature)` is called; the function body starts."
+   },
+   "why": {
+    "tr": "Doğrulayan taraf mesajı ve imzayı alır. Elinde yalnızca açık anahtar (`e`, `n`) var, `d` yok.",
+    "en": "The verifier gets the message and the signature. It only has the public key (`e`, `n`), not `d`."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`return pow(signature, e, n) == digest(message)` hesaplanır: iki taraf karşılaştırılacak.",
+    "en": "`return pow(signature, e, n) == digest(message)` is worked out: two sides will be compared."
+   },
+   "why": {
+    "tr": "Sol taraf imzanın açık üsle çözülmüş hâli, sağ taraf mesajın özeti. Aynıysa imza o mesaja ait.",
+    "en": "The left side is the signature opened with the public exponent, the right side is the digest of the message. If they are equal, the signature belongs to that message."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     19,
+     23,
+     15
+    ],
+    "q": {
+     "tr": "`verify` çağrıldı. Şimdi hangi satır çalışır?",
+     "en": "`verify` was called. Which line runs now?"
+    },
+    "explain": {
+     "tr": "Çağrı işlevin içine, 19. satıra atlar. 23. satır işlev dönünce, 15. satır ise `sign` içinde, çalışır.",
+     "en": "The call jumps into the function, to line 19. Line 23 runs when the function returns, and line 15 is inside `sign`."
+    }
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`digest(message)` çağrılır: `h` yine mesajın SHA-256 özeti olur.",
+    "en": "`digest(message)` is called: `h` is again the SHA-256 digest of the message."
+   },
+   "why": {
+    "tr": "Doğrulayan, mesajın özetini kendisi yeniden hesaplar.",
+    "en": "The verifier computes the digest of the message itself."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`return int.from_bytes(h, \"big\") % n` yeniden hesaplanır.",
+    "en": "`return int.from_bytes(h, \"big\") % n` is worked out again."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`return` yine 3788289489 verir.",
+    "en": "`return` gives 3788289489 again."
+   },
+   "why": {
+    "tr": "Aynı mesaj, aynı özet: işlem rastgele değil.",
+    "en": "Same message, same digest: the operation is not random."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`return` `True` verir; ekrana `True` yazılır.",
+    "en": "`return` gives `True`; `True` is printed."
+   },
+   "why": {
+    "tr": "İmzayı açık üsle açınca elde edilen sayı, mesajın özetine eşit çıktı. Mesaj değişmedi ve imza özel anahtarla atıldı.",
+    "en": "Opening the signature with the public exponent gave a number equal to the digest of the message. The message was not changed and the signature was made with the private key."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "out",
+    "choices": [
+     "True",
+     "False"
+    ],
+    "q": {
+     "tr": "Mesaj ve imza değişmedi. Ekrana ne yazılır?",
+     "en": "The message and the signature were not changed. What is printed?"
+    },
+    "explain": {
+     "tr": "`pow(signature, e, n)`, imzalarken yapılan işlemi tersine çevirir ve mesajın özetini geri verir; `digest(message)` ile eşit olur.",
+     "en": "`pow(signature, e, n)` undoes the signing step and gives back the digest of the message; it equals `digest(message)`."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "104723",
+       "t": "int"
+      },
+      "q": {
+       "r": "104729",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "104723",
+       "t": "int"
+      },
+      "q": {
+       "r": "104729",
+       "t": "int"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "104723",
+       "t": "int"
+      },
+      "q": {
+       "r": "104729",
+       "t": "int"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "e": {
+       "r": "65537",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "104723",
+       "t": "int"
+      },
+      "q": {
+       "r": "104729",
+       "t": "int"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "d": {
+       "r": "10195862609",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "104723",
+       "t": "int"
+      },
+      "q": {
+       "r": "104729",
+       "t": "int"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "104723",
+       "t": "int"
+      },
+      "q": {
+       "r": "104729",
+       "t": "int"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "sign": {
+       "r": "sign",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "104723",
+       "t": "int"
+      },
+      "q": {
+       "r": "104729",
+       "t": "int"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "sign": {
+       "r": "sign",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "104723",
+       "t": "int"
+      },
+      "q": {
+       "r": "104729",
+       "t": "int"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "sign": {
+       "r": "sign",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "sign",
+     "vars": {
+      "message": {
+       "r": "b'release 2.4.1'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "104723",
+       "t": "int"
+      },
+      "q": {
+       "r": "104729",
+       "t": "int"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "sign": {
+       "r": "sign",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "sign",
+     "vars": {
+      "message": {
+       "r": "b'release 2.4.1'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "digest",
+     "vars": {
+      "message": {
+       "r": "b'release 2.4.1'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "104723",
+       "t": "int"
+      },
+      "q": {
+       "r": "104729",
+       "t": "int"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "sign": {
+       "r": "sign",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "sign",
+     "vars": {
+      "message": {
+       "r": "b'release 2.4.1'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "digest",
+     "vars": {
+      "message": {
+       "r": "b'release 2.4.1'",
+       "t": "bytes"
+      },
+      "h": {
+       "r": "b'y\\xf3\\xe5`\\xea\\xea\\xdb\\x02\\xcb\\x1f\\xa9&\\x9eGbc9\\xeaM\\xca\\…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "104723",
+       "t": "int"
+      },
+      "q": {
+       "r": "104729",
+       "t": "int"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "sign": {
+       "r": "sign",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "sign",
+     "vars": {
+      "message": {
+       "r": "b'release 2.4.1'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "digest",
+     "vars": {
+      "message": {
+       "r": "b'release 2.4.1'",
+       "t": "bytes"
+      },
+      "h": {
+       "r": "b'y\\xf3\\xe5`\\xea\\xea\\xdb\\x02\\xcb\\x1f\\xa9&\\x9eGbc9\\xeaM\\xca\\…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "value": "3788289489",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "104723",
+       "t": "int"
+      },
+      "q": {
+       "r": "104729",
+       "t": "int"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "sign": {
+       "r": "sign",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "sign",
+     "vars": {
+      "message": {
+       "r": "b'release 2.4.1'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "value": "1827243129",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "104723",
+       "t": "int"
+      },
+      "q": {
+       "r": "104729",
+       "t": "int"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "sign": {
+       "r": "sign",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      },
+      "signature": {
+       "r": "1827243129",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "104723",
+       "t": "int"
+      },
+      "q": {
+       "r": "104729",
+       "t": "int"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "sign": {
+       "r": "sign",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      },
+      "signature": {
+       "r": "1827243129",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "verify",
+     "vars": {
+      "message": {
+       "r": "b'release 2.4.1'",
+       "t": "bytes"
+      },
+      "signature": {
+       "r": "1827243129",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "104723",
+       "t": "int"
+      },
+      "q": {
+       "r": "104729",
+       "t": "int"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "sign": {
+       "r": "sign",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      },
+      "signature": {
+       "r": "1827243129",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "verify",
+     "vars": {
+      "message": {
+       "r": "b'release 2.4.1'",
+       "t": "bytes"
+      },
+      "signature": {
+       "r": "1827243129",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "digest",
+     "vars": {
+      "message": {
+       "r": "b'release 2.4.1'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "104723",
+       "t": "int"
+      },
+      "q": {
+       "r": "104729",
+       "t": "int"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "sign": {
+       "r": "sign",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      },
+      "signature": {
+       "r": "1827243129",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "verify",
+     "vars": {
+      "message": {
+       "r": "b'release 2.4.1'",
+       "t": "bytes"
+      },
+      "signature": {
+       "r": "1827243129",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "digest",
+     "vars": {
+      "message": {
+       "r": "b'release 2.4.1'",
+       "t": "bytes"
+      },
+      "h": {
+       "r": "b'y\\xf3\\xe5`\\xea\\xea\\xdb\\x02\\xcb\\x1f\\xa9&\\x9eGbc9\\xeaM\\xca\\…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "104723",
+       "t": "int"
+      },
+      "q": {
+       "r": "104729",
+       "t": "int"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "sign": {
+       "r": "sign",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      },
+      "signature": {
+       "r": "1827243129",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "verify",
+     "vars": {
+      "message": {
+       "r": "b'release 2.4.1'",
+       "t": "bytes"
+      },
+      "signature": {
+       "r": "1827243129",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "digest",
+     "vars": {
+      "message": {
+       "r": "b'release 2.4.1'",
+       "t": "bytes"
+      },
+      "h": {
+       "r": "b'y\\xf3\\xe5`\\xea\\xea\\xdb\\x02\\xcb\\x1f\\xa9&\\x9eGbc9\\xeaM\\xca\\…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "value": "3788289489",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "104723",
+       "t": "int"
+      },
+      "q": {
+       "r": "104729",
+       "t": "int"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "sign": {
+       "r": "sign",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      },
+      "signature": {
+       "r": "1827243129",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "verify",
+     "vars": {
+      "message": {
+       "r": "b'release 2.4.1'",
+       "t": "bytes"
+      },
+      "signature": {
+       "r": "1827243129",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "kind": "return",
+   "value": "True",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "104723",
+       "t": "int"
+      },
+      "q": {
+       "r": "104729",
+       "t": "int"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "sign": {
+       "r": "sign",
+       "t": "function"
+      },
+      "verify": {
+       "r": "verify",
+       "t": "function"
+      },
+      "signature": {
+       "r": "1827243129",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  }
+ ]
+}

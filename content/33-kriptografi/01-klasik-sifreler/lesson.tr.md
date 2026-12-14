@@ -73,6 +73,10 @@ keys = math.factorial(26)
 print(f"{keys:.2e} keys, {math.log2(keys):.1f} bits")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yerine-koyma -->
+
 ```text
 qzzqea qz rqvf
 attack at dawn

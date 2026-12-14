@@ -60,6 +60,10 @@ print(leaf["issuer"], "->", leaf["subject"])
 print(check_signature(leaf, 65537, ca_n))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sertifika -->
+
 ```text
 Toy Root CA -> shop.example.test
 True

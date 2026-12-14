@@ -119,6 +119,10 @@ print(leak == xor_bytes(m1, m2))
 print(xor_bytes(leak, m1))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: iki-kez-anahtar -->
+
 ```text
 True
 b'RETREAT AT TEN'

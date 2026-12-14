@@ -148,6 +148,10 @@ print("right at first try:", right)
 print("most common:", order[0], "->", guess[order[0]])
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: frekans-tahmini -->
+
 ```text
 letters in text: 22
 right at first try: 5

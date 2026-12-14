@@ -158,6 +158,10 @@ print(hmac.compare_digest(client_finished, same))
 print(hmac.compare_digest(client_finished, server_expects))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: finished -->
+
 ```text
 True
 False

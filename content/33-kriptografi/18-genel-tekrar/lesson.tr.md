@@ -91,6 +91,10 @@ print(open_box(broken))
 print(enc_key != mac_key)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kutu -->
+
 ```text
 52
 b'meet at noon'

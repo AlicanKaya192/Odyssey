@@ -1,0 +1,2491 @@
+{
+ "code": [
+  "import hashlib",
+  "import json",
+  "",
+  "",
+  "def digest(data, n):",
+  "    h = hashlib.sha256(data).digest()",
+  "    return int.from_bytes(h, \"big\") % n",
+  "",
+  "",
+  "def tbs(cert):",
+  "    body = {k: v for k, v in cert.items() if k != \"signature\"}",
+  "    return json.dumps(body, sort_keys=True).encode()",
+  "",
+  "",
+  "def issue(fields, issuer_name, issuer_d, issuer_n):",
+  "    cert = dict(fields, issuer=issuer_name)",
+  "    cert[\"signature\"] = pow(digest(tbs(cert), issuer_n), issuer_d, issuer_n)",
+  "    return cert",
+  "",
+  "",
+  "def check_signature(cert, issuer_e, issuer_n):",
+  "    return pow(cert[\"signature\"], issuer_e, issuer_n) == digest(tbs(cert), issuer_n)",
+  "",
+  "",
+  "ca_n = 104723 * 104729",
+  "ca_d = pow(65537, -1, (104723 - 1) * (104729 - 1))",
+  "site_n = 104717 * 104743",
+  "leaf = issue({\"subject\": \"shop.example.test\", \"e\": 65537, \"n\": site_n,",
+  "              \"not_before\": \"2026-01-01\", \"not_after\": \"2026-12-31\"},",
+  "             \"Toy Root CA\", ca_d, ca_n)",
+  "print(leaf[\"issuer\"], \"->\", leaf[\"subject\"])",
+  "print(check_signature(leaf, 65537, ca_n))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`hashlib` modülü getirilir.",
+    "en": "The `hashlib` module is imported."
+   },
+   "why": {
+    "tr": "Özet hesaplamak için.",
+    "en": "To compute digests."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`json` modülü getirilir.",
+    "en": "The `json` module is imported."
+   },
+   "why": {
+    "tr": "Sertifika alanlarını imzalanabilecek bir metne çevirmek için.",
+    "en": "To turn the certificate fields into text that can be signed."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`digest` işlevi tanımlanır.",
+    "en": "The function `digest` is defined."
+   },
+   "why": {
+    "tr": "Baytları, `n`'den küçük bir sayıya özetler. Bir önceki bölümdekinin aynısı.",
+    "en": "Squeezes bytes into a number smaller than `n`. It is the same idea as in the previous lesson."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`tbs` işlevi tanımlanır.",
+    "en": "The function `tbs` is defined."
+   },
+   "why": {
+    "tr": "`tbs`, \"to be signed\" (imzalanacak olan) demek: sertifikanın imzalanacak baytlarını üretir.",
+    "en": "`tbs` stands for \"to be signed\": it produces the bytes of the certificate that get signed."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`issue` işlevi tanımlanır.",
+    "en": "The function `issue` is defined."
+   },
+   "why": {
+    "tr": "Sertifika verir: alanları toplar ve CA'nın özel anahtarıyla imzalar.",
+    "en": "Issues a certificate: it collects the fields and signs them with the CA's private key."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`check_signature` işlevi tanımlanır.",
+    "en": "The function `check_signature` is defined."
+   },
+   "why": {
+    "tr": "Bir sertifikanın imzasını, vereni tanıyan açık anahtarla denetler.",
+    "en": "Checks the signature of a certificate with the public key of its issuer."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`ca_n` 10967535067 olur: CA'nın modülü.",
+    "en": "`ca_n` becomes 10967535067: the CA's modulus."
+   },
+   "why": {
+    "tr": "CA, sertifika otoritesi (certificate authority): sertifikaları imzalayan güvenilen kuruluş. Bu oyuncak CA, bir önceki bölümdeki RSA anahtarını kullanıyor.",
+    "en": "A CA is a certificate authority: the trusted body that signs certificates. This toy CA uses the RSA key from the previous lesson."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "`ca_d` 10195862609 olur: CA'nın özel üssü.",
+    "en": "`ca_d` becomes 10195862609: the CA's private exponent."
+   },
+   "why": {
+    "tr": "Yalnızca CA bunu bilir. Sertifikayı imzalamak için gerekli.",
+    "en": "Only the CA knows this. It is needed to sign certificates."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "`site_n` 10968372731 olur: sitenin modülü.",
+    "en": "`site_n` becomes 10968372731: the site's modulus."
+   },
+   "why": {
+    "tr": "Başka iki asaldan çıkan, sitenin kendi açık anahtarının parçası.",
+    "en": "Made from two other primes; it is part of the site's own public key."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`issue(...)` çağrılır: sitenin bilgileri, CA'nın adı ve özel anahtarı işleve girer.",
+    "en": "`issue(...)` is called: the site's details, the CA's name and its private key go into the function."
+   },
+   "why": {
+    "tr": "Site bilgileri: ad (`shop.example.test`), açık anahtar (`e`, `n`) ve geçerlilik tarihleri.",
+    "en": "The site details: name (`shop.example.test`), public key (`e`, `n`) and validity dates."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`cert` site bilgilerine `issuer` (veren) alanı eklenmiş hâliyle kurulur.",
+    "en": "`cert` is built from the site details with an `issuer` field added."
+   },
+   "why": {
+    "tr": "`dict(fields, issuer=issuer_name)` sözlüğü kopyalayıp yeni bir alan ekler. Veren de imzalanan verinin bir parçası.",
+    "en": "`dict(fields, issuer=issuer_name)` copies the dictionary and adds a new field. The issuer is part of the signed data too."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "İmza hesaplanırken önce en içteki `tbs(cert)` çağrılır.",
+    "en": "To work out the signature, the innermost call `tbs(cert)` runs first."
+   },
+   "why": {
+    "tr": "Sıra: `tbs` baytları üretir, `digest` onları sayıya özetler, `pow` sayıyı CA'nın özel üssüyle üssüne alır.",
+    "en": "The order: `tbs` makes the bytes, `digest` squeezes them into a number, `pow` raises the number to the CA's private exponent."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`body`, sertifikanın `signature` dışındaki bütün alanlarını alır.",
+    "en": "`body` takes all fields of the certificate except `signature`."
+   },
+   "why": {
+    "tr": "İmza kendi kendini imzalayamaz; bu yüzden imzalanacak veriden çıkarılır.",
+    "en": "A signature cannot sign itself, so it is left out of the data to be signed."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`return json.dumps(body, sort_keys=True).encode()` hesaplanır.",
+    "en": "`return json.dumps(body, sort_keys=True).encode()` is worked out."
+   },
+   "why": {
+    "tr": "`json.dumps` alanları metne çevirir; `sort_keys=True` onları hep aynı sırayla dizer. `encode()` metni bayta çevirir.",
+    "en": "`json.dumps` turns the fields into text; `sort_keys=True` always lists them in the same order. `encode()` turns the text into bytes."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`return` sertifikanın alanlarını içeren baytları geri verir.",
+    "en": "`return` gives back the bytes holding the certificate's fields."
+   },
+   "why": {
+    "tr": "Aynı sertifika her seferinde aynı baytları verir; yoksa imza tutmazdı.",
+    "en": "The same certificate always gives the same bytes; otherwise the signature would not match."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`h` bu baytların SHA-256 özeti olur.",
+    "en": "`h` becomes the SHA-256 digest of these bytes."
+   },
+   "why": {
+    "tr": "Büyük bir belge yerine kısa bir parmak izi imzalanır.",
+    "en": "A short fingerprint is signed instead of a large document."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`return int.from_bytes(h, \"big\") % n` hesaplanır.",
+    "en": "`return int.from_bytes(h, \"big\") % n` is worked out."
+   },
+   "why": {
+    "tr": "Özet bir sayıya çevrilir ve oyuncak `n`'den küçük olsun diye `% n` uygulanır.",
+    "en": "The digest is turned into a number and `% n` is applied so that it is smaller than the toy `n`."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`return` 946957951 verir: sertifikanın özeti bir sayı olarak.",
+    "en": "`return` gives 946957951: the digest of the certificate as a number."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`cert[\"signature\"]` artık hesaplanmış: `return cert` için sıra geldi.",
+    "en": "`cert[\"signature\"]` is now set: it is time for `return cert`."
+   },
+   "why": {
+    "tr": "İmza, `pow(özet, issuer_d, issuer_n)` ile CA'nın özel anahtarıyla atıldı. Sertifikaya yeni bir `signature` alanı olarak eklendi.",
+    "en": "The signature was made with the CA's private key through `pow(digest, issuer_d, issuer_n)`. It was added to the certificate as a new `signature` field."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`return` imzalı sertifikayı geri verir; `leaf` olur.",
+    "en": "`return` gives back the signed certificate; it becomes `leaf`."
+   },
+   "why": {
+    "tr": "`leaf` (yaprak) zincirin en alttaki sertifikası, yani sitenin kendisi. Sertifika açıkça gönderilebilir, çünkü değiştirilirse imza bozulur.",
+    "en": "`leaf` is the bottom certificate of the chain, the site's own. A certificate can be sent openly because changing it breaks the signature."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 31,
+   "what": {
+    "tr": "Ekrana `Toy Root CA -> shop.example.test` yazılır.",
+    "en": "`Toy Root CA -> shop.example.test` is printed."
+   },
+   "why": {
+    "tr": "`issuer` imzalayan otorite, `subject` sertifikanın sahibi. Ok, \"imzaladı\" yönünü gösteriyor.",
+    "en": "`issuer` is the authority that signed, `subject` is the owner of the certificate. The arrow points in the direction of \"signed\"."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "Toy Root CA -> shop.example.test",
+     "shop.example.test -> Toy Root CA",
+     "Toy Root CA -> Toy Root CA"
+    ],
+    "q": {
+     "tr": "`print(leaf[\"issuer\"], \"->\", leaf[\"subject\"])` ekrana ne yazar?",
+     "en": "What does `print(leaf[\"issuer\"], \"->\", leaf[\"subject\"])` show?"
+    },
+    "explain": {
+     "tr": "`issuer` CA'nın adı, `subject` sitenin adı. `print` bunları verilen sırayla yazar: önce `issuer`.",
+     "en": "`issuer` is the CA's name and `subject` is the site's name. `print` writes them in the given order: `issuer` first."
+    }
+   }
+  },
+  {
+   "line": 32,
+   "what": {
+    "tr": "`check_signature(leaf, 65537, ca_n)` çağrılır; içine girilir.",
+    "en": "`check_signature(leaf, 65537, ca_n)` is called; the function body starts."
+   },
+   "why": {
+    "tr": "Doğrulayan CA'nın açık anahtarını (`65537`, `ca_n`) biliyor; özel üssü bilmiyor.",
+    "en": "The verifier knows the CA's public key (`65537`, `ca_n`); it does not know the private exponent."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`return pow(cert[\"signature\"], issuer_e, issuer_n) == digest(tbs(cert), issuer_n)` hesaplanır.",
+    "en": "`return pow(cert[\"signature\"], issuer_e, issuer_n) == digest(tbs(cert), issuer_n)` is worked out."
+   },
+   "why": {
+    "tr": "Sol taraf imzayı CA'nın açık üsüyle açar, sağ taraf sertifikanın özetini yeniden hesaplar; önce sağdaki `tbs` çağrılır.",
+    "en": "The left side opens the signature with the CA's public exponent and the right side recomputes the digest of the certificate; the `tbs` call on the right runs first."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     22,
+     32,
+     18
+    ],
+    "q": {
+     "tr": "`check_signature` çağrıldı. Şimdi hangi satır çalışır?",
+     "en": "`check_signature` was called. Which line runs now?"
+    },
+    "explain": {
+     "tr": "Çağrı, işlevin tek satırına (22) atlar. 32. satır işlev dönünce çalışır.",
+     "en": "The call jumps to the function's single line (22). Line 32 runs when the function returns."
+    }
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`body`, sertifikanın `signature` dışındaki bütün alanlarını alır.",
+    "en": "`body` takes all fields of the certificate except `signature`."
+   },
+   "why": {
+    "tr": "İmza kendi kendini imzalayamaz; bu yüzden imzalanacak veriden çıkarılır.",
+    "en": "A signature cannot sign itself, so it is left out of the data to be signed."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`return json.dumps(body, sort_keys=True).encode()` hesaplanır.",
+    "en": "`return json.dumps(body, sort_keys=True).encode()` is worked out."
+   },
+   "why": {
+    "tr": "`json.dumps` alanları metne çevirir; `sort_keys=True` onları hep aynı sırayla dizer. `encode()` metni bayta çevirir.",
+    "en": "`json.dumps` turns the fields into text; `sort_keys=True` always lists them in the same order. `encode()` turns the text into bytes."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`return` sertifikanın alanlarını içeren baytları geri verir.",
+    "en": "`return` gives back the bytes holding the certificate's fields."
+   },
+   "why": {
+    "tr": "Aynı sertifika her seferinde aynı baytları verir; yoksa imza tutmazdı.",
+    "en": "The same certificate always gives the same bytes; otherwise the signature would not match."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`h` bu baytların SHA-256 özeti olur.",
+    "en": "`h` becomes the SHA-256 digest of these bytes."
+   },
+   "why": {
+    "tr": "Büyük bir belge yerine kısa bir parmak izi imzalanır.",
+    "en": "A short fingerprint is signed instead of a large document."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`return int.from_bytes(h, \"big\") % n` hesaplanır.",
+    "en": "`return int.from_bytes(h, \"big\") % n` is worked out."
+   },
+   "why": {
+    "tr": "Özet bir sayıya çevrilir ve oyuncak `n`'den küçük olsun diye `% n` uygulanır.",
+    "en": "The digest is turned into a number and `% n` is applied so that it is smaller than the toy `n`."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`return` 946957951 verir: sertifikanın özeti bir sayı olarak.",
+    "en": "`return` gives 946957951: the digest of the certificate as a number."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`return` `True` verir; ekrana `True` yazılır.",
+    "en": "`return` gives `True`; `True` is printed."
+   },
+   "why": {
+    "tr": "İmzayı açınca çıkan sayı, sertifikanın özetine (946957951) eşit. Yani sertifikayı CA imzalamış ve içeriği değişmemiş.",
+    "en": "The number from opening the signature equals the digest of the certificate (946957951). So the CA signed this certificate and its contents were not changed."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "out",
+    "choices": [
+     "True",
+     "False"
+    ],
+    "q": {
+     "tr": "Sertifikaya dokunulmadı. Ekrana ne yazılır?",
+     "en": "The certificate was not touched. What is printed?"
+    },
+    "explain": {
+     "tr": "İmza hâlâ aynı verinin özetine uyuyor. Bir alan değişseydi özet de değişir ve `False` çıkardı.",
+     "en": "The signature still fits the digest of the same data. Had a field been changed, the digest would change and `False` would come out."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "issue",
+     "vars": {
+      "fields": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'"
+       ],
+       "ref": 1
+      },
+      "issuer_name": {
+       "r": "'Toy Root CA'",
+       "t": "str"
+      },
+      "issuer_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "issuer_n": {
+       "r": "10967535067",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "issue",
+     "vars": {
+      "fields": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'"
+       ],
+       "ref": 1
+      },
+      "issuer_name": {
+       "r": "'Toy Root CA'",
+       "t": "str"
+      },
+      "issuer_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "issuer_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "issue",
+     "vars": {
+      "fields": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'"
+       ],
+       "ref": 2
+      },
+      "issuer_name": {
+       "r": "'Toy Root CA'",
+       "t": "str"
+      },
+      "issuer_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "issuer_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "tbs",
+     "vars": {
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "issue",
+     "vars": {
+      "fields": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'"
+       ],
+       "ref": 3
+      },
+      "issuer_name": {
+       "r": "'Toy Root CA'",
+       "t": "str"
+      },
+      "issuer_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "issuer_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "tbs",
+     "vars": {
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'"
+       ],
+       "ref": 1
+      },
+      "body": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "issue",
+     "vars": {
+      "fields": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'"
+       ],
+       "ref": 3
+      },
+      "issuer_name": {
+       "r": "'Toy Root CA'",
+       "t": "str"
+      },
+      "issuer_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "issuer_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "tbs",
+     "vars": {
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'"
+       ],
+       "ref": 1
+      },
+      "body": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "b'{\"e\": 65537, \"issuer\": \"Toy Root CA\", \"n\": 10968372731, \"…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "issue",
+     "vars": {
+      "fields": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'"
+       ],
+       "ref": 1
+      },
+      "issuer_name": {
+       "r": "'Toy Root CA'",
+       "t": "str"
+      },
+      "issuer_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "issuer_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "digest",
+     "vars": {
+      "data": {
+       "r": "b'{\"e\": 65537, \"issuer\": \"Toy Root CA\", \"n\": 10968372731, \"…",
+       "t": "bytes"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "issue",
+     "vars": {
+      "fields": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'"
+       ],
+       "ref": 1
+      },
+      "issuer_name": {
+       "r": "'Toy Root CA'",
+       "t": "str"
+      },
+      "issuer_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "issuer_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "digest",
+     "vars": {
+      "data": {
+       "r": "b'{\"e\": 65537, \"issuer\": \"Toy Root CA\", \"n\": 10968372731, \"…",
+       "t": "bytes"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "h": {
+       "r": "b'f\\xa8\\xb2\\xc8\\x15\\x12\\x0eu\\xa8\\xe17C\\xaa`\\x0f\\xb2\\xd4\\xfe…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "issue",
+     "vars": {
+      "fields": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'"
+       ],
+       "ref": 1
+      },
+      "issuer_name": {
+       "r": "'Toy Root CA'",
+       "t": "str"
+      },
+      "issuer_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "issuer_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "digest",
+     "vars": {
+      "data": {
+       "r": "b'{\"e\": 65537, \"issuer\": \"Toy Root CA\", \"n\": 10968372731, \"…",
+       "t": "bytes"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "h": {
+       "r": "b'f\\xa8\\xb2\\xc8\\x15\\x12\\x0eu\\xa8\\xe17C\\xaa`\\x0f\\xb2\\xd4\\xfe…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "value": "946957951",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "issue",
+     "vars": {
+      "fields": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'"
+       ],
+       "ref": 1
+      },
+      "issuer_name": {
+       "r": "'Toy Root CA'",
+       "t": "str"
+      },
+      "issuer_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "issuer_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "issue",
+     "vars": {
+      "fields": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'"
+       ],
+       "ref": 1
+      },
+      "issuer_name": {
+       "r": "'Toy Root CA'",
+       "t": "str"
+      },
+      "issuer_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "issuer_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "kind": "return",
+   "value": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      },
+      "leaf": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 31,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      },
+      "leaf": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "Toy Root CA -> shop.example.test\n"
+  },
+  {
+   "line": 32,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      },
+      "leaf": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "check_signature",
+     "vars": {
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      },
+      "issuer_e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "issuer_n": {
+       "r": "10967535067",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "Toy Root CA -> shop.example.test\n"
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      },
+      "leaf": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "check_signature",
+     "vars": {
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      },
+      "issuer_e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "issuer_n": {
+       "r": "10967535067",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "tbs",
+     "vars": {
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "Toy Root CA -> shop.example.test\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      },
+      "leaf": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "check_signature",
+     "vars": {
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      },
+      "issuer_e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "issuer_n": {
+       "r": "10967535067",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "tbs",
+     "vars": {
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      },
+      "body": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "Toy Root CA -> shop.example.test\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      },
+      "leaf": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "check_signature",
+     "vars": {
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      },
+      "issuer_e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "issuer_n": {
+       "r": "10967535067",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "tbs",
+     "vars": {
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      },
+      "body": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "Toy Root CA -> shop.example.test\n"
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "b'{\"e\": 65537, \"issuer\": \"Toy Root CA\", \"n\": 10968372731, \"…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      },
+      "leaf": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "check_signature",
+     "vars": {
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      },
+      "issuer_e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "issuer_n": {
+       "r": "10967535067",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "digest",
+     "vars": {
+      "data": {
+       "r": "b'{\"e\": 65537, \"issuer\": \"Toy Root CA\", \"n\": 10968372731, \"…",
+       "t": "bytes"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "Toy Root CA -> shop.example.test\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      },
+      "leaf": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "check_signature",
+     "vars": {
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      },
+      "issuer_e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "issuer_n": {
+       "r": "10967535067",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "digest",
+     "vars": {
+      "data": {
+       "r": "b'{\"e\": 65537, \"issuer\": \"Toy Root CA\", \"n\": 10968372731, \"…",
+       "t": "bytes"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "h": {
+       "r": "b'f\\xa8\\xb2\\xc8\\x15\\x12\\x0eu\\xa8\\xe17C\\xaa`\\x0f\\xb2\\xd4\\xfe…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "Toy Root CA -> shop.example.test\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      },
+      "leaf": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "check_signature",
+     "vars": {
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      },
+      "issuer_e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "issuer_n": {
+       "r": "10967535067",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "digest",
+     "vars": {
+      "data": {
+       "r": "b'{\"e\": 65537, \"issuer\": \"Toy Root CA\", \"n\": 10968372731, \"…",
+       "t": "bytes"
+      },
+      "n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "h": {
+       "r": "b'f\\xa8\\xb2\\xc8\\x15\\x12\\x0eu\\xa8\\xe17C\\xaa`\\x0f\\xb2\\xd4\\xfe…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "Toy Root CA -> shop.example.test\n"
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "value": "946957951",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      },
+      "leaf": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "check_signature",
+     "vars": {
+      "cert": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      },
+      "issuer_e": {
+       "r": "65537",
+       "t": "int"
+      },
+      "issuer_n": {
+       "r": "10967535067",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "Toy Root CA -> shop.example.test\n"
+  },
+  {
+   "line": 22,
+   "kind": "return",
+   "value": "True",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "digest": {
+       "r": "digest",
+       "t": "function"
+      },
+      "tbs": {
+       "r": "tbs",
+       "t": "function"
+      },
+      "issue": {
+       "r": "issue",
+       "t": "function"
+      },
+      "check_signature": {
+       "r": "check_signature",
+       "t": "function"
+      },
+      "ca_n": {
+       "r": "10967535067",
+       "t": "int"
+      },
+      "ca_d": {
+       "r": "10195862609",
+       "t": "int"
+      },
+      "site_n": {
+       "r": "10968372731",
+       "t": "int"
+      },
+      "leaf": {
+       "r": "{'subject': 'shop.example.test', 'e': 65537, 'n': 109683727…",
+       "t": "dict",
+       "items": [
+        "'subject': 'shop.example.test'",
+        "'e': 65537",
+        "'n': 10968372731",
+        "'not_before': '2026-01-01'",
+        "'not_after': '2026-12-31'",
+        "'issuer': 'Toy Root CA'",
+        "'signature': 9063980524"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "Toy Root CA -> shop.example.test\nTrue\n"
+  }
+ ]
+}

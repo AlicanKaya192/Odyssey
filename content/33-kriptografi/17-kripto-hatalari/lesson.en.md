@@ -71,6 +71,10 @@ for number, line in enumerate(source.splitlines(), 1):
         print(number, line.split("=")[0].strip())
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sir-tarama -->
+
 ```text
 2 SECRET_KEY
 ```

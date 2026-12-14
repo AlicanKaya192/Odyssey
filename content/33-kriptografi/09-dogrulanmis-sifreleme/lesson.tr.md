@@ -78,6 +78,10 @@ print(len(box))
 print(open_box(enc_key, mac_key, box))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: muhurlu-kutu -->
+
 ```text
 55
 b'pay 100 to ada'

@@ -60,6 +60,10 @@ print("total bits:", len(h1) * 8)
 print("differing bits:", bit_diff(h1, h2))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ozet-farki -->
+
 ```text
 total bits: 256
 differing bits: 117

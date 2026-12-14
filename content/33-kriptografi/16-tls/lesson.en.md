@@ -160,6 +160,10 @@ print(hmac.compare_digest(client_finished, same))
 print(hmac.compare_digest(client_finished, server_expects))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: finished -->
+
 ```text
 True
 False

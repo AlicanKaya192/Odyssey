@@ -1,0 +1,403 @@
+{
+ "code": [
+  "m1 = b\"ATTACK AT DAWN\"",
+  "m2 = b\"RETREAT AT TEN\"",
+  "key = bytes.fromhex(\"5f0e2b9ac4d17733e1a6082cb94d\")",
+  "c1 = xor_bytes(m1, key)",
+  "c2 = xor_bytes(m2, key)",
+  "",
+  "leak = xor_bytes(c1, c2)",
+  "print(leak == xor_bytes(m1, m2))",
+  "print(xor_bytes(leak, m1))"
+ ],
+ "setup": [
+  "def xor_bytes(data, key):",
+  "    return bytes(d ^ k for d, k in zip(data, key))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`m1` birinci mesaj olur: `b'ATTACK AT DAWN'`.",
+    "en": "`m1` becomes the first message: `b'ATTACK AT DAWN'`."
+   },
+   "why": {
+    "tr": "Başındaki `b`, bunun metin değil bayt dizisi olduğunu söyler; XOR baytlarla çalışır. Hazırlıktaki `xor_bytes` iki bayt dizisini bayt bayt XOR'lar.",
+    "en": "The `b` in front says this is a byte sequence, not text; XOR works on bytes. The `xor_bytes` from the setup XORs two byte sequences byte by byte."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`m2` ikinci mesaj olur: `b'RETREAT AT TEN'`.",
+    "en": "`m2` becomes the second message: `b'RETREAT AT TEN'`."
+   },
+   "why": {
+    "tr": "İkisi de 14 bayt uzunluğunda; anahtar da 14 bayt olacak.",
+    "en": "Both are 14 bytes long; the key will be 14 bytes too."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`key` 14 baytlık bir anahtar olur: `b'_\\x0e+\\x9a...'`.",
+    "en": "`key` becomes a 14-byte key: `b'_\\x0e+\\x9a...'`."
+   },
+   "why": {
+    "tr": "`fromhex` onaltılık yazıyı bayta çevirir; yazdırılamayan baytlar `\\x0e` gibi görünür. Bu anahtar iki mesajda da kullanılacak: asıl hata bu.",
+    "en": "`fromhex` turns hexadecimal text into bytes; bytes that cannot be printed look like `\\x0e`. This key will be used for both messages: that is the mistake."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`c1` birinci şifreli metin olur: okunamayan baytlar.",
+    "en": "`c1` becomes the first encrypted text: unreadable bytes."
+   },
+   "why": {
+    "tr": "`c1` = `m1` XOR `key`. Anahtarı bilmeyen biri bu baytlardan bir şey çıkaramaz.",
+    "en": "`c1` = `m1` XOR `key`. Someone who does not know the key cannot get anything from these bytes."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`c2` ikinci şifreli metin olur; aynı `key` kullanıldı.",
+    "en": "`c2` becomes the second encrypted text; the same `key` was used."
+   },
+   "why": {
+    "tr": "Tek başına `c2` de okunamaz. Ama anahtar ikinci kez kullanıldığı için artık iki şifreli metin birbirine bağlı.",
+    "en": "On its own `c2` is unreadable too. But since the key was used a second time, the two encrypted texts are now linked."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`leak` iki şifreli metnin XOR'u olur: `b'\\x13\\x11\\x00\\x13...'`.",
+    "en": "`leak` becomes the XOR of the two encrypted texts: `b'\\x13\\x11\\x00\\x13...'`."
+   },
+   "why": {
+    "tr": "(`m1` XOR `key`) XOR (`m2` XOR `key`) işleminde `key` iki kez geldiği için kendini yok eder (`k ^ k = 0`). Geriye `m1` XOR `m2` kalır, anahtar yok.",
+    "en": "In (`m1` XOR `key`) XOR (`m2` XOR `key`) the `key` appears twice, so it cancels itself out (`k ^ k = 0`). What is left is `m1` XOR `m2`, with no key."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Ekrana `True` yazılır.",
+    "en": "`True` is printed."
+   },
+   "why": {
+    "tr": "`leak`, anahtar hiç kullanılmadan hesaplanan `m1` XOR `m2` ile aynı çıktı. Anahtar gerçekten yok olmuş.",
+    "en": "`leak` equals `m1` XOR `m2`, computed without the key at all. The key really did cancel out."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "True",
+     "False"
+    ],
+    "q": {
+     "tr": "`leak`, `xor_bytes(m1, m2)` ile aynı mı?",
+     "en": "Is `leak` the same as `xor_bytes(m1, m2)`?"
+    },
+    "explain": {
+     "tr": "Evet: `key` iki kez XOR'landığı için `leak` içinde kalmadı; iki taraf da `m1` XOR `m2`.",
+     "en": "Yes: `key` was XORed twice, so nothing of it is left in `leak`; both sides are `m1` XOR `m2`."
+    }
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Ekrana `b'RETREAT AT TEN'` yazılır.",
+    "en": "`b'RETREAT AT TEN'` is printed."
+   },
+   "why": {
+    "tr": "Saldırgan `m1`'i biliyor ya da tahmin ediyor: `leak` XOR `m1` = `m2`. Anahtarı hiç görmeden ikinci mesajı okudu.",
+    "en": "The attacker knows or guesses `m1`: `leak` XOR `m1` = `m2`. The second message was read without ever seeing the key."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "b'RETREAT AT TEN'",
+     "b'ATTACK AT DAWN'",
+     "b'_\\x0e+\\x9a\\xc4\\xd1w3\\xe1\\xa6\\x08,\\xb9M'"
+    ],
+    "q": {
+     "tr": "Saldırgan `leak`'i `m1` ile XOR'lar. Ekrana ne yazar?",
+     "en": "The attacker XORs `leak` with `m1`. What is shown?"
+    },
+    "explain": {
+     "tr": "`leak` = `m1` XOR `m2`. Bunu `m1` ile bir daha XOR'layınca `m1` kendini yok eder, `m2` kalır. Anahtar bu işlemde yok.",
+     "en": "`leak` = `m1` XOR `m2`. XOR it with `m1` again and `m1` cancels itself, leaving `m2`. The key is not part of this."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "xor_bytes": {
+       "r": "xor_bytes",
+       "t": "function"
+      },
+      "m1": {
+       "r": "b'ATTACK AT DAWN'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "xor_bytes": {
+       "r": "xor_bytes",
+       "t": "function"
+      },
+      "m1": {
+       "r": "b'ATTACK AT DAWN'",
+       "t": "bytes"
+      },
+      "m2": {
+       "r": "b'RETREAT AT TEN'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "xor_bytes": {
+       "r": "xor_bytes",
+       "t": "function"
+      },
+      "m1": {
+       "r": "b'ATTACK AT DAWN'",
+       "t": "bytes"
+      },
+      "m2": {
+       "r": "b'RETREAT AT TEN'",
+       "t": "bytes"
+      },
+      "key": {
+       "r": "b'_\\x0e+\\x9a\\xc4\\xd1w3\\xe1\\xa6\\x08,\\xb9M'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "xor_bytes": {
+       "r": "xor_bytes",
+       "t": "function"
+      },
+      "m1": {
+       "r": "b'ATTACK AT DAWN'",
+       "t": "bytes"
+      },
+      "m2": {
+       "r": "b'RETREAT AT TEN'",
+       "t": "bytes"
+      },
+      "key": {
+       "r": "b'_\\x0e+\\x9a\\xc4\\xd1w3\\xe1\\xa6\\x08,\\xb9M'",
+       "t": "bytes"
+      },
+      "c1": {
+       "r": "b'\\x1eZ\\x7f\\xdb\\x87\\x9aWr\\xb5\\x86Lm\\xee\\x03'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "xor_bytes": {
+       "r": "xor_bytes",
+       "t": "function"
+      },
+      "m1": {
+       "r": "b'ATTACK AT DAWN'",
+       "t": "bytes"
+      },
+      "m2": {
+       "r": "b'RETREAT AT TEN'",
+       "t": "bytes"
+      },
+      "key": {
+       "r": "b'_\\x0e+\\x9a\\xc4\\xd1w3\\xe1\\xa6\\x08,\\xb9M'",
+       "t": "bytes"
+      },
+      "c1": {
+       "r": "b'\\x1eZ\\x7f\\xdb\\x87\\x9aWr\\xb5\\x86Lm\\xee\\x03'",
+       "t": "bytes"
+      },
+      "c2": {
+       "r": "b'\\rK\\x7f\\xc8\\x81\\x90#\\x13\\xa0\\xf2(x\\xfc\\x03'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "xor_bytes": {
+       "r": "xor_bytes",
+       "t": "function"
+      },
+      "m1": {
+       "r": "b'ATTACK AT DAWN'",
+       "t": "bytes"
+      },
+      "m2": {
+       "r": "b'RETREAT AT TEN'",
+       "t": "bytes"
+      },
+      "key": {
+       "r": "b'_\\x0e+\\x9a\\xc4\\xd1w3\\xe1\\xa6\\x08,\\xb9M'",
+       "t": "bytes"
+      },
+      "c1": {
+       "r": "b'\\x1eZ\\x7f\\xdb\\x87\\x9aWr\\xb5\\x86Lm\\xee\\x03'",
+       "t": "bytes"
+      },
+      "c2": {
+       "r": "b'\\rK\\x7f\\xc8\\x81\\x90#\\x13\\xa0\\xf2(x\\xfc\\x03'",
+       "t": "bytes"
+      },
+      "leak": {
+       "r": "b'\\x13\\x11\\x00\\x13\\x06\\nta\\x15td\\x15\\x12\\x00'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "xor_bytes": {
+       "r": "xor_bytes",
+       "t": "function"
+      },
+      "m1": {
+       "r": "b'ATTACK AT DAWN'",
+       "t": "bytes"
+      },
+      "m2": {
+       "r": "b'RETREAT AT TEN'",
+       "t": "bytes"
+      },
+      "key": {
+       "r": "b'_\\x0e+\\x9a\\xc4\\xd1w3\\xe1\\xa6\\x08,\\xb9M'",
+       "t": "bytes"
+      },
+      "c1": {
+       "r": "b'\\x1eZ\\x7f\\xdb\\x87\\x9aWr\\xb5\\x86Lm\\xee\\x03'",
+       "t": "bytes"
+      },
+      "c2": {
+       "r": "b'\\rK\\x7f\\xc8\\x81\\x90#\\x13\\xa0\\xf2(x\\xfc\\x03'",
+       "t": "bytes"
+      },
+      "leak": {
+       "r": "b'\\x13\\x11\\x00\\x13\\x06\\nta\\x15td\\x15\\x12\\x00'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "xor_bytes": {
+       "r": "xor_bytes",
+       "t": "function"
+      },
+      "m1": {
+       "r": "b'ATTACK AT DAWN'",
+       "t": "bytes"
+      },
+      "m2": {
+       "r": "b'RETREAT AT TEN'",
+       "t": "bytes"
+      },
+      "key": {
+       "r": "b'_\\x0e+\\x9a\\xc4\\xd1w3\\xe1\\xa6\\x08,\\xb9M'",
+       "t": "bytes"
+      },
+      "c1": {
+       "r": "b'\\x1eZ\\x7f\\xdb\\x87\\x9aWr\\xb5\\x86Lm\\xee\\x03'",
+       "t": "bytes"
+      },
+      "c2": {
+       "r": "b'\\rK\\x7f\\xc8\\x81\\x90#\\x13\\xa0\\xf2(x\\xfc\\x03'",
+       "t": "bytes"
+      },
+      "leak": {
+       "r": "b'\\x13\\x11\\x00\\x13\\x06\\nta\\x15td\\x15\\x12\\x00'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "True\nb'RETREAT AT TEN'\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "xor_bytes": {
+     "r": "xor_bytes",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

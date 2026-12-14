@@ -228,6 +228,10 @@ print(len(counts), set(counts.values()))
 print(256 - 256 % 100, "kept,", 256 % 100, "thrown away")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: adil-deger -->
+
 ```text
 100 {2}
 200 kept, 56 thrown away

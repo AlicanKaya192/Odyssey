@@ -1,0 +1,3421 @@
+{
+ "code": [
+  "import hashlib",
+  "import hmac",
+  "",
+  "password = b\"correct horse battery staple\"",
+  "salt = bytes.fromhex(\"a1b2c3d4e5f60718293a4b5c6d7e8f90\")",
+  "master = hashlib.pbkdf2_hmac(\"sha256\", password, salt, 100_000, dklen=32)",
+  "enc_key = hmac.new(master, b\"encryption\" + bytes([1]), hashlib.sha256).digest()",
+  "mac_key = hmac.new(master, b\"mac\" + bytes([1]), hashlib.sha256).digest()",
+  "",
+  "",
+  "def keystream(key, nonce, length):",
+  "    out, counter = b\"\", 0",
+  "    while len(out) < length:",
+  "        out += hashlib.sha256(key + nonce + counter.to_bytes(4, \"big\")).digest()",
+  "        counter += 1",
+  "    return out[:length]",
+  "",
+  "",
+  "def seal(nonce, message):",
+  "    stream = keystream(enc_key, nonce, len(message))",
+  "    cipher = bytes(m ^ s for m, s in zip(message, stream))",
+  "    tag = hmac.new(mac_key, nonce + cipher, hashlib.sha256).digest()",
+  "    return nonce + cipher + tag",
+  "",
+  "",
+  "def open_box(box):",
+  "    nonce, cipher, tag = box[:8], box[8:-32], box[-32:]",
+  "    expected = hmac.new(mac_key, nonce + cipher, hashlib.sha256).digest()",
+  "    if not hmac.compare_digest(tag, expected):",
+  "        return None",
+  "    stream = keystream(enc_key, nonce, len(cipher))",
+  "    return bytes(c ^ s for c, s in zip(cipher, stream))",
+  "",
+  "",
+  "box = seal(b\"nonce-01\", b\"meet at noon\")",
+  "print(len(box))",
+  "print(open_box(box))",
+  "broken = box[:9] + bytes([box[9] ^ 1]) + box[10:]",
+  "print(open_box(broken))",
+  "print(enc_key != mac_key)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`hashlib` modülü getirilir.",
+    "en": "The `hashlib` module is imported."
+   },
+   "why": {
+    "tr": "Özet ve anahtar türetme işlevleri buradan gelir.",
+    "en": "The hash and key derivation functions come from here."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`hmac` modülü getirilir.",
+    "en": "The `hmac` module is imported."
+   },
+   "why": {
+    "tr": "Anahtarlı etiket (HMAC) buradan gelir.",
+    "en": "The keyed tag (HMAC) comes from here."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`password` olur: `b'correct horse battery staple'`.",
+    "en": "`password` becomes `b'correct horse battery staple'`."
+   },
+   "why": {
+    "tr": "Her şey bir parolayla başlar. Parola doğrudan anahtar olmaz.",
+    "en": "Everything starts with a password. A password is not used as a key directly."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`salt` 16 baytlık bir tuz olur.",
+    "en": "`salt` becomes a 16-byte salt."
+   },
+   "why": {
+    "tr": "Tuz gizli değildir; aynı parolanın herkeste aynı anahtarı vermesini engeller.",
+    "en": "A salt is not secret; it stops the same password from giving everyone the same key."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`master` 32 baytlık ana anahtar olur.",
+    "en": "`master` becomes a 32-byte master key."
+   },
+   "why": {
+    "tr": "`pbkdf2_hmac` parolayı tuzla 100 000 kez HMAC'ten geçirir; bu kasıtlı yavaşlık parola tahminini zorlaştırır.",
+    "en": "`pbkdf2_hmac` runs the password and salt through HMAC 100,000 times; this deliberate slowness makes guessing the password harder."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`enc_key` olur: ana anahtardan `encryption` etiketiyle türetilen 32 bayt.",
+    "en": "`enc_key` becomes 32 bytes derived from the master key with the label `encryption`."
+   },
+   "why": {
+    "tr": "Şifreleme için ayrı bir anahtar türetilir.",
+    "en": "A separate key is derived for encryption."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`mac_key` olur: aynı ana anahtardan `mac` etiketiyle türetilen 32 bayt.",
+    "en": "`mac_key` becomes 32 bytes derived from the same master key with the label `mac`."
+   },
+   "why": {
+    "tr": "Etiket (HMAC) için ikinci bir anahtar. Etiketler farklı olduğu için iki anahtar da farklı çıkar; bir anahtar iki işte kullanılmaz.",
+    "en": "A second key for the tag (HMAC). Because the labels differ, the two keys differ; one key is not used for two jobs."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`keystream` işlevi tanımlanır.",
+    "en": "The function `keystream` is defined."
+   },
+   "why": {
+    "tr": "Mesaj kadar uzun bir anahtar dizisi üretecek. İşlev yalnızca kaydedilir.",
+    "en": "It will make a keystream as long as the message. The function is only stored."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`seal` işlevi tanımlanır: mesajı şifreler ve etiketler.",
+    "en": "The function `seal` is defined: it encrypts and tags the message."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "`open_box` işlevi tanımlanır: önce etiketi denetler, sonra çözer.",
+    "en": "The function `open_box` is defined: it checks the tag first, then decrypts."
+   }
+  },
+  {
+   "line": 35,
+   "what": {
+    "tr": "`seal(b\"nonce-01\", b\"meet at noon\")` çağrılır; içine girilir.",
+    "en": "`seal(b\"nonce-01\", b\"meet at noon\")` is called; the function body starts."
+   },
+   "why": {
+    "tr": "Mesaj 12 bayt; nonce 8 bayt. Nonce her mesajda başka olmalı.",
+    "en": "The message is 12 bytes; the nonce is 8 bytes. The nonce must be different for every message."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`keystream(enc_key, nonce, len(message))` çağrılır; `length` 12 olur.",
+    "en": "`keystream(enc_key, nonce, len(message))` is called; `length` becomes 12."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`keystream` içine girilir: `out` boş, `counter` 0 olur.",
+    "en": "`keystream` starts: `out` is empty and `counter` is 0."
+   },
+   "why": {
+    "tr": "Anahtar dizisi, anahtardan nonce ve sayaçla özet alınarak üretilir.",
+    "en": "The keystream is made by hashing the key with the nonce and the counter."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`while`: `out` boş, `length` 12; döngü başlar.",
+    "en": "`while`: `out` is empty and `length` is 12; the loop starts."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`out`'a SHA-256 özetinden 32 bayt eklenir.",
+    "en": "32 bytes from a SHA-256 digest are added to `out`."
+   },
+   "why": {
+    "tr": "Tek tur yeterli: 32 bayt, mesajın 12 baytından fazla.",
+    "en": "One pass is enough: 32 bytes is more than the message's 12 bytes."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`counter` 1 olur.",
+    "en": "`counter` becomes 1."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`while`: `out` artık 32 bayt, `length`'ten uzun; döngü biter.",
+    "en": "`while`: `out` is now 32 bytes, longer than `length`; the loop ends."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`return out[:length]` ilk 12 baytı alır.",
+    "en": "`return out[:length]` takes the first 12 bytes."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`return` 12 baytlık anahtar dizisini geri verir; `stream` olur.",
+    "en": "`return` gives back the 12-byte keystream; it becomes `stream`."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`cipher` şifreli mesaj olur: 12 bayt.",
+    "en": "`cipher` becomes the encrypted message: 12 bytes."
+   },
+   "why": {
+    "tr": "Her mesaj baytı, anahtar dizisinin baytıyla XOR'lanır. `zip` ikisini bayt bayt eşler.",
+    "en": "Each message byte is XORed with the keystream byte. `zip` pairs the two byte by byte."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`tag` 32 baytlık HMAC etiketi olur.",
+    "en": "`tag` becomes the 32-byte HMAC tag."
+   },
+   "why": {
+    "tr": "Etiket `nonce + cipher`'a bakar: şifreli metni korur.",
+    "en": "The tag covers `nonce + cipher`: it protects the encrypted text."
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "`return nonce + cipher + tag` için sıra geldi.",
+    "en": "It is time for `return nonce + cipher + tag`."
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "`return` paketi geri verir; `box` olur: 8 + 12 + 32 bayt.",
+    "en": "`return` gives back the package; it becomes `box`: 8 + 12 + 32 bytes."
+   },
+   "why": {
+    "tr": "Paket üç parçadan oluşur: nonce, şifreli metin ve etiket.",
+    "en": "The package has three parts: the nonce, the encrypted text and the tag."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 36,
+   "what": {
+    "tr": "Ekrana `52` yazılır.",
+    "en": "`52` is printed."
+   },
+   "why": {
+    "tr": "8 + 12 + 32 = 52. Şifreli metin mesajla aynı uzunlukta; fazlası nonce ile etiketin payı.",
+    "en": "8 + 12 + 32 = 52. The encrypted text is as long as the message; the rest is the share of the nonce and the tag."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "52",
+     "12",
+     "44"
+    ],
+    "q": {
+     "tr": "`len(box)` ekrana ne yazar?",
+     "en": "What does `len(box)` print?"
+    },
+    "explain": {
+     "tr": "`box` yalnızca şifreli metin değil: 8 bayt nonce + 12 bayt şifreli metin + 32 bayt etiket = 52.",
+     "en": "`box` is not only the encrypted text: 8 bytes of nonce + 12 bytes of encrypted text + 32 bytes of tag = 52."
+    }
+   }
+  },
+  {
+   "line": 37,
+   "what": {
+    "tr": "`open_box(box)` çağrılır; içine girilir.",
+    "en": "`open_box(box)` is called; the function body starts."
+   },
+   "why": {
+    "tr": "Alıcı paketi açmaya çalışıyor.",
+    "en": "The receiver tries to open the package."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "Paket üçe bölünür: `nonce` ilk 8 bayt, `cipher` ortadaki 12, `tag` son 32 bayt.",
+    "en": "The package is split in three: `nonce` is the first 8 bytes, `cipher` the 12 in the middle, `tag` the last 32."
+   },
+   "why": {
+    "tr": "Dilim `[:8]` baştan, `[-32:]` sondan alır.",
+    "en": "The slice `[:8]` takes from the start, `[-32:]` from the end."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`expected`, gelen nonce ve şifreli metinden yeniden hesaplanan etiket olur.",
+    "en": "`expected` becomes the tag recomputed from the received nonce and encrypted text."
+   },
+   "why": {
+    "tr": "Alıcı `mac_key`'i bildiği için aynı etiketi hesaplayabilir.",
+    "en": "The receiver knows `mac_key`, so it can compute the same tag."
+   }
+  },
+  {
+   "line": 29,
+   "what": {
+    "tr": "`hmac.compare_digest(tag, expected)` iki etiketi karşılaştırır: ikisi aynı, `if` koşulu sağlanmaz.",
+    "en": "`hmac.compare_digest(tag, expected)` compares the two tags: they are the same, so the `if` condition does not hold."
+   },
+   "why": {
+    "tr": "`not` doğruyu yanlışa çevirir; `return None` atlanır.",
+    "en": "`not` turns true into false; `return None` is skipped."
+   }
+  },
+  {
+   "line": 31,
+   "what": {
+    "tr": "Etiket tuttu; `keystream(enc_key, nonce, len(cipher))` çağrılır.",
+    "en": "The tag matched; `keystream(enc_key, nonce, len(cipher))` is called."
+   },
+   "why": {
+    "tr": "Çözme, yalnızca etiket doğrulandıktan sonra başlar: önce doğrula, sonra çöz.",
+    "en": "Decryption starts only after the tag is verified: verify first, then decrypt."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     31,
+     30,
+     32
+    ],
+    "q": {
+     "tr": "Etiketler tuttu. `if not ...` koşulundan sonra hangi satır çalışır?",
+     "en": "The tags matched. Which line runs after the `if not ...` condition?"
+    },
+    "explain": {
+     "tr": "`compare_digest` `True` verir, `not True` yanlıştır; `return None` (30. satır) atlanır, 31. satır çalışır.",
+     "en": "`compare_digest` gives `True`, `not True` is false; `return None` (line 30) is skipped and line 31 runs."
+    }
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`keystream` içine girilir: `out` boş, `counter` 0 olur.",
+    "en": "`keystream` starts: `out` is empty and `counter` is 0."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`while`: `out` boş, `length` 12; döngü başlar.",
+    "en": "`while`: `out` is empty and `length` is 12; the loop starts."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`out`'a SHA-256 özetinden 32 bayt eklenir.",
+    "en": "32 bytes from a SHA-256 digest are added to `out`."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`counter` 1 olur.",
+    "en": "`counter` becomes 1."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`while`: `out` artık 32 bayt, `length`'ten uzun; döngü biter.",
+    "en": "`while`: `out` is now 32 bytes, longer than `length`; the loop ends."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`return out[:length]` ilk 12 baytı alır.",
+    "en": "`return out[:length]` takes the first 12 bytes."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`return` 12 baytlık anahtar dizisini geri verir; `stream` olur.",
+    "en": "`return` gives back the 12-byte keystream; it becomes `stream`."
+   },
+   "why": {
+    "tr": "Aynı anahtar ve nonce her seferinde aynı diziyi verir; çözme buna dayanır.",
+    "en": "The same key and nonce always give the same stream; decryption relies on this."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 32,
+   "what": {
+    "tr": "`return bytes(c ^ s ...)` için sıra geldi: şifreli metin anahtar dizisiyle bir daha XOR'lanır.",
+    "en": "It is time for `return bytes(c ^ s ...)`: the encrypted text is XORed with the keystream once more."
+   }
+  },
+  {
+   "line": 32,
+   "what": {
+    "tr": "`return` düz metni geri verir; ekrana `b'meet at noon'` yazılır.",
+    "en": "`return` gives back the plain text; `b'meet at noon'` is printed."
+   },
+   "why": {
+    "tr": "Aynı dizi ile ikinci XOR, birincisini geri alır.",
+    "en": "The second XOR with the same stream undoes the first."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 38,
+   "what": {
+    "tr": "`broken` olur: paketin kopyası, ama 9. sıradaki baytın en düşük biti çevrilmiş.",
+    "en": "`broken` becomes a copy of the package with the lowest bit of the byte at index 9 flipped."
+   },
+   "why": {
+    "tr": "Bu bayt şifreli metnin ikinci baytı (`cipher`, 8. sıradan başlar). Saldırgan yolda tek bir bit değiştirdi.",
+    "en": "That byte is the second byte of the encrypted text (`cipher` starts at index 8). An attacker changed a single bit on the way."
+   }
+  },
+  {
+   "line": 39,
+   "what": {
+    "tr": "`open_box(broken)` çağrılır; içine girilir.",
+    "en": "`open_box(broken)` is called; the function body starts."
+   },
+   "why": {
+    "tr": "Alıcı değiştirilmiş paketi açmaya çalışıyor.",
+    "en": "The receiver tries to open the changed package."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "Paket yine üçe bölünür; bu kez `cipher` bir bit farklı.",
+    "en": "The package is split in three again; this time `cipher` differs by one bit."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`expected`, değişmiş şifreli metinden hesaplanır: `tag`'den farklı çıkar.",
+    "en": "`expected` is computed from the changed encrypted text: it comes out different from `tag`."
+   },
+   "why": {
+    "tr": "HMAC'in girdisinde bir bit değişince etiket tamamen değişir.",
+    "en": "When one bit of the HMAC input changes, the whole tag changes."
+   }
+  },
+  {
+   "line": 29,
+   "what": {
+    "tr": "`hmac.compare_digest(tag, expected)` etiketleri karşılaştırır: tutmuyor, `if` koşulu sağlanır.",
+    "en": "`hmac.compare_digest(tag, expected)` compares the tags: they do not match, so the `if` condition holds."
+   },
+   "why": {
+    "tr": "`not False` doğrudur; `return None` satırı çalışacak.",
+    "en": "`not False` is true; the `return None` line will run."
+   }
+  },
+  {
+   "line": 30,
+   "what": {
+    "tr": "`return None` için sıra geldi: paket reddedilir.",
+    "en": "It is time for `return None`: the package is rejected."
+   },
+   "why": {
+    "tr": "Çözme hiç denenmedi: değişmiş veri hiçbir zaman işlenmez.",
+    "en": "Decryption was never tried: changed data is never processed."
+   }
+  },
+  {
+   "line": 30,
+   "what": {
+    "tr": "`return` `None` verir; ekrana `None` yazılır.",
+    "en": "`return` gives `None`; `None` is printed."
+   },
+   "why": {
+    "tr": "Şifreleme tek başına olsaydı alıcı bozuk bir mesaj okurdu (`mdet at noon`) ve fark etmezdi. Etiket sayesinde değişiklik yakalandı.",
+    "en": "With encryption alone the receiver would have read a damaged message (`mdet at noon`) without noticing. The tag caught the change."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "out",
+    "choices": [
+     "None",
+     "b'mdet at noon'",
+     "b'meet at noon'"
+    ],
+    "q": {
+     "tr": "Pakette bir bit değiştirildi. `open_box(broken)` ekrana ne yazdırır?",
+     "en": "One bit in the package was changed. What does `open_box(broken)` print?"
+    },
+    "explain": {
+     "tr": "Etiket tutmadığı için `open_box` çözmeye hiç geçmeden `None` döndürür. Etiketsiz bir akış şifresi bozuk metni (`mdet`) sessizce verirdi.",
+     "en": "Since the tag does not match, `open_box` returns `None` without even trying to decrypt. A stream cipher without a tag would quietly give the damaged text (`mdet`)."
+    }
+   }
+  },
+  {
+   "line": 40,
+   "what": {
+    "tr": "Ekrana `True` yazılır.",
+    "en": "`True` is printed."
+   },
+   "why": {
+    "tr": "İki anahtar farklı: şifreleme ve doğrulama ayrı anahtarlarla yapılıyor.",
+    "en": "The two keys are different: encryption and verification use separate keys."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 35,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "seal",
+     "vars": {
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'meet at noon'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "seal",
+     "vars": {
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'meet at noon'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "12",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "seal",
+     "vars": {
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'meet at noon'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "12",
+       "t": "int"
+      },
+      "out": {
+       "r": "b''",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "seal",
+     "vars": {
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'meet at noon'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "12",
+       "t": "int"
+      },
+      "out": {
+       "r": "b''",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "seal",
+     "vars": {
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'meet at noon'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "12",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'\\x8dGR\\x0e\\x85r\\x19(3\"\\xdbZ\\xca\\x1d\\x8b\\xa4\\x9c\\xa3\\xf5b\\…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "seal",
+     "vars": {
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'meet at noon'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "12",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'\\x8dGR\\x0e\\x85r\\x19(3\"\\xdbZ\\xca\\x1d\\x8b\\xa4\\x9c\\xa3\\xf5b\\…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "seal",
+     "vars": {
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'meet at noon'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "12",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'\\x8dGR\\x0e\\x85r\\x19(3\"\\xdbZ\\xca\\x1d\\x8b\\xa4\\x9c\\xa3\\xf5b\\…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "seal",
+     "vars": {
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'meet at noon'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "12",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'\\x8dGR\\x0e\\x85r\\x19(3\"\\xdbZ\\xca\\x1d\\x8b\\xa4\\x9c\\xa3\\xf5b\\…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "kind": "return",
+   "value": "b'\\x8dGR\\x0e\\x85r\\x19(3\"\\xdbZ'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "seal",
+     "vars": {
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'meet at noon'",
+       "t": "bytes"
+      },
+      "stream": {
+       "r": "b'\\x8dGR\\x0e\\x85r\\x19(3\"\\xdbZ'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "seal",
+     "vars": {
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'meet at noon'",
+       "t": "bytes"
+      },
+      "stream": {
+       "r": "b'\\x8dGR\\x0e\\x85r\\x19(3\"\\xdbZ'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "seal",
+     "vars": {
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'meet at noon'",
+       "t": "bytes"
+      },
+      "stream": {
+       "r": "b'\\x8dGR\\x0e\\x85r\\x19(3\"\\xdbZ'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "seal",
+     "vars": {
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'meet at noon'",
+       "t": "bytes"
+      },
+      "stream": {
+       "r": "b'\\x8dGR\\x0e\\x85r\\x19(3\"\\xdbZ'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 23,
+   "kind": "return",
+   "value": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 36,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52\n"
+  },
+  {
+   "line": 37,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52\n"
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52\n"
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      },
+      "expected": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52\n"
+  },
+  {
+   "line": 29,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      },
+      "expected": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52\n"
+  },
+  {
+   "line": 31,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      },
+      "expected": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "12",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "52\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      },
+      "expected": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "12",
+       "t": "int"
+      },
+      "out": {
+       "r": "b''",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "52\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      },
+      "expected": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "12",
+       "t": "int"
+      },
+      "out": {
+       "r": "b''",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "52\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      },
+      "expected": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "12",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'\\x8dGR\\x0e\\x85r\\x19(3\"\\xdbZ\\xca\\x1d\\x8b\\xa4\\x9c\\xa3\\xf5b\\…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "52\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      },
+      "expected": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "12",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'\\x8dGR\\x0e\\x85r\\x19(3\"\\xdbZ\\xca\\x1d\\x8b\\xa4\\x9c\\xa3\\xf5b\\…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "52\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      },
+      "expected": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "12",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'\\x8dGR\\x0e\\x85r\\x19(3\"\\xdbZ\\xca\\x1d\\x8b\\xa4\\x9c\\xa3\\xf5b\\…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "52\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      },
+      "expected": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "12",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'\\x8dGR\\x0e\\x85r\\x19(3\"\\xdbZ\\xca\\x1d\\x8b\\xa4\\x9c\\xa3\\xf5b\\…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "52\n"
+  },
+  {
+   "line": 16,
+   "kind": "return",
+   "value": "b'\\x8dGR\\x0e\\x85r\\x19(3\"\\xdbZ'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      },
+      "expected": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      },
+      "stream": {
+       "r": "b'\\x8dGR\\x0e\\x85r\\x19(3\"\\xdbZ'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52\n"
+  },
+  {
+   "line": 32,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      },
+      "expected": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      },
+      "stream": {
+       "r": "b'\\x8dGR\\x0e\\x85r\\x19(3\"\\xdbZ'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52\n"
+  },
+  {
+   "line": 32,
+   "kind": "return",
+   "value": "b'meet at noon'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52\nb'meet at noon'\n"
+  },
+  {
+   "line": 38,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "broken": {
+       "r": "b'nonce-01\\xe0#7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52\nb'meet at noon'\n"
+  },
+  {
+   "line": 39,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "broken": {
+       "r": "b'nonce-01\\xe0#7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "box": {
+       "r": "b'nonce-01\\xe0#7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52\nb'meet at noon'\n"
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "broken": {
+       "r": "b'nonce-01\\xe0#7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "box": {
+       "r": "b'nonce-01\\xe0#7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'\\xe0#7z\\xa5\\x13m\\x08]M\\xb44'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52\nb'meet at noon'\n"
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "broken": {
+       "r": "b'nonce-01\\xe0#7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "box": {
+       "r": "b'nonce-01\\xe0#7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'\\xe0#7z\\xa5\\x13m\\x08]M\\xb44'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      },
+      "expected": {
+       "r": "b'\\xedZC\\xa4BZFj\\xd7yqaB\\x8dE)^\"t\\xd9T\\x99\\xe2b\\xad \\xa3B3y…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52\nb'meet at noon'\n"
+  },
+  {
+   "line": 29,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "broken": {
+       "r": "b'nonce-01\\xe0#7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "box": {
+       "r": "b'nonce-01\\xe0#7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'\\xe0#7z\\xa5\\x13m\\x08]M\\xb44'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      },
+      "expected": {
+       "r": "b'\\xedZC\\xa4BZFj\\xd7yqaB\\x8dE)^\"t\\xd9T\\x99\\xe2b\\xad \\xa3B3y…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52\nb'meet at noon'\n"
+  },
+  {
+   "line": 30,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "broken": {
+       "r": "b'nonce-01\\xe0#7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "open_box",
+     "vars": {
+      "box": {
+       "r": "b'nonce-01\\xe0#7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-01'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'\\xe0#7z\\xa5\\x13m\\x08]M\\xb44'",
+       "t": "bytes"
+      },
+      "tag": {
+       "r": "b'\\xad]\\tz\\xb9\\x83_-\\xa9\\x16\\xefj.\\xfc\\x98{g\\xe4\\xc1\\x89v\\x…",
+       "t": "bytes"
+      },
+      "expected": {
+       "r": "b'\\xedZC\\xa4BZFj\\xd7yqaB\\x8dE)^\"t\\xd9T\\x99\\xe2b\\xad \\xa3B3y…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52\nb'meet at noon'\n"
+  },
+  {
+   "line": 30,
+   "kind": "return",
+   "value": "None",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "broken": {
+       "r": "b'nonce-01\\xe0#7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52\nb'meet at noon'\nNone\n"
+  },
+  {
+   "line": 40,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "password": {
+       "r": "b'correct horse battery staple'",
+       "t": "bytes"
+      },
+      "salt": {
+       "r": "b'\\xa1\\xb2\\xc3\\xd4\\xe5\\xf6\\x07\\x18):K\\\\m~\\x8f\\x90'",
+       "t": "bytes"
+      },
+      "master": {
+       "r": "b'\\xd9\\xc1/\\n\\x13\\xe6\\x04\\x10\\x85,\\x1a\\xad\\x18\\x97\\xb2K\\x04…",
+       "t": "bytes"
+      },
+      "enc_key": {
+       "r": "b'\\xf3G\\x0f9\\xfc\\xdcg\\xf2\\xb8>\\x7f\\xdfG\\x10N:\\x00\\x7f\\xe3\\x…",
+       "t": "bytes"
+      },
+      "mac_key": {
+       "r": "b\"H\\xdbef\\r\\x96\\xdf\\x1b\\x1a\\xcaw\\xf1\\x93U\\x94\\xc4\\xaf\\x98\\x…",
+       "t": "bytes"
+      },
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "seal": {
+       "r": "seal",
+       "t": "function"
+      },
+      "open_box": {
+       "r": "open_box",
+       "t": "function"
+      },
+      "box": {
+       "r": "b'nonce-01\\xe0\"7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      },
+      "broken": {
+       "r": "b'nonce-01\\xe0#7z\\xa5\\x13m\\x08]M\\xb44\\xad]\\tz\\xb9\\x83_-\\xa9…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52\nb'meet at noon'\nNone\nTrue\n"
+  }
+ ]
+}

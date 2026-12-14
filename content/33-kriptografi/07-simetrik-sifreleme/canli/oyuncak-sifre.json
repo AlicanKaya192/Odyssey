@@ -1,0 +1,3075 @@
+{
+ "code": [
+  "import hashlib",
+  "",
+  "",
+  "def keystream(key, nonce, length):",
+  "    out = b\"\"",
+  "    counter = 0",
+  "    while len(out) < length:",
+  "        block = hashlib.sha256(key + nonce + counter.to_bytes(4, \"big\")).digest()",
+  "        out += block",
+  "        counter += 1",
+  "    return out[:length]",
+  "",
+  "",
+  "def toy_cipher(key, nonce, data):",
+  "    stream = keystream(key, nonce, len(data))",
+  "    return bytes(d ^ s for d, s in zip(data, stream))",
+  "",
+  "",
+  "key = b\"a 16-byte key!!!\"",
+  "nonce = b\"nonce-1234\"",
+  "message = b\"the treasure is buried under the old oak\"",
+  "cipher = toy_cipher(key, nonce, message)",
+  "print(cipher.hex()[:32])",
+  "print(toy_cipher(key, nonce, cipher))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`hashlib` modülü getirilir.",
+    "en": "The `hashlib` module is imported."
+   },
+   "why": {
+    "tr": "SHA-256 özet işlevi buradan gelir; anahtar dizisini o üretecek.",
+    "en": "The SHA-256 hash function comes from here; it will produce the keystream."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`keystream` işlevi tanımlanır.",
+    "en": "The function `keystream` is defined."
+   },
+   "why": {
+    "tr": "Kısa bir anahtardan istenen uzunlukta bir anahtar dizisi üretecek.",
+    "en": "It will make a keystream of the wanted length from a short key."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`toy_cipher` işlevi tanımlanır.",
+    "en": "The function `toy_cipher` is defined."
+   },
+   "why": {
+    "tr": "Anahtar dizisini mesajla XOR'layacak. Şifreleme ve çözme aynı işlem.",
+    "en": "It will XOR the keystream with the message. Encryption and decryption are the same operation."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`key` 16 baytlık anahtar olur: `b'a 16-byte key!!!'`.",
+    "en": "`key` becomes a 16-byte key: `b'a 16-byte key!!!'`."
+   },
+   "why": {
+    "tr": "Anahtar kısa; mesaj 40 bayt. Aradaki farkı anahtar dizisi kapatacak.",
+    "en": "The key is short; the message is 40 bytes. The keystream will bridge the gap."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`nonce` olur: `b'nonce-1234'`.",
+    "en": "`nonce` becomes `b'nonce-1234'`."
+   },
+   "why": {
+    "tr": "Nonce her mesajda değişen sayıdır. Aynı anahtarla her mesaj için başka bir anahtar dizisi çıksın diye karışıma eklenir.",
+    "en": "A nonce is a number that changes with every message. It is mixed in so that each message gets a different keystream from the same key."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`message` olur: `b'the treasure is buried under the old oak'`, 40 bayt.",
+    "en": "`message` becomes `b'the treasure is buried under the old oak'`, 40 bytes."
+   },
+   "why": {
+    "tr": "Şifrelenecek düz metin. Anahtar dizisi en az bu kadar uzun olmalı.",
+    "en": "The plain text to encrypt. The keystream must be at least this long."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`toy_cipher(key, nonce, message)` çağrılır; içine girilir.",
+    "en": "`toy_cipher(key, nonce, message)` is called; the function body starts."
+   },
+   "why": {
+    "tr": "`data` adı mesaja bağlanır. Önce mesaj uzunluğunda bir anahtar dizisi istenecek.",
+    "en": "The name `data` is bound to the message. First a keystream as long as the message will be requested."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`keystream(key, nonce, len(data))` çağrılır: `length` 40 olur.",
+    "en": "`keystream(key, nonce, len(data))` is called: `length` becomes 40."
+   },
+   "why": {
+    "tr": "Çağrı `keystream`'in içine atlar. `len(data)` mesajın bayt sayısıdır.",
+    "en": "The call jumps into `keystream`. `len(data)` is the number of bytes in the message."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`out` boş bayt dizisi olur.",
+    "en": "`out` becomes an empty byte sequence."
+   },
+   "why": {
+    "tr": "Anahtar dizisi burada birikecek.",
+    "en": "The keystream will build up here."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`counter` 0 olur.",
+    "en": "`counter` becomes 0."
+   },
+   "why": {
+    "tr": "Sayaç, parçaları numaralar: ilk parça 0, sonraki 1...",
+    "en": "The counter numbers the pieces: the first is 0, the next is 1..."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`while` kontrolü: `out` hâlâ `length`'ten kısa, döngü sürer.",
+    "en": "`while` check: `out` is still shorter than `length`, so the loop goes on."
+   },
+   "why": {
+    "tr": "Anahtar dizisi mesaj kadar uzun olana kadar yeni parçalar eklenir.",
+    "en": "New pieces are added until the keystream is as long as the message."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`block`, anahtar + nonce + sayaç karışımının SHA-256 özeti olur: 32 bayt.",
+    "en": "`block` becomes the SHA-256 digest of key + nonce + counter: 32 bytes."
+   },
+   "why": {
+    "tr": "Sayaç her turda değiştiği için her tur başka bir 32 baytlık parça çıkar. Anahtarı bilmeyen bu parçaları tahmin edemez.",
+    "en": "The counter changes on every pass, so each pass gives a different 32-byte piece. Without the key these pieces cannot be guessed."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`out` 32 bayt büyür.",
+    "en": "`out` grows by 32 bytes."
+   },
+   "why": {
+    "tr": "Parçalar peş peşe eklenerek anahtar dizisi (keystream) oluşur.",
+    "en": "The pieces are added one after another and form the keystream."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`counter` 1 olur.",
+    "en": "`counter` becomes 1."
+   },
+   "why": {
+    "tr": "Bir sonraki tur başka bir sayaçla başka bir parça üretsin diye.",
+    "en": "So that the next pass makes a different piece with a different counter."
+   },
+   "ask": {
+    "type": "value",
+    "var": "counter",
+    "choices": [
+     "1",
+     "0",
+     "2"
+    ],
+    "q": {
+     "tr": "İlk turun sonunda `counter` kaç olur?",
+     "en": "What is `counter` at the end of the first pass?"
+    },
+    "explain": {
+     "tr": "`counter` 0'dı, `counter += 1` onu 1 yapar.",
+     "en": "`counter` was 0, and `counter += 1` makes it 1."
+    }
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`while` kontrolü: `out` hâlâ `length`'ten kısa, döngü sürer.",
+    "en": "`while` check: `out` is still shorter than `length`, so the loop goes on."
+   },
+   "why": {
+    "tr": "Anahtar dizisi mesaj kadar uzun olana kadar yeni parçalar eklenir.",
+    "en": "New pieces are added until the keystream is as long as the message."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`block`, anahtar + nonce + sayaç karışımının SHA-256 özeti olur: 32 bayt.",
+    "en": "`block` becomes the SHA-256 digest of key + nonce + counter: 32 bytes."
+   },
+   "why": {
+    "tr": "Sayaç her turda değiştiği için her tur başka bir 32 baytlık parça çıkar. Anahtarı bilmeyen bu parçaları tahmin edemez.",
+    "en": "The counter changes on every pass, so each pass gives a different 32-byte piece. Without the key these pieces cannot be guessed."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`out` 32 bayt büyür.",
+    "en": "`out` grows by 32 bytes."
+   },
+   "why": {
+    "tr": "Parçalar peş peşe eklenerek anahtar dizisi (keystream) oluşur.",
+    "en": "The pieces are added one after another and form the keystream."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`counter` bir artar.",
+    "en": "`counter` goes up by one."
+   },
+   "why": {
+    "tr": "Bir sonraki tur başka bir sayaçla başka bir parça üretsin diye.",
+    "en": "So that the next pass makes a different piece with a different counter."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`while` kontrolü: `out` artık `length`'e ulaştı, döngü biter.",
+    "en": "`while` check: `out` has reached `length`, so the loop ends."
+   },
+   "why": {
+    "tr": "32 + 32 = 64 bayt oldu; mesaj 40 bayt. Yeterli.",
+    "en": "32 + 32 = 64 bytes now; the message is 40 bytes. That is enough."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`return` için sıra geldi: `out[:length]` ilk 40 baytı alacak.",
+    "en": "It is time for `return`: `out[:length]` will take the first 40 bytes."
+   },
+   "why": {
+    "tr": "`out` 64 bayt uzunluğunda; fazlası kesilir. Dilim `[:40]` ilk 40 baytı verir.",
+    "en": "`out` is 64 bytes long; the extra is cut off. The slice `[:40]` gives the first 40 bytes."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     11,
+     8,
+     7
+    ],
+    "q": {
+     "tr": "Kontrol yanlış çıktı (`out` 64 bayt, `length` 40). Şimdi hangi satır çalışır?",
+     "en": "The check came out false (`out` is 64 bytes, `length` is 40). Which line runs now?"
+    },
+    "explain": {
+     "tr": "`while` koşulu yanlışsa içerideki satırlar atlanır ve döngüden sonraki satır, yani 11, çalışır.",
+     "en": "When the `while` condition is false the indented lines are skipped and the line after the loop, line 11, runs."
+    }
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`return` 40 baytlık anahtar dizisini geri verir; `stream` olur.",
+    "en": "`return` gives back the 40-byte keystream; it becomes `stream`."
+   },
+   "why": {
+    "tr": "Değer, çağrıldığı yere (15. satırdaki `stream =`) döner. `out` ve `counter` kaybolur.",
+    "en": "The value goes back to where the function was called (the `stream =` on line 15). `out` and `counter` disappear."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`zip` mesajın ve anahtar dizisinin baytlarını eşler; her çift XOR'lanır.",
+    "en": "`zip` pairs the bytes of the message with the bytes of the keystream; each pair is XORed."
+   },
+   "why": {
+    "tr": "Her mesaj baytı, kendi sıradaki anahtar baytıyla karışır. Bir bayt bile okunabilir kalmaz.",
+    "en": "Each message byte is mixed with the keystream byte in the same position. Not one byte stays readable."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`return` şifreli metni geri verir; `cipher` olur.",
+    "en": "`return` gives back the encrypted text; it becomes `cipher`."
+   },
+   "why": {
+    "tr": "Sonuç mesajla aynı uzunlukta (40 bayt) ve okunamaz.",
+    "en": "The result is as long as the message (40 bytes) and unreadable."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "Ekrana `52f20fb9990a1ce25094870ed53e0a67` yazılır.",
+    "en": "`52f20fb9990a1ce25094870ed53e0a67` is printed."
+   },
+   "why": {
+    "tr": "`hex()` baytları onaltılık yazıya çevirir, `[:32]` ilk 32 harfi alır. Şifreli metin okunamaz.",
+    "en": "`hex()` writes the bytes in hexadecimal and `[:32]` takes the first 32 characters. The encrypted text is unreadable."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "`toy_cipher` bu kez `cipher`'ı alarak çağrılır, aynı anahtar ve nonce ile.",
+    "en": "`toy_cipher` is called again, this time with `cipher`, using the same key and nonce."
+   },
+   "why": {
+    "tr": "Çözmek için ayrı bir işlev yok: şifreli metni aynı anahtar dizisiyle bir daha XOR'lamak yeter.",
+    "en": "There is no separate function for decrypting: XORing the encrypted text with the same keystream once more is enough."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`keystream` yine çağrılır: `length` 40.",
+    "en": "`keystream` is called again: `length` is 40."
+   },
+   "why": {
+    "tr": "Anahtar, nonce ve uzunluk aynı olduğundan aynı anahtar dizisi yeniden çıkacak.",
+    "en": "The key, nonce and length are the same, so the same keystream will come out again."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`out` yine boş.",
+    "en": "`out` is empty again."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`counter` yine 0.",
+    "en": "`counter` is 0 again."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`while` kontrolü: `out` hâlâ `length`'ten kısa, döngü sürer.",
+    "en": "`while` check: `out` is still shorter than `length`, so the loop goes on."
+   },
+   "why": {
+    "tr": "Anahtar dizisi mesaj kadar uzun olana kadar yeni parçalar eklenir.",
+    "en": "New pieces are added until the keystream is as long as the message."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`block`, anahtar + nonce + sayaç karışımının SHA-256 özeti olur: 32 bayt.",
+    "en": "`block` becomes the SHA-256 digest of key + nonce + counter: 32 bytes."
+   },
+   "why": {
+    "tr": "Sayaç her turda değiştiği için her tur başka bir 32 baytlık parça çıkar. Anahtarı bilmeyen bu parçaları tahmin edemez.",
+    "en": "The counter changes on every pass, so each pass gives a different 32-byte piece. Without the key these pieces cannot be guessed."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`out` 32 bayt büyür.",
+    "en": "`out` grows by 32 bytes."
+   },
+   "why": {
+    "tr": "Parçalar peş peşe eklenerek anahtar dizisi (keystream) oluşur.",
+    "en": "The pieces are added one after another and form the keystream."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`counter` bir artar.",
+    "en": "`counter` goes up by one."
+   },
+   "why": {
+    "tr": "Bir sonraki tur başka bir sayaçla başka bir parça üretsin diye.",
+    "en": "So that the next pass makes a different piece with a different counter."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`while` kontrolü: `out` hâlâ `length`'ten kısa, döngü sürer.",
+    "en": "`while` check: `out` is still shorter than `length`, so the loop goes on."
+   },
+   "why": {
+    "tr": "Anahtar dizisi mesaj kadar uzun olana kadar yeni parçalar eklenir.",
+    "en": "New pieces are added until the keystream is as long as the message."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`block`, anahtar + nonce + sayaç karışımının SHA-256 özeti olur: 32 bayt.",
+    "en": "`block` becomes the SHA-256 digest of key + nonce + counter: 32 bytes."
+   },
+   "why": {
+    "tr": "Sayaç her turda değiştiği için her tur başka bir 32 baytlık parça çıkar. Anahtarı bilmeyen bu parçaları tahmin edemez.",
+    "en": "The counter changes on every pass, so each pass gives a different 32-byte piece. Without the key these pieces cannot be guessed."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`out` 32 bayt büyür.",
+    "en": "`out` grows by 32 bytes."
+   },
+   "why": {
+    "tr": "Parçalar peş peşe eklenerek anahtar dizisi (keystream) oluşur.",
+    "en": "The pieces are added one after another and form the keystream."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`counter` bir artar.",
+    "en": "`counter` goes up by one."
+   },
+   "why": {
+    "tr": "Bir sonraki tur başka bir sayaçla başka bir parça üretsin diye.",
+    "en": "So that the next pass makes a different piece with a different counter."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`while` kontrolü: `out` artık `length`'e ulaştı, döngü biter.",
+    "en": "`while` check: `out` has reached `length`, so the loop ends."
+   },
+   "why": {
+    "tr": "32 + 32 = 64 bayt oldu; mesaj 40 bayt. Yeterli.",
+    "en": "32 + 32 = 64 bytes now; the message is 40 bytes. That is enough."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`out[:length]` ilk 40 baytı alır.",
+    "en": "`out[:length]` takes the first 40 bytes."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`return` aynı 40 baytlık anahtar dizisini geri verir.",
+    "en": "`return` gives back the same 40-byte keystream."
+   },
+   "why": {
+    "tr": "Aynı girdiler her seferinde aynı diziyi üretir; çözme bu yüzden işe yarar.",
+    "en": "The same inputs make the same stream every time; that is why decrypting works."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`zip` şifreli metinle anahtar dizisinin baytlarını eşler; her çift XOR'lanır.",
+    "en": "`zip` pairs the bytes of the encrypted text with the keystream; each pair is XORed."
+   },
+   "why": {
+    "tr": "(mesaj XOR dizi) XOR dizi = mesaj: dizi kendini yok eder.",
+    "en": "(message XOR stream) XOR stream = message: the stream cancels itself."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`return` düz metni geri verir; ekrana `b'the treasure is buried under the old oak'` yazılır.",
+    "en": "`return` gives back the plain text; `b'the treasure is buried under the old oak'` is printed."
+   },
+   "why": {
+    "tr": "Şifre çözüldü: anahtar ve nonce'u bilen herkes aynı diziyi üretip mesajı geri alır.",
+    "en": "Decrypted: anyone who knows the key and nonce can make the same stream and recover the message."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "out",
+    "choices": [
+     "b'the treasure is buried under the old oak'",
+     "52f20fb9990a1ce25094870ed53e0a67"
+    ],
+    "q": {
+     "tr": "`toy_cipher`'a şifreli metni verdik. Ekrana ne yazar?",
+     "en": "We gave the encrypted text to `toy_cipher`. What is printed?"
+    },
+    "explain": {
+     "tr": "XOR iki kez uygulanınca eski hâle döner. Aynı dizi bir daha XOR'lanınca düz metin geri gelir.",
+     "en": "XOR applied twice returns the original. XORing with the same stream again brings back the plain text."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b''",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b''",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b''",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b''",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "0",
+       "t": "int"
+      },
+      "block": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "0",
+       "t": "int"
+      },
+      "block": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "1",
+       "t": "int"
+      },
+      "block": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "1",
+       "t": "int"
+      },
+      "block": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "1",
+       "t": "int"
+      },
+      "block": {
+       "r": "b'\\xfe\\xe4)\\xd5:\\x96\\xa0r\\xd0\\x80\\x82\\xbd\\xf7\\xa4\\xb1\\\\\\xf3…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "1",
+       "t": "int"
+      },
+      "block": {
+       "r": "b'\\xfe\\xe4)\\xd5:\\x96\\xa0r\\xd0\\x80\\x82\\xbd\\xf7\\xa4\\xb1\\\\\\xf3…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "2",
+       "t": "int"
+      },
+      "block": {
+       "r": "b'\\xfe\\xe4)\\xd5:\\x96\\xa0r\\xd0\\x80\\x82\\xbd\\xf7\\xa4\\xb1\\\\\\xf3…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "2",
+       "t": "int"
+      },
+      "block": {
+       "r": "b'\\xfe\\xe4)\\xd5:\\x96\\xa0r\\xd0\\x80\\x82\\xbd\\xf7\\xa4\\xb1\\\\\\xf3…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "2",
+       "t": "int"
+      },
+      "block": {
+       "r": "b'\\xfe\\xe4)\\xd5:\\x96\\xa0r\\xd0\\x80\\x82\\xbd\\xf7\\xa4\\xb1\\\\\\xf3…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "value": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "stream": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "stream": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "kind": "return",
+   "value": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52f20fb9990a1ce25094870ed53e0a67\n"
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52f20fb9990a1ce25094870ed53e0a67\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "52f20fb9990a1ce25094870ed53e0a67\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b''",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52f20fb9990a1ce25094870ed53e0a67\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b''",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "52f20fb9990a1ce25094870ed53e0a67\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b''",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "52f20fb9990a1ce25094870ed53e0a67\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b''",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "0",
+       "t": "int"
+      },
+      "block": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52f20fb9990a1ce25094870ed53e0a67\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "0",
+       "t": "int"
+      },
+      "block": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52f20fb9990a1ce25094870ed53e0a67\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "1",
+       "t": "int"
+      },
+      "block": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52f20fb9990a1ce25094870ed53e0a67\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "1",
+       "t": "int"
+      },
+      "block": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52f20fb9990a1ce25094870ed53e0a67\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "1",
+       "t": "int"
+      },
+      "block": {
+       "r": "b'\\xfe\\xe4)\\xd5:\\x96\\xa0r\\xd0\\x80\\x82\\xbd\\xf7\\xa4\\xb1\\\\\\xf3…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52f20fb9990a1ce25094870ed53e0a67\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "1",
+       "t": "int"
+      },
+      "block": {
+       "r": "b'\\xfe\\xe4)\\xd5:\\x96\\xa0r\\xd0\\x80\\x82\\xbd\\xf7\\xa4\\xb1\\\\\\xf3…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52f20fb9990a1ce25094870ed53e0a67\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "2",
+       "t": "int"
+      },
+      "block": {
+       "r": "b'\\xfe\\xe4)\\xd5:\\x96\\xa0r\\xd0\\x80\\x82\\xbd\\xf7\\xa4\\xb1\\\\\\xf3…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52f20fb9990a1ce25094870ed53e0a67\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "2",
+       "t": "int"
+      },
+      "block": {
+       "r": "b'\\xfe\\xe4)\\xd5:\\x96\\xa0r\\xd0\\x80\\x82\\xbd\\xf7\\xa4\\xb1\\\\\\xf3…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52f20fb9990a1ce25094870ed53e0a67\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "keystream",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "length": {
+       "r": "40",
+       "t": "int"
+      },
+      "out": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      },
+      "counter": {
+       "r": "2",
+       "t": "int"
+      },
+      "block": {
+       "r": "b'\\xfe\\xe4)\\xd5:\\x96\\xa0r\\xd0\\x80\\x82\\xbd\\xf7\\xa4\\xb1\\\\\\xf3…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52f20fb9990a1ce25094870ed53e0a67\n"
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "value": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      },
+      "stream": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52f20fb9990a1ce25094870ed53e0a67\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "toy_cipher",
+     "vars": {
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "data": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      },
+      "stream": {
+       "r": "b'&\\x9aj\\x99\\xedxy\\x83#\\xe1\\xf5k\\xf5WyG\\x14_5\\xc4\\x82\\x92)N…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52f20fb9990a1ce25094870ed53e0a67\n"
+  },
+  {
+   "line": 16,
+   "kind": "return",
+   "value": "b'the treasure is buried under the old oak'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "keystream": {
+       "r": "keystream",
+       "t": "function"
+      },
+      "toy_cipher": {
+       "r": "toy_cipher",
+       "t": "function"
+      },
+      "key": {
+       "r": "b'a 16-byte key!!!'",
+       "t": "bytes"
+      },
+      "nonce": {
+       "r": "b'nonce-1234'",
+       "t": "bytes"
+      },
+      "message": {
+       "r": "b'the treasure is buried under the old oak'",
+       "t": "bytes"
+      },
+      "cipher": {
+       "r": "b'R\\xf2\\x0f\\xb9\\x99\\n\\x1c\\xe2P\\x94\\x87\\x0e\\xd5>\\ngv*G\\xad\\x…",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": "52f20fb9990a1ce25094870ed53e0a67\nb'the treasure is buried under the old oak'\n"
+  }
+ ]
+}

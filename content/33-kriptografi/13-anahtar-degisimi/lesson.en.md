@@ -31,6 +31,10 @@ can_shared = pow(ada_public, can_secret, p)
 print(ada_shared, can_shared)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ortak-anahtar -->
+
 ```text
 8 19
 2 2

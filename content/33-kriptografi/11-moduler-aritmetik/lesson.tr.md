@@ -129,6 +129,10 @@ print(3 * x + 11 * y)
 print(x % 11)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: oklid -->
+
 ```text
 1 4 -1
 1

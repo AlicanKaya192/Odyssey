@@ -30,6 +30,10 @@ can_shared = pow(ada_public, can_secret, p)
 print(ada_shared, can_shared)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ortak-anahtar -->
+
 ```text
 8 19
 2 2

@@ -222,6 +222,10 @@ print(len(counts), set(counts.values()))
 print(256 - 256 % 100, "kept,", 256 % 100, "thrown away")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: adil-deger -->
+
 ```text
 100 {2}
 200 kept, 56 thrown away

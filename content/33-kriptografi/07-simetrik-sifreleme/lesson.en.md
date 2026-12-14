@@ -52,6 +52,10 @@ print(cipher.hex()[:32])
 print(toy_cipher(key, nonce, cipher))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: oyuncak-sifre -->
+
 ```text
 52f20fb9990a1ce25094870ed53e0a67
 b'the treasure is buried under the old oak'
