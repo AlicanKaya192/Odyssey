@@ -108,6 +108,10 @@ train, test = records[:split], records[split:]
 print(len(train), len(test))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ayirma -->
+
 ```text
 3 1
 ```
