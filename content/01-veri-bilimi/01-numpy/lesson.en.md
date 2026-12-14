@@ -29,6 +29,10 @@ for i in range(len(a)):
 print(result)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: liste-carpim -->
+
 ```text
 [2, 6, 12, 20]
 ```

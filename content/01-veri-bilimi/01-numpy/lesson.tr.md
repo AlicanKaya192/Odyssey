@@ -29,6 +29,10 @@ for i in range(len(a)):
 print(result)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: liste-carpim -->
+
 ```text
 [2, 6, 12, 20]
 ```
