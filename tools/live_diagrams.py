@@ -50,7 +50,7 @@ MAX_ITEMS = 12
 MAX_ROWS, MAX_COLS = 6, 6
 
 
-_ADDRESS = re.compile(r" at 0x[0-9a-fA-F]+")
+_ADDRESS = re.compile(r" (?:at|@) 0x[0-9a-fA-F]+")
 
 
 def _short(metin: str) -> str:
