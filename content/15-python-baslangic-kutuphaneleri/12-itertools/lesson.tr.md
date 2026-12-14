@@ -52,6 +52,10 @@ print([b - a for a, b in pairwise([10, 13, 9, 20])])
 print(list(batched(range(7), 3)))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: birlestirme -->
+
 ```text
 [1, 2, 3, 4, 'a', 'b']
 [('a', 1), ('b', 2)] [('a', 1), ('b', 2), ('c', 0)]

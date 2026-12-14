@@ -24,6 +24,10 @@ for value in [0.1] * 10:
 print(total, sum([0.1] * 10), math.fsum([0.1] * 10))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kayan-nokta -->
+
 ```text
 0.30000000000000004 False
 True

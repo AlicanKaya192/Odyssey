@@ -55,6 +55,10 @@ print(timedelta(weeks=2, hours=36))
 print(date(2026, 3, 15) < date(2026, 4, 1))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tarih-farki -->
+
 ```text
 2026-04-14
 291 days, 0:00:00

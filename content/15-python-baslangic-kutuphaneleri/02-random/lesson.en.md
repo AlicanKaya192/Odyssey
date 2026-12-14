@@ -24,6 +24,10 @@ random.seed(42)
 print(round(random.random(), 4))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tohum -->
+
 ```text
 0.6394 1 17.42
 0.6394

@@ -56,6 +56,10 @@ print(timedelta(weeks=2, hours=36))
 print(date(2026, 3, 15) < date(2026, 4, 1))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tarih-farki -->
+
 ```text
 2026-04-14
 291 days, 0:00:00

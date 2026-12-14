@@ -21,6 +21,10 @@ year, month, day = m.groups()
 print(int(day) + 1)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: gruplar -->
+
 ```text
 2026-03-15 2026 03 15
 ('2026', '03', '15')

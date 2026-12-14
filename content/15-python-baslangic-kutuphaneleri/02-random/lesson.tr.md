@@ -24,6 +24,10 @@ random.seed(42)
 print(round(random.random(), 4))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tohum -->
+
 ```text
 0.6394 1 17.42
 0.6394

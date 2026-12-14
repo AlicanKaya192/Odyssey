@@ -117,6 +117,10 @@ for name in ("sys", "json", "numpy", "nosuchmodule"):
     print(name, kind(name))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: modul-turu -->
+
 ```text
 sys built-in
 json standard

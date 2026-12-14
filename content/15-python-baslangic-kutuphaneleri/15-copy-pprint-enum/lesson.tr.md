@@ -22,6 +22,10 @@ print(shallow["tags"], deep["tags"])
 print(alias is original, shallow is original, shallow["tags"] is original["tags"])
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kopya -->
+
 ```text
 Grace Ada Ada
 ['math', 'code', 'ships'] ['math', 'code']

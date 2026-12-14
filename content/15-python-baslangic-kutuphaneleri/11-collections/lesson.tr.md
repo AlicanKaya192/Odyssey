@@ -21,6 +21,10 @@ print(counts["cat"], counts.total())
 print(Counter("mississippi").most_common(3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sayac -->
+
 ```text
 Counter({'the': 3, 'and': 2, 'cat': 1, 'dog': 1, 'bird': 1})
 3 0

@@ -117,6 +117,10 @@ for name in ("sys", "json", "numpy", "nosuchmodule"):
     print(name, kind(name))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: modul-turu -->
+
 ```text
 sys built-in
 json standard

@@ -95,6 +95,10 @@ for line in difflib.unified_diff(old, new, lineterm=""):
     print(line)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: benzerlik -->
+
 ```text
 0.615
 ['start', 'status', 'restart']

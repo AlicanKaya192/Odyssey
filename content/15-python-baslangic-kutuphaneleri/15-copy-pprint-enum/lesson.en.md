@@ -22,6 +22,10 @@ print(shallow["tags"], deep["tags"])
 print(alias is original, shallow is original, shallow["tags"] is original["tags"])
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kopya -->
+
 ```text
 Grace Ada Ada
 ['math', 'code', 'ships'] ['math', 'code']

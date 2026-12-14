@@ -93,6 +93,10 @@ for line in difflib.unified_diff(old, new, lineterm=""):
     print(line)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: benzerlik -->
+
 ```text
 0.615
 ['start', 'status', 'restart']

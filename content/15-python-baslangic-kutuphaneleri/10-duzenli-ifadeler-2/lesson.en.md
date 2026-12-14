@@ -21,6 +21,10 @@ year, month, day = m.groups()
 print(int(day) + 1)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gruplar -->
+
 ```text
 2026-03-15 2026 03 15
 ('2026', '03', '15')

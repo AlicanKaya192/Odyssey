@@ -21,6 +21,10 @@ print(counts["cat"], counts.total())
 print(Counter("mississippi").most_common(3))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sayac -->
+
 ```text
 Counter({'the': 3, 'and': 2, 'cat': 1, 'dog': 1, 'bird': 1})
 3 0
