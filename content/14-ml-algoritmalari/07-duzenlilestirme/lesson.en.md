@@ -124,6 +124,10 @@ for alpha in (0.0, 1.0):
     print(alpha, ridge(Xc2, yc, alpha)[1].round(2))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: es-dogrusallik -->
+
 ```text
 0.0 [ 15.7 -13.7]
 1.0 [1.01 0.93]

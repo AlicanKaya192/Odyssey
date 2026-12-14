@@ -35,6 +35,10 @@ print(round(naive_var(x.tolist()), 4), round(two_pass_var(x.tolist()), 4),
       round(float(np.var(x)), 4))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: varyans-hatasi -->
+
 ```text
 256.0 0.9931 0.9931
 ```

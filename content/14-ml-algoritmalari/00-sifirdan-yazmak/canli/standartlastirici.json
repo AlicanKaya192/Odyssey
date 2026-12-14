@@ -1,0 +1,1840 @@
+{
+ "code": {
+  "tr": [
+   "class Standardizer:",
+   "    def fit(self, X):",
+   "        self.mean_ = X.mean(axis=0)",
+   "        self.scale_ = X.std(axis=0)",
+   "        return self                    # zincirleme: .fit(X).transform(X)",
+   "",
+   "    def transform(self, X):",
+   "        return (X - self.mean_) / self.scale_",
+   "",
+   "",
+   "from sklearn.preprocessing import StandardScaler",
+   "",
+   "mine = Standardizer().fit(X).transform(X)",
+   "theirs = StandardScaler().fit(X).transform(X)",
+   "print(np.allclose(mine, theirs))",
+   "print(mine.mean(axis=0).round(6) + 0, mine.std(axis=0).round(6))",
+   "sample_std = (X - X.mean(axis=0)) / X.std(axis=0, ddof=1)",
+   "print(np.allclose(sample_std, theirs), np.abs(sample_std - theirs).max().round(4))"
+  ],
+  "en": [
+   "class Standardizer:",
+   "    def fit(self, X):",
+   "        self.mean_ = X.mean(axis=0)",
+   "        self.scale_ = X.std(axis=0)",
+   "        return self                    # chaining: .fit(X).transform(X)",
+   "",
+   "    def transform(self, X):",
+   "        return (X - self.mean_) / self.scale_",
+   "",
+   "",
+   "from sklearn.preprocessing import StandardScaler",
+   "",
+   "mine = Standardizer().fit(X).transform(X)",
+   "theirs = StandardScaler().fit(X).transform(X)",
+   "print(np.allclose(mine, theirs))",
+   "print(mine.mean(axis=0).round(6) + 0, mine.std(axis=0).round(6))",
+   "sample_std = (X - X.mean(axis=0)) / X.std(axis=0, ddof=1)",
+   "print(np.allclose(sample_std, theirs), np.abs(sample_std - theirs).max().round(4))"
+  ]
+ },
+ "setup": [
+  "import numpy as np",
+  "rng = np.random.default_rng(0)",
+  "X = rng.normal(loc=[50, 3], scale=[10, 0.5], size=(200, 2))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`Standardizer` sınıfı tanımlanır: `fit` ve `transform` adlı iki yöntemi (method) var.",
+    "en": "The class `Standardizer` is defined: it has two methods named `fit` and `transform`."
+   },
+   "why": {
+    "tr": "Sınıf bir kalıp gibidir; tanımlamak içindeki kodu çalıştırmaz. `fit` veriden öğrenir, `transform` öğrendiğini veriye uygular. scikit-learn'deki her model aynı iki adımı izler.",
+    "en": "A class is like a mould; defining it does not run the code inside. `fit` learns from the data and `transform` applies what was learned. Every scikit-learn model follows the same two steps."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "scikit-learn'ün hazır `StandardScaler` sınıfı içe aktarılır.",
+    "en": "scikit-learn's ready-made `StandardScaler` class is imported."
+   },
+   "why": {
+    "tr": "Kendi yazdığımızı bununla karşılaştıracağız.",
+    "en": "We will compare our own version with it."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`Standardizer()` yeni bir nesne yaratır ve `.fit(X)` çağrılır: fonksiyonun içine girilir, `self` bu nesnenin kendisi olur.",
+    "en": "`Standardizer()` creates a new object and `.fit(X)` is called: we go inside the method, where `self` is the object itself."
+   },
+   "why": {
+    "tr": "`X` hazırlıkta kurulan 200×2'lik veri: 200 örnek, 2 özellik.",
+    "en": "`X` is the 200×2 data from the preparation: 200 examples, 2 features."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`self.mean_` her özelliğin (her sütunun) ortalaması olur.",
+    "en": "`self.mean_` becomes the mean of each feature (each column)."
+   },
+   "why": {
+    "tr": "`axis=0` \"satırlar boyunca\" demek: her sütun için bir sayı çıkar. Sonu `_` ile biten ad, veriden öğrenilmiş değer demek.",
+    "en": "`axis=0` means \"down the rows\": one number comes out per column. A name ending in `_` marks a value learned from the data."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`self.scale_` her özelliğin standart sapması olur.",
+    "en": "`self.scale_` becomes the standard deviation of each feature."
+   },
+   "why": {
+    "tr": "Standart sapma, değerlerin ortalamadan ortalama ne kadar uzaklaştığını söyler.",
+    "en": "The standard deviation tells how far values stray from the mean on average."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`return self` nesnenin kendisini geri vermeye hazırlanır.",
+    "en": "`return self` gets ready to give the object itself back."
+   },
+   "why": {
+    "tr": "Neden kendini döndürüyoruz? Böylece `.fit(X).transform(X)` diye arka arkaya yazabiliriz.",
+    "en": "Why return itself? So that we can write `.fit(X).transform(X)` one after the other."
+   }
+  },
+  {
+   "line": 5,
+   "kind": "return",
+   "what": {
+    "tr": "`fit` nesnenin kendisini geri verir.",
+    "en": "`fit` gives the object itself back."
+   },
+   "why": {
+    "tr": "Geri gelen şey `Standardizer` nesnesi; üstüne hemen `.transform(X)` çağrılacak.",
+    "en": "What comes back is the `Standardizer` object; `.transform(X)` is called on it right away."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`transform` içinde `(X - self.mean_) / self.scale_` hesaplanır: her sütundan kendi ortalaması çıkarılır, kendi standart sapmasına bölünür.",
+    "en": "Inside `transform`, `(X - self.mean_) / self.scale_` is worked out: each column has its own mean subtracted and is divided by its own standard deviation."
+   },
+   "why": {
+    "tr": "`(200, 2)` boyutlu `X`'ten `(2,)` boyutlu vektör çıkarılıyor. NumPy vektörü her satıra uygular; buna yayın (broadcasting) denir.",
+    "en": "A `(2,)` vector is subtracted from the `(200, 2)` array `X`. NumPy applies the vector to every row; this is called broadcasting."
+   }
+  },
+  {
+   "line": 8,
+   "kind": "return",
+   "what": {
+    "tr": "`transform` 200×2'lik standartlaştırılmış diziyi geri verir; `mine` bu olur.",
+    "en": "`transform` gives back the standardised 200×2 array; `mine` becomes it."
+   },
+   "why": {
+    "tr": "Artık iki özellik de aynı ölçekte: ortalaması 0, standart sapması 1.",
+    "en": "Both features are now on the same scale: mean 0, standard deviation 1."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`theirs`, scikit-learn'ün `StandardScaler`'ı ile aynı işlemin sonucu olur.",
+    "en": "`theirs` becomes the result of the same operation with scikit-learn's `StandardScaler`."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Ekrana `True` yazılır: iki sonuç birbirine çok yakın.",
+    "en": "The screen shows `True`: the two results are very close."
+   },
+   "why": {
+    "tr": "`np.allclose` küçük yuvarlama farklarını hoş görerek karşılaştırır. Sıfırdan yazdığımız model hazır olanla aynı işi yapıyor.",
+    "en": "`np.allclose` compares while tolerating tiny rounding differences. The model we wrote from scratch does the same job as the ready-made one."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "Ekrana `[0. 0.] [1. 1.]` yazılır: standartlaştırılmış verinin ortalaması 0, standart sapması 1.",
+    "en": "The screen shows `[0. 0.] [1. 1.]`: the standardised data has mean 0 and standard deviation 1."
+   },
+   "why": {
+    "tr": "Amaç tam olarak buydu: ölçekleri ayrı olan iki özelliği (biri 50 civarı, biri 3 civarı) aynı ölçeğe getirmek.",
+    "en": "That was exactly the aim: bringing two features with different scales (one around 50, one around 3) to the same scale."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[0. 0.] [1. 1.]",
+     "[50. 3.] [1. 1.]",
+     "[0. 0.] [10. 0.5]"
+    ],
+    "q": {
+     "tr": "Standartlaştırılmış `mine`'ın sütun ortalamaları ve standart sapmaları ekrana ne yazar?",
+     "en": "What do the column means and standard deviations of the standardised `mine` show on the screen?"
+    },
+    "explain": {
+     "tr": "Her sütundan kendi ortalaması çıkarıldı, kendi standart sapmasına bölündü: ortalama 0, standart sapma 1 olur. Eski değerler (50 ve 3, 10 ve 0,5) ancak standartlaştırmadan önceki veriye aittir.",
+     "en": "Each column had its own mean subtracted and was divided by its own standard deviation: the mean is 0 and the deviation 1. The old values (50 and 3, 10 and 0.5) belong only to the data before standardising."
+    }
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`sample_std` aynı işlemin `ddof=1` ile yapılmış hâli olur: standart sapma `n`'e değil `n - 1`'e bölünerek bulunur.",
+    "en": "`sample_std` becomes the same operation done with `ddof=1`: the standard deviation is found by dividing by `n - 1`, not `n`."
+   },
+   "why": {
+    "tr": "İstatistikte örneklem standart sapması `n - 1`'e bölünür; scikit-learn ise `n`'e böler (`ddof=0`).",
+    "en": "In statistics the sample standard deviation divides by `n - 1`; scikit-learn divides by `n` (`ddof=0`)."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "Ekrana `False 0.0094` yazılır: iki sonuç artık aynı değil, en büyük fark 0,0094.",
+    "en": "The screen shows `False 0.0094`: the two results are no longer the same, the largest gap is 0.0094."
+   },
+   "why": {
+    "tr": "Fark küçük ama gerçek. Sıfırdan yazarken bu tür ayrıntılar, sonucu hazır modelle karşılaştırınca yakalanır.",
+    "en": "The gap is small but real. When writing from scratch, details like this are caught by comparing the result with the ready-made model."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "False 0.0094",
+     "True 0.0",
+     "True 0.0094"
+    ],
+    "q": {
+     "tr": "Bu kez `n - 1`'e bölen `ddof=1` kullanıldı. `np.allclose(sample_std, theirs)` ve en büyük fark ne yazar?",
+     "en": "This time `ddof=1`, which divides by `n - 1`, was used. What do `np.allclose(sample_std, theirs)` and the largest gap show?"
+    },
+    "explain": {
+     "tr": "`n` yerine `n - 1`'e bölmek her standart sapmayı çok az büyütür; bu yüzden `allclose` `False` verir ve fark 0'dan büyüktür. Fark 0,0094 iken `True` çıkması tutarsız olurdu.",
+     "en": "Dividing by `n - 1` instead of `n` makes every standard deviation slightly larger; so `allclose` gives `False` and the gap is above 0. `True` together with a gap of 0.0094 would be inconsistent."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "51.257302210933936",
+          "2.9339475683543492"
+         ],
+         [
+          "56.40422650443282",
+          "3.05245005857652"
+         ],
+         [
+          "44.64330626838889",
+          "3.180797527454742"
+         ],
+         [
+          "63.040000451301374",
+          "3.473540481564621"
+         ],
+         [
+          "42.962647641930076",
+          "2.3672892644769736"
+         ],
+         [
+          "43.76725537462648",
+          "3.020662989673622"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "Standardizer": {
+       "r": "Standardizer",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "51.257302210933936",
+          "2.9339475683543492"
+         ],
+         [
+          "56.40422650443282",
+          "3.05245005857652"
+         ],
+         [
+          "44.64330626838889",
+          "3.180797527454742"
+         ],
+         [
+          "63.040000451301374",
+          "3.473540481564621"
+         ],
+         [
+          "42.962647641930076",
+          "2.3672892644769736"
+         ],
+         [
+          "43.76725537462648",
+          "3.020662989673622"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "Standardizer": {
+       "r": "Standardizer",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "51.257302210933936",
+          "2.9339475683543492"
+         ],
+         [
+          "56.40422650443282",
+          "3.05245005857652"
+         ],
+         [
+          "44.64330626838889",
+          "3.180797527454742"
+         ],
+         [
+          "63.040000451301374",
+          "3.473540481564621"
+         ],
+         [
+          "42.962647641930076",
+          "2.3672892644769736"
+         ],
+         [
+          "43.76725537462648",
+          "3.020662989673622"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "Standardizer": {
+       "r": "Standardizer",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "fit",
+     "vars": {
+      "self": {
+       "r": "Standardizer",
+       "t": "Standardizer",
+       "items": [],
+       "ref": 1
+      },
+      "X": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "51.257302210933936",
+          "2.9339475683543492"
+         ],
+         [
+          "56.40422650443282",
+          "3.05245005857652"
+         ],
+         [
+          "44.64330626838889",
+          "3.180797527454742"
+         ],
+         [
+          "63.040000451301374",
+          "3.473540481564621"
+         ],
+         [
+          "42.962647641930076",
+          "2.3672892644769736"
+         ],
+         [
+          "43.76725537462648",
+          "3.020662989673622"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "51.257302210933936",
+          "2.9339475683543492"
+         ],
+         [
+          "56.40422650443282",
+          "3.05245005857652"
+         ],
+         [
+          "44.64330626838889",
+          "3.180797527454742"
+         ],
+         [
+          "63.040000451301374",
+          "3.473540481564621"
+         ],
+         [
+          "42.962647641930076",
+          "2.3672892644769736"
+         ],
+         [
+          "43.76725537462648",
+          "3.020662989673622"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "Standardizer": {
+       "r": "Standardizer",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "fit",
+     "vars": {
+      "self": {
+       "r": "Standardizer",
+       "t": "Standardizer",
+       "items": [
+        "mean_: array([49.02013799, 3.01237312])"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "51.257302210933936",
+          "2.9339475683543492"
+         ],
+         [
+          "56.40422650443282",
+          "3.05245005857652"
+         ],
+         [
+          "44.64330626838889",
+          "3.180797527454742"
+         ],
+         [
+          "63.040000451301374",
+          "3.473540481564621"
+         ],
+         [
+          "42.962647641930076",
+          "2.3672892644769736"
+         ],
+         [
+          "43.76725537462648",
+          "3.020662989673622"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "51.257302210933936",
+          "2.9339475683543492"
+         ],
+         [
+          "56.40422650443282",
+          "3.05245005857652"
+         ],
+         [
+          "44.64330626838889",
+          "3.180797527454742"
+         ],
+         [
+          "63.040000451301374",
+          "3.473540481564621"
+         ],
+         [
+          "42.962647641930076",
+          "2.3672892644769736"
+         ],
+         [
+          "43.76725537462648",
+          "3.020662989673622"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "Standardizer": {
+       "r": "Standardizer",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "fit",
+     "vars": {
+      "self": {
+       "r": "Standardizer",
+       "t": "Standardizer",
+       "items": [
+        "mean_: array([49.02013799, 3.01237312])",
+        "scale_: array([9.79314653, 0.50345561])"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "51.257302210933936",
+          "2.9339475683543492"
+         ],
+         [
+          "56.40422650443282",
+          "3.05245005857652"
+         ],
+         [
+          "44.64330626838889",
+          "3.180797527454742"
+         ],
+         [
+          "63.040000451301374",
+          "3.473540481564621"
+         ],
+         [
+          "42.962647641930076",
+          "2.3672892644769736"
+         ],
+         [
+          "43.76725537462648",
+          "3.020662989673622"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "51.257302210933936",
+          "2.9339475683543492"
+         ],
+         [
+          "56.40422650443282",
+          "3.05245005857652"
+         ],
+         [
+          "44.64330626838889",
+          "3.180797527454742"
+         ],
+         [
+          "63.040000451301374",
+          "3.473540481564621"
+         ],
+         [
+          "42.962647641930076",
+          "2.3672892644769736"
+         ],
+         [
+          "43.76725537462648",
+          "3.020662989673622"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "Standardizer": {
+       "r": "Standardizer",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "fit",
+     "vars": {
+      "self": {
+       "r": "Standardizer",
+       "t": "Standardizer",
+       "items": [
+        "mean_: array([49.02013799, 3.01237312])",
+        "scale_: array([9.79314653, 0.50345561])"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "51.257302210933936",
+          "2.9339475683543492"
+         ],
+         [
+          "56.40422650443282",
+          "3.05245005857652"
+         ],
+         [
+          "44.64330626838889",
+          "3.180797527454742"
+         ],
+         [
+          "63.040000451301374",
+          "3.473540481564621"
+         ],
+         [
+          "42.962647641930076",
+          "2.3672892644769736"
+         ],
+         [
+          "43.76725537462648",
+          "3.020662989673622"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "kind": "return",
+   "value": "Standardizer",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "51.257302210933936",
+          "2.9339475683543492"
+         ],
+         [
+          "56.40422650443282",
+          "3.05245005857652"
+         ],
+         [
+          "44.64330626838889",
+          "3.180797527454742"
+         ],
+         [
+          "63.040000451301374",
+          "3.473540481564621"
+         ],
+         [
+          "42.962647641930076",
+          "2.3672892644769736"
+         ],
+         [
+          "43.76725537462648",
+          "3.020662989673622"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "Standardizer": {
+       "r": "Standardizer",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "transform",
+     "vars": {
+      "self": {
+       "r": "Standardizer",
+       "t": "Standardizer",
+       "items": [
+        "mean_: array([49.02013799, 3.01237312])",
+        "scale_: array([9.79314653, 0.50345561])"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "51.257302210933936",
+          "2.9339475683543492"
+         ],
+         [
+          "56.40422650443282",
+          "3.05245005857652"
+         ],
+         [
+          "44.64330626838889",
+          "3.180797527454742"
+         ],
+         [
+          "63.040000451301374",
+          "3.473540481564621"
+         ],
+         [
+          "42.962647641930076",
+          "2.3672892644769736"
+         ],
+         [
+          "43.76725537462648",
+          "3.020662989673622"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "51.257302210933936",
+          "2.9339475683543492"
+         ],
+         [
+          "56.40422650443282",
+          "3.05245005857652"
+         ],
+         [
+          "44.64330626838889",
+          "3.180797527454742"
+         ],
+         [
+          "63.040000451301374",
+          "3.473540481564621"
+         ],
+         [
+          "42.962647641930076",
+          "2.3672892644769736"
+         ],
+         [
+          "43.76725537462648",
+          "3.020662989673622"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "Standardizer": {
+       "r": "Standardizer",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "transform",
+     "vars": {
+      "self": {
+       "r": "Standardizer",
+       "t": "Standardizer",
+       "items": [
+        "mean_: array([49.02013799, 3.01237312])",
+        "scale_: array([9.79314653, 0.50345561])"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "51.257302210933936",
+          "2.9339475683543492"
+         ],
+         [
+          "56.40422650443282",
+          "3.05245005857652"
+         ],
+         [
+          "44.64330626838889",
+          "3.180797527454742"
+         ],
+         [
+          "63.040000451301374",
+          "3.473540481564621"
+         ],
+         [
+          "42.962647641930076",
+          "2.3672892644769736"
+         ],
+         [
+          "43.76725537462648",
+          "3.020662989673622"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "kind": "return",
+   "value": "array 200×2",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "51.257302210933936",
+          "2.9339475683543492"
+         ],
+         [
+          "56.40422650443282",
+          "3.05245005857652"
+         ],
+         [
+          "44.64330626838889",
+          "3.180797527454742"
+         ],
+         [
+          "63.040000451301374",
+          "3.473540481564621"
+         ],
+         [
+          "42.962647641930076",
+          "2.3672892644769736"
+         ],
+         [
+          "43.76725537462648",
+          "3.020662989673622"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "Standardizer": {
+       "r": "Standardizer",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "mine": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.22844182038598643",
+          "-0.1557745129922303"
+         ],
+         [
+          "0.7540057213676387",
+          "0.07960371803197325"
+         ],
+         [
+          "-0.4469280336123425",
+          "0.3345367588849655"
+         ],
+         [
+          "1.4315993758835535",
+          "0.9160040221804273"
+         ],
+         [
+          "-0.6185438285164669",
+          "-1.2813122878674306"
+         ],
+         [
+          "-0.5363835411988435",
+          "0.01646593895424037"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "51.257302210933936",
+          "2.9339475683543492"
+         ],
+         [
+          "56.40422650443282",
+          "3.05245005857652"
+         ],
+         [
+          "44.64330626838889",
+          "3.180797527454742"
+         ],
+         [
+          "63.040000451301374",
+          "3.473540481564621"
+         ],
+         [
+          "42.962647641930076",
+          "2.3672892644769736"
+         ],
+         [
+          "43.76725537462648",
+          "3.020662989673622"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "Standardizer": {
+       "r": "Standardizer",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "mine": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.22844182038598643",
+          "-0.1557745129922303"
+         ],
+         [
+          "0.7540057213676387",
+          "0.07960371803197325"
+         ],
+         [
+          "-0.4469280336123425",
+          "0.3345367588849655"
+         ],
+         [
+          "1.4315993758835535",
+          "0.9160040221804273"
+         ],
+         [
+          "-0.6185438285164669",
+          "-1.2813122878674306"
+         ],
+         [
+          "-0.5363835411988435",
+          "0.01646593895424037"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "theirs": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.22844182038598643",
+          "-0.1557745129922303"
+         ],
+         [
+          "0.7540057213676387",
+          "0.07960371803197325"
+         ],
+         [
+          "-0.4469280336123425",
+          "0.3345367588849655"
+         ],
+         [
+          "1.4315993758835535",
+          "0.9160040221804273"
+         ],
+         [
+          "-0.6185438285164669",
+          "-1.2813122878674306"
+         ],
+         [
+          "-0.5363835411988435",
+          "0.01646593895424037"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "51.257302210933936",
+          "2.9339475683543492"
+         ],
+         [
+          "56.40422650443282",
+          "3.05245005857652"
+         ],
+         [
+          "44.64330626838889",
+          "3.180797527454742"
+         ],
+         [
+          "63.040000451301374",
+          "3.473540481564621"
+         ],
+         [
+          "42.962647641930076",
+          "2.3672892644769736"
+         ],
+         [
+          "43.76725537462648",
+          "3.020662989673622"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "Standardizer": {
+       "r": "Standardizer",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "mine": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.22844182038598643",
+          "-0.1557745129922303"
+         ],
+         [
+          "0.7540057213676387",
+          "0.07960371803197325"
+         ],
+         [
+          "-0.4469280336123425",
+          "0.3345367588849655"
+         ],
+         [
+          "1.4315993758835535",
+          "0.9160040221804273"
+         ],
+         [
+          "-0.6185438285164669",
+          "-1.2813122878674306"
+         ],
+         [
+          "-0.5363835411988435",
+          "0.01646593895424037"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "theirs": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.22844182038598643",
+          "-0.1557745129922303"
+         ],
+         [
+          "0.7540057213676387",
+          "0.07960371803197325"
+         ],
+         [
+          "-0.4469280336123425",
+          "0.3345367588849655"
+         ],
+         [
+          "1.4315993758835535",
+          "0.9160040221804273"
+         ],
+         [
+          "-0.6185438285164669",
+          "-1.2813122878674306"
+         ],
+         [
+          "-0.5363835411988435",
+          "0.01646593895424037"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "51.257302210933936",
+          "2.9339475683543492"
+         ],
+         [
+          "56.40422650443282",
+          "3.05245005857652"
+         ],
+         [
+          "44.64330626838889",
+          "3.180797527454742"
+         ],
+         [
+          "63.040000451301374",
+          "3.473540481564621"
+         ],
+         [
+          "42.962647641930076",
+          "2.3672892644769736"
+         ],
+         [
+          "43.76725537462648",
+          "3.020662989673622"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "Standardizer": {
+       "r": "Standardizer",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "mine": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.22844182038598643",
+          "-0.1557745129922303"
+         ],
+         [
+          "0.7540057213676387",
+          "0.07960371803197325"
+         ],
+         [
+          "-0.4469280336123425",
+          "0.3345367588849655"
+         ],
+         [
+          "1.4315993758835535",
+          "0.9160040221804273"
+         ],
+         [
+          "-0.6185438285164669",
+          "-1.2813122878674306"
+         ],
+         [
+          "-0.5363835411988435",
+          "0.01646593895424037"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "theirs": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.22844182038598643",
+          "-0.1557745129922303"
+         ],
+         [
+          "0.7540057213676387",
+          "0.07960371803197325"
+         ],
+         [
+          "-0.4469280336123425",
+          "0.3345367588849655"
+         ],
+         [
+          "1.4315993758835535",
+          "0.9160040221804273"
+         ],
+         [
+          "-0.6185438285164669",
+          "-1.2813122878674306"
+         ],
+         [
+          "-0.5363835411988435",
+          "0.01646593895424037"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "True\n[0. 0.] [1. 1.]\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "51.257302210933936",
+          "2.9339475683543492"
+         ],
+         [
+          "56.40422650443282",
+          "3.05245005857652"
+         ],
+         [
+          "44.64330626838889",
+          "3.180797527454742"
+         ],
+         [
+          "63.040000451301374",
+          "3.473540481564621"
+         ],
+         [
+          "42.962647641930076",
+          "2.3672892644769736"
+         ],
+         [
+          "43.76725537462648",
+          "3.020662989673622"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "Standardizer": {
+       "r": "Standardizer",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "mine": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.22844182038598643",
+          "-0.1557745129922303"
+         ],
+         [
+          "0.7540057213676387",
+          "0.07960371803197325"
+         ],
+         [
+          "-0.4469280336123425",
+          "0.3345367588849655"
+         ],
+         [
+          "1.4315993758835535",
+          "0.9160040221804273"
+         ],
+         [
+          "-0.6185438285164669",
+          "-1.2813122878674306"
+         ],
+         [
+          "-0.5363835411988435",
+          "0.01646593895424037"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "theirs": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.22844182038598643",
+          "-0.1557745129922303"
+         ],
+         [
+          "0.7540057213676387",
+          "0.07960371803197325"
+         ],
+         [
+          "-0.4469280336123425",
+          "0.3345367588849655"
+         ],
+         [
+          "1.4315993758835535",
+          "0.9160040221804273"
+         ],
+         [
+          "-0.6185438285164669",
+          "-1.2813122878674306"
+         ],
+         [
+          "-0.5363835411988435",
+          "0.01646593895424037"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "sample_std": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.22787000016403425",
+          "-0.15538458869359179"
+         ],
+         [
+          "0.7521183448871975",
+          "0.07940445935142014"
+         ],
+         [
+          "-0.44580931337563173",
+          "0.333699368938617"
+         ],
+         [
+          "1.4280158924763509",
+          "0.9137111424336836"
+         ],
+         [
+          "-0.6169955311481838",
+          "-1.2781049930052182"
+         ],
+         [
+          "-0.5350409019436424",
+          "0.016424722521751974"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "True\n[0. 0.] [1. 1.]\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "X": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "51.257302210933936",
+          "2.9339475683543492"
+         ],
+         [
+          "56.40422650443282",
+          "3.05245005857652"
+         ],
+         [
+          "44.64330626838889",
+          "3.180797527454742"
+         ],
+         [
+          "63.040000451301374",
+          "3.473540481564621"
+         ],
+         [
+          "42.962647641930076",
+          "2.3672892644769736"
+         ],
+         [
+          "43.76725537462648",
+          "3.020662989673622"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "Standardizer": {
+       "r": "Standardizer",
+       "t": "class"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "mine": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.22844182038598643",
+          "-0.1557745129922303"
+         ],
+         [
+          "0.7540057213676387",
+          "0.07960371803197325"
+         ],
+         [
+          "-0.4469280336123425",
+          "0.3345367588849655"
+         ],
+         [
+          "1.4315993758835535",
+          "0.9160040221804273"
+         ],
+         [
+          "-0.6185438285164669",
+          "-1.2813122878674306"
+         ],
+         [
+          "-0.5363835411988435",
+          "0.01646593895424037"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "theirs": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.22844182038598643",
+          "-0.1557745129922303"
+         ],
+         [
+          "0.7540057213676387",
+          "0.07960371803197325"
+         ],
+         [
+          "-0.4469280336123425",
+          "0.3345367588849655"
+         ],
+         [
+          "1.4315993758835535",
+          "0.9160040221804273"
+         ],
+         [
+          "-0.6185438285164669",
+          "-1.2813122878674306"
+         ],
+         [
+          "-0.5363835411988435",
+          "0.01646593895424037"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "sample_std": {
+       "r": "array 200×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.22787000016403425",
+          "-0.15538458869359179"
+         ],
+         [
+          "0.7521183448871975",
+          "0.07940445935142014"
+         ],
+         [
+          "-0.44580931337563173",
+          "0.333699368938617"
+         ],
+         [
+          "1.4280158924763509",
+          "0.9137111424336836"
+         ],
+         [
+          "-0.6169955311481838",
+          "-1.2781049930052182"
+         ],
+         [
+          "-0.5350409019436424",
+          "0.016424722521751974"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "True\n[0. 0.] [1. 1.]\nFalse 0.0094\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "rng": {
+     "r": "Generator(PCG64)",
+     "t": "Generator"
+    },
+    "X": {
+     "r": "array 200×2",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "51.257302210933936",
+        "2.9339475683543492"
+       ],
+       [
+        "56.40422650443282",
+        "3.05245005857652"
+       ],
+       [
+        "44.64330626838889",
+        "3.180797527454742"
+       ],
+       [
+        "63.040000451301374",
+        "3.473540481564621"
+       ],
+       [
+        "42.962647641930076",
+        "2.3672892644769736"
+       ],
+       [
+        "43.76725537462648",
+        "3.020662989673622"
+       ]
+      ],
+      "more": true
+     }
+    }
+   }
+  }
+ ]
+}

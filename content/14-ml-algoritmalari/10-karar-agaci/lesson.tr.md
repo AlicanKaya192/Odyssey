@@ -141,6 +141,10 @@ for depth in (1, 2, 3, 5, 10, 20):
     print(depth, round(acc_train, 3), round(acc_test, 3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: derinlik -->
+
 ```text
 1 0.823 0.819
 2 0.823 0.811

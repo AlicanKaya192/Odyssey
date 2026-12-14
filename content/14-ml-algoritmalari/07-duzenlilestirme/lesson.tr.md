@@ -122,6 +122,10 @@ for alpha in (0.0, 1.0):
     print(alpha, ridge(Xc2, yc, alpha)[1].round(2))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: es-dogrusallik -->
+
 ```text
 0.0 [ 15.7 -13.7]
 1.0 [1.01 0.93]

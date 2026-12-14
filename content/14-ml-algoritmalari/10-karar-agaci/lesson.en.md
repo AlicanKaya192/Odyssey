@@ -144,6 +144,10 @@ for depth in (1, 2, 3, 5, 10, 20):
     print(depth, round(acc_train, 3), round(acc_test, 3))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: derinlik -->
+
 ```text
 1 0.823 0.819
 2 0.823 0.811

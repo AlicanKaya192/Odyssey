@@ -1,0 +1,6154 @@
+{
+ "code": [
+  "for depth in (1, 2, 3, 5, 10, 20):",
+  "    tr = build(X, y, 0, depth)",
+  "    acc_train = (predict(tr, X) == y).mean()",
+  "    acc_test = (predict(tr, Xt) == yt).mean()",
+  "    print(depth, round(acc_train, 3), round(acc_test, 3))"
+ ],
+ "setup": [
+  "import numpy as np",
+  "rng = np.random.default_rng(10)",
+  "def make(n):",
+  "    X = rng.uniform(0, 10, (n, 3))",
+  "    y = ((X[:, 0] > 6) | ((X[:, 1] > 7) & (X[:, 0] > 3))).astype(int)",
+  "    flip = rng.random(n) < 0.1",
+  "    return X, np.where(flip, 1 - y, y)",
+  "X, y = make(300)",
+  "Xt, yt = make(1000)",
+  "def gini(y):",
+  "    if len(y) == 0:",
+  "        return 0.0",
+  "    p = np.bincount(y, minlength=2) / len(y)",
+  "    return 1 - (p ** 2).sum()",
+  "def best_split(X, y):",
+  "    best = (None, None, gini(y))",
+  "    for j in range(X.shape[1]):",
+  "        values = np.unique(X[:, j])",
+  "        for t in (values[:-1] + values[1:]) / 2:",
+  "            left = X[:, j] <= t",
+  "            gl, gr = gini(y[left]), gini(y[~left])",
+  "            g = (left.sum() * gl + (~left).sum() * gr) / len(y)",
+  "            if g < best[2] - 1e-12:",
+  "                best = (j, t, g)",
+  "    return best",
+  "def build(X, y, depth, max_depth):",
+  "    if depth == max_depth or gini(y) == 0:",
+  "        return {\"leaf\": int(np.bincount(y, minlength=2).argmax())}",
+  "    j, t, g = best_split(X, y)",
+  "    if j is None:",
+  "        return {\"leaf\": int(np.bincount(y, minlength=2).argmax())}",
+  "    left = X[:, j] <= t",
+  "    return {\"feature\": j, \"threshold\": t,",
+  "            \"left\": build(X[left], y[left], depth + 1, max_depth),",
+  "            \"right\": build(X[~left], y[~left], depth + 1, max_depth)}",
+  "def predict_one(node, x):",
+  "    while \"leaf\" not in node:",
+  "        go_left = x[node[\"feature\"]] <= node[\"threshold\"]",
+  "        node = node[\"left\"] if go_left else node[\"right\"]",
+  "    return node[\"leaf\"]",
+  "def predict(tree, X):",
+  "    return np.array([predict_one(tree, x) for x in X])"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`depth` 1 olur: ağacın en çok kaç kat derinliğe inebileceği.",
+    "en": "`depth` becomes 1: how many layers deep the tree may grow."
+   },
+   "why": {
+    "tr": "Ağaç yalnızca 1 katman soru sorabilecek: tek bir bölme.",
+    "en": "The tree may ask only 1 layer of questions: a single split."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`build(X, y, 0, depth)` her bölmede en iyi soruyu seçerek bir ağaç kurar ve `tr` olur.",
+    "en": "`build(X, y, 0, depth)` builds a tree by choosing the best question at every split and `tr` becomes it."
+   },
+   "why": {
+    "tr": "`tr` bir sözlük: her düğüm hangi özelliğe ve hangi eşiğe bakacağını ya da yaprağın sınıfını tutar. Ağaç yalnızca eğitim verisiyle (`X`, `y`) kurulur.",
+    "en": "`tr` is a dictionary: each node holds which feature and threshold to look at, or the leaf's class. The tree is built from the training data (`X`, `y`) only."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`acc_train` 0,823 olur: ağaç eğitim örneklerinin bu oranını doğru bilir.",
+    "en": "`acc_train` becomes 0.823: the tree gets this share of the training examples right."
+   },
+   "why": {
+    "tr": "Tek soruyla bile eğitim noktalarının yüzde 82'si doğru bilindi.",
+    "en": "Even with one question 82 percent of the training points are right."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`acc_test` 0,819 olur: aynı ağaç, hiç görmediği 1000 test örneğinin bu oranını doğru bilir.",
+    "en": "`acc_test` becomes 0.819: the same tree gets this share of 1000 test examples it has never seen right."
+   },
+   "why": {
+    "tr": "Test doğruluğu 0,819, eğitime çok yakın: ağaç basit ama genelleme yapıyor.",
+    "en": "The test accuracy is 0.819, very close to training: the tree is simple but generalises."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Ekrana `1 0.823 0.819` yazılır: derinlik, eğitim ve test doğruluğu.",
+    "en": "The screen shows `1 0.823 0.819`: the depth, the training and the test accuracy."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "`depth` 2 olur: ağacın en çok kaç kat derinliğe inebileceği.",
+    "en": "`depth` becomes 2: how many layers deep the tree may grow."
+   },
+   "why": {
+    "tr": "2 katman: en çok iki soru art arda.",
+    "en": "2 layers: at most two questions in a row."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`build(X, y, 0, depth)` her bölmede en iyi soruyu seçerek bir ağaç kurar ve `tr` olur.",
+    "en": "`build(X, y, 0, depth)` builds a tree by choosing the best question at every split and `tr` becomes it."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`acc_train` 0,823 olur: ağaç eğitim örneklerinin bu oranını doğru bilir.",
+    "en": "`acc_train` becomes 0.823: the tree gets this share of the training examples right."
+   },
+   "why": {
+    "tr": "İkinci katman eğitim doğruluğunu artırmadı.",
+    "en": "The second layer did not raise the training accuracy."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`acc_test` 0,811 olur: aynı ağaç, hiç görmediği 1000 test örneğinin bu oranını doğru bilir.",
+    "en": "`acc_test` becomes 0.811: the same tree gets this share of 1000 test examples it has never seen right."
+   },
+   "why": {
+    "tr": "Test doğruluğu 0,811'e hafif düştü.",
+    "en": "The test accuracy slipped a little to 0.811."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Ekrana `2 0.823 0.811` yazılır: derinlik, eğitim ve test doğruluğu.",
+    "en": "The screen shows `2 0.823 0.811`: the depth, the training and the test accuracy."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "`depth` 3 olur: ağacın en çok kaç kat derinliğe inebileceği.",
+    "en": "`depth` becomes 3: how many layers deep the tree may grow."
+   },
+   "why": {
+    "tr": "3 katman: ağaç artık veriye iyi uyabilir.",
+    "en": "3 layers: the tree can now fit the data well."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`build(X, y, 0, depth)` her bölmede en iyi soruyu seçerek bir ağaç kurar ve `tr` olur.",
+    "en": "`build(X, y, 0, depth)` builds a tree by choosing the best question at every split and `tr` becomes it."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`acc_train` 0,89 olur: ağaç eğitim örneklerinin bu oranını doğru bilir.",
+    "en": "`acc_train` becomes 0.89: the tree gets this share of the training examples right."
+   },
+   "why": {
+    "tr": "Üçüncü katman eğitim doğruluğunu 0,89'a çıkardı.",
+    "en": "The third layer raised the training accuracy to 0.89."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`acc_test` 0,895 olur: aynı ağaç, hiç görmediği 1000 test örneğinin bu oranını doğru bilir.",
+    "en": "`acc_test` becomes 0.895: the same tree gets this share of 1000 test examples it has never seen right."
+   },
+   "why": {
+    "tr": "Test doğruluğu 0,895: bu denemelerin en iyisi.",
+    "en": "The test accuracy is 0.895: the best of these tries."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Ekrana `3 0.89 0.895` yazılır: derinlik, eğitim ve test doğruluğu.",
+    "en": "The screen shows `3 0.89 0.895`: the depth, the training and the test accuracy."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "`depth` 5 olur: ağacın en çok kaç kat derinliğe inebileceği.",
+    "en": "`depth` becomes 5: how many layers deep the tree may grow."
+   },
+   "why": {
+    "tr": "5 katman: ağaç ayrıntıya girmeye başlıyor.",
+    "en": "5 layers: the tree starts going into detail."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`build(X, y, 0, depth)` her bölmede en iyi soruyu seçerek bir ağaç kurar ve `tr` olur.",
+    "en": "`build(X, y, 0, depth)` builds a tree by choosing the best question at every split and `tr` becomes it."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`acc_train` 0,933 olur: ağaç eğitim örneklerinin bu oranını doğru bilir.",
+    "en": "`acc_train` becomes 0.933: the tree gets this share of the training examples right."
+   },
+   "why": {
+    "tr": "Eğitim doğruluğu 0,933: ağaç gürültülü noktaları da yakalamaya çalışıyor.",
+    "en": "The training accuracy is 0.933: the tree is trying to catch the noisy points too."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`acc_test` 0,855 olur: aynı ağaç, hiç görmediği 1000 test örneğinin bu oranını doğru bilir.",
+    "en": "`acc_test` becomes 0.855: the same tree gets this share of 1000 test examples it has never seen right."
+   },
+   "why": {
+    "tr": "Test doğruluğu 0,855'e düştü, eğitimin (0,933) altında kaldı: aşırı uyum başlıyor.",
+    "en": "The test accuracy fell to 0.855, below training (0.933): overfitting begins."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Ekrana `5 0.933 0.855` yazılır: derinlik, eğitim ve test doğruluğu.",
+    "en": "The screen shows `5 0.933 0.855`: the depth, the training and the test accuracy."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "`depth` 10 olur: ağacın en çok kaç kat derinliğe inebileceği.",
+    "en": "`depth` becomes 10: how many layers deep the tree may grow."
+   },
+   "why": {
+    "tr": "10 katman: ağaca neredeyse hiç sınır konmadı.",
+    "en": "10 layers: the tree is hardly limited at all."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`build(X, y, 0, depth)` her bölmede en iyi soruyu seçerek bir ağaç kurar ve `tr` olur.",
+    "en": "`build(X, y, 0, depth)` builds a tree by choosing the best question at every split and `tr` becomes it."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`acc_train` 1,0 olur: ağaç eğitim örneklerinin bu oranını doğru bilir.",
+    "en": "`acc_train` becomes 1.0: the tree gets this share of the training examples right."
+   },
+   "why": {
+    "tr": "Eğitim doğruluğu tam 1,0: her eğitim noktası doğru bilindi.",
+    "en": "The training accuracy is exactly 1.0: every training point is right."
+   },
+   "ask": {
+    "type": "value",
+    "var": "acc_train",
+    "choices": [
+     "1.0",
+     "0.933",
+     "0.81"
+    ],
+    "q": {
+     "tr": "Derinlik 10'da ağaç neredeyse sınırsız büyüdü. Eğitim doğruluğu `acc_train` kaç olur?",
+     "en": "At depth 10 the tree grew almost without limit. What is the training accuracy `acc_train`?"
+    },
+    "explain": {
+     "tr": "Yeterince derin ağaç her eğitim örneği için kendi yaprağını açabilir ve hepsini doğru bilir: 1,0. Bu ezberdir. 0,81 testteki değerdir; 0,933 ise derinlik 5'tekidir.",
+     "en": "A deep enough tree can open its own leaf for every training example and gets them all right: 1.0. This is memorising. 0.81 is the value on test; 0.933 is the one for depth 5."
+    }
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`acc_test` 0,81 olur: aynı ağaç, hiç görmediği 1000 test örneğinin bu oranını doğru bilir.",
+    "en": "`acc_test` becomes 0.81: the same tree gets this share of 1000 test examples it has never seen right."
+   },
+   "why": {
+    "tr": "Test doğruluğu 0,81: eğitimdeki 1,0'ın çok altında.",
+    "en": "The test accuracy is 0.81: far below the 1.0 of training."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Ekrana `10 1.0 0.81` yazılır: derinlik, eğitim ve test doğruluğu.",
+    "en": "The screen shows `10 1.0 0.81`: the depth, the training and the test accuracy."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "`depth` 20 olur: ağacın en çok kaç kat derinliğe inebileceği.",
+    "en": "`depth` becomes 20: how many layers deep the tree may grow."
+   },
+   "why": {
+    "tr": "20 katman: izin verilen en derin ağaç; ama veri zaten tükenecek.",
+    "en": "20 layers: the deepest tree allowed; but the data will run out anyway."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`build(X, y, 0, depth)` her bölmede en iyi soruyu seçerek bir ağaç kurar ve `tr` olur.",
+    "en": "`build(X, y, 0, depth)` builds a tree by choosing the best question at every split and `tr` becomes it."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`acc_train` 1,0 olur: ağaç eğitim örneklerinin bu oranını doğru bilir.",
+    "en": "`acc_train` becomes 1.0: the tree gets this share of the training examples right."
+   },
+   "why": {
+    "tr": "Eğitim doğruluğu yine 1,0: daha derin gitmeye gerek kalmadı.",
+    "en": "The training accuracy is again 1.0: there was no need to go deeper."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`acc_test` 0,81 olur: aynı ağaç, hiç görmediği 1000 test örneğinin bu oranını doğru bilir.",
+    "en": "`acc_test` becomes 0.81: the same tree gets this share of 1000 test examples it has never seen right."
+   },
+   "why": {
+    "tr": "Test doğruluğu 0,81: daha derin ağaç hiçbir şey kazandırmadı.",
+    "en": "The test accuracy is 0.81: the deeper tree gained nothing."
+   },
+   "ask": {
+    "type": "value",
+    "var": "acc_test",
+    "choices": [
+     "0.81",
+     "1.0",
+     "0.895"
+    ],
+    "q": {
+     "tr": "Derinlik 10'da test doğruluğu 0,81 idi. Derinlik 20'de `acc_test` kaç olur?",
+     "en": "At depth 10 the test accuracy was 0.81. What is `acc_test` at depth 20?"
+    },
+    "explain": {
+     "tr": "Ağaç derinlik 10'da zaten her eğitim noktasını ayırmıştı; 20 katmana izin vermek yeni bir bölme eklemez, ağaç aynı kalır ve test doğruluğu da aynı: 0,81. Daha derin olmak daha iyi demek değildir; 1,0 yalnızca eğitimde görülür.",
+     "en": "At depth 10 the tree had already separated every training point; allowing 20 layers adds no new split, the tree stays the same and so does the test accuracy: 0.81. Deeper does not mean better; 1.0 is seen only in training."
+    }
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Ekrana `20 1.0 0.81` yazılır: derinlik, eğitim ve test doğruluğu.",
+    "en": "The screen shows `20 1.0 0.81`: the depth, the training and the test accuracy."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "Altı derinlik de denendi, döngü biter.",
+    "en": "All six depths have been tried and the loop ends."
+   },
+   "why": {
+    "tr": "Derinlik arttıkça eğitim doğruluğu 1'e çıktı ama test doğruluğu 3. katta en iyiydi (0,895) ve sonra düştü. Sınırsız ağaç eğitim verisini ezberler; derinlik sınırlanmalı ya da başka bir çare bulunmalı.",
+    "en": "As the depth grew, the training accuracy went up to 1 but the test accuracy was best at layer 3 (0.895) and then fell. An unlimited tree memorises the training data; the depth must be limited or another remedy found."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "1",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'le…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'leaf': 0}",
+        "'right': {'leaf': 1}"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "1",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'le…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'leaf': 0}",
+        "'right': {'leaf': 1}"
+       ],
+       "ref": 1
+      },
+      "acc_train": {
+       "r": "0.8233333333333334",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "1",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'le…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'leaf': 0}",
+        "'right': {'leaf': 1}"
+       ],
+       "ref": 1
+      },
+      "acc_train": {
+       "r": "0.8233333333333334",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.819",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "1",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'le…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'leaf': 0}",
+        "'right': {'leaf': 1}"
+       ],
+       "ref": 1
+      },
+      "acc_train": {
+       "r": "0.8233333333333334",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.819",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "2",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'le…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'leaf': 0}",
+        "'right': {'leaf': 1}"
+       ],
+       "ref": 1
+      },
+      "acc_train": {
+       "r": "0.8233333333333334",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.819",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "2",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'le…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'le…"
+       ],
+       "ref": 2
+      },
+      "acc_train": {
+       "r": "0.8233333333333334",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.819",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "2",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'le…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'le…"
+       ],
+       "ref": 2
+      },
+      "acc_train": {
+       "r": "0.8233333333333334",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.819",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "2",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'le…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'le…"
+       ],
+       "ref": 2
+      },
+      "acc_train": {
+       "r": "0.8233333333333334",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.811",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "2",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'le…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'le…"
+       ],
+       "ref": 2
+      },
+      "acc_train": {
+       "r": "0.8233333333333334",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.811",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "3",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'le…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'le…"
+       ],
+       "ref": 2
+      },
+      "acc_train": {
+       "r": "0.8233333333333334",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.811",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "3",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'fe…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'fe…"
+       ],
+       "ref": 3
+      },
+      "acc_train": {
+       "r": "0.8233333333333334",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.811",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "3",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'fe…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'fe…"
+       ],
+       "ref": 3
+      },
+      "acc_train": {
+       "r": "0.89",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.811",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "3",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'fe…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'fe…"
+       ],
+       "ref": 3
+      },
+      "acc_train": {
+       "r": "0.89",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.895",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "3",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'fe…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'fe…"
+       ],
+       "ref": 3
+      },
+      "acc_train": {
+       "r": "0.89",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.895",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n3 0.89 0.895\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "5",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'fe…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'fe…"
+       ],
+       "ref": 3
+      },
+      "acc_train": {
+       "r": "0.89",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.895",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n3 0.89 0.895\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "5",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'fe…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'fe…"
+       ],
+       "ref": 4
+      },
+      "acc_train": {
+       "r": "0.89",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.895",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n3 0.89 0.895\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "5",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'fe…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'fe…"
+       ],
+       "ref": 4
+      },
+      "acc_train": {
+       "r": "0.9333333333333333",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.895",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n3 0.89 0.895\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "5",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'fe…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'fe…"
+       ],
+       "ref": 4
+      },
+      "acc_train": {
+       "r": "0.9333333333333333",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.855",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n3 0.89 0.895\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "5",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'fe…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'fe…"
+       ],
+       "ref": 4
+      },
+      "acc_train": {
+       "r": "0.9333333333333333",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.855",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n3 0.89 0.895\n5 0.933 0.855\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "10",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'fe…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'fe…"
+       ],
+       "ref": 4
+      },
+      "acc_train": {
+       "r": "0.9333333333333333",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.855",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n3 0.89 0.895\n5 0.933 0.855\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "10",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'fe…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'fe…"
+       ],
+       "ref": 5
+      },
+      "acc_train": {
+       "r": "0.9333333333333333",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.855",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n3 0.89 0.895\n5 0.933 0.855\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "10",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'fe…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'fe…"
+       ],
+       "ref": 5
+      },
+      "acc_train": {
+       "r": "1.0",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.855",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n3 0.89 0.895\n5 0.933 0.855\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "10",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'fe…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'fe…"
+       ],
+       "ref": 5
+      },
+      "acc_train": {
+       "r": "1.0",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.81",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n3 0.89 0.895\n5 0.933 0.855\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "10",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'fe…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'fe…"
+       ],
+       "ref": 5
+      },
+      "acc_train": {
+       "r": "1.0",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.81",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n3 0.89 0.895\n5 0.933 0.855\n10 1.0 0.81\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "20",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'fe…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'fe…"
+       ],
+       "ref": 5
+      },
+      "acc_train": {
+       "r": "1.0",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.81",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n3 0.89 0.895\n5 0.933 0.855\n10 1.0 0.81\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "20",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'fe…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'fe…"
+       ],
+       "ref": 6
+      },
+      "acc_train": {
+       "r": "1.0",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.81",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n3 0.89 0.895\n5 0.933 0.855\n10 1.0 0.81\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "20",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'fe…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'fe…"
+       ],
+       "ref": 6
+      },
+      "acc_train": {
+       "r": "1.0",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.81",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n3 0.89 0.895\n5 0.933 0.855\n10 1.0 0.81\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "20",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'fe…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'fe…"
+       ],
+       "ref": 6
+      },
+      "acc_train": {
+       "r": "1.0",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.81",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n3 0.89 0.895\n5 0.933 0.855\n10 1.0 0.81\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "20",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'fe…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'fe…"
+       ],
+       "ref": 6
+      },
+      "acc_train": {
+       "r": "1.0",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.81",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n3 0.89 0.895\n5 0.933 0.855\n10 1.0 0.81\n20 1.0 0.81\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "9.560017096289753",
+          "2.076818100791469",
+          "8.284448852745307"
+         ],
+         [
+          "1.4928212308202027",
+          "5.1280461643656485",
+          "1.3591960402050662"
+         ],
+         [
+          "6.890364797811311",
+          "8.41747724312279",
+          "4.255089974049766"
+         ],
+         [
+          "9.569260034533663",
+          "8.253329063847982",
+          "3.38215312471576"
+         ],
+         [
+          "5.757605479445136",
+          "7.533018647084769",
+          "8.271039370247955"
+         ],
+         [
+          "9.334384708515813",
+          "1.449946949362273",
+          "7.455802110439374"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.103219034579574",
+          "3.9390900945815277",
+          "9.356551175106274"
+         ],
+         [
+          "8.452648833951237",
+          "4.401262780004149",
+          "1.273947134783363"
+         ],
+         [
+          "0.9812077929401652",
+          "7.033647252260139",
+          "4.332621765052612"
+         ],
+         [
+          "4.926675985206304",
+          "3.1939345690182996",
+          "7.07044016888953"
+         ],
+         [
+          "2.8747640737541413",
+          "0.4791420638127397",
+          "5.306065231120501"
+         ],
+         [
+          "0.9926753911635",
+          "3.307058885932438",
+          "0.8726749886265839"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gini": {
+       "r": "gini",
+       "t": "function"
+      },
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "build": {
+       "r": "build",
+       "t": "function"
+      },
+      "predict_one": {
+       "r": "predict_one",
+       "t": "function"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "depth": {
+       "r": "20",
+       "t": "int"
+      },
+      "tr": {
+       "r": "{'feature': 0, 'threshold': 5.968552508282208, 'left': {'fe…",
+       "t": "dict",
+       "items": [
+        "'feature': 0",
+        "'threshold': 5.968552508282208",
+        "'left': {'feature': 1, 'threshold': 7.155977111916778, 'left': {'fe…",
+        "'right': {'feature': 0, 'threshold': 9.887835400735156, 'left': {'fe…"
+       ],
+       "ref": 6
+      },
+      "acc_train": {
+       "r": "1.0",
+       "t": "float64"
+      },
+      "acc_test": {
+       "r": "0.81",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 0.823 0.819\n2 0.823 0.811\n3 0.89 0.895\n5 0.933 0.855\n10 1.0 0.81\n20 1.0 0.81\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "rng": {
+     "r": "Generator(PCG64)",
+     "t": "Generator"
+    },
+    "make": {
+     "r": "make",
+     "t": "function"
+    },
+    "X": {
+     "r": "array 300×3",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "9.560017096289753",
+        "2.076818100791469",
+        "8.284448852745307"
+       ],
+       [
+        "1.4928212308202027",
+        "5.1280461643656485",
+        "1.3591960402050662"
+       ],
+       [
+        "6.890364797811311",
+        "8.41747724312279",
+        "4.255089974049766"
+       ],
+       [
+        "9.569260034533663",
+        "8.253329063847982",
+        "3.38215312471576"
+       ],
+       [
+        "5.757605479445136",
+        "7.533018647084769",
+        "8.271039370247955"
+       ],
+       [
+        "9.334384708515813",
+        "1.449946949362273",
+        "7.455802110439374"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "y": {
+     "r": "array([1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1…",
+     "t": "ndarray",
+     "items": [
+      "1",
+      "0",
+      "1",
+      "1",
+      "0",
+      "1",
+      "1",
+      "1",
+      "0",
+      "1",
+      "0",
+      "1",
+      "…"
+     ]
+    },
+    "Xt": {
+     "r": "array 1000×3",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "2.103219034579574",
+        "3.9390900945815277",
+        "9.356551175106274"
+       ],
+       [
+        "8.452648833951237",
+        "4.401262780004149",
+        "1.273947134783363"
+       ],
+       [
+        "0.9812077929401652",
+        "7.033647252260139",
+        "4.332621765052612"
+       ],
+       [
+        "4.926675985206304",
+        "3.1939345690182996",
+        "7.07044016888953"
+       ],
+       [
+        "2.8747640737541413",
+        "0.4791420638127397",
+        "5.306065231120501"
+       ],
+       [
+        "0.9926753911635",
+        "3.307058885932438",
+        "0.8726749886265839"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "yt": {
+     "r": "array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1…",
+     "t": "ndarray",
+     "items": [
+      "0",
+      "1",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "1",
+      "0",
+      "0",
+      "1",
+      "…"
+     ]
+    },
+    "gini": {
+     "r": "gini",
+     "t": "function"
+    },
+    "best_split": {
+     "r": "best_split",
+     "t": "function"
+    },
+    "build": {
+     "r": "build",
+     "t": "function"
+    },
+    "predict_one": {
+     "r": "predict_one",
+     "t": "function"
+    },
+    "predict": {
+     "r": "predict",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

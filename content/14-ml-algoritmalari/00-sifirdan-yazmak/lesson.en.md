@@ -101,6 +101,10 @@ sample_std = (X - X.mean(axis=0)) / X.std(axis=0, ddof=1)
 print(np.allclose(sample_std, theirs), np.abs(sample_std - theirs).max().round(4))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: standartlastirici -->
+
 ```text
 True
 [0. 0.] [1. 1.]

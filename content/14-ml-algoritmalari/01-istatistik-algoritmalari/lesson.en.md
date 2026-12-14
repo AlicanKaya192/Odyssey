@@ -35,6 +35,10 @@ print(round(naive_var(x.tolist()), 4), round(two_pass_var(x.tolist()), 4),
       round(float(np.var(x)), 4))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: varyans-hatasi -->
+
 ```text
 256.0 0.9931 0.9931
 ```
