@@ -49,6 +49,10 @@ model = KMeans(n_clusters=4, random_state=42, n_init=10)
 labels = model.fit_predict(X_scaled)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kmeans -->
+
 `fit_predict` — because there is no separate test set to predict on; the
 model learns from and labels the same data.
 

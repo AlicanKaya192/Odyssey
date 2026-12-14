@@ -64,6 +64,10 @@ pipe.fit(X_train, y_train)
 prediction = pipe.predict(X_test)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: boru-hatti -->
+
 `fit` çağrıldığında son adım dışındaki her adımın `fit_transform`'u,
 son adımın `fit`'i çalışıyor. `predict` çağrıldığında her adımın
 `transform`'u, sonra son adımın `predict`'i.

@@ -102,6 +102,10 @@ X_train_scaled = scaler.transform(X_train)
 X_test_scaled = scaler.transform(X_test)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: olcekleme -->
+
 `fit` eğitimde, `transform` ikisinde. Bölüm 04'ün kuralı burada da geçerli.
 
 ## `k` neyi ayarlıyor

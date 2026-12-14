@@ -38,6 +38,10 @@ model.fit([[a] for a in areas], prices)
 print(model.predict([[95]]))   # [264.16666667]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ilk-model -->
+
 Three lines. For a 95 square metre house the model says **264**.
 
 That number is not in the data — there is a 90 and a 100, but no 95. The

@@ -37,6 +37,10 @@ model.fit([[a] for a in areas], prices)
 print(model.predict([[95]]))   # [264.16666667]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ilk-model -->
+
 Üç satır. Modelin 95 metrekarelik bir ev için söylediği rakam **264**.
 
 Bu sayı veride yok — 90 var, 100 var, 95 yok. Model aradaki kuralı çıkardı

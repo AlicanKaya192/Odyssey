@@ -56,6 +56,10 @@ baseline = accuracy_score(y_test, [most_common] * len(y_test))
 print(baseline)   # 0.675
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: taban-cizgi -->
+
 <figure class="fig">
   <div class="versus">
     <div class="versus-side">

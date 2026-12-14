@@ -105,6 +105,10 @@ X_train_scaled = scaler.transform(X_train)
 X_test_scaled = scaler.transform(X_test)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: olcekleme -->
+
 `fit` on training, `transform` on both. Section 04's rule holds here too.
 
 ## What `k` tunes

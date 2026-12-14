@@ -60,6 +60,10 @@ X_train = X_train.fillna({"engine": fill_value})
 X_test = X_test.fillna({"engine": fill_value})
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: eksik-doldur -->
+
 **Dikkat:** ortalama **eğitim** verisinden hesaplanıyor ve **aynı sayı** ikisine
 de uygulanıyor. Bütün veriden hesaplamak sızıntı olur.
 

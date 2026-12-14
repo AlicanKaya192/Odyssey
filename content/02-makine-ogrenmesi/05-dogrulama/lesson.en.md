@@ -122,6 +122,10 @@ scores = cross_val_score(model, X, y, cv=kf,
                          scoring="neg_mean_absolute_error")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kfold -->
+
 ```
 fold scores: [14.97, 15.96, 19.29, 19.63, 12.64]
 mean 16.50   spread (std) 2.65

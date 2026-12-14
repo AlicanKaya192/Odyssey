@@ -49,6 +49,10 @@ model = KMeans(n_clusters=4, random_state=42, n_init=10)
 labels = model.fit_predict(X_scaled)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kmeans -->
+
 `fit_predict` — çünkü tahmin edilecek ayrı bir test kümesi yok; model aynı
 veriyi hem öğreniyor hem etiketliyor.
 

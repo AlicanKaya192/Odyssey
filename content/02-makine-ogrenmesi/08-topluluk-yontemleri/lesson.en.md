@@ -195,6 +195,10 @@ model.fit(X_train, y_train)
 print(model.oob_score_)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: oob -->
+
 ```
 trees   oob_score   test
    10       0.873   0.860

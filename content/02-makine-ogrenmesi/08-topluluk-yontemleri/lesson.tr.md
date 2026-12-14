@@ -195,6 +195,10 @@ model.fit(X_train, y_train)
 print(model.oob_score_)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: oob -->
+
 ```
 agac sayisi   oob_score   test
          10      0.873    0.860

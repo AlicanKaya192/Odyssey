@@ -66,6 +66,10 @@ pipe.fit(X_train, y_train)
 prediction = pipe.predict(X_test)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: boru-hatti -->
+
 When `fit` is called, every step but the last runs `fit_transform` and the
 last runs `fit`. When `predict` is called, every step runs `transform` and
 the last runs `predict`.

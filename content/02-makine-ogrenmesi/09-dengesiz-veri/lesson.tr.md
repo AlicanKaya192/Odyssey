@@ -34,6 +34,10 @@ prediction = model.predict(X_test_scaled)
 print(accuracy_score(y_test, prediction))   # 0.955
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ilk-model-dengesiz -->
+
 **%95,5.** Taban çizgiden 1,1 puan yukarıda. Model bir şey öğrendi mi?
 
 ## Karışıklık matrisi cevabı veriyor

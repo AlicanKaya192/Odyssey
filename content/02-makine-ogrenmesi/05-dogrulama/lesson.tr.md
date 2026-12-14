@@ -122,6 +122,10 @@ scores = cross_val_score(model, X, y, cv=kf,
                          scoring="neg_mean_absolute_error")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kfold -->
+
 ```
 kat skorlari: [14.97, 15.96, 19.29, 19.63, 12.64]
 ortalama 16.50   yayilim (std) 2.65

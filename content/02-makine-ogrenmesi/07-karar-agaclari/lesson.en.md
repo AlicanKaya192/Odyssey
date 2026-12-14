@@ -173,6 +173,10 @@ for name, value in zip(X.columns, model.feature_importances_):
     print(name, round(value, 3))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: onem -->
+
 ```
 age      0.169
 income   0.398

@@ -173,6 +173,10 @@ for name, value in zip(X.columns, model.feature_importances_):
     print(name, round(value, 3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: onem -->
+
 ```
 age      0.169
 income   0.398

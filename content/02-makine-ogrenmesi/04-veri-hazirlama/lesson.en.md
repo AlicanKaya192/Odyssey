@@ -61,6 +61,10 @@ X_train = X_train.fillna({"engine": fill_value})
 X_test = X_test.fillna({"engine": fill_value})
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: eksik-doldur -->
+
 **Note:** the mean is computed from the **training** data and **the same
 number** is applied to both. Computing it over all the data would be
 leakage.

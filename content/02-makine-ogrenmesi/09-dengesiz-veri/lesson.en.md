@@ -34,6 +34,10 @@ prediction = model.predict(X_test_scaled)
 print(accuracy_score(y_test, prediction))   # 0.955
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ilk-model-dengesiz -->
+
 **95.5%.** A 1.1 point gain over the baseline. Did the model learn anything?
 
 ## The confusion matrix answers

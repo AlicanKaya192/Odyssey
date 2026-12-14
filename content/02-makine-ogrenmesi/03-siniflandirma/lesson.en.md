@@ -59,6 +59,10 @@ baseline = accuracy_score(y_test, [most_common] * len(y_test))
 print(baseline)   # 0.675
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: taban-cizgi -->
+
 <figure class="fig">
   <div class="versus">
     <div class="versus-side">
