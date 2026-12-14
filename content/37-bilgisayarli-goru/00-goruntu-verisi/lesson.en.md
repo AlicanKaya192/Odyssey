@@ -164,6 +164,10 @@ torch.Size([3, 4, 6]) torch.uint8
 [0, 0, 0, 255, 255, 255]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: rgb -->
+
 - We built a picture with 4 rows and 6 columns: the left half red, the right
   half blue.
 - **Careful:** Pillow's `size` is in `(width, height)` order: `(6, 4)`. NumPy's

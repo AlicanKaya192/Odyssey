@@ -241,6 +241,10 @@ torch.Size([4, 4, 8])
 [1.0, 0.688, 0.438, 0.281, 0.281, 0.0, 1.0, 0.0]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: hucre -->
+
 - The tensor is `(4, 4, 8)`: 16 cells, 8 numbers in each.
 - Three cells in the objectness map are 1: three objects.
 - The square's cell: the centre is in the right half of the cell (0.6875) and

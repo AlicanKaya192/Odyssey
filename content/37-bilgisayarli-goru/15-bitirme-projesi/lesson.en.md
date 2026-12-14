@@ -134,6 +134,10 @@ print(round(detection_loss(model(x_train[:32]), y_train[:32]).item(), 1))
 2.2
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: algilama-kaybi -->
+
 - Only 52 of the 512 cells of the first 32 scenes hold an object; the box and
   class losses are computed from these 52 cells.
 - The box loss is scaled up with `5 ×`: its values are small (squared

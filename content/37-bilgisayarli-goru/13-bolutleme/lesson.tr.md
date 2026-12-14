@@ -34,6 +34,10 @@ torch.Size([500, 1, 32, 32]) torch.Size([500, 32, 32]) torch.int64
 [0.897, 0.041, 0.037, 0.026]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: maske -->
+
 - Görüntü `(500, 1, 32, 32)`, maske `(500, 32, 32)`: kanal yok, her pikselde
   bir sınıf numarası. Tür `int64`, çünkü kayıp fonksiyonu sınıf numarasını
   böyle bekliyor.

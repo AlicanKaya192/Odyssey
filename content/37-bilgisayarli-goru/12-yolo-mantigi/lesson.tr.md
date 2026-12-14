@@ -240,6 +240,10 @@ torch.Size([4, 4, 8])
 [1.0, 0.688, 0.438, 0.281, 0.281, 0.0, 1.0, 0.0]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: hucre -->
+
 - Tensör `(4, 4, 8)`: 16 hücre, her birinde 8 sayı.
 - Nesnellik haritasında üç hücre 1: üç nesne.
 - Karenin hücresi: merkez hücrenin sağ yarısında (0,6875) ve tam ortasında

@@ -163,6 +163,10 @@ conv 8
 pool 10
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: alan -->
+
 İkinci evrişimden sonra her sayı 16 × 16'lık resmin 8 × 8'lik bir parçasını
 görüyor. Derin ağlarda son katmanlar neredeyse bütün resmi görür; ilk
 katmanlar kenar gibi küçük desenleri, son katmanlar şekil gibi büyük

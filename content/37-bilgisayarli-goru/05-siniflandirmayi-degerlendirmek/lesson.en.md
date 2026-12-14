@@ -457,6 +457,10 @@ True
 8 1.0 0.904
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: precision -->
+
 - Class 1 has a recall of 1: all 1s were found. But its precision is low:
   other digits are also taken for "1".
 - 2 and 8 are the opposite: everything the network calls "2" or "8" is right

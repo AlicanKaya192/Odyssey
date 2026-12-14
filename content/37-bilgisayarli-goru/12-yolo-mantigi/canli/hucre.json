@@ -1,0 +1,4736 @@
+{
+ "setup": [
+  "import torch",
+  "from dl_data import make_scenes, SHAPES",
+  "",
+  "images, boxes, masks = make_scenes(100, size=32, seed=7)",
+  "S, size = 4, 32",
+  "cell = size / S"
+ ],
+ "paths": [
+  "37-bilgisayarli-goru/12-yolo-mantigi/exercises/encode-target"
+ ],
+ "code": [
+  "C = 3",
+  "",
+  "",
+  "def encode(scene_boxes):",
+  "    target = torch.zeros(S, S, 5 + C)",
+  "    for x1, y1, x2, y2, label in scene_boxes:",
+  "        cx, cy = (x1 + x2) / 2, (y1 + y2) / 2",
+  "        row, col = int(cy // cell), int(cx // cell)",
+  "        target[row, col, 0] = 1",
+  "        target[row, col, 1] = cx / cell - col",
+  "        target[row, col, 2] = cy / cell - row",
+  "        target[row, col, 3] = (x2 - x1) / size",
+  "        target[row, col, 4] = (y2 - y1) / size",
+  "        target[row, col, 5 + label] = 1",
+  "    return target",
+  "",
+  "",
+  "target = encode(boxes[0])",
+  "print(target.shape)",
+  "print(target[..., 0].int().tolist())",
+  "print([round(v, 3) for v in target[1, 2].tolist()])"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`C` 3 olur: sınıf sayısı (daire, kare, üçgen).",
+    "en": "`C` becomes 3: the number of classes (circle, square, triangle)."
+   },
+   "why": {
+    "tr": "Hazırlıkta 32 × 32'lik sahneler, `S = 4` (4 × 4'lük ızgara) ve `cell = 8.0` (her hücre 8 piksel) kuruldu.",
+    "en": "In the setup the 32 by 32 scenes, `S = 4` (a 4 by 4 grid) and `cell = 8.0` (every cell is 8 pixels) were prepared."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`encode` fonksiyonu tanımlanır: sahnedeki kutuları bir hedef tensörüne yazacak.",
+    "en": "The `encode` function is defined: it will write the boxes of a scene into a target tensor."
+   },
+   "why": {
+    "tr": "Hedef tensörü, ağın öğrenmesi gereken doğru cevap. Her hücre için `5 + C` sayı tutar.",
+    "en": "The target tensor is the correct answer the network has to learn. For every cell it holds `5 + C` numbers."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`encode(boxes[0])` çağrılır: ilk sahnenin üç kutusu `scene_boxes` olur.",
+    "en": "`encode(boxes[0])` is called: the three boxes of the first scene become `scene_boxes`."
+   },
+   "why": {
+    "tr": "Her kutu `[x1, y1, x2, y2, etiket]` biçiminde: köşeler piksel, etiket 0 daire, 1 kare, 2 üçgen.",
+    "en": "Each box is `[x1, y1, x2, y2, label]`: corners in pixels, label 0 for circle, 1 for square, 2 for triangle."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`target` 4 × 4 × 8'lik, sıfırlarla dolu bir tensör olur.",
+    "en": "`target` becomes a 4 by 4 by 8 tensor filled with zeros."
+   },
+   "why": {
+    "tr": "16 hücre, her birinde 8 sayı: 1 nesnellik, 2 merkez, 2 boyut ve 3 sınıf. Başta hiçbir hücrede nesne yok.",
+    "en": "16 cells with 8 numbers each: 1 objectness, 2 center, 2 size and 3 class. At first no cell holds an object."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "1. kutu: `x1`..`label` bu kutunun değerleri olur (kare, etiket 1).",
+    "en": "Box 1: `x1` to `label` take the values of this box (square, label 1)."
+   },
+   "why": {
+    "tr": "`for` listeden sıradaki kutuyu alıp beş değişkene dağıtır.",
+    "en": "`for` takes the next box from the list and splits it into five variables."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Merkez hesaplanır: `cx` = 21.5, `cy` = 11.5.",
+    "en": "The center is worked out: `cx` = 21.5, `cy` = 11.5."
+   },
+   "why": {
+    "tr": "Merkez, iki köşenin ortasıdır: iki x'in ve iki y'nin ortalaması.",
+    "en": "The center is the middle of the two corners: the average of the two x values and of the two y values."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`row` 1, `col` 2 olur: merkez 1. satır, 2. sütundaki hücreye düşer.",
+    "en": "`row` becomes 1 and `col` becomes 2: the center falls into the cell in row 1, column 2."
+   },
+   "why": {
+    "tr": "`cy // cell` y'yi hücre boyuna (8) bölüp alta yuvarlar. Sayım 0'dan başlar. Bu hücre, kutuyu bulmaktan sorumlu olur.",
+    "en": "`cy // cell` divides y by the cell size (8) and rounds down. Counting starts at 0. This cell becomes responsible for finding the box."
+   },
+   "ask": {
+    "type": "value",
+    "var": "col",
+    "choices": [
+     "2",
+     "3",
+     "1"
+    ],
+    "q": {
+     "tr": "İlk kutunun `cx` değeri 21.5, hücre 8 piksel. `col` ne olur?",
+     "en": "The first box has `cx` of 21.5 and a cell is 8 pixels. What is `col`?"
+    },
+    "explain": {
+     "tr": "21.5 ÷ 8 = 2.69; `//` alt tam sayıyı alır, yani 2 (yuvarlama yapmaz). Hücreler 0, 1, 2, 3 diye sayılır; 2 üçüncü sütun demek.",
+     "en": "21.5 ÷ 8 = 2.69; `//` takes the whole number below, which is 2 (it does not round). Cells are counted 0, 1, 2, 3, so 2 is the third column."
+    }
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`target[1, 2, 0]` 1 olur.",
+    "en": "`target[1, 2, 0]` becomes 1."
+   },
+   "why": {
+    "tr": "İlk sayı nesnellik: bu hücrede bir nesne merkezi var.",
+    "en": "The first number is objectness: this cell holds an object center."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`target[1, 2, 1]` = 21.5 ÷ 8 - 2 = 0.6875 olur.",
+    "en": "`target[1, 2, 1]` = 21.5 ÷ 8 - 2 = 0.6875."
+   },
+   "why": {
+    "tr": "Merkezin x'i piksel yerine hücrenin içindeki yer olarak yazılır: 0 hücrenin sol kenarı, 1 sağ kenarı. Ağ böylece küçük, sınırlı sayılar öğrenir.",
+    "en": "The x of the center is written as a place inside the cell instead of pixels: 0 is the left edge of the cell and 1 the right edge. This way the network learns small, bounded numbers."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`target[1, 2, 2]` = 11.5 ÷ 8 - 1 = 0.4375 olur.",
+    "en": "`target[1, 2, 2]` = 11.5 ÷ 8 - 1 = 0.4375."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`target[1, 2, 3]` = 9 ÷ 32 = 0.28125 olur.",
+    "en": "`target[1, 2, 3]` = 9 ÷ 32 = 0.28125."
+   },
+   "why": {
+    "tr": "Genişlik resim boyuna (32) bölünür: kutunun resmin ne kadarı olduğunu verir.",
+    "en": "The width is divided by the picture size (32): it tells what part of the picture the box covers."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`target[1, 2, 4]` = 9 ÷ 32 = 0.28125 olur.",
+    "en": "`target[1, 2, 4]` = 9 ÷ 32 = 0.28125."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`target[1, 2, 6]` 1 olur: sınıf 1 (kare).",
+    "en": "`target[1, 2, 6]` becomes 1: class 1 (square)."
+   },
+   "why": {
+    "tr": "Sınıf, tek-sıcak (one-hot) yazılır: 3 sınıf yerinden yalnızca doğru olan 1, ötekiler 0. `5 + label` sınıf bölümünün başından sayar.",
+    "en": "The class is written one-hot: of the 3 class places only the right one is 1 and the others are 0. `5 + label` counts from the start of the class part."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "2. kutu: `x1`..`label` bu kutunun değerleri olur (daire, etiket 0).",
+    "en": "Box 2: `x1` to `label` take the values of this box (circle, label 0)."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Merkez hesaplanır: `cx` = 24, `cy` = 23.5.",
+    "en": "The center is worked out: `cx` = 24, `cy` = 23.5."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`row` 2, `col` 3 olur: merkez 2. satır, 3. sütundaki hücreye düşer.",
+    "en": "`row` becomes 2 and `col` becomes 3: the center falls into the cell in row 2, column 3."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`target[2, 3, 0]` 1 olur.",
+    "en": "`target[2, 3, 0]` becomes 1."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`target[2, 3, 1]` = 24 ÷ 8 - 3 = 0 olur.",
+    "en": "`target[2, 3, 1]` = 24 ÷ 8 - 3 = 0."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`target[2, 3, 2]` = 23.5 ÷ 8 - 2 = 0.9375 olur.",
+    "en": "`target[2, 3, 2]` = 23.5 ÷ 8 - 2 = 0.9375."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`target[2, 3, 3]` = 6 ÷ 32 = 0.1875 olur.",
+    "en": "`target[2, 3, 3]` = 6 ÷ 32 = 0.1875."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`target[2, 3, 4]` = 7 ÷ 32 = 0.21875 olur.",
+    "en": "`target[2, 3, 4]` = 7 ÷ 32 = 0.21875."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`target[2, 3, 5]` 1 olur: sınıf 0 (daire).",
+    "en": "`target[2, 3, 5]` becomes 1: class 0 (circle)."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "3. kutu: `x1`..`label` bu kutunun değerleri olur (üçgen, etiket 2).",
+    "en": "Box 3: `x1` to `label` take the values of this box (triangle, label 2)."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Merkez hesaplanır: `cx` = 11.5, `cy` = 11.",
+    "en": "The center is worked out: `cx` = 11.5, `cy` = 11."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`row` 1, `col` 1 olur: merkez 1. satır, 1. sütundaki hücreye düşer.",
+    "en": "`row` becomes 1 and `col` becomes 1: the center falls into the cell in row 1, column 1."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`target[1, 1, 0]` 1 olur.",
+    "en": "`target[1, 1, 0]` becomes 1."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`target[1, 1, 1]` = 11.5 ÷ 8 - 1 = 0.4375 olur.",
+    "en": "`target[1, 1, 1]` = 11.5 ÷ 8 - 1 = 0.4375."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`target[1, 1, 2]` = 11 ÷ 8 - 1 = 0.375 olur.",
+    "en": "`target[1, 1, 2]` = 11 ÷ 8 - 1 = 0.375."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`target[1, 1, 3]` = 7 ÷ 32 = 0.21875 olur.",
+    "en": "`target[1, 1, 3]` = 7 ÷ 32 = 0.21875."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`target[1, 1, 4]` = 8 ÷ 32 = 0.25 olur.",
+    "en": "`target[1, 1, 4]` = 8 ÷ 32 = 0.25."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`target[1, 1, 7]` 1 olur: sınıf 2 (üçgen).",
+    "en": "`target[1, 1, 7]` becomes 1: class 2 (triangle)."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Kutu kalmadı; döngü biter.",
+    "en": "No boxes are left; the loop ends."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`return target` satırına gelinir.",
+    "en": "The `return target` line is reached."
+   }
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon dolu hedef tensörünü geri verir; `target` bu olur.",
+    "en": "The function returns the filled target tensor; `target` becomes this tensor."
+   },
+   "why": {
+    "tr": "Üç hücrede nesne var, öteki on üç hücre sıfır kaldı.",
+    "en": "Three cells hold an object; the other thirteen cells stayed zero."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`target.shape` yazılır: `torch.Size([4, 4, 8])`.",
+    "en": "`target.shape` is printed: `torch.Size([4, 4, 8])`."
+   },
+   "why": {
+    "tr": "4 × 4 hücre, her birinde 8 sayı.",
+    "en": "4 by 4 cells with 8 numbers each."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "Nesnellik haritası yazılır: üç hücre 1, geri kalanı 0.",
+    "en": "The objectness map is printed: three cells are 1 and the rest are 0."
+   },
+   "why": {
+    "tr": "1'ler (1, 1), (1, 2) ve (2, 3) hücrelerinde: kutuların merkez hücreleri.",
+    "en": "The 1s are in the cells (1, 1), (1, 2) and (2, 3): the center cells of the boxes."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "Karenin hücresi `target[1, 2]` yazılır: `[1.0, 0.688, 0.438, 0.281, 0.281, 0.0, 1.0, 0.0]`.",
+    "en": "The cell of the square, `target[1, 2]`, is printed: `[1.0, 0.688, 0.438, 0.281, 0.281, 0.0, 1.0, 0.0]`."
+   },
+   "why": {
+    "tr": "Sırayla: nesnellik 1, merkez hücrenin sağ yarısında (0.688) ve ortasında (0.438), genişlik ve yükseklik resmin yaklaşık %28'i, sınıf 1 (kare) olduğu için yedinci sayı 1.",
+    "en": "In order: objectness 1, the center is in the right half of the cell (0.688) and in the middle (0.438), the width and height are about 28% of the picture, and the seventh number is 1 because the class is 1 (square)."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[1.0, 0.688, 0.438, 0.281, 0.281, 0.0, 1.0, 0.0]",
+     "[1.0, 21.5, 11.5, 9.0, 9.0, 0.0, 1.0, 0.0]",
+     "[1.0, 0.688, 0.438, 0.281, 0.281, 1.0, 0.0, 0.0]"
+    ],
+    "q": {
+     "tr": "İlk kutu bir kare (etiket 1). `target[1, 2]` hücresi nasıl yazılır?",
+     "en": "The first box is a square (label 1). How is the cell `target[1, 2]` written?"
+    },
+    "explain": {
+     "tr": "Merkez ve boyut 0-1 arası kesirler olarak yazılır (piksel olarak değil). Sınıf tek-sıcak: kare, sınıf bölümünün ikinci yeri, yani yedinci sayı 1; ilk sınıf yeri (daire) 0 kalır.",
+     "en": "The center and size are written as fractions from 0 to 1 (not as pixels). The class is one-hot: the square is the second place of the class part, the seventh number, which is 1; the first class place (circle) stays 0."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0., 0., 0., 0., 0., 0., 0., 0.], [0., 0., 0., 0.,…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0., 0., 0., 0., 0., 0., 0., 0.], [0., 0., 0., 0.,…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "17",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "26",
+       "t": "int"
+      },
+      "y2": {
+       "r": "16",
+       "t": "int"
+      },
+      "label": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0., 0., 0., 0., 0., 0., 0., 0.], [0., 0., 0., 0.,…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "17",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "26",
+       "t": "int"
+      },
+      "y2": {
+       "r": "16",
+       "t": "int"
+      },
+      "label": {
+       "r": "1",
+       "t": "int"
+      },
+      "cx": {
+       "r": "21.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.5",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0., 0., 0., 0., 0., 0., 0., 0.], [0., 0., 0., 0.,…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "17",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "26",
+       "t": "int"
+      },
+      "y2": {
+       "r": "16",
+       "t": "int"
+      },
+      "label": {
+       "r": "1",
+       "t": "int"
+      },
+      "cx": {
+       "r": "21.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0., 0., 0., 0., 0., 0., 0., 0.], [0., 0., 0., 0.,…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "17",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "26",
+       "t": "int"
+      },
+      "y2": {
+       "r": "16",
+       "t": "int"
+      },
+      "label": {
+       "r": "1",
+       "t": "int"
+      },
+      "cx": {
+       "r": "21.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "17",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "26",
+       "t": "int"
+      },
+      "y2": {
+       "r": "16",
+       "t": "int"
+      },
+      "label": {
+       "r": "1",
+       "t": "int"
+      },
+      "cx": {
+       "r": "21.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "17",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "26",
+       "t": "int"
+      },
+      "y2": {
+       "r": "16",
+       "t": "int"
+      },
+      "label": {
+       "r": "1",
+       "t": "int"
+      },
+      "cx": {
+       "r": "21.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "17",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "26",
+       "t": "int"
+      },
+      "y2": {
+       "r": "16",
+       "t": "int"
+      },
+      "label": {
+       "r": "1",
+       "t": "int"
+      },
+      "cx": {
+       "r": "21.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "17",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "26",
+       "t": "int"
+      },
+      "y2": {
+       "r": "16",
+       "t": "int"
+      },
+      "label": {
+       "r": "1",
+       "t": "int"
+      },
+      "cx": {
+       "r": "21.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "17",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "26",
+       "t": "int"
+      },
+      "y2": {
+       "r": "16",
+       "t": "int"
+      },
+      "label": {
+       "r": "1",
+       "t": "int"
+      },
+      "cx": {
+       "r": "21.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "21",
+       "t": "int"
+      },
+      "y1": {
+       "r": "20",
+       "t": "int"
+      },
+      "x2": {
+       "r": "27",
+       "t": "int"
+      },
+      "y2": {
+       "r": "27",
+       "t": "int"
+      },
+      "label": {
+       "r": "0",
+       "t": "int"
+      },
+      "cx": {
+       "r": "21.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "21",
+       "t": "int"
+      },
+      "y1": {
+       "r": "20",
+       "t": "int"
+      },
+      "x2": {
+       "r": "27",
+       "t": "int"
+      },
+      "y2": {
+       "r": "27",
+       "t": "int"
+      },
+      "label": {
+       "r": "0",
+       "t": "int"
+      },
+      "cx": {
+       "r": "24.0",
+       "t": "float"
+      },
+      "cy": {
+       "r": "23.5",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "21",
+       "t": "int"
+      },
+      "y1": {
+       "r": "20",
+       "t": "int"
+      },
+      "x2": {
+       "r": "27",
+       "t": "int"
+      },
+      "y2": {
+       "r": "27",
+       "t": "int"
+      },
+      "label": {
+       "r": "0",
+       "t": "int"
+      },
+      "cx": {
+       "r": "24.0",
+       "t": "float"
+      },
+      "cy": {
+       "r": "23.5",
+       "t": "float"
+      },
+      "row": {
+       "r": "2",
+       "t": "int"
+      },
+      "col": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "21",
+       "t": "int"
+      },
+      "y1": {
+       "r": "20",
+       "t": "int"
+      },
+      "x2": {
+       "r": "27",
+       "t": "int"
+      },
+      "y2": {
+       "r": "27",
+       "t": "int"
+      },
+      "label": {
+       "r": "0",
+       "t": "int"
+      },
+      "cx": {
+       "r": "24.0",
+       "t": "float"
+      },
+      "cy": {
+       "r": "23.5",
+       "t": "float"
+      },
+      "row": {
+       "r": "2",
+       "t": "int"
+      },
+      "col": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "21",
+       "t": "int"
+      },
+      "y1": {
+       "r": "20",
+       "t": "int"
+      },
+      "x2": {
+       "r": "27",
+       "t": "int"
+      },
+      "y2": {
+       "r": "27",
+       "t": "int"
+      },
+      "label": {
+       "r": "0",
+       "t": "int"
+      },
+      "cx": {
+       "r": "24.0",
+       "t": "float"
+      },
+      "cy": {
+       "r": "23.5",
+       "t": "float"
+      },
+      "row": {
+       "r": "2",
+       "t": "int"
+      },
+      "col": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "21",
+       "t": "int"
+      },
+      "y1": {
+       "r": "20",
+       "t": "int"
+      },
+      "x2": {
+       "r": "27",
+       "t": "int"
+      },
+      "y2": {
+       "r": "27",
+       "t": "int"
+      },
+      "label": {
+       "r": "0",
+       "t": "int"
+      },
+      "cx": {
+       "r": "24.0",
+       "t": "float"
+      },
+      "cy": {
+       "r": "23.5",
+       "t": "float"
+      },
+      "row": {
+       "r": "2",
+       "t": "int"
+      },
+      "col": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "21",
+       "t": "int"
+      },
+      "y1": {
+       "r": "20",
+       "t": "int"
+      },
+      "x2": {
+       "r": "27",
+       "t": "int"
+      },
+      "y2": {
+       "r": "27",
+       "t": "int"
+      },
+      "label": {
+       "r": "0",
+       "t": "int"
+      },
+      "cx": {
+       "r": "24.0",
+       "t": "float"
+      },
+      "cy": {
+       "r": "23.5",
+       "t": "float"
+      },
+      "row": {
+       "r": "2",
+       "t": "int"
+      },
+      "col": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "21",
+       "t": "int"
+      },
+      "y1": {
+       "r": "20",
+       "t": "int"
+      },
+      "x2": {
+       "r": "27",
+       "t": "int"
+      },
+      "y2": {
+       "r": "27",
+       "t": "int"
+      },
+      "label": {
+       "r": "0",
+       "t": "int"
+      },
+      "cx": {
+       "r": "24.0",
+       "t": "float"
+      },
+      "cy": {
+       "r": "23.5",
+       "t": "float"
+      },
+      "row": {
+       "r": "2",
+       "t": "int"
+      },
+      "col": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "21",
+       "t": "int"
+      },
+      "y1": {
+       "r": "20",
+       "t": "int"
+      },
+      "x2": {
+       "r": "27",
+       "t": "int"
+      },
+      "y2": {
+       "r": "27",
+       "t": "int"
+      },
+      "label": {
+       "r": "0",
+       "t": "int"
+      },
+      "cx": {
+       "r": "24.0",
+       "t": "float"
+      },
+      "cy": {
+       "r": "23.5",
+       "t": "float"
+      },
+      "row": {
+       "r": "2",
+       "t": "int"
+      },
+      "col": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "8",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "15",
+       "t": "int"
+      },
+      "y2": {
+       "r": "15",
+       "t": "int"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "cx": {
+       "r": "24.0",
+       "t": "float"
+      },
+      "cy": {
+       "r": "23.5",
+       "t": "float"
+      },
+      "row": {
+       "r": "2",
+       "t": "int"
+      },
+      "col": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "8",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "15",
+       "t": "int"
+      },
+      "y2": {
+       "r": "15",
+       "t": "int"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "cx": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.0",
+       "t": "float"
+      },
+      "row": {
+       "r": "2",
+       "t": "int"
+      },
+      "col": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "8",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "15",
+       "t": "int"
+      },
+      "y2": {
+       "r": "15",
+       "t": "int"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "cx": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.0",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "8",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "15",
+       "t": "int"
+      },
+      "y2": {
+       "r": "15",
+       "t": "int"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "cx": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.0",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "8",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "15",
+       "t": "int"
+      },
+      "y2": {
+       "r": "15",
+       "t": "int"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "cx": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.0",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "8",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "15",
+       "t": "int"
+      },
+      "y2": {
+       "r": "15",
+       "t": "int"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "cx": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.0",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "8",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "15",
+       "t": "int"
+      },
+      "y2": {
+       "r": "15",
+       "t": "int"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "cx": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.0",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "8",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "15",
+       "t": "int"
+      },
+      "y2": {
+       "r": "15",
+       "t": "int"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "cx": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.0",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "8",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "15",
+       "t": "int"
+      },
+      "y2": {
+       "r": "15",
+       "t": "int"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "cx": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.0",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "8",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "15",
+       "t": "int"
+      },
+      "y2": {
+       "r": "15",
+       "t": "int"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "cx": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.0",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "encode",
+     "vars": {
+      "scene_boxes": {
+       "r": "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+       "t": "list",
+       "items": [
+        "[17, 7, 26, 16, 1]",
+        "[21, 20, 27, 27, 0]",
+        "[8, 7, 15, 15, 2]"
+       ],
+       "ref": 1
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      },
+      "x1": {
+       "r": "8",
+       "t": "int"
+      },
+      "y1": {
+       "r": "7",
+       "t": "int"
+      },
+      "x2": {
+       "r": "15",
+       "t": "int"
+      },
+      "y2": {
+       "r": "15",
+       "t": "int"
+      },
+      "label": {
+       "r": "2",
+       "t": "int"
+      },
+      "cx": {
+       "r": "11.5",
+       "t": "float"
+      },
+      "cy": {
+       "r": "11.0",
+       "t": "float"
+      },
+      "row": {
+       "r": "1",
+       "t": "int"
+      },
+      "col": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "value": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "torch.Size([4, 4, 8])\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "torch.Size([4, 4, 8])\n[[0, 0, 0, 0], [0, 1, 1, 0], [0, 0, 0, 1], [0, 0, 0, 0]]\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "size": {
+       "r": "32",
+       "t": "int"
+      },
+      "cell": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "target": {
+       "r": "tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "torch.Size([4, 4, 8])\n[[0, 0, 0, 0], [0, 1, 1, 0], [0, 0, 0, 1], [0, 0, 0, 0]]\n[1.0, 0.688, 0.438, 0.281, 0.281, 0.0, 1.0, 0.0]\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "make_scenes": {
+     "r": "make_scenes",
+     "t": "function"
+    },
+    "SHAPES": {
+     "r": "('circle', 'square', 'triangle')",
+     "t": "tuple",
+     "items": [
+      "'circle'",
+      "'square'",
+      "'triangle'"
+     ]
+    },
+    "images": {
+     "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+     "t": "ndarray"
+    },
+    "boxes": {
+     "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+     "t": "list",
+     "items": [
+      "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+      "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+      "[[14, 13, 23, 22, 2]]",
+      "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+      "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+      "[[20, 20, 27, 27, 2]]",
+      "[[17, 5, 28, 17, 0]]",
+      "[[9, 25, 14, 31, 1]]",
+      "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+      "[[17, 15, 24, 23, 1]]",
+      "[[16, 18, 25, 27, 2]]",
+      "[[5, 18, 14, 27, 1]]",
+      "…"
+     ],
+     "ref": 1
+    },
+    "masks": {
+     "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+     "t": "ndarray"
+    },
+    "S": {
+     "r": "4",
+     "t": "int"
+    },
+    "size": {
+     "r": "32",
+     "t": "int"
+    },
+    "cell": {
+     "r": "8.0",
+     "t": "float"
+    }
+   }
+  }
+ ]
+}

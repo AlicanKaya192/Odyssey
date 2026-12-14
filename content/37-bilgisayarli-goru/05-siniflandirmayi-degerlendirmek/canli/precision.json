@@ -1,0 +1,2665 @@
+{
+ "setup": [
+  "import torch",
+  "import torch.nn.functional as F",
+  "from torch import nn",
+  "from torch.utils.data import DataLoader, TensorDataset",
+  "from sklearn.datasets import load_digits",
+  "from sklearn.model_selection import train_test_split",
+  "",
+  "digits = load_digits()",
+  "x = torch.tensor(digits.images, dtype=torch.float32).unsqueeze(1) / 16",
+  "y = torch.tensor(digits.target)",
+  "x_train, x_test, y_train, y_test = train_test_split(",
+  "    x, y, test_size=0.3, random_state=0, stratify=y)",
+  "loader = DataLoader(TensorDataset(x_train, y_train), batch_size=32, shuffle=True,",
+  "                    generator=torch.Generator().manual_seed(0))",
+  "",
+  "torch.manual_seed(0)",
+  "model = nn.Sequential(",
+  "    nn.Conv2d(1, 16, kernel_size=3, padding=1), nn.ReLU(), nn.MaxPool2d(2),",
+  "    nn.Conv2d(16, 32, kernel_size=3, padding=1), nn.ReLU(), nn.MaxPool2d(2),",
+  "    nn.Flatten(), nn.Linear(32 * 2 * 2, 10),",
+  ")",
+  "optimizer = torch.optim.Adam(model.parameters(), lr=0.005)",
+  "for epoch in range(6):",
+  "    model.train()",
+  "    for xb, yb in loader:",
+  "        optimizer.zero_grad()",
+  "        F.cross_entropy(model(xb), yb).backward()",
+  "        optimizer.step()",
+  "",
+  "model.eval()",
+  "with torch.no_grad():",
+  "    logits = model(x_test)",
+  "predictions = logits.argmax(dim=1)",
+  "from sklearn.metrics import confusion_matrix",
+  "",
+  "cm = confusion_matrix(y_test, predictions)"
+ ],
+ "code": [
+  "counts = torch.bincount(y_test * 10 + predictions, minlength=100).reshape(10, 10)",
+  "print(torch.equal(counts, torch.tensor(cm)))",
+  "",
+  "correct = counts.diag().float()",
+  "precision = correct / counts.sum(dim=0)",
+  "recall = correct / counts.sum(dim=1)",
+  "for digit in (1, 2, 8):",
+  "    print(digit, round(precision[digit].item(), 3), round(recall[digit].item(), 3))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`counts` 10 × 10'luk bir tablo olur: satır gerçek rakam, sütun ağın tahmini; her hücrede o çiftten kaç test resmi olduğu yazar.",
+    "en": "`counts` becomes a 10 by 10 table: the row is the real digit, the column is the prediction of the network; each cell tells how many test pictures have that pair."
+   },
+   "why": {
+    "tr": "`y_test * 10 + predictions` her (gerçek, tahmin) çiftini tek sayıya çevirir: gerçek 2, tahmin 3 ise 23. `bincount` her sayının kaç kez geçtiğini sayar, `reshape(10, 10)` sayıları tabloya dizer.",
+    "en": "`y_test * 10 + predictions` turns each (real, predicted) pair into one number: real 2 and predicted 3 gives 23. `bincount` counts how often each number appears, and `reshape(10, 10)` lays the counts out as a table."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`torch.equal` ile bu tablo, scikit-learn'ün karışıklık matrisiyle karşılaştırılır; ekrana `True` yazılır.",
+    "en": "`torch.equal` compares this table with scikit-learn's confusion matrix; `True` is printed."
+   },
+   "why": {
+    "tr": "İki yol aynı tabloyu verdi: kendi kurduğumuz tablo doğru.",
+    "en": "Both ways give the same table: the table we built ourselves is right."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`correct` tablonun köşegeni olur: her rakam için doğru bilinen resim sayısı (ör. 0 için 54, 1 için 55).",
+    "en": "`correct` becomes the diagonal of the table: for each digit, the number of pictures predicted right (for example 54 for 0 and 55 for 1)."
+   },
+   "why": {
+    "tr": "Köşegende satır ve sütun aynı rakamdır, yani gerçek de tahmin de aynı. `.float()` sayıları ondalıklı yapar, sonraki bölmeler için gerekli.",
+    "en": "On the diagonal the row and the column are the same digit, so the real and the predicted digit match. `.float()` makes the numbers decimals, which the divisions below need."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`precision` (kesinlik) her rakam için köşegeni o **sütunun** toplamına böler.",
+    "en": "`precision` divides the diagonal by the total of that **column** for each digit."
+   },
+   "why": {
+    "tr": "Sütun toplamı, ağın o rakamı dediği her resimdir (doğru ya da yanlış). Doğrular bu toplamın ne kadarı? Bu, \"dediklerimin kaçı doğru\" sorusunun cevabı.",
+    "en": "The column total is every picture the network called that digit (right or wrong). What share of that total is right? This answers \"how many of my calls were right\"."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`recall` (duyarlılık) köşegeni o **satırın** toplamına böler.",
+    "en": "`recall` divides the diagonal by the total of that **row**."
+   },
+   "why": {
+    "tr": "Satır toplamı, gerçekte o rakam olan her resimdir. Bunların kaçını bulduk? Bu, \"gerçekleri kaçını yakaladım\" sorusunun cevabı.",
+    "en": "The row total is every picture that really is that digit. How many of them did we find? This answers \"how many of the real ones did I catch\"."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Döngü başlar: `digit` 1 olur.",
+    "en": "The loop starts: `digit` is 1."
+   },
+   "why": {
+    "tr": "Yalnızca 1, 2 ve 8 rakamlarına bakacağız; üçü de ilginç bir durum gösteriyor.",
+    "en": "We look only at the digits 1, 2 and 8; all three show an interesting case."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "1 için kesinlik 0.873, duyarlılık 1.0 yazılır.",
+    "en": "For 1, precision 0.873 and recall 1.0 are printed."
+   },
+   "why": {
+    "tr": "Bütün gerçek 1'ler bulunmuş (duyarlılık 1). Ama ağın \"1\" dediklerinin bir kısmı başka rakam: sütunda köşegen dışı sayılar var, kesinlik 1'in altında.",
+    "en": "All real 1s were found (recall 1). But some of the pictures the network called \"1\" are other digits: the column has numbers off the diagonal, so precision is below 1."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "1 0.873 1.0",
+     "1 1.0 0.873",
+     "1 1.0 1.0"
+    ],
+    "q": {
+     "tr": "Ağ bütün 1'leri buluyor ama bazı başka rakamlara da yanlışlıkla \"1\" diyor. `print` ne yazar? (Önce kesinlik, sonra duyarlılık.)",
+     "en": "The network finds all the 1s but also calls some other digits \"1\" by mistake. What does `print` show? (Precision first, then recall.)"
+    },
+    "explain": {
+     "tr": "Kesinlik sütuna bölünür; sütunda yanlış gelen resimler var, bu yüzden 1'den küçük (0.873). Duyarlılık satıra bölünür; hiçbir 1 kaçmadığı için 1.0.",
+     "en": "Precision divides by the column; wrong pictures landed in the column, so it is below 1 (0.873). Recall divides by the row; no 1 was missed, so it is 1.0."
+    }
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`digit` 2 olur.",
+    "en": "`digit` becomes 2."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "2 için kesinlik 1.0, duyarlılık 0.887 yazılır.",
+    "en": "For 2, precision 1.0 and recall 0.887 are printed."
+   },
+   "why": {
+    "tr": "Burada tersi: ağın \"2\" dediği her şey gerçekten 2 (kesinlik 1), ama bazı gerçek 2'ler başka rakam sanılmış, yani kaçırılmış (duyarlılık 1'in altında).",
+    "en": "Here it is the other way round: everything the network called \"2\" really is a 2 (precision 1), but some real 2s were taken for other digits, so they were missed (recall below 1)."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "2 1.0 0.887",
+     "2 0.887 1.0",
+     "2 1.0 1.0"
+    ],
+    "q": {
+     "tr": "2 için ağın \"2\" dediği her şey doğru, ama bazı gerçek 2'ler başka rakam sanılmış. Hangisi yazılır?",
+     "en": "For 2, everything the network calls \"2\" is right, but some real 2s were taken for other digits. Which line is printed?"
+    },
+    "explain": {
+     "tr": "Yanlış \"2\" yok: sütun temiz, kesinlik 1.0. Kaçan 2'ler var: satırın bir kısmı köşegen dışında, duyarlılık 0.887.",
+     "en": "There is no wrong \"2\": the column is clean, so precision is 1.0. Some 2s were missed: part of the row is off the diagonal, so recall is 0.887."
+    }
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`digit` 8 olur.",
+    "en": "`digit` becomes 8."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "8 için kesinlik 1.0, duyarlılık 0.904 yazılır.",
+    "en": "For 8, precision 1.0 and recall 0.904 are printed."
+   },
+   "why": {
+    "tr": "2'ye benzer bir durum: yanlış \"8\" yok ama bazı gerçek 8'ler kaçırılmış. Tek sayı olan doğruluk bu farkı göstermezdi.",
+    "en": "A case like 2: no wrong \"8\", but some real 8s were missed. Accuracy, a single number, would not show this difference."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Üç rakam da bitti; döngü sona erer.",
+    "en": "All three digits are done; the loop ends."
+   },
+   "why": {
+    "tr": "Kesinlik ve duyarlılık sınıf başına ayrı bakar. Hangi rakamın nasıl yanıldığı ancak böyle görülür.",
+    "en": "Precision and recall look at each class separately. Only this way can we see how each digit goes wrong."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "x": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.3125, ..., 0.0625, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.8750, 0.1875, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([6, 4, 4, ..., 7, 6, 9])",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "epoch": {
+       "r": "5",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, 0.5000, 0.9375, 0.6250, …",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([6, 0, 2, 6, 9, 9, 2, 5, 9])",
+       "t": "Tensor"
+      },
+      "logits": {
+       "r": "tensor([[-10.7038, 5.1096, -7.1677, ..., -0.2399, 1.6405, -…",
+       "t": "Tensor"
+      },
+      "predictions": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "confusion_matrix": {
+       "r": "confusion_matrix",
+       "t": "function"
+      },
+      "cm": {
+       "r": "array 10×10",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "54",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "55",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "4",
+          "47",
+          "2",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "52",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "52",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "1",
+          "0",
+          "54"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "counts": {
+       "r": "tensor([[54, 0, 0, 0, 0, 0, 0, 0, 0, 0], [ 0, 55, 0, 0, 0, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "x": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.3125, ..., 0.0625, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.8750, 0.1875, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([6, 4, 4, ..., 7, 6, 9])",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "epoch": {
+       "r": "5",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, 0.5000, 0.9375, 0.6250, …",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([6, 0, 2, 6, 9, 9, 2, 5, 9])",
+       "t": "Tensor"
+      },
+      "logits": {
+       "r": "tensor([[-10.7038, 5.1096, -7.1677, ..., -0.2399, 1.6405, -…",
+       "t": "Tensor"
+      },
+      "predictions": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "confusion_matrix": {
+       "r": "confusion_matrix",
+       "t": "function"
+      },
+      "cm": {
+       "r": "array 10×10",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "54",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "55",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "4",
+          "47",
+          "2",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "52",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "52",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "1",
+          "0",
+          "54"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "counts": {
+       "r": "tensor([[54, 0, 0, 0, 0, 0, 0, 0, 0, 0], [ 0, 55, 0, 0, 0, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "x": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.3125, ..., 0.0625, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.8750, 0.1875, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([6, 4, 4, ..., 7, 6, 9])",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "epoch": {
+       "r": "5",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, 0.5000, 0.9375, 0.6250, …",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([6, 0, 2, 6, 9, 9, 2, 5, 9])",
+       "t": "Tensor"
+      },
+      "logits": {
+       "r": "tensor([[-10.7038, 5.1096, -7.1677, ..., -0.2399, 1.6405, -…",
+       "t": "Tensor"
+      },
+      "predictions": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "confusion_matrix": {
+       "r": "confusion_matrix",
+       "t": "function"
+      },
+      "cm": {
+       "r": "array 10×10",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "54",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "55",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "4",
+          "47",
+          "2",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "52",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "52",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "1",
+          "0",
+          "54"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "counts": {
+       "r": "tensor([[54, 0, 0, 0, 0, 0, 0, 0, 0, 0], [ 0, 55, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "correct": {
+       "r": "tensor([54., 55., 47., 52., 52., 54., 53., 54., 47., 54.])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "x": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.3125, ..., 0.0625, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.8750, 0.1875, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([6, 4, 4, ..., 7, 6, 9])",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "epoch": {
+       "r": "5",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, 0.5000, 0.9375, 0.6250, …",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([6, 0, 2, 6, 9, 9, 2, 5, 9])",
+       "t": "Tensor"
+      },
+      "logits": {
+       "r": "tensor([[-10.7038, 5.1096, -7.1677, ..., -0.2399, 1.6405, -…",
+       "t": "Tensor"
+      },
+      "predictions": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "confusion_matrix": {
+       "r": "confusion_matrix",
+       "t": "function"
+      },
+      "cm": {
+       "r": "array 10×10",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "54",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "55",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "4",
+          "47",
+          "2",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "52",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "52",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "1",
+          "0",
+          "54"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "counts": {
+       "r": "tensor([[54, 0, 0, 0, 0, 0, 0, 0, 0, 0], [ 0, 55, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "correct": {
+       "r": "tensor([54., 55., 47., 52., 52., 54., 53., 54., 47., 54.])",
+       "t": "Tensor"
+      },
+      "precision": {
+       "r": "tensor([1.0000, 0.8730, 1.0000, 0.9455, 1.0000, 1.0000, 0.9…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "x": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.3125, ..., 0.0625, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.8750, 0.1875, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([6, 4, 4, ..., 7, 6, 9])",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "epoch": {
+       "r": "5",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, 0.5000, 0.9375, 0.6250, …",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([6, 0, 2, 6, 9, 9, 2, 5, 9])",
+       "t": "Tensor"
+      },
+      "logits": {
+       "r": "tensor([[-10.7038, 5.1096, -7.1677, ..., -0.2399, 1.6405, -…",
+       "t": "Tensor"
+      },
+      "predictions": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "confusion_matrix": {
+       "r": "confusion_matrix",
+       "t": "function"
+      },
+      "cm": {
+       "r": "array 10×10",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "54",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "55",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "4",
+          "47",
+          "2",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "52",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "52",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "1",
+          "0",
+          "54"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "counts": {
+       "r": "tensor([[54, 0, 0, 0, 0, 0, 0, 0, 0, 0], [ 0, 55, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "correct": {
+       "r": "tensor([54., 55., 47., 52., 52., 54., 53., 54., 47., 54.])",
+       "t": "Tensor"
+      },
+      "precision": {
+       "r": "tensor([1.0000, 0.8730, 1.0000, 0.9455, 1.0000, 1.0000, 0.9…",
+       "t": "Tensor"
+      },
+      "recall": {
+       "r": "tensor([1.0000, 1.0000, 0.8868, 0.9455, 0.9630, 0.9818, 0.9…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "x": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.3125, ..., 0.0625, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.8750, 0.1875, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([6, 4, 4, ..., 7, 6, 9])",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "epoch": {
+       "r": "5",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, 0.5000, 0.9375, 0.6250, …",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([6, 0, 2, 6, 9, 9, 2, 5, 9])",
+       "t": "Tensor"
+      },
+      "logits": {
+       "r": "tensor([[-10.7038, 5.1096, -7.1677, ..., -0.2399, 1.6405, -…",
+       "t": "Tensor"
+      },
+      "predictions": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "confusion_matrix": {
+       "r": "confusion_matrix",
+       "t": "function"
+      },
+      "cm": {
+       "r": "array 10×10",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "54",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "55",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "4",
+          "47",
+          "2",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "52",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "52",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "1",
+          "0",
+          "54"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "counts": {
+       "r": "tensor([[54, 0, 0, 0, 0, 0, 0, 0, 0, 0], [ 0, 55, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "correct": {
+       "r": "tensor([54., 55., 47., 52., 52., 54., 53., 54., 47., 54.])",
+       "t": "Tensor"
+      },
+      "precision": {
+       "r": "tensor([1.0000, 0.8730, 1.0000, 0.9455, 1.0000, 1.0000, 0.9…",
+       "t": "Tensor"
+      },
+      "recall": {
+       "r": "tensor([1.0000, 1.0000, 0.8868, 0.9455, 0.9630, 0.9818, 0.9…",
+       "t": "Tensor"
+      },
+      "digit": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "x": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.3125, ..., 0.0625, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.8750, 0.1875, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([6, 4, 4, ..., 7, 6, 9])",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "epoch": {
+       "r": "5",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, 0.5000, 0.9375, 0.6250, …",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([6, 0, 2, 6, 9, 9, 2, 5, 9])",
+       "t": "Tensor"
+      },
+      "logits": {
+       "r": "tensor([[-10.7038, 5.1096, -7.1677, ..., -0.2399, 1.6405, -…",
+       "t": "Tensor"
+      },
+      "predictions": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "confusion_matrix": {
+       "r": "confusion_matrix",
+       "t": "function"
+      },
+      "cm": {
+       "r": "array 10×10",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "54",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "55",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "4",
+          "47",
+          "2",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "52",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "52",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "1",
+          "0",
+          "54"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "counts": {
+       "r": "tensor([[54, 0, 0, 0, 0, 0, 0, 0, 0, 0], [ 0, 55, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "correct": {
+       "r": "tensor([54., 55., 47., 52., 52., 54., 53., 54., 47., 54.])",
+       "t": "Tensor"
+      },
+      "precision": {
+       "r": "tensor([1.0000, 0.8730, 1.0000, 0.9455, 1.0000, 1.0000, 0.9…",
+       "t": "Tensor"
+      },
+      "recall": {
+       "r": "tensor([1.0000, 1.0000, 0.8868, 0.9455, 0.9630, 0.9818, 0.9…",
+       "t": "Tensor"
+      },
+      "digit": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "True\n1 0.873 1.0\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "x": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.3125, ..., 0.0625, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.8750, 0.1875, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([6, 4, 4, ..., 7, 6, 9])",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "epoch": {
+       "r": "5",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, 0.5000, 0.9375, 0.6250, …",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([6, 0, 2, 6, 9, 9, 2, 5, 9])",
+       "t": "Tensor"
+      },
+      "logits": {
+       "r": "tensor([[-10.7038, 5.1096, -7.1677, ..., -0.2399, 1.6405, -…",
+       "t": "Tensor"
+      },
+      "predictions": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "confusion_matrix": {
+       "r": "confusion_matrix",
+       "t": "function"
+      },
+      "cm": {
+       "r": "array 10×10",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "54",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "55",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "4",
+          "47",
+          "2",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "52",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "52",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "1",
+          "0",
+          "54"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "counts": {
+       "r": "tensor([[54, 0, 0, 0, 0, 0, 0, 0, 0, 0], [ 0, 55, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "correct": {
+       "r": "tensor([54., 55., 47., 52., 52., 54., 53., 54., 47., 54.])",
+       "t": "Tensor"
+      },
+      "precision": {
+       "r": "tensor([1.0000, 0.8730, 1.0000, 0.9455, 1.0000, 1.0000, 0.9…",
+       "t": "Tensor"
+      },
+      "recall": {
+       "r": "tensor([1.0000, 1.0000, 0.8868, 0.9455, 0.9630, 0.9818, 0.9…",
+       "t": "Tensor"
+      },
+      "digit": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "True\n1 0.873 1.0\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "x": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.3125, ..., 0.0625, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.8750, 0.1875, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([6, 4, 4, ..., 7, 6, 9])",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "epoch": {
+       "r": "5",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, 0.5000, 0.9375, 0.6250, …",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([6, 0, 2, 6, 9, 9, 2, 5, 9])",
+       "t": "Tensor"
+      },
+      "logits": {
+       "r": "tensor([[-10.7038, 5.1096, -7.1677, ..., -0.2399, 1.6405, -…",
+       "t": "Tensor"
+      },
+      "predictions": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "confusion_matrix": {
+       "r": "confusion_matrix",
+       "t": "function"
+      },
+      "cm": {
+       "r": "array 10×10",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "54",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "55",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "4",
+          "47",
+          "2",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "52",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "52",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "1",
+          "0",
+          "54"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "counts": {
+       "r": "tensor([[54, 0, 0, 0, 0, 0, 0, 0, 0, 0], [ 0, 55, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "correct": {
+       "r": "tensor([54., 55., 47., 52., 52., 54., 53., 54., 47., 54.])",
+       "t": "Tensor"
+      },
+      "precision": {
+       "r": "tensor([1.0000, 0.8730, 1.0000, 0.9455, 1.0000, 1.0000, 0.9…",
+       "t": "Tensor"
+      },
+      "recall": {
+       "r": "tensor([1.0000, 1.0000, 0.8868, 0.9455, 0.9630, 0.9818, 0.9…",
+       "t": "Tensor"
+      },
+      "digit": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "True\n1 0.873 1.0\n2 1.0 0.887\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "x": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.3125, ..., 0.0625, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.8750, 0.1875, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([6, 4, 4, ..., 7, 6, 9])",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "epoch": {
+       "r": "5",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, 0.5000, 0.9375, 0.6250, …",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([6, 0, 2, 6, 9, 9, 2, 5, 9])",
+       "t": "Tensor"
+      },
+      "logits": {
+       "r": "tensor([[-10.7038, 5.1096, -7.1677, ..., -0.2399, 1.6405, -…",
+       "t": "Tensor"
+      },
+      "predictions": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "confusion_matrix": {
+       "r": "confusion_matrix",
+       "t": "function"
+      },
+      "cm": {
+       "r": "array 10×10",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "54",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "55",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "4",
+          "47",
+          "2",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "52",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "52",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "1",
+          "0",
+          "54"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "counts": {
+       "r": "tensor([[54, 0, 0, 0, 0, 0, 0, 0, 0, 0], [ 0, 55, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "correct": {
+       "r": "tensor([54., 55., 47., 52., 52., 54., 53., 54., 47., 54.])",
+       "t": "Tensor"
+      },
+      "precision": {
+       "r": "tensor([1.0000, 0.8730, 1.0000, 0.9455, 1.0000, 1.0000, 0.9…",
+       "t": "Tensor"
+      },
+      "recall": {
+       "r": "tensor([1.0000, 1.0000, 0.8868, 0.9455, 0.9630, 0.9818, 0.9…",
+       "t": "Tensor"
+      },
+      "digit": {
+       "r": "8",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "True\n1 0.873 1.0\n2 1.0 0.887\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "x": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.3125, ..., 0.0625, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.8750, 0.1875, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([6, 4, 4, ..., 7, 6, 9])",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "epoch": {
+       "r": "5",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, 0.5000, 0.9375, 0.6250, …",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([6, 0, 2, 6, 9, 9, 2, 5, 9])",
+       "t": "Tensor"
+      },
+      "logits": {
+       "r": "tensor([[-10.7038, 5.1096, -7.1677, ..., -0.2399, 1.6405, -…",
+       "t": "Tensor"
+      },
+      "predictions": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "confusion_matrix": {
+       "r": "confusion_matrix",
+       "t": "function"
+      },
+      "cm": {
+       "r": "array 10×10",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "54",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "55",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "4",
+          "47",
+          "2",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "52",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "52",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "1",
+          "0",
+          "54"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "counts": {
+       "r": "tensor([[54, 0, 0, 0, 0, 0, 0, 0, 0, 0], [ 0, 55, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "correct": {
+       "r": "tensor([54., 55., 47., 52., 52., 54., 53., 54., 47., 54.])",
+       "t": "Tensor"
+      },
+      "precision": {
+       "r": "tensor([1.0000, 0.8730, 1.0000, 0.9455, 1.0000, 1.0000, 0.9…",
+       "t": "Tensor"
+      },
+      "recall": {
+       "r": "tensor([1.0000, 1.0000, 0.8868, 0.9455, 0.9630, 0.9818, 0.9…",
+       "t": "Tensor"
+      },
+      "digit": {
+       "r": "8",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "True\n1 0.873 1.0\n2 1.0 0.887\n8 1.0 0.904\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "x": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.3125, ..., 0.0625, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.8750, 0.1875, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([6, 4, 4, ..., 7, 6, 9])",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "epoch": {
+       "r": "5",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, 0.5000, 0.9375, 0.6250, …",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([6, 0, 2, 6, 9, 9, 2, 5, 9])",
+       "t": "Tensor"
+      },
+      "logits": {
+       "r": "tensor([[-10.7038, 5.1096, -7.1677, ..., -0.2399, 1.6405, -…",
+       "t": "Tensor"
+      },
+      "predictions": {
+       "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+       "t": "Tensor"
+      },
+      "confusion_matrix": {
+       "r": "confusion_matrix",
+       "t": "function"
+      },
+      "cm": {
+       "r": "array 10×10",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "54",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "55",
+          "0",
+          "0",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "4",
+          "47",
+          "2",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "52",
+          "0",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "0",
+          "52",
+          "0"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "1",
+          "0",
+          "54"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "counts": {
+       "r": "tensor([[54, 0, 0, 0, 0, 0, 0, 0, 0, 0], [ 0, 55, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "correct": {
+       "r": "tensor([54., 55., 47., 52., 52., 54., 53., 54., 47., 54.])",
+       "t": "Tensor"
+      },
+      "precision": {
+       "r": "tensor([1.0000, 0.8730, 1.0000, 0.9455, 1.0000, 1.0000, 0.9…",
+       "t": "Tensor"
+      },
+      "recall": {
+       "r": "tensor([1.0000, 1.0000, 0.8868, 0.9455, 0.9630, 0.9818, 0.9…",
+       "t": "Tensor"
+      },
+      "digit": {
+       "r": "8",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "True\n1 0.873 1.0\n2 1.0 0.887\n8 1.0 0.904\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "DataLoader": {
+     "r": "DataLoader",
+     "t": "class"
+    },
+    "TensorDataset": {
+     "r": "TensorDataset",
+     "t": "class"
+    },
+    "load_digits": {
+     "r": "load_digits",
+     "t": "function"
+    },
+    "train_test_split": {
+     "r": "train_test_split",
+     "t": "function"
+    },
+    "digits": {
+     "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+     "t": "Bunch",
+     "items": [
+      "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+      "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+      "'frame': None",
+      "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+      "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+      "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+      "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+     ],
+     "ref": 1
+    },
+    "x": {
+     "r": "tensor([[[[0.0000, 0.0000, 0.3125, ..., 0.0625, 0.0000, 0.0…",
+     "t": "Tensor"
+    },
+    "y": {
+     "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+     "t": "Tensor"
+    },
+    "x_train": {
+     "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+     "t": "Tensor"
+    },
+    "x_test": {
+     "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.8750, 0.1875, 0.0…",
+     "t": "Tensor"
+    },
+    "y_train": {
+     "r": "tensor([6, 4, 4, ..., 7, 6, 9])",
+     "t": "Tensor"
+    },
+    "y_test": {
+     "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+     "t": "Tensor"
+    },
+    "loader": {
+     "r": "DataLoader",
+     "t": "DataLoader",
+     "items": [
+      "dataset: TensorDataset",
+      "num_workers: 0",
+      "prefetch_factor: None",
+      "pin_memory: False",
+      "pin_memory_device: ''",
+      "timeout: 0",
+      "worker_init_fn: None",
+      "_DataLoader__multiprocessing_context: None",
+      "in_order: True",
+      "_dataset_kind: 0",
+      "batch_size: 32",
+      "drop_last: False"
+     ],
+     "ref": 2
+    },
+    "model": {
+     "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+     "t": "Sequential"
+    },
+    "optimizer": {
+     "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+     "t": "Adam"
+    },
+    "epoch": {
+     "r": "5",
+     "t": "int"
+    },
+    "xb": {
+     "r": "tensor([[[[0.0000, 0.0000, 0.0000, 0.5000, 0.9375, 0.6250, …",
+     "t": "Tensor"
+    },
+    "yb": {
+     "r": "tensor([6, 0, 2, 6, 9, 9, 2, 5, 9])",
+     "t": "Tensor"
+    },
+    "logits": {
+     "r": "tensor([[-10.7038, 5.1096, -7.1677, ..., -0.2399, 1.6405, -…",
+     "t": "Tensor"
+    },
+    "predictions": {
+     "r": "tensor([1, 4, 5, 6, 9, 1, 2, 2, 2, 0, 7, 5, 4, 8, 6, 6, 8, …",
+     "t": "Tensor"
+    },
+    "confusion_matrix": {
+     "r": "confusion_matrix",
+     "t": "function"
+    },
+    "cm": {
+     "r": "array 10×10",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "54",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+       ],
+       [
+        "0",
+        "55",
+        "0",
+        "0",
+        "0",
+        "0"
+       ],
+       [
+        "0",
+        "4",
+        "47",
+        "2",
+        "0",
+        "0"
+       ],
+       [
+        "0",
+        "0",
+        "0",
+        "52",
+        "0",
+        "0"
+       ],
+       [
+        "0",
+        "0",
+        "0",
+        "0",
+        "52",
+        "0"
+       ],
+       [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "54"
+       ]
+      ],
+      "more": true
+     }
+    }
+   }
+  }
+ ]
+}

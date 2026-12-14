@@ -162,6 +162,10 @@ conv 8
 pool 10
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: alan -->
+
 After the second convolution each number sees an 8 × 8 part of the 16 × 16
 picture. In deep networks the last layers see almost the whole picture; the
 first layers catch small patterns such as edges, the last ones large patterns

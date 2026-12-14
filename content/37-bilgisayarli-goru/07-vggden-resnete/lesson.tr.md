@@ -33,6 +33,10 @@ print(count(two_small), count(one_big))
 73856 102464
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: parametre -->
+
 İki küçük çekirdek, büyüğünün parametresinin yaklaşık %72'siyle aynı alanı
 görüyor ve araya bir doğrusal olmayan adım katıyor. Bir VGG **bloğu** bu
 yüzden "birkaç 3 × 3 evrişim + havuzlama"dır:

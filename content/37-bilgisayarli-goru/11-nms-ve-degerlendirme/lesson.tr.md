@@ -63,6 +63,10 @@ print(nms(boxes, scores, 0.5).tolist())
 [0, 3]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: nms -->
+
 İki nesne, iki kutu: her nesnenin en güvenli kutusu kaldı. Kendi
 fonksiyonumuz torchvision'ın `nms`'iyle aynı sonucu veriyor. Eşik küçükse
 (0,3 gibi) yakın duran **farklı** nesnelerin kutuları da birbirini silebilir;

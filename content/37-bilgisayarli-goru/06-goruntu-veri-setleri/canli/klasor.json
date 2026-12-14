@@ -1,0 +1,588 @@
+{
+ "setup": [
+  "from pathlib import Path",
+  "",
+  "import numpy as np",
+  "from PIL import Image",
+  "from dl_data import make_shapes, SHAPES",
+  "",
+  "",
+  "def save_split(folder, n, seed):",
+  "    images, labels = make_shapes(n, seed=seed)",
+  "    for i, (img, label) in enumerate(zip(images, labels)):",
+  "        target = Path(folder) / SHAPES[label]",
+  "        target.mkdir(parents=True, exist_ok=True)",
+  "        pixels = (img[0] * 255).round().astype(np.uint8)",
+  "        Image.fromarray(pixels, mode=\"L\").save(target / f\"{i:03d}.png\")",
+  "",
+  "",
+  "save_split(\"shapes_data/train\", 60, seed=1)",
+  "save_split(\"shapes_data/test\", 30, seed=2)"
+ ],
+ "paths": [
+  "37-bilgisayarli-goru/06-goruntu-veri-setleri/exercises/count-saved"
+ ],
+ "code": [
+  "import torch",
+  "from torchvision import datasets",
+  "from torchvision.transforms import v2",
+  "",
+  "to_tensor = v2.Compose([v2.ToImage(), v2.ToDtype(torch.float32, scale=True)])",
+  "train_set = datasets.ImageFolder(\"shapes_data/train\", transform=to_tensor)",
+  "print(train_set.classes)",
+  "print(train_set.class_to_idx)",
+  "print(len(train_set))",
+  "image, label = train_set[0]",
+  "print(image.shape, label)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`torch` yüklenir.",
+    "en": "`torch` is loaded."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`torchvision`'dan `datasets` yüklenir.",
+    "en": "`datasets` is loaded from `torchvision`."
+   },
+   "why": {
+    "tr": "`datasets` hazır veri seti sınıflarını taşır; `ImageFolder` bunlardan biri.",
+    "en": "`datasets` holds ready-made dataset classes; `ImageFolder` is one of them."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`v2` dönüşüm kütüphanesi yüklenir.",
+    "en": "The `v2` transform library is loaded."
+   },
+   "why": {
+    "tr": "Resmi diskten okurken tensöre çevirmek için bu dönüşümleri kullanacağız.",
+    "en": "We will use these transforms to turn pictures into tensors while reading them from disk."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`to_tensor` iki dönüşümü art arda yapan bir zincir olur.",
+    "en": "`to_tensor` becomes a chain that does two transforms one after the other."
+   },
+   "why": {
+    "tr": "`ToImage()` Pillow resmini tensöre çevirir; `ToDtype(..., scale=True)` 0-255 arası tam sayıları 0-1 arası ondalıklara çevirir.",
+    "en": "`ToImage()` turns a Pillow picture into a tensor; `ToDtype(..., scale=True)` turns whole numbers from 0 to 255 into decimals from 0 to 1."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`ImageFolder` `shapes_data/train` klasörünü tarar: 60 resim bulur. Resimler dersin önceki adımında diske yazılmıştı; burada hazır.",
+    "en": "`ImageFolder` scans the `shapes_data/train` folder and finds 60 pictures. The pictures were written to disk in an earlier step of the lesson; they are ready here."
+   },
+   "why": {
+    "tr": "Her alt klasör bir sınıf, içindeki her resim o sınıfın bir örneği. Resimler hemen okunmaz; istendikçe `to_tensor` uygulanarak okunur.",
+    "en": "Each subfolder is a class and each picture in it is an example of that class. The pictures are not read at once; they are read, with `to_tensor` applied, when asked for."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`classes` klasör adlarını yazar: `['circle', 'square', 'triangle']`.",
+    "en": "`classes` prints the folder names: `['circle', 'square', 'triangle']`."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`class_to_idx` her sınıfa bir numara verir: `circle` 0, `square` 1, `triangle` 2.",
+    "en": "`class_to_idx` gives each class a number: `circle` 0, `square` 1, `triangle` 2."
+   },
+   "why": {
+    "tr": "Numaralar klasör adlarının alfabetik sırasıyla verilir. Model etiketi, adı değil bu numarayı görür.",
+    "en": "The numbers follow the alphabetical order of the folder names. The model sees this number as the label, not the name."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "{'circle': 0, 'square': 1, 'triangle': 2}",
+     "{'circle': 0, 'triangle': 1, 'square': 2}",
+     "{'triangle': 0, 'square': 1, 'circle': 2}"
+    ],
+    "q": {
+     "tr": "`class_to_idx` sınıflara hangi numaraları verir?",
+     "en": "Which numbers does `class_to_idx` give to the classes?"
+    },
+    "explain": {
+     "tr": "Numaralar klasör adlarının alfabetik sırasına göre verilir: `circle`, `square`, `triangle`. Resim sayısına ya da tersine sıraya bakılmaz.",
+     "en": "Numbers are given in the alphabetical order of the folder names: `circle`, `square`, `triangle`. The number of pictures and the reverse order do not matter."
+    }
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`len(train_set)` toplam resim sayısını yazar: 60.",
+    "en": "`len(train_set)` prints the total number of pictures: 60."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`train_set[0]` ilk örneği verir: `image` bir resim tensörü, `label` 0 (yani `circle`) olur.",
+    "en": "`train_set[0]` gives the first example: `image` becomes a picture tensor and `label` becomes 0 (that is, `circle`)."
+   },
+   "why": {
+    "tr": "Resim bu anda diskten okunur ve `to_tensor` zinciri ona uygulanır. Etiket, klasörün numarasıdır.",
+    "en": "The picture is read from disk at this moment and the `to_tensor` chain is applied to it. The label is the number of its folder."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`image.shape` ve `label` yazılır: `torch.Size([3, 16, 16]) 0`.",
+    "en": "`image.shape` and `label` are printed: `torch.Size([3, 16, 16]) 0`."
+   },
+   "why": {
+    "tr": "Resimleri tek kanallı (gri) kaydettik, ama `ImageFolder` dosyaları varsayılan olarak RGB'ye çevirerek açar: gri resim üç aynı kanala dönüşür.",
+    "en": "We saved the pictures with a single channel (gray), but `ImageFolder` opens files converted to RGB by default: a gray picture becomes three identical channels."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "torch.Size([3, 16, 16]) 0",
+     "torch.Size([1, 16, 16]) 0",
+     "torch.Size([16, 16]) 0"
+    ],
+    "q": {
+     "tr": "PNG dosyalarını tek kanallı (gri) kaydettik. `image.shape` ne yazar?",
+     "en": "We saved the PNG files with a single channel (gray). What does `image.shape` show?"
+    },
+    "explain": {
+     "tr": "`ImageFolder` dosyaları varsayılan olarak RGB'ye çevirerek açar; gri resim üç aynı kanala dönüşür, şekil `(3, 16, 16)` olur. Tek kanal istersek `v2.Grayscale()` eklemeliyiz.",
+     "en": "`ImageFolder` opens files converted to RGB by default; a gray picture becomes three identical channels, so the shape is `(3, 16, 16)`. For one channel we would add `v2.Grayscale()`."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "save_split": {
+       "r": "save_split",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "save_split": {
+       "r": "save_split",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "save_split": {
+       "r": "save_split",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "save_split": {
+       "r": "save_split",
+       "t": "function"
+      },
+      "to_tensor": {
+       "r": "Compose( ToImage() ToDtype(scale=True) )",
+       "t": "Compose"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "save_split": {
+       "r": "save_split",
+       "t": "function"
+      },
+      "to_tensor": {
+       "r": "Compose( ToImage() ToDtype(scale=True) )",
+       "t": "Compose"
+      },
+      "train_set": {
+       "r": "Dataset ImageFolder Number of datapoints: 60 Root location:…",
+       "t": "ImageFolder"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "save_split": {
+       "r": "save_split",
+       "t": "function"
+      },
+      "to_tensor": {
+       "r": "Compose( ToImage() ToDtype(scale=True) )",
+       "t": "Compose"
+      },
+      "train_set": {
+       "r": "Dataset ImageFolder Number of datapoints: 60 Root location:…",
+       "t": "ImageFolder"
+      }
+     }
+    }
+   ],
+   "out": "['circle', 'square', 'triangle']\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "save_split": {
+       "r": "save_split",
+       "t": "function"
+      },
+      "to_tensor": {
+       "r": "Compose( ToImage() ToDtype(scale=True) )",
+       "t": "Compose"
+      },
+      "train_set": {
+       "r": "Dataset ImageFolder Number of datapoints: 60 Root location:…",
+       "t": "ImageFolder"
+      }
+     }
+    }
+   ],
+   "out": "['circle', 'square', 'triangle']\n{'circle': 0, 'square': 1, 'triangle': 2}\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "save_split": {
+       "r": "save_split",
+       "t": "function"
+      },
+      "to_tensor": {
+       "r": "Compose( ToImage() ToDtype(scale=True) )",
+       "t": "Compose"
+      },
+      "train_set": {
+       "r": "Dataset ImageFolder Number of datapoints: 60 Root location:…",
+       "t": "ImageFolder"
+      }
+     }
+    }
+   ],
+   "out": "['circle', 'square', 'triangle']\n{'circle': 0, 'square': 1, 'triangle': 2}\n60\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "save_split": {
+       "r": "save_split",
+       "t": "function"
+      },
+      "to_tensor": {
+       "r": "Compose( ToImage() ToDtype(scale=True) )",
+       "t": "Compose"
+      },
+      "train_set": {
+       "r": "Dataset ImageFolder Number of datapoints: 60 Root location:…",
+       "t": "ImageFolder"
+      },
+      "image": {
+       "r": "Image([[[0.0000, 0.0157, 0.0627, 0.0000, 0.0000, 0.1569, 0.…",
+       "t": "Image"
+      },
+      "label": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "['circle', 'square', 'triangle']\n{'circle': 0, 'square': 1, 'triangle': 2}\n60\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "save_split": {
+       "r": "save_split",
+       "t": "function"
+      },
+      "to_tensor": {
+       "r": "Compose( ToImage() ToDtype(scale=True) )",
+       "t": "Compose"
+      },
+      "train_set": {
+       "r": "Dataset ImageFolder Number of datapoints: 60 Root location:…",
+       "t": "ImageFolder"
+      },
+      "image": {
+       "r": "Image([[[0.0000, 0.0157, 0.0627, 0.0000, 0.0000, 0.1569, 0.…",
+       "t": "Image"
+      },
+      "label": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "['circle', 'square', 'triangle']\n{'circle': 0, 'square': 1, 'triangle': 2}\n60\ntorch.Size([3, 16, 16]) 0\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "Path": {
+     "r": "Path",
+     "t": "class"
+    },
+    "make_shapes": {
+     "r": "make_shapes",
+     "t": "function"
+    },
+    "SHAPES": {
+     "r": "('circle', 'square', 'triangle')",
+     "t": "tuple",
+     "items": [
+      "'circle'",
+      "'square'",
+      "'triangle'"
+     ]
+    },
+    "save_split": {
+     "r": "save_split",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

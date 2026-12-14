@@ -86,6 +86,10 @@ print(torch.equal(a, b), torch.equal(a, c))
 True False
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tohum -->
+
 Aynı resmin sekiz farklı artırılmış hâli:
 
 <figure class="fig">

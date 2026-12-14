@@ -72,6 +72,10 @@ print(image.shape, label)
 torch.Size([3, 16, 16]) 0
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: klasor -->
+
 - `classes` and `class_to_idx` give the class names and their numbers; the
   numbers follow the **alphabetical** order of the names.
 - Careful: the picture came out as `(3, 16, 16)`. By default `ImageFolder`

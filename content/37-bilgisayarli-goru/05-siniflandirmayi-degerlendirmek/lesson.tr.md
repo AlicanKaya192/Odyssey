@@ -455,6 +455,10 @@ True
 8 1.0 0.904
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: precision -->
+
 - 1 sınıfının duyarlılığı 1: bütün 1'ler bulunmuş. Ama kesinliği düşük:
   başka rakamlar da "1" sanılıyor.
 - 2 ve 8'de tersi: ağın "2" ya da "8" dediği her şey doğru (kesinlik 1) ama

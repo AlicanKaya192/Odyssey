@@ -132,6 +132,10 @@ print(round(detection_loss(model(x_train[:32]), y_train[:32]).item(), 1))
 2.2
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: algilama-kaybi -->
+
 - İlk 32 sahnenin 512 hücresinden yalnızca 52'sinde nesne var; kutu ve sınıf
   kaybı bu 52 hücreden hesaplanıyor.
 - Kutu kaybı `5 ×` ile büyütüldü: değerleri küçük (0–1 arası kare farklar)

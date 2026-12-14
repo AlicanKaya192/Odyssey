@@ -108,6 +108,10 @@ print(trainable(make_model("scratch", 2)), trainable(make_model("frozen", 2)))
 23650 130
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: aktar -->
+
 In the frozen model only the head's parameters are trained: 64 × 2 + 2 = 130.
 `weights_only=True` reads only tensors from the file; it prevents running code
 from a file that came from someone else.

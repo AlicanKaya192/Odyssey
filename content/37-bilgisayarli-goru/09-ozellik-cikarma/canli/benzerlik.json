@@ -1,0 +1,1159 @@
+{
+ "setup": [
+  "import torch",
+  "import torch.nn.functional as F",
+  "from torch import nn",
+  "from torch.utils.data import DataLoader, TensorDataset",
+  "from dl_data import make_shapes",
+  "",
+  "x_train, y_train = map(torch.from_numpy, make_shapes(600, seed=1))",
+  "gallery, labels = map(torch.from_numpy, make_shapes(300, seed=2))",
+  "",
+  "torch.manual_seed(0)",
+  "model = nn.Sequential(",
+  "    nn.Sequential(",
+  "        nn.Conv2d(1, 16, 3, padding=1), nn.BatchNorm2d(16), nn.ReLU(), nn.MaxPool2d(2),",
+  "        nn.Conv2d(16, 32, 3, padding=1), nn.BatchNorm2d(32), nn.ReLU(), nn.MaxPool2d(2),",
+  "        nn.Conv2d(32, 64, 3, padding=1), nn.BatchNorm2d(64), nn.ReLU(),",
+  "        nn.AdaptiveAvgPool2d(1), nn.Flatten(),",
+  "    ),",
+  "    nn.Linear(64, 3),",
+  ")",
+  "optimizer = torch.optim.Adam(model.parameters(), lr=0.005)",
+  "loader = DataLoader(TensorDataset(x_train, y_train), batch_size=32, shuffle=True,",
+  "                    generator=torch.Generator().manual_seed(0))",
+  "for epoch in range(5):",
+  "    model.train()",
+  "    for xb, yb in loader:",
+  "        optimizer.zero_grad()",
+  "        F.cross_entropy(model(xb), yb).backward()",
+  "        optimizer.step()",
+  "",
+  "",
+  "def embed(images):",
+  "    model.eval()",
+  "    with torch.no_grad():",
+  "        return model[0](images)",
+  "",
+  "",
+  "vectors = embed(gallery)"
+ ],
+ "paths": [
+  "37-bilgisayarli-goru/08-transfer-ogrenme/exercises/feature-extraction"
+ ],
+ "code": [
+  "unit = F.normalize(vectors, dim=1)",
+  "similarity = unit @ unit.T",
+  "print(similarity.shape)",
+  "print(torch.allclose(similarity.diag(), torch.ones(300), atol=1e-5))",
+  "",
+  "query = 0",
+  "scores = similarity[query].clone()",
+  "scores[query] = -1",
+  "nearest = scores.topk(5).indices",
+  "print(labels[query].item(), labels[nearest].tolist())"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`unit` her resmin 64 sayılık vektörünün uzunluğu 1 olacak şekilde küçültülmüş hâli olur.",
+    "en": "`unit` becomes each picture's vector of 64 numbers scaled so that its length is 1."
+   },
+   "why": {
+    "tr": "`F.normalize` yalnızca vektörün boyunu 1'e ayarlar, yönünü korur. Benzerlik için önemli olan yön; böylece büyük sayılı vektörler öne çıkmaz.",
+    "en": "`F.normalize` only sets the length of a vector to 1 and keeps its direction. For similarity the direction is what matters, so vectors with big numbers do not stand out."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`similarity`, `unit @ unit.T` ile bütün resim çiftlerinin kosinüs benzerliğini tutan bir tablo olur.",
+    "en": "`similarity` becomes a table of the cosine similarity of all pairs of pictures, made with `unit @ unit.T`."
+   },
+   "why": {
+    "tr": "`@` matris çarpımıdır. Uzunluğu 1 olan iki vektörün çarpımı, aralarındaki kosinüs benzerliğidir: 1 aynı yön, 0 ilgisiz. Tek çarpım bütün çiftleri bir seferde hesaplar.",
+    "en": "`@` is matrix multiplication. The product of two vectors of length 1 is the cosine similarity between them: 1 is the same direction, 0 is unrelated. One multiplication works out all pairs at once."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`similarity.shape` yazılır: `torch.Size([300, 300])`.",
+    "en": "`similarity.shape` is printed: `torch.Size([300, 300])`."
+   },
+   "why": {
+    "tr": "300 resim var; satır i, sütun j hücresi i. ile j. resmin benzerliğidir.",
+    "en": "There are 300 pictures; the cell at row i and column j is the similarity between picture i and picture j."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "torch.Size([300, 300])",
+     "torch.Size([300, 64])",
+     "torch.Size([300])"
+    ],
+    "q": {
+     "tr": "Tablo her resim çiftinin benzerliğini tutuyor ve 300 resim var. `similarity.shape` ne yazar?",
+     "en": "The table holds the similarity of every pair of pictures and there are 300 pictures. What does `similarity.shape` show?"
+    },
+    "explain": {
+     "tr": "Her resim 300 resimle karşılaştırılır, yani 300 × 300 hücre. `[300, 64]` vektörlerin şekliydi (resim başına 64 sayı).",
+     "en": "Each picture is compared with 300 pictures, so there are 300 by 300 cells. `[300, 64]` was the shape of the vectors (64 numbers per picture)."
+    }
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`similarity.diag()` köşegeni alır; hepsi 1'e yakın olduğu için `True` yazılır.",
+    "en": "`similarity.diag()` takes the diagonal; they are all close to 1, so `True` is printed."
+   },
+   "why": {
+    "tr": "Köşegen her resmin kendisiyle benzerliği: tam benzer, yani 1. Bu bir sağlama: hesap doğru çalışıyor.",
+    "en": "The diagonal is each picture's similarity with itself: exactly alike, so 1. This is a check that the calculation works."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`query` 0 olur: ilk resimle başlayacağız.",
+    "en": "`query` becomes 0: we start with the first picture."
+   },
+   "why": {
+    "tr": "\"Sorgu\" (query), benzerlerini aradığımız resim.",
+    "en": "The \"query\" is the picture whose look-alikes we search for."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`scores` tablonun 0. satırının kopyası olur: ilk resmin bütün resimlere benzerliği.",
+    "en": "`scores` becomes a copy of row 0 of the table: how similar the first picture is to every picture."
+   },
+   "why": {
+    "tr": "`.clone()` kopya alır; sonraki satırda değiştireceğimiz için tablonun kendisine dokunmuyoruz. İlk sayı 1.0: ilk resim kendisiyle.",
+    "en": "`.clone()` makes a copy; we are about to change it, so we leave the table itself untouched. The first number is 1.0: the first picture with itself."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`scores[query] = -1` ilk resmin kendisiyle benzerliğini -1 yapar.",
+    "en": "`scores[query] = -1` sets the first picture's similarity with itself to -1."
+   },
+   "why": {
+    "tr": "Kendisi hep en benzer olurdu (1.0). -1, en düşük puan: kendisi aramada çıkmasın.",
+    "en": "It would always be the most similar (1.0). -1 is the lowest score, so it does not show up in the search."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`nearest` en yüksek 5 puanın sırası olur: `[286, 231, 65, 190, 228]`.",
+    "en": "`nearest` becomes the positions of the 5 highest scores: `[286, 231, 65, 190, 228]`."
+   },
+   "why": {
+    "tr": "`topk(5)` en büyük 5 değeri bulur; `.indices` onların kaçıncı resim olduğunu verir. Bunlar ilk resme en çok benzeyen 5 resim.",
+    "en": "`topk(5)` finds the 5 largest values and `.indices` gives which pictures they are. These are the 5 pictures most like the first one."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "İlk resmin etiketi ve 5 benzerinin etiketleri yazılır: `2 [2, 2, 2, 2, 2]`.",
+    "en": "The label of the first picture and the labels of its 5 look-alikes are printed: `2 [2, 2, 2, 2, 2]`."
+   },
+   "why": {
+    "tr": "En benzer 5 resmin hepsi aynı sınıftan. Ağ yalnızca sınıflandırmayı öğrendi, ama gövdesinin çıkardığı vektörler aynı şekilleri yan yana topladı. Bu, benzer resim arama için kullanılır.",
+    "en": "All 5 look-alikes are of the same class. The network only learned to classify, but the vectors from its body put the same shapes close together. This is used to search for similar pictures."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "2 [2, 2, 2, 2, 2]",
+     "2 [0, 1, 2, 0, 1]",
+     "2 [2, 2, 1, 2, 0]"
+    ],
+    "q": {
+     "tr": "İlk resmin etiketi 2. Ağ yalnızca sınıflandırmayı öğrendi. En benzer 5 resmin etiketleri ne olur?",
+     "en": "The label of the first picture is 2. The network only learned to classify. What are the labels of the 5 most similar pictures?"
+    },
+    "explain": {
+     "tr": "Gövdenin vektörleri aynı sınıftan resimleri birbirine yaklaştırır; bu yüzden en benzer 5 resim de 2. Etiketler karışık çıksaydı vektörler sınıfı yansıtmıyor demekti.",
+     "en": "The vectors of the body bring pictures of the same class close together, so the 5 most similar pictures are also 2. If the labels were mixed, the vectors would not reflect the class."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, …",
+       "t": "Tensor"
+      },
+      "gallery": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "model": {
+       "r": "Sequential( (0): Sequential( (0): Conv2d(1, 16, kernel_size…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 1
+      },
+      "epoch": {
+       "r": "4",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000e+00, 1.1856e-01, 1.4537e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([1, 2, 1, 2, 1, 2, 0, 2, 2, 1, 1, 1, 2, 1, 1, 2, 1, …",
+       "t": "Tensor"
+      },
+      "embed": {
+       "r": "embed",
+       "t": "function"
+      },
+      "vectors": {
+       "r": "tensor([[0.0000, 0.6375, 1.0446, ..., 0.0000, 1.0830, 0.007…",
+       "t": "Tensor"
+      },
+      "unit": {
+       "r": "tensor([[0.0000, 0.1370, 0.2246, ..., 0.0000, 0.2328, 0.001…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, …",
+       "t": "Tensor"
+      },
+      "gallery": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "model": {
+       "r": "Sequential( (0): Sequential( (0): Conv2d(1, 16, kernel_size…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 1
+      },
+      "epoch": {
+       "r": "4",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000e+00, 1.1856e-01, 1.4537e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([1, 2, 1, 2, 1, 2, 0, 2, 2, 1, 1, 1, 2, 1, 1, 2, 1, …",
+       "t": "Tensor"
+      },
+      "embed": {
+       "r": "embed",
+       "t": "function"
+      },
+      "vectors": {
+       "r": "tensor([[0.0000, 0.6375, 1.0446, ..., 0.0000, 1.0830, 0.007…",
+       "t": "Tensor"
+      },
+      "unit": {
+       "r": "tensor([[0.0000, 0.1370, 0.2246, ..., 0.0000, 0.2328, 0.001…",
+       "t": "Tensor"
+      },
+      "similarity": {
+       "r": "tensor([[1.0000, 0.1339, 0.1116, ..., 0.1399, 0.1023, 0.996…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, …",
+       "t": "Tensor"
+      },
+      "gallery": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "model": {
+       "r": "Sequential( (0): Sequential( (0): Conv2d(1, 16, kernel_size…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 1
+      },
+      "epoch": {
+       "r": "4",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000e+00, 1.1856e-01, 1.4537e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([1, 2, 1, 2, 1, 2, 0, 2, 2, 1, 1, 1, 2, 1, 1, 2, 1, …",
+       "t": "Tensor"
+      },
+      "embed": {
+       "r": "embed",
+       "t": "function"
+      },
+      "vectors": {
+       "r": "tensor([[0.0000, 0.6375, 1.0446, ..., 0.0000, 1.0830, 0.007…",
+       "t": "Tensor"
+      },
+      "unit": {
+       "r": "tensor([[0.0000, 0.1370, 0.2246, ..., 0.0000, 0.2328, 0.001…",
+       "t": "Tensor"
+      },
+      "similarity": {
+       "r": "tensor([[1.0000, 0.1339, 0.1116, ..., 0.1399, 0.1023, 0.996…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "torch.Size([300, 300])\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, …",
+       "t": "Tensor"
+      },
+      "gallery": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "model": {
+       "r": "Sequential( (0): Sequential( (0): Conv2d(1, 16, kernel_size…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 1
+      },
+      "epoch": {
+       "r": "4",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000e+00, 1.1856e-01, 1.4537e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([1, 2, 1, 2, 1, 2, 0, 2, 2, 1, 1, 1, 2, 1, 1, 2, 1, …",
+       "t": "Tensor"
+      },
+      "embed": {
+       "r": "embed",
+       "t": "function"
+      },
+      "vectors": {
+       "r": "tensor([[0.0000, 0.6375, 1.0446, ..., 0.0000, 1.0830, 0.007…",
+       "t": "Tensor"
+      },
+      "unit": {
+       "r": "tensor([[0.0000, 0.1370, 0.2246, ..., 0.0000, 0.2328, 0.001…",
+       "t": "Tensor"
+      },
+      "similarity": {
+       "r": "tensor([[1.0000, 0.1339, 0.1116, ..., 0.1399, 0.1023, 0.996…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "torch.Size([300, 300])\nTrue\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, …",
+       "t": "Tensor"
+      },
+      "gallery": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "model": {
+       "r": "Sequential( (0): Sequential( (0): Conv2d(1, 16, kernel_size…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 1
+      },
+      "epoch": {
+       "r": "4",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000e+00, 1.1856e-01, 1.4537e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([1, 2, 1, 2, 1, 2, 0, 2, 2, 1, 1, 1, 2, 1, 1, 2, 1, …",
+       "t": "Tensor"
+      },
+      "embed": {
+       "r": "embed",
+       "t": "function"
+      },
+      "vectors": {
+       "r": "tensor([[0.0000, 0.6375, 1.0446, ..., 0.0000, 1.0830, 0.007…",
+       "t": "Tensor"
+      },
+      "unit": {
+       "r": "tensor([[0.0000, 0.1370, 0.2246, ..., 0.0000, 0.2328, 0.001…",
+       "t": "Tensor"
+      },
+      "similarity": {
+       "r": "tensor([[1.0000, 0.1339, 0.1116, ..., 0.1399, 0.1023, 0.996…",
+       "t": "Tensor"
+      },
+      "query": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "torch.Size([300, 300])\nTrue\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, …",
+       "t": "Tensor"
+      },
+      "gallery": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "model": {
+       "r": "Sequential( (0): Sequential( (0): Conv2d(1, 16, kernel_size…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 1
+      },
+      "epoch": {
+       "r": "4",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000e+00, 1.1856e-01, 1.4537e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([1, 2, 1, 2, 1, 2, 0, 2, 2, 1, 1, 1, 2, 1, 1, 2, 1, …",
+       "t": "Tensor"
+      },
+      "embed": {
+       "r": "embed",
+       "t": "function"
+      },
+      "vectors": {
+       "r": "tensor([[0.0000, 0.6375, 1.0446, ..., 0.0000, 1.0830, 0.007…",
+       "t": "Tensor"
+      },
+      "unit": {
+       "r": "tensor([[0.0000, 0.1370, 0.2246, ..., 0.0000, 0.2328, 0.001…",
+       "t": "Tensor"
+      },
+      "similarity": {
+       "r": "tensor([[1.0000, 0.1339, 0.1116, ..., 0.1399, 0.1023, 0.996…",
+       "t": "Tensor"
+      },
+      "query": {
+       "r": "0",
+       "t": "int"
+      },
+      "scores": {
+       "r": "tensor([1.0000, 0.1339, 0.1116, 0.1364, 0.0374, 0.9806, 0.0…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "torch.Size([300, 300])\nTrue\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, …",
+       "t": "Tensor"
+      },
+      "gallery": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "model": {
+       "r": "Sequential( (0): Sequential( (0): Conv2d(1, 16, kernel_size…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 1
+      },
+      "epoch": {
+       "r": "4",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000e+00, 1.1856e-01, 1.4537e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([1, 2, 1, 2, 1, 2, 0, 2, 2, 1, 1, 1, 2, 1, 1, 2, 1, …",
+       "t": "Tensor"
+      },
+      "embed": {
+       "r": "embed",
+       "t": "function"
+      },
+      "vectors": {
+       "r": "tensor([[0.0000, 0.6375, 1.0446, ..., 0.0000, 1.0830, 0.007…",
+       "t": "Tensor"
+      },
+      "unit": {
+       "r": "tensor([[0.0000, 0.1370, 0.2246, ..., 0.0000, 0.2328, 0.001…",
+       "t": "Tensor"
+      },
+      "similarity": {
+       "r": "tensor([[1.0000, 0.1339, 0.1116, ..., 0.1399, 0.1023, 0.996…",
+       "t": "Tensor"
+      },
+      "query": {
+       "r": "0",
+       "t": "int"
+      },
+      "scores": {
+       "r": "tensor([-1.0000, 0.1339, 0.1116, 0.1364, 0.0374, 0.9806, 0.…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "torch.Size([300, 300])\nTrue\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, …",
+       "t": "Tensor"
+      },
+      "gallery": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "model": {
+       "r": "Sequential( (0): Sequential( (0): Conv2d(1, 16, kernel_size…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 1
+      },
+      "epoch": {
+       "r": "4",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000e+00, 1.1856e-01, 1.4537e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([1, 2, 1, 2, 1, 2, 0, 2, 2, 1, 1, 1, 2, 1, 1, 2, 1, …",
+       "t": "Tensor"
+      },
+      "embed": {
+       "r": "embed",
+       "t": "function"
+      },
+      "vectors": {
+       "r": "tensor([[0.0000, 0.6375, 1.0446, ..., 0.0000, 1.0830, 0.007…",
+       "t": "Tensor"
+      },
+      "unit": {
+       "r": "tensor([[0.0000, 0.1370, 0.2246, ..., 0.0000, 0.2328, 0.001…",
+       "t": "Tensor"
+      },
+      "similarity": {
+       "r": "tensor([[1.0000, 0.1339, 0.1116, ..., 0.1399, 0.1023, 0.996…",
+       "t": "Tensor"
+      },
+      "query": {
+       "r": "0",
+       "t": "int"
+      },
+      "scores": {
+       "r": "tensor([-1.0000, 0.1339, 0.1116, 0.1364, 0.0374, 0.9806, 0.…",
+       "t": "Tensor"
+      },
+      "nearest": {
+       "r": "tensor([286, 231, 65, 190, 228])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "torch.Size([300, 300])\nTrue\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, …",
+       "t": "Tensor"
+      },
+      "gallery": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "model": {
+       "r": "Sequential( (0): Sequential( (0): Conv2d(1, 16, kernel_size…",
+       "t": "Sequential"
+      },
+      "optimizer": {
+       "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+       "t": "Adam"
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 1
+      },
+      "epoch": {
+       "r": "4",
+       "t": "int"
+      },
+      "xb": {
+       "r": "tensor([[[[0.0000e+00, 1.1856e-01, 1.4537e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([1, 2, 1, 2, 1, 2, 0, 2, 2, 1, 1, 1, 2, 1, 1, 2, 1, …",
+       "t": "Tensor"
+      },
+      "embed": {
+       "r": "embed",
+       "t": "function"
+      },
+      "vectors": {
+       "r": "tensor([[0.0000, 0.6375, 1.0446, ..., 0.0000, 1.0830, 0.007…",
+       "t": "Tensor"
+      },
+      "unit": {
+       "r": "tensor([[0.0000, 0.1370, 0.2246, ..., 0.0000, 0.2328, 0.001…",
+       "t": "Tensor"
+      },
+      "similarity": {
+       "r": "tensor([[1.0000, 0.1339, 0.1116, ..., 0.1399, 0.1023, 0.996…",
+       "t": "Tensor"
+      },
+      "query": {
+       "r": "0",
+       "t": "int"
+      },
+      "scores": {
+       "r": "tensor([-1.0000, 0.1339, 0.1116, 0.1364, 0.0374, 0.9806, 0.…",
+       "t": "Tensor"
+      },
+      "nearest": {
+       "r": "tensor([286, 231, 65, 190, 228])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "torch.Size([300, 300])\nTrue\n2 [2, 2, 2, 2, 2]\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "DataLoader": {
+     "r": "DataLoader",
+     "t": "class"
+    },
+    "TensorDataset": {
+     "r": "TensorDataset",
+     "t": "class"
+    },
+    "make_shapes": {
+     "r": "make_shapes",
+     "t": "function"
+    },
+    "x_train": {
+     "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000e…",
+     "t": "Tensor"
+    },
+    "y_train": {
+     "r": "tensor([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, …",
+     "t": "Tensor"
+    },
+    "gallery": {
+     "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+     "t": "Tensor"
+    },
+    "labels": {
+     "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+     "t": "Tensor"
+    },
+    "model": {
+     "r": "Sequential( (0): Sequential( (0): Conv2d(1, 16, kernel_size…",
+     "t": "Sequential"
+    },
+    "optimizer": {
+     "r": "Adam ( Parameter Group 0 amsgrad: False betas: (0.9, 0.999)…",
+     "t": "Adam"
+    },
+    "loader": {
+     "r": "DataLoader",
+     "t": "DataLoader",
+     "items": [
+      "dataset: TensorDataset",
+      "num_workers: 0",
+      "prefetch_factor: None",
+      "pin_memory: False",
+      "pin_memory_device: ''",
+      "timeout: 0",
+      "worker_init_fn: None",
+      "_DataLoader__multiprocessing_context: None",
+      "in_order: True",
+      "_dataset_kind: 0",
+      "batch_size: 32",
+      "drop_last: False"
+     ],
+     "ref": 1
+    },
+    "epoch": {
+     "r": "4",
+     "t": "int"
+    },
+    "xb": {
+     "r": "tensor([[[[0.0000e+00, 1.1856e-01, 1.4537e-02, ..., 0.0000e…",
+     "t": "Tensor"
+    },
+    "yb": {
+     "r": "tensor([1, 2, 1, 2, 1, 2, 0, 2, 2, 1, 1, 1, 2, 1, 1, 2, 1, …",
+     "t": "Tensor"
+    },
+    "embed": {
+     "r": "embed",
+     "t": "function"
+    },
+    "vectors": {
+     "r": "tensor([[0.0000, 0.6375, 1.0446, ..., 0.0000, 1.0830, 0.007…",
+     "t": "Tensor"
+    }
+   }
+  }
+ ]
+}

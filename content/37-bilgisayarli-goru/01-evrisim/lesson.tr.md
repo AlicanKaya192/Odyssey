@@ -50,6 +50,10 @@ torch.Size([2, 4])
 [[0.0, 3.0, 3.0, 0.0], [0.0, 3.0, 3.0, 0.0]]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kenar -->
+
 - Resmin solu karanlık (0), sağı aydınlık (1); arada dikey bir **kenar** var.
 - Çekirdeğin solu eksi, sağı artı: solu karanlık, sağı aydınlık bir yere
   gelince büyük bir sayı veriyor. Düz bölgelerde sol ile sağ birbirini

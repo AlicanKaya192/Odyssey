@@ -1,0 +1,1975 @@
+{
+ "setup": [
+  "import torch",
+  "from torch import nn",
+  "from torch.utils.data import DataLoader, TensorDataset",
+  "from dl_data import make_shapes, SHAPES",
+  "",
+  "x_train, y_train = make_shapes(600, seed=1)",
+  "x_test, y_test = make_shapes(300, seed=2)",
+  "train_set = TensorDataset(torch.from_numpy(x_train), torch.from_numpy(y_train))",
+  "x_test, y_test = torch.from_numpy(x_test), torch.from_numpy(y_test)",
+  "loader = DataLoader(train_set, batch_size=32, shuffle=True,",
+  "                    generator=torch.Generator().manual_seed(0))",
+  "images, labels = next(iter(loader))"
+ ],
+ "paths": [
+  "37-bilgisayarli-goru/03-ilk-cnn/exercises/cnn-vs-mlp"
+ ],
+ "code": [
+  "def make_cnn():",
+  "    return nn.Sequential(",
+  "        nn.Conv2d(1, 8, kernel_size=3, padding=1),",
+  "        nn.ReLU(),",
+  "        nn.MaxPool2d(2),",
+  "        nn.Conv2d(8, 16, kernel_size=3, padding=1),",
+  "        nn.ReLU(),",
+  "        nn.MaxPool2d(2),",
+  "        nn.Flatten(),",
+  "        nn.Linear(16 * 4 * 4, 3),",
+  "    )",
+  "",
+  "",
+  "def accuracy(model, x, y):",
+  "    model.eval()",
+  "    with torch.no_grad():",
+  "        return (model(x).argmax(dim=1) == y).float().mean().item()",
+  "",
+  "",
+  "torch.manual_seed(0)",
+  "model = make_cnn()",
+  "loss_fn = nn.CrossEntropyLoss()",
+  "print(round(loss_fn(model(images), labels).item(), 1))",
+  "print(accuracy(model, x_test, y_test) < 0.5)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`make_cnn` fonksiyonu tanımlanır; ağı kuracak ama henüz kurmaz.",
+    "en": "The `make_cnn` function is defined; it will build the network but does not build it yet."
+   },
+   "why": {
+    "tr": "Ağı bir fonksiyona koymak, aynı ağı istediğimiz kadar yeniden kurmamızı sağlar. Dersin devamında eğitim için bir tane daha kurulacak.",
+    "en": "Putting the network in a function lets us build the same network again whenever we want. Later in the lesson another one is built for training."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`accuracy` fonksiyonu tanımlanır.",
+    "en": "The `accuracy` function is defined."
+   },
+   "why": {
+    "tr": "Doğruluk, doğru tahmin edilen resimlerin oranı. Fonksiyon bunu istenen veri için hesaplayacak.",
+    "en": "Accuracy is the share of pictures predicted correctly. The function will work it out for the data we give it."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`torch.manual_seed(0)` rastgele sayı üretecini 0 tohumuna ayarlar.",
+    "en": "`torch.manual_seed(0)` sets the random number generator to seed 0."
+   },
+   "why": {
+    "tr": "Ağın başlangıç sayıları rastgele seçilir. Tohum sabit olunca her çalıştırmada aynı sayılar çıkar, sonuçlar karşılaştırılabilir.",
+    "en": "The starting numbers of the network are chosen at random. With a fixed seed the same numbers come out every time, so results can be compared."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`make_cnn()` çağrılır.",
+    "en": "`make_cnn()` is called."
+   },
+   "why": {
+    "tr": "Fonksiyonun içine girilir; ağ orada kurulacak.",
+    "en": "We step into the function; the network is built there."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`nn.Sequential(...)` katmanları sırayla dizer: evrişim, `ReLU`, havuzlama, evrişim, `ReLU`, havuzlama, düzleştirme, `Linear`.",
+    "en": "`nn.Sequential(...)` puts the layers in order: convolution, `ReLU`, pooling, convolution, `ReLU`, pooling, flatten, `Linear`."
+   },
+   "why": {
+    "tr": "Resim bu katmanlardan sırayla geçer. Son `Linear` 3 sayı verir: her şekil sınıfı için bir puan.",
+    "en": "The picture passes through these layers in order. The last `Linear` gives 3 numbers: one score for each shape class."
+   }
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon kurulan ağı geri verir; `model` bu ağ olur.",
+    "en": "The function returns the network it built; `model` becomes this network."
+   },
+   "why": {
+    "tr": "Ağın sayıları şu an rastgele: ağ henüz hiçbir şey öğrenmedi.",
+    "en": "The numbers of the network are random for now: the network has not learned anything yet."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`loss_fn` adıyla `CrossEntropyLoss` (çapraz entropi kaybı) kurulur.",
+    "en": "A `CrossEntropyLoss` is created under the name `loss_fn`."
+   },
+   "why": {
+    "tr": "Kayıp, ağın tahmininin doğrudan ne kadar yanlış olduğunu tek sayıyla söyler. Küçük kayıp iyi, büyük kayıp kötü.",
+    "en": "The loss tells in one number how wrong the prediction of the network is. A small loss is good, a large one is bad."
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "Ağ ilk yığını tahmin eder, kayıp 1,1 çıkar ve ekrana `1.1` yazılır.",
+    "en": "The network predicts the first batch, the loss comes out as 1.1 and `1.1` is printed."
+   },
+   "why": {
+    "tr": "Üç sınıfta hiçbir şey bilmeyen bir ağın kaybı yaklaşık `log 3 ≈ 1,1` olur. Yani ağ gerçekten başlangıç noktasında.",
+    "en": "A network that knows nothing about three classes has a loss of about `log 3 ≈ 1.1`. So the network really is at its starting point."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "1.1",
+     "0.3",
+     "3.0"
+    ],
+    "q": {
+     "tr": "Eğitilmemiş, üç sınıflı bir ağın kaybı kabaca kaçtır?",
+     "en": "Roughly what is the loss of an untrained network with three classes?"
+    },
+    "explain": {
+     "tr": "Her sınıfa eşit olasılık veren ağın kaybı `log 3 ≈ 1,1`'dir. 0,3 (üçte bir) ya da 3 (sınıf sayısı) kaybın hesabı değildir.",
+     "en": "A network that gives every class the same probability has a loss of `log 3 ≈ 1.1`. 0.3 (one third) and 3 (the number of classes) are not how the loss is worked out."
+    }
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "`accuracy(model, x_test, y_test)` çağrılır: `x` test resimleri, `y` doğru etiketler olur.",
+    "en": "`accuracy(model, x_test, y_test)` is called: `x` is the test pictures and `y` the correct labels."
+   },
+   "why": {
+    "tr": "Test verisi, ağın eğitimde hiç görmediği resimlerdir; doğruluk onlarla ölçülür.",
+    "en": "The test data are pictures the network never saw in training; accuracy is measured on them."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`model.eval()` ağı değerlendirme kipine alır.",
+    "en": "`model.eval()` puts the network in evaluation mode."
+   },
+   "why": {
+    "tr": "Bazı katmanlar eğitimde ve ölçümde farklı çalışır. Ölçerken değerlendirme kipi gerekir.",
+    "en": "Some layers behave differently in training and in measuring. Measuring needs evaluation mode."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`with torch.no_grad():` bloğu açılır.",
+    "en": "The `with torch.no_grad():` block opens."
+   },
+   "why": {
+    "tr": "Burada PyTorch türev (gradient) kaydı tutmaz. Ölçerken ağı değiştirmeyeceğiz, bu kayıt gereksiz ve yer kaplar.",
+    "en": "Here PyTorch does not record gradients. We will not change the network while measuring, so the record would be useless and take memory."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "Ağ test resimleri için tahmin yapar; en büyük puanlı sınıf (`argmax`) doğru etiketle karşılaştırılır ve doğruların ortalaması alınır.",
+    "en": "The network predicts the test pictures; the class with the biggest score (`argmax`) is compared with the correct label and the average of the hits is taken."
+   },
+   "why": {
+    "tr": "`==` her resim için doğru/yanlış verir; `.float().mean()` bunların ortalamasını, yani doğru oranını verir.",
+    "en": "`==` gives right or wrong for each picture; `.float().mean()` averages them, which is the share of right ones."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`with` bloğu biter; türev kaydı yeniden açılır.",
+    "en": "The `with` block ends; gradient recording is switched back on."
+   },
+   "why": {
+    "tr": "`with` bloğundan çıkınca ayar eski hâline döner.",
+    "en": "When the `with` block is left, the setting goes back to normal."
+   }
+  },
+  {
+   "line": 16,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon yaklaşık 0,33 değerini geri verir; `print` `True` yazar, çünkü 0,33 küçüktür 0,5.",
+    "en": "The function returns about 0.33; `print` shows `True` because 0.33 is less than 0.5."
+   },
+   "why": {
+    "tr": "Üç sınıfta rastgele tahmin yaklaşık üçte bir doğru çıkar. Eğitim sonrası bu sayının çok yükselmesini bekleyeceğiz.",
+    "en": "With three classes, a random guess is right about a third of the time. After training we will expect this number to rise a lot."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "True",
+     "False"
+    ],
+    "q": {
+     "tr": "Eğitilmemiş ağın doğruluğu 0,5'ten küçük mü? `print` ne yazar?",
+     "en": "Is the accuracy of the untrained network below 0.5? What does `print` show?"
+    },
+    "explain": {
+     "tr": "Üç sınıfta rastgele tahmin yaklaşık üçte bir (≈ 0,33) doğru çıkar. Bu 0,5'ten küçük olduğu için `True` yazılır.",
+     "en": "With three classes a random guess is right about a third of the time (≈ 0.33). That is below 0.5, so `True` is printed."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "x_train": {
+       "r": "array([[[[0.0000000e+00, 0.0000000e+00, 0.0000000e+00, ...,…",
+       "t": "ndarray"
+      },
+      "y_train": {
+       "r": "array([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "1",
+        "…"
+       ]
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "train_set": {
+       "r": "TensorDataset",
+       "t": "TensorDataset",
+       "items": [
+        "tensors: (tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000…"
+       ],
+       "ref": 1
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "images": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 1.2873e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([0, 1, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 2, 0, 1, 1, 1, …",
+       "t": "Tensor"
+      },
+      "make_cnn": {
+       "r": "make_cnn",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "x_train": {
+       "r": "array([[[[0.0000000e+00, 0.0000000e+00, 0.0000000e+00, ...,…",
+       "t": "ndarray"
+      },
+      "y_train": {
+       "r": "array([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "1",
+        "…"
+       ]
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "train_set": {
+       "r": "TensorDataset",
+       "t": "TensorDataset",
+       "items": [
+        "tensors: (tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000…"
+       ],
+       "ref": 1
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "images": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 1.2873e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([0, 1, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 2, 0, 1, 1, 1, …",
+       "t": "Tensor"
+      },
+      "make_cnn": {
+       "r": "make_cnn",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "x_train": {
+       "r": "array([[[[0.0000000e+00, 0.0000000e+00, 0.0000000e+00, ...,…",
+       "t": "ndarray"
+      },
+      "y_train": {
+       "r": "array([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "1",
+        "…"
+       ]
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "train_set": {
+       "r": "TensorDataset",
+       "t": "TensorDataset",
+       "items": [
+        "tensors: (tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000…"
+       ],
+       "ref": 1
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "images": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 1.2873e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([0, 1, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 2, 0, 1, 1, 1, …",
+       "t": "Tensor"
+      },
+      "make_cnn": {
+       "r": "make_cnn",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "x_train": {
+       "r": "array([[[[0.0000000e+00, 0.0000000e+00, 0.0000000e+00, ...,…",
+       "t": "ndarray"
+      },
+      "y_train": {
+       "r": "array([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "1",
+        "…"
+       ]
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "train_set": {
+       "r": "TensorDataset",
+       "t": "TensorDataset",
+       "items": [
+        "tensors: (tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000…"
+       ],
+       "ref": 1
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "images": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 1.2873e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([0, 1, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 2, 0, 1, 1, 1, …",
+       "t": "Tensor"
+      },
+      "make_cnn": {
+       "r": "make_cnn",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "make_cnn",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "x_train": {
+       "r": "array([[[[0.0000000e+00, 0.0000000e+00, 0.0000000e+00, ...,…",
+       "t": "ndarray"
+      },
+      "y_train": {
+       "r": "array([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "1",
+        "…"
+       ]
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "train_set": {
+       "r": "TensorDataset",
+       "t": "TensorDataset",
+       "items": [
+        "tensors: (tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000…"
+       ],
+       "ref": 1
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "images": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 1.2873e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([0, 1, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 2, 0, 1, 1, 1, …",
+       "t": "Tensor"
+      },
+      "make_cnn": {
+       "r": "make_cnn",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "make_cnn",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "value": "Sequential( (0): Conv2d(1, 8, kernel_size=(3, 3), stride=(1…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "x_train": {
+       "r": "array([[[[0.0000000e+00, 0.0000000e+00, 0.0000000e+00, ...,…",
+       "t": "ndarray"
+      },
+      "y_train": {
+       "r": "array([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "1",
+        "…"
+       ]
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "train_set": {
+       "r": "TensorDataset",
+       "t": "TensorDataset",
+       "items": [
+        "tensors: (tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000…"
+       ],
+       "ref": 1
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "images": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 1.2873e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([0, 1, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 2, 0, 1, 1, 1, …",
+       "t": "Tensor"
+      },
+      "make_cnn": {
+       "r": "make_cnn",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 8, kernel_size=(3, 3), stride=(1…",
+       "t": "Sequential"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "x_train": {
+       "r": "array([[[[0.0000000e+00, 0.0000000e+00, 0.0000000e+00, ...,…",
+       "t": "ndarray"
+      },
+      "y_train": {
+       "r": "array([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "1",
+        "…"
+       ]
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "train_set": {
+       "r": "TensorDataset",
+       "t": "TensorDataset",
+       "items": [
+        "tensors: (tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000…"
+       ],
+       "ref": 1
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "images": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 1.2873e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([0, 1, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 2, 0, 1, 1, 1, …",
+       "t": "Tensor"
+      },
+      "make_cnn": {
+       "r": "make_cnn",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 8, kernel_size=(3, 3), stride=(1…",
+       "t": "Sequential"
+      },
+      "loss_fn": {
+       "r": "CrossEntropyLoss()",
+       "t": "CrossEntropyLoss"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "x_train": {
+       "r": "array([[[[0.0000000e+00, 0.0000000e+00, 0.0000000e+00, ...,…",
+       "t": "ndarray"
+      },
+      "y_train": {
+       "r": "array([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "1",
+        "…"
+       ]
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "train_set": {
+       "r": "TensorDataset",
+       "t": "TensorDataset",
+       "items": [
+        "tensors: (tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000…"
+       ],
+       "ref": 1
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "images": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 1.2873e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([0, 1, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 2, 0, 1, 1, 1, …",
+       "t": "Tensor"
+      },
+      "make_cnn": {
+       "r": "make_cnn",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 8, kernel_size=(3, 3), stride=(1…",
+       "t": "Sequential"
+      },
+      "loss_fn": {
+       "r": "CrossEntropyLoss()",
+       "t": "CrossEntropyLoss"
+      }
+     }
+    }
+   ],
+   "out": "1.1\n"
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "x_train": {
+       "r": "array([[[[0.0000000e+00, 0.0000000e+00, 0.0000000e+00, ...,…",
+       "t": "ndarray"
+      },
+      "y_train": {
+       "r": "array([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "1",
+        "…"
+       ]
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "train_set": {
+       "r": "TensorDataset",
+       "t": "TensorDataset",
+       "items": [
+        "tensors: (tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000…"
+       ],
+       "ref": 1
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "images": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 1.2873e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([0, 1, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 2, 0, 1, 1, 1, …",
+       "t": "Tensor"
+      },
+      "make_cnn": {
+       "r": "make_cnn",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 8, kernel_size=(3, 3), stride=(1…",
+       "t": "Sequential"
+      },
+      "loss_fn": {
+       "r": "CrossEntropyLoss()",
+       "t": "CrossEntropyLoss"
+      }
+     }
+    },
+    {
+     "func": "accuracy",
+     "vars": {
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 8, kernel_size=(3, 3), stride=(1…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "1.1\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "x_train": {
+       "r": "array([[[[0.0000000e+00, 0.0000000e+00, 0.0000000e+00, ...,…",
+       "t": "ndarray"
+      },
+      "y_train": {
+       "r": "array([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "1",
+        "…"
+       ]
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "train_set": {
+       "r": "TensorDataset",
+       "t": "TensorDataset",
+       "items": [
+        "tensors: (tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000…"
+       ],
+       "ref": 1
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "images": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 1.2873e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([0, 1, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 2, 0, 1, 1, 1, …",
+       "t": "Tensor"
+      },
+      "make_cnn": {
+       "r": "make_cnn",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 8, kernel_size=(3, 3), stride=(1…",
+       "t": "Sequential"
+      },
+      "loss_fn": {
+       "r": "CrossEntropyLoss()",
+       "t": "CrossEntropyLoss"
+      }
+     }
+    },
+    {
+     "func": "accuracy",
+     "vars": {
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 8, kernel_size=(3, 3), stride=(1…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "1.1\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "x_train": {
+       "r": "array([[[[0.0000000e+00, 0.0000000e+00, 0.0000000e+00, ...,…",
+       "t": "ndarray"
+      },
+      "y_train": {
+       "r": "array([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "1",
+        "…"
+       ]
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "train_set": {
+       "r": "TensorDataset",
+       "t": "TensorDataset",
+       "items": [
+        "tensors: (tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000…"
+       ],
+       "ref": 1
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "images": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 1.2873e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([0, 1, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 2, 0, 1, 1, 1, …",
+       "t": "Tensor"
+      },
+      "make_cnn": {
+       "r": "make_cnn",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 8, kernel_size=(3, 3), stride=(1…",
+       "t": "Sequential"
+      },
+      "loss_fn": {
+       "r": "CrossEntropyLoss()",
+       "t": "CrossEntropyLoss"
+      }
+     }
+    },
+    {
+     "func": "accuracy",
+     "vars": {
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 8, kernel_size=(3, 3), stride=(1…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "1.1\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "x_train": {
+       "r": "array([[[[0.0000000e+00, 0.0000000e+00, 0.0000000e+00, ...,…",
+       "t": "ndarray"
+      },
+      "y_train": {
+       "r": "array([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "1",
+        "…"
+       ]
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "train_set": {
+       "r": "TensorDataset",
+       "t": "TensorDataset",
+       "items": [
+        "tensors: (tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000…"
+       ],
+       "ref": 1
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "images": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 1.2873e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([0, 1, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 2, 0, 1, 1, 1, …",
+       "t": "Tensor"
+      },
+      "make_cnn": {
+       "r": "make_cnn",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 8, kernel_size=(3, 3), stride=(1…",
+       "t": "Sequential"
+      },
+      "loss_fn": {
+       "r": "CrossEntropyLoss()",
+       "t": "CrossEntropyLoss"
+      }
+     }
+    },
+    {
+     "func": "accuracy",
+     "vars": {
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 8, kernel_size=(3, 3), stride=(1…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "1.1\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "x_train": {
+       "r": "array([[[[0.0000000e+00, 0.0000000e+00, 0.0000000e+00, ...,…",
+       "t": "ndarray"
+      },
+      "y_train": {
+       "r": "array([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "1",
+        "…"
+       ]
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "train_set": {
+       "r": "TensorDataset",
+       "t": "TensorDataset",
+       "items": [
+        "tensors: (tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000…"
+       ],
+       "ref": 1
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "images": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 1.2873e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([0, 1, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 2, 0, 1, 1, 1, …",
+       "t": "Tensor"
+      },
+      "make_cnn": {
+       "r": "make_cnn",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 8, kernel_size=(3, 3), stride=(1…",
+       "t": "Sequential"
+      },
+      "loss_fn": {
+       "r": "CrossEntropyLoss()",
+       "t": "CrossEntropyLoss"
+      }
+     }
+    },
+    {
+     "func": "accuracy",
+     "vars": {
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 8, kernel_size=(3, 3), stride=(1…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "1.1\n"
+  },
+  {
+   "line": 16,
+   "kind": "return",
+   "value": "0.33000001311302185",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "make_shapes": {
+       "r": "make_shapes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "x_train": {
+       "r": "array([[[[0.0000000e+00, 0.0000000e+00, 0.0000000e+00, ...,…",
+       "t": "ndarray"
+      },
+      "y_train": {
+       "r": "array([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "1",
+        "…"
+       ]
+      },
+      "x_test": {
+       "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+       "t": "Tensor"
+      },
+      "train_set": {
+       "r": "TensorDataset",
+       "t": "TensorDataset",
+       "items": [
+        "tensors: (tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000…"
+       ],
+       "ref": 1
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 32",
+        "drop_last: False"
+       ],
+       "ref": 2
+      },
+      "images": {
+       "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 1.2873e…",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([0, 1, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 2, 0, 1, 1, 1, …",
+       "t": "Tensor"
+      },
+      "make_cnn": {
+       "r": "make_cnn",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 8, kernel_size=(3, 3), stride=(1…",
+       "t": "Sequential"
+      },
+      "loss_fn": {
+       "r": "CrossEntropyLoss()",
+       "t": "CrossEntropyLoss"
+      }
+     }
+    }
+   ],
+   "out": "1.1\nTrue\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "DataLoader": {
+     "r": "DataLoader",
+     "t": "class"
+    },
+    "TensorDataset": {
+     "r": "TensorDataset",
+     "t": "class"
+    },
+    "make_shapes": {
+     "r": "make_shapes",
+     "t": "function"
+    },
+    "SHAPES": {
+     "r": "('circle', 'square', 'triangle')",
+     "t": "tuple",
+     "items": [
+      "'circle'",
+      "'square'",
+      "'triangle'"
+     ]
+    },
+    "x_train": {
+     "r": "array([[[[0.0000000e+00, 0.0000000e+00, 0.0000000e+00, ...,…",
+     "t": "ndarray"
+    },
+    "y_train": {
+     "r": "array([1, 1, 2, 2, 0, 0, 2, 2, 0, 0, 2, 1, 0, 2, 0, 1, 1, 1…",
+     "t": "ndarray",
+     "items": [
+      "1",
+      "1",
+      "2",
+      "2",
+      "0",
+      "0",
+      "2",
+      "2",
+      "0",
+      "0",
+      "2",
+      "1",
+      "…"
+     ]
+    },
+    "x_test": {
+     "r": "tensor([[[[0.0000e+00, 4.2895e-02, 0.0000e+00, ..., 0.0000e…",
+     "t": "Tensor"
+    },
+    "y_test": {
+     "r": "tensor([2, 0, 0, 0, 1, 2, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 1, …",
+     "t": "Tensor"
+    },
+    "train_set": {
+     "r": "TensorDataset",
+     "t": "TensorDataset",
+     "items": [
+      "tensors: (tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 0.0000…"
+     ],
+     "ref": 1
+    },
+    "loader": {
+     "r": "DataLoader",
+     "t": "DataLoader",
+     "items": [
+      "dataset: TensorDataset",
+      "num_workers: 0",
+      "prefetch_factor: None",
+      "pin_memory: False",
+      "pin_memory_device: ''",
+      "timeout: 0",
+      "worker_init_fn: None",
+      "_DataLoader__multiprocessing_context: None",
+      "in_order: True",
+      "_dataset_kind: 0",
+      "batch_size: 32",
+      "drop_last: False"
+     ],
+     "ref": 2
+    },
+    "images": {
+     "r": "tensor([[[[0.0000e+00, 0.0000e+00, 0.0000e+00, ..., 1.2873e…",
+     "t": "Tensor"
+    },
+    "labels": {
+     "r": "tensor([0, 1, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 2, 0, 1, 1, 1, …",
+     "t": "Tensor"
+    }
+   }
+  }
+ ]
+}

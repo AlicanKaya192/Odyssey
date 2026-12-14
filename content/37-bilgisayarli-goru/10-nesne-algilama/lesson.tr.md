@@ -235,6 +235,10 @@ print(iou(truth, [30, 30, 40, 40]))
 0.0
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: iou -->
+
 - Ortak bölge, iki kutunun sol üst köşelerinin **büyüğü** ile sağ alt
   köşelerinin **küçüğü** arasında kalan kutu. Kutular değmiyorsa bu kutunun
   genişliği eksi çıkar; `max(0, ...)` onu sıfıra indiriyor.

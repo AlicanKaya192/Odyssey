@@ -35,6 +35,10 @@ torch.Size([500, 1, 32, 32]) torch.Size([500, 32, 32]) torch.int64
 [0.897, 0.041, 0.037, 0.026]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: maske -->
+
 - The image is `(500, 1, 32, 32)`, the mask `(500, 32, 32)`: no channel, one
   class number per pixel. The type is `int64` because the loss function
   expects class numbers that way.

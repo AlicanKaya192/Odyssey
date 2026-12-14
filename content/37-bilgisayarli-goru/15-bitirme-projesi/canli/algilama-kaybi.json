@@ -1,0 +1,2219 @@
+{
+ "setup": [
+  "import torch",
+  "import torch.nn.functional as F",
+  "from torch import nn",
+  "from torchvision.ops import batched_nms, box_iou",
+  "from dl_data import make_scenes, SHAPES",
+  "",
+  "S, SIZE, C = 4, 32, 3",
+  "CELL = SIZE / S",
+  "images, boxes, masks = make_scenes(600, size=SIZE, seed=7)",
+  "",
+  "",
+  "def encode(scene):",
+  "    target = torch.zeros(S, S, 5 + C)",
+  "    lost = 0",
+  "    for x1, y1, x2, y2, label in scene:",
+  "        cx, cy = (x1 + x2) / 2, (y1 + y2) / 2",
+  "        row, col = int(cy // CELL), int(cx // CELL)",
+  "        if target[row, col, 0] == 1:",
+  "            lost += 1",
+  "        target[row, col] = 0",
+  "        target[row, col, 0] = 1",
+  "        target[row, col, 1:3] = torch.tensor([cx / CELL - col, cy / CELL - row])",
+  "        target[row, col, 3:5] = torch.tensor([(x2 - x1) / SIZE, (y2 - y1) / SIZE])",
+  "        target[row, col, 5 + label] = 1",
+  "    return target, lost",
+  "",
+  "",
+  "encoded = [encode(scene) for scene in boxes]",
+  "x = torch.tensor(images)",
+  "y = torch.stack([target for target, lost in encoded])",
+  "x_train, y_train, x_test, y_test = x[:500], y[:500], x[500:], y[500:]",
+  "def make_model():",
+  "    torch.manual_seed(0)",
+  "    return nn.Sequential(",
+  "        nn.Conv2d(1, 16, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),",
+  "        nn.Conv2d(16, 32, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),",
+  "        nn.Conv2d(32, 32, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),",
+  "        nn.Conv2d(32, 5 + C, 1),",
+  "    )",
+  "",
+  "",
+  "model = make_model()"
+ ],
+ "paths": [
+  "37-bilgisayarli-goru/15-bitirme-projesi/exercises/objectness-loss"
+ ],
+ "code": [
+  "def detection_loss(output, target):",
+  "    output = output.permute(0, 2, 3, 1)",
+  "    has_object = target[..., 0] == 1",
+  "    objectness = F.binary_cross_entropy_with_logits(output[..., 0], target[..., 0])",
+  "    box_pred = torch.sigmoid(output[..., 1:5][has_object])",
+  "    box = F.mse_loss(box_pred, target[..., 1:5][has_object])",
+  "    labels = target[..., 5:][has_object].argmax(dim=1)",
+  "    label = F.cross_entropy(output[..., 5:][has_object], labels)",
+  "    return objectness + 5 * box + label",
+  "",
+  "",
+  "print(int(y_train[:32, ..., 0].sum().item()), 32 * S * S)",
+  "print(round(detection_loss(model(x_train[:32]), y_train[:32]).item(), 1))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`detection_loss` fonksiyonu tanımlanır: algılayıcının toplam kaybını hesaplayacak.",
+    "en": "The `detection_loss` function is defined: it will compute the total loss of the detector."
+   },
+   "why": {
+    "tr": "Her hücrenin sekiz sayısı üç soruya cevap verir: nesne var mı, kutu nerede, sınıf ne. Her soru kendi kaybıyla ölçülür, sonra kayıplar toplanır. Hazırlıkta sahneler, hedefler (`y_train`) ve eğitilmemiş `model` hazır.",
+    "en": "Each cell's eight numbers answer three questions: is there an object, where is the box, which class. Each question is measured with its own loss, then the losses are added. In the setup the scenes, the targets (`y_train`) and the untrained `model` are ready."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "İlk 32 sahnede 512 hücre var, nesne yalnızca 52'sinde: ekrana `52 512` yazılır.",
+    "en": "The first 32 scenes have 512 cells and only 52 of them hold an object: `52 512` is printed."
+   },
+   "why": {
+    "tr": "Hücrelerin çoğu boş. Kutu ve sınıf kaybı yalnızca bu nesneli hücrelerden hesaplanacak.",
+    "en": "Most cells are empty. The box and class losses will be computed only from the cells that hold an object."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "52 512",
+     "256 512",
+     "512 512"
+    ],
+    "q": {
+     "tr": "Her sahne 4 × 4 = 16 hücreli ve en çok üç nesne içeriyor. 32 sahnede 512 hücre var. `print` kaç nesneli hücre yazar?",
+     "en": "Each scene has 4 by 4 = 16 cells and at most three objects. 32 scenes have 512 cells. How many cells with an object does `print` show?"
+    },
+    "explain": {
+     "tr": "Sahne başına en çok 3 nesne var, 32 sahnede en çok 96 nesneli hücre olabilir. Yani 256 ya da 512 olamaz; gerçek sayı 52.",
+     "en": "There are at most 3 objects per scene, so 32 scenes can have at most 96 cells with an object. So 256 or 512 are impossible; the real number is 52."
+    }
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`detection_loss(model(x_train[:32]), y_train[:32])` çağrılır: `output` ağın ham çıktısı, `target` doğru cevap olur.",
+    "en": "`detection_loss(model(x_train[:32]), y_train[:32])` is called: `output` is the raw output of the network and `target` is the correct answer."
+   },
+   "why": {
+    "tr": "Ağ henüz eğitilmedi; çıktısı anlamsız. Kayıp bu yüzden büyük çıkacak.",
+    "en": "The network has not been trained yet, so its output is meaningless. That is why the loss will come out large."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`output.permute(0, 2, 3, 1)` boyutların yerini değiştirir: sekiz sayı sona gider.",
+    "en": "`output.permute(0, 2, 3, 1)` changes the order of the dimensions: the eight numbers go to the end."
+   },
+   "why": {
+    "tr": "Ağ `(yığın, 8, 4, 4)` verir, hedef `(yığın, 4, 4, 8)`. İkisini aynı sıraya getirince `output[..., 0]` her hücrenin ilk sayısını verir.",
+    "en": "The network gives `(batch, 8, 4, 4)` and the target is `(batch, 4, 4, 8)`. With both in the same order, `output[..., 0]` gives the first number of every cell."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`has_object` nesnesi olan hücreleri `True`, öbürlerini `False` gösteren bir maske olur.",
+    "en": "`has_object` becomes a mask that shows `True` for cells with an object and `False` for the others."
+   },
+   "why": {
+    "tr": "Hedefin ilk sayısı (nesnellik) 1 ise o hücrede nesne var.",
+    "en": "If the first number of the target (objectness) is 1, the cell holds an object."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`objectness` nesne var mı sorusunun kaybı olur: 0.7295.",
+    "en": "`objectness` becomes the loss of the question \"is there an object\": 0.7295."
+   },
+   "why": {
+    "tr": "`binary_cross_entropy_with_logits` evet/hayır soruları için hatayı ölçer. Bütün 512 hücreye bakılır, boşlar da dahil: \"burada nesne yok\" demeyi de öğrenmek gerek.",
+    "en": "`binary_cross_entropy_with_logits` measures the error for yes/no questions. All 512 cells are looked at, empty ones included: the network must also learn to say \"no object here\"."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`box_pred` yalnızca nesnesi olan hücrelerin kutu tahminlerini alır ve `sigmoid`'den geçirir.",
+    "en": "`box_pred` takes the box predictions of the cells with an object only and passes them through `sigmoid`."
+   },
+   "why": {
+    "tr": "`sigmoid` her sayıyı 0 ile 1 arasına sıkıştırır; hedefteki kutu sayıları da 0-1 arası. `[has_object]` boş hücreleri dışarıda bırakır.",
+    "en": "`sigmoid` squeezes every number between 0 and 1; the box numbers in the target are also between 0 and 1. `[has_object]` leaves the empty cells out."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`box` kutu kaybı olur: 0.0678.",
+    "en": "`box` becomes the box loss: 0.0678."
+   },
+   "why": {
+    "tr": "`mse_loss` tahmin ile doğru arasındaki farkların karesinin ortalamasıdır. Nesnesi olmayan hücrenin kutusu anlamsız, ona ceza verilmez.",
+    "en": "`mse_loss` is the average of the squared differences between the prediction and the truth. The box of a cell without an object means nothing, so it is not punished."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`labels` nesnesi olan hücrelerin doğru sınıf numaraları olur.",
+    "en": "`labels` becomes the correct class numbers of the cells with an object."
+   },
+   "why": {
+    "tr": "Hedefte sınıf tek-sıcak (one-hot) yazılı: 1'in yeri sınıfın numarası. `argmax` bu yeri bulur.",
+    "en": "In the target the class is written one-hot: the place of the 1 is the number of the class. `argmax` finds that place."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`label` sınıf kaybı olur: 1.0934.",
+    "en": "`label` becomes the class loss: 1.0934."
+   },
+   "why": {
+    "tr": "`cross_entropy` doğru sınıfa verilen olasılık düşükse büyük ceza verir. Yine yalnızca nesneli hücreler sayılır. Üç sınıfta hiçbir şey bilmeyen ağın kaybı yaklaşık 1,1'dir; burada da öyle.",
+    "en": "`cross_entropy` gives a large penalty when the probability given to the correct class is low. Again only the cells with an object count. A network that knows nothing about three classes has a loss of about 1.1, and so does this one."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`return` satırına gelinir: üç kayıp toplanacak.",
+    "en": "The `return` line is reached: the three losses will be added."
+   },
+   "why": {
+    "tr": "Kutu kaybı 5 ile çarpılır: değerleri küçük (0-1 arası sayıların kare farkları), çarpılmazsa öbür ikisinin yanında kaybolur.",
+    "en": "The box loss is multiplied by 5: its values are small (squared differences of numbers between 0 and 1) and without the factor it would vanish next to the other two."
+   }
+  },
+  {
+   "line": 9,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon `0.7295 + 5 × 0.0678 + 1.0934 ≈ 2.16` verir; ekrana `2.2` yazılır.",
+    "en": "The function gives `0.7295 + 5 × 0.0678 + 1.0934 ≈ 2.16`; `2.2` is printed."
+   },
+   "why": {
+    "tr": "Eğitilmemiş ağda toplam kayıp 2,2. Sonraki adımda eğitim bu sayıyı düşürecek.",
+    "en": "The total loss of the untrained network is 2.2. In the next step, training will lower this number."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "2.2",
+     "1.9"
+    ],
+    "q": {
+     "tr": "Kayıplar: nesnellik 0.73, kutu 0.07, sınıf 1.09. Kutu kaybı 5 ile çarpılıp üçü toplanıyor. `print` ne yazar?",
+     "en": "The losses are: objectness 0.73, box 0.07, class 1.09. The box loss is multiplied by 5 and the three are added. What does `print` show?"
+    },
+    "explain": {
+     "tr": "0.73 + 5 × 0.07 + 1.09 ≈ 2.2. 5 ile çarpmayı unutursak 0.73 + 0.07 + 1.09 ≈ 1.9 çıkardı.",
+     "en": "0.73 + 5 × 0.07 + 1.09 ≈ 2.2. If we forgot to multiply by 5 we would get 0.73 + 0.07 + 1.09 ≈ 1.9."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "encoded": {
+       "r": "[(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,…",
+       "t": "list",
+       "items": [
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "…"
+       ],
+       "ref": 2
+      },
+      "x": {
+       "r": "tensor([[[[0.0000e+00, 3.4765e-02, 0.0000e+00, ..., 3.8070e…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0348, 0.0000, ..., 0.0038, 0.0679, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[1.4283e-02, 0.0000e+00, 1.3031e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "detection_loss": {
+       "r": "detection_loss",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "encoded": {
+       "r": "[(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,…",
+       "t": "list",
+       "items": [
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "…"
+       ],
+       "ref": 2
+      },
+      "x": {
+       "r": "tensor([[[[0.0000e+00, 3.4765e-02, 0.0000e+00, ..., 3.8070e…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0348, 0.0000, ..., 0.0038, 0.0679, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[1.4283e-02, 0.0000e+00, 1.3031e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "detection_loss": {
+       "r": "detection_loss",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "52 512\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "encoded": {
+       "r": "[(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,…",
+       "t": "list",
+       "items": [
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "…"
+       ],
+       "ref": 2
+      },
+      "x": {
+       "r": "tensor([[[[0.0000e+00, 3.4765e-02, 0.0000e+00, ..., 3.8070e…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0348, 0.0000, ..., 0.0038, 0.0679, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[1.4283e-02, 0.0000e+00, 1.3031e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "detection_loss": {
+       "r": "detection_loss",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "detection_loss",
+     "vars": {
+      "output": {
+       "r": "tensor([[[[ 9.2125e-02, 9.8587e-02, 9.2006e-02, 7.6690e-02]…",
+       "t": "Tensor"
+      },
+      "target": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "52 512\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "encoded": {
+       "r": "[(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,…",
+       "t": "list",
+       "items": [
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "…"
+       ],
+       "ref": 2
+      },
+      "x": {
+       "r": "tensor([[[[0.0000e+00, 3.4765e-02, 0.0000e+00, ..., 3.8070e…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0348, 0.0000, ..., 0.0038, 0.0679, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[1.4283e-02, 0.0000e+00, 1.3031e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "detection_loss": {
+       "r": "detection_loss",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "detection_loss",
+     "vars": {
+      "output": {
+       "r": "tensor([[[[ 9.2125e-02, 7.5520e-02, -8.2992e-02, ..., 2.425…",
+       "t": "Tensor"
+      },
+      "target": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "52 512\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "encoded": {
+       "r": "[(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,…",
+       "t": "list",
+       "items": [
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "…"
+       ],
+       "ref": 2
+      },
+      "x": {
+       "r": "tensor([[[[0.0000e+00, 3.4765e-02, 0.0000e+00, ..., 3.8070e…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0348, 0.0000, ..., 0.0038, 0.0679, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[1.4283e-02, 0.0000e+00, 1.3031e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "detection_loss": {
+       "r": "detection_loss",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "detection_loss",
+     "vars": {
+      "output": {
+       "r": "tensor([[[[ 9.2125e-02, 7.5520e-02, -8.2992e-02, ..., 2.425…",
+       "t": "Tensor"
+      },
+      "target": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "has_object": {
+       "r": "tensor([[[False, False, False, False], [False, True, True, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "52 512\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "encoded": {
+       "r": "[(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,…",
+       "t": "list",
+       "items": [
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "…"
+       ],
+       "ref": 2
+      },
+      "x": {
+       "r": "tensor([[[[0.0000e+00, 3.4765e-02, 0.0000e+00, ..., 3.8070e…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0348, 0.0000, ..., 0.0038, 0.0679, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[1.4283e-02, 0.0000e+00, 1.3031e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "detection_loss": {
+       "r": "detection_loss",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "detection_loss",
+     "vars": {
+      "output": {
+       "r": "tensor([[[[ 9.2125e-02, 7.5520e-02, -8.2992e-02, ..., 2.425…",
+       "t": "Tensor"
+      },
+      "target": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "has_object": {
+       "r": "tensor([[[False, False, False, False], [False, True, True, …",
+       "t": "Tensor"
+      },
+      "objectness": {
+       "r": "tensor(0.7295, grad_fn=<BinaryCrossEntropyWithLogitsBackwar…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "52 512\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "encoded": {
+       "r": "[(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,…",
+       "t": "list",
+       "items": [
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "…"
+       ],
+       "ref": 2
+      },
+      "x": {
+       "r": "tensor([[[[0.0000e+00, 3.4765e-02, 0.0000e+00, ..., 3.8070e…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0348, 0.0000, ..., 0.0038, 0.0679, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[1.4283e-02, 0.0000e+00, 1.3031e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "detection_loss": {
+       "r": "detection_loss",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "detection_loss",
+     "vars": {
+      "output": {
+       "r": "tensor([[[[ 9.2125e-02, 7.5520e-02, -8.2992e-02, ..., 2.425…",
+       "t": "Tensor"
+      },
+      "target": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "has_object": {
+       "r": "tensor([[[False, False, False, False], [False, True, True, …",
+       "t": "Tensor"
+      },
+      "objectness": {
+       "r": "tensor(0.7295, grad_fn=<BinaryCrossEntropyWithLogitsBackwar…",
+       "t": "Tensor"
+      },
+      "box_pred": {
+       "r": "tensor([[0.5163, 0.4847, 0.4571, 0.4982], [0.5148, 0.4822, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "52 512\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "encoded": {
+       "r": "[(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,…",
+       "t": "list",
+       "items": [
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "…"
+       ],
+       "ref": 2
+      },
+      "x": {
+       "r": "tensor([[[[0.0000e+00, 3.4765e-02, 0.0000e+00, ..., 3.8070e…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0348, 0.0000, ..., 0.0038, 0.0679, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[1.4283e-02, 0.0000e+00, 1.3031e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "detection_loss": {
+       "r": "detection_loss",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "detection_loss",
+     "vars": {
+      "output": {
+       "r": "tensor([[[[ 9.2125e-02, 7.5520e-02, -8.2992e-02, ..., 2.425…",
+       "t": "Tensor"
+      },
+      "target": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "has_object": {
+       "r": "tensor([[[False, False, False, False], [False, True, True, …",
+       "t": "Tensor"
+      },
+      "objectness": {
+       "r": "tensor(0.7295, grad_fn=<BinaryCrossEntropyWithLogitsBackwar…",
+       "t": "Tensor"
+      },
+      "box_pred": {
+       "r": "tensor([[0.5163, 0.4847, 0.4571, 0.4982], [0.5148, 0.4822, …",
+       "t": "Tensor"
+      },
+      "box": {
+       "r": "tensor(0.0678, grad_fn=<MseLossBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "52 512\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "encoded": {
+       "r": "[(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,…",
+       "t": "list",
+       "items": [
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "…"
+       ],
+       "ref": 2
+      },
+      "x": {
+       "r": "tensor([[[[0.0000e+00, 3.4765e-02, 0.0000e+00, ..., 3.8070e…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0348, 0.0000, ..., 0.0038, 0.0679, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[1.4283e-02, 0.0000e+00, 1.3031e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "detection_loss": {
+       "r": "detection_loss",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "detection_loss",
+     "vars": {
+      "output": {
+       "r": "tensor([[[[ 9.2125e-02, 7.5520e-02, -8.2992e-02, ..., 2.425…",
+       "t": "Tensor"
+      },
+      "target": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "has_object": {
+       "r": "tensor([[[False, False, False, False], [False, True, True, …",
+       "t": "Tensor"
+      },
+      "objectness": {
+       "r": "tensor(0.7295, grad_fn=<BinaryCrossEntropyWithLogitsBackwar…",
+       "t": "Tensor"
+      },
+      "box_pred": {
+       "r": "tensor([[0.5163, 0.4847, 0.4571, 0.4982], [0.5148, 0.4822, …",
+       "t": "Tensor"
+      },
+      "box": {
+       "r": "tensor(0.0678, grad_fn=<MseLossBackward0>)",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([2, 1, 0, 1, 1, 2, 2, 2, 0, 0, 0, 2, 0, 1, 2, 1, 2, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "52 512\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "encoded": {
+       "r": "[(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,…",
+       "t": "list",
+       "items": [
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "…"
+       ],
+       "ref": 2
+      },
+      "x": {
+       "r": "tensor([[[[0.0000e+00, 3.4765e-02, 0.0000e+00, ..., 3.8070e…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0348, 0.0000, ..., 0.0038, 0.0679, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[1.4283e-02, 0.0000e+00, 1.3031e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "detection_loss": {
+       "r": "detection_loss",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "detection_loss",
+     "vars": {
+      "output": {
+       "r": "tensor([[[[ 9.2125e-02, 7.5520e-02, -8.2992e-02, ..., 2.425…",
+       "t": "Tensor"
+      },
+      "target": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "has_object": {
+       "r": "tensor([[[False, False, False, False], [False, True, True, …",
+       "t": "Tensor"
+      },
+      "objectness": {
+       "r": "tensor(0.7295, grad_fn=<BinaryCrossEntropyWithLogitsBackwar…",
+       "t": "Tensor"
+      },
+      "box_pred": {
+       "r": "tensor([[0.5163, 0.4847, 0.4571, 0.4982], [0.5148, 0.4822, …",
+       "t": "Tensor"
+      },
+      "box": {
+       "r": "tensor(0.0678, grad_fn=<MseLossBackward0>)",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([2, 1, 0, 1, 1, 2, 2, 2, 0, 0, 0, 2, 0, 1, 2, 1, 2, …",
+       "t": "Tensor"
+      },
+      "label": {
+       "r": "tensor(1.0934, grad_fn=<NllLossBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "52 512\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "encoded": {
+       "r": "[(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,…",
+       "t": "list",
+       "items": [
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "…"
+       ],
+       "ref": 2
+      },
+      "x": {
+       "r": "tensor([[[[0.0000e+00, 3.4765e-02, 0.0000e+00, ..., 3.8070e…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0348, 0.0000, ..., 0.0038, 0.0679, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[1.4283e-02, 0.0000e+00, 1.3031e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "detection_loss": {
+       "r": "detection_loss",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "detection_loss",
+     "vars": {
+      "output": {
+       "r": "tensor([[[[ 9.2125e-02, 7.5520e-02, -8.2992e-02, ..., 2.425…",
+       "t": "Tensor"
+      },
+      "target": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "has_object": {
+       "r": "tensor([[[False, False, False, False], [False, True, True, …",
+       "t": "Tensor"
+      },
+      "objectness": {
+       "r": "tensor(0.7295, grad_fn=<BinaryCrossEntropyWithLogitsBackwar…",
+       "t": "Tensor"
+      },
+      "box_pred": {
+       "r": "tensor([[0.5163, 0.4847, 0.4571, 0.4982], [0.5148, 0.4822, …",
+       "t": "Tensor"
+      },
+      "box": {
+       "r": "tensor(0.0678, grad_fn=<MseLossBackward0>)",
+       "t": "Tensor"
+      },
+      "labels": {
+       "r": "tensor([2, 1, 0, 1, 1, 2, 2, 2, 0, 0, 0, 2, 0, 1, 2, 1, 2, …",
+       "t": "Tensor"
+      },
+      "label": {
+       "r": "tensor(1.0934, grad_fn=<NllLossBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "52 512\n"
+  },
+  {
+   "line": 9,
+   "kind": "return",
+   "value": "tensor(2.1618, grad_fn=<AddBackward0>)",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "batched_nms": {
+       "r": "batched_nms",
+       "t": "function"
+      },
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "make_scenes": {
+       "r": "make_scenes",
+       "t": "function"
+      },
+      "SHAPES": {
+       "r": "('circle', 'square', 'triangle')",
+       "t": "tuple",
+       "items": [
+        "'circle'",
+        "'square'",
+        "'triangle'"
+       ]
+      },
+      "S": {
+       "r": "4",
+       "t": "int"
+      },
+      "SIZE": {
+       "r": "32",
+       "t": "int"
+      },
+      "C": {
+       "r": "3",
+       "t": "int"
+      },
+      "CELL": {
+       "r": "8.0",
+       "t": "float"
+      },
+      "images": {
+       "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+       "t": "ndarray"
+      },
+      "boxes": {
+       "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+       "t": "list",
+       "items": [
+        "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+        "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+        "[[14, 13, 23, 22, 2]]",
+        "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+        "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+        "[[20, 20, 27, 27, 2]]",
+        "[[17, 5, 28, 17, 0]]",
+        "[[9, 25, 14, 31, 1]]",
+        "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+        "[[17, 15, 24, 23, 1]]",
+        "[[16, 18, 25, 27, 2]]",
+        "[[5, 18, 14, 27, 1]]",
+        "…"
+       ],
+       "ref": 1
+      },
+      "masks": {
+       "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+       "t": "ndarray"
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "encoded": {
+       "r": "[(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,…",
+       "t": "list",
+       "items": [
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+        "…"
+       ],
+       "ref": 2
+      },
+      "x": {
+       "r": "tensor([[[[0.0000e+00, 3.4765e-02, 0.0000e+00, ..., 3.8070e…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_train": {
+       "r": "tensor([[[[0.0000, 0.0348, 0.0000, ..., 0.0038, 0.0679, 0.0…",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[[1.4283e-02, 0.0000e+00, 1.3031e-02, ..., 0.0000e…",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+       "t": "Tensor"
+      },
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+       "t": "Sequential"
+      },
+      "detection_loss": {
+       "r": "detection_loss",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "52 512\n2.2\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "batched_nms": {
+     "r": "batched_nms",
+     "t": "function"
+    },
+    "box_iou": {
+     "r": "box_iou",
+     "t": "function"
+    },
+    "make_scenes": {
+     "r": "make_scenes",
+     "t": "function"
+    },
+    "SHAPES": {
+     "r": "('circle', 'square', 'triangle')",
+     "t": "tuple",
+     "items": [
+      "'circle'",
+      "'square'",
+      "'triangle'"
+     ]
+    },
+    "S": {
+     "r": "4",
+     "t": "int"
+    },
+    "SIZE": {
+     "r": "32",
+     "t": "int"
+    },
+    "C": {
+     "r": "3",
+     "t": "int"
+    },
+    "CELL": {
+     "r": "8.0",
+     "t": "float"
+    },
+    "images": {
+     "r": "array([[[[0.00000000e+00, 3.47651616e-02, 0.00000000e+00, .…",
+     "t": "ndarray"
+    },
+    "boxes": {
+     "r": "[[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2…",
+     "t": "list",
+     "items": [
+      "[[17, 7, 26, 16, 1], [21, 20, 27, 27, 0], [8, 7, 15, 15, 2]]",
+      "[[17, 7, 25, 16, 1], [11, 19, 18, 26, 1], [16, 13, 26, 22, …",
+      "[[14, 13, 23, 22, 2]]",
+      "[[6, 6, 16, 16, 2], [6, 8, 14, 15, 2]]",
+      "[[2, 16, 12, 26, 0], [18, 2, 29, 13, 0], [3, 9, 12, 18, 0]]",
+      "[[20, 20, 27, 27, 2]]",
+      "[[17, 5, 28, 17, 0]]",
+      "[[9, 25, 14, 31, 1]]",
+      "[[14, 13, 25, 24, 2], [16, 15, 26, 25, 2]]",
+      "[[17, 15, 24, 23, 1]]",
+      "[[16, 18, 25, 27, 2]]",
+      "[[5, 18, 14, 27, 1]]",
+      "…"
+     ],
+     "ref": 1
+    },
+    "masks": {
+     "r": "array([[[0, 0, 0, ..., 0, 0, 0], [0, 0, 0, ..., 0, 0, 0], […",
+     "t": "ndarray"
+    },
+    "encode": {
+     "r": "encode",
+     "t": "function"
+    },
+    "encoded": {
+     "r": "[(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000,…",
+     "t": "list",
+     "items": [
+      "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+      "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+      "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+      "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+      "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+      "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+      "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+      "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+      "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+      "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+      "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+      "(tensor([[[0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, …",
+      "…"
+     ],
+     "ref": 2
+    },
+    "x": {
+     "r": "tensor([[[[0.0000e+00, 3.4765e-02, 0.0000e+00, ..., 3.8070e…",
+     "t": "Tensor"
+    },
+    "y": {
+     "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+     "t": "Tensor"
+    },
+    "x_train": {
+     "r": "tensor([[[[0.0000, 0.0348, 0.0000, ..., 0.0038, 0.0679, 0.0…",
+     "t": "Tensor"
+    },
+    "y_train": {
+     "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+     "t": "Tensor"
+    },
+    "x_test": {
+     "r": "tensor([[[[1.4283e-02, 0.0000e+00, 1.3031e-02, ..., 0.0000e…",
+     "t": "Tensor"
+    },
+    "y_test": {
+     "r": "tensor([[[[0.0000, 0.0000, 0.0000, ..., 0.0000, 0.0000, 0.0…",
+     "t": "Tensor"
+    },
+    "make_model": {
+     "r": "make_model",
+     "t": "function"
+    },
+    "model": {
+     "r": "Sequential( (0): Conv2d(1, 16, kernel_size=(3, 3), stride=(…",
+     "t": "Sequential"
+    }
+   }
+  }
+ ]
+}

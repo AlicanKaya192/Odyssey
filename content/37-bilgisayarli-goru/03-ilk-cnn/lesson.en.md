@@ -77,6 +77,10 @@ print(accuracy(model, x_test, y_test) < 0.5)
 True
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kayip -->
+
 - The network's output is one score (logit) per class. `CrossEntropyLoss`
   turns these scores into probabilities and takes minus the log of the right
   class's probability. With three classes, a network that knows nothing has a

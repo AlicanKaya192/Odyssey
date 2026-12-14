@@ -85,6 +85,10 @@ print(torch.equal(a, b), torch.equal(a, c))
 True False
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tohum -->
+
 Eight different augmented versions of the same picture:
 
 <figure class="fig">

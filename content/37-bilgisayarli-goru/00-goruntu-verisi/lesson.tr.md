@@ -163,6 +163,10 @@ torch.Size([3, 4, 6]) torch.uint8
 [0, 0, 0, 255, 255, 255]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: rgb -->
+
 - 4 satır, 6 sütunluk bir resim kurduk: sol yarısı kırmızı, sağ yarısı mavi.
 - **Dikkat:** Pillow'un `size` değeri `(genişlik, yükseklik)` sırasında:
   `(6, 4)`. NumPy'nin `shape`'i ise `(4, 6, 3)`. İki kütüphane aynı resmi

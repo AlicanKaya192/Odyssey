@@ -236,6 +236,10 @@ print(iou(truth, [30, 30, 40, 40]))
 0.0
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: iou -->
+
 - The common region is the box between the **larger** of the two top-left
   corners and the **smaller** of the two bottom-right corners. If the boxes do
   not touch, this box's width comes out negative; `max(0, ...)` brings it to

@@ -1,0 +1,1404 @@
+{
+ "setup": [
+  "import torch",
+  "from torchvision.ops import box_iou, nms",
+  "",
+  "boxes = torch.tensor([",
+  "    [10.0, 10, 20, 20],",
+  "    [11, 11, 21, 21],",
+  "    [9, 10, 19, 21],",
+  "    [30, 30, 40, 40],",
+  "    [31, 29, 41, 39],",
+  "])",
+  "scores = torch.tensor([0.9, 0.8, 0.7, 0.85, 0.6])"
+ ],
+ "code": [
+  "def my_nms(boxes, scores, threshold):",
+  "    order = scores.argsort(descending=True).tolist()",
+  "    keep = []",
+  "    while order:",
+  "        best = order.pop(0)",
+  "        keep.append(best)",
+  "        ious = box_iou(boxes[best:best + 1], boxes[order])[0] if order else []",
+  "        order = [i for i, value in zip(order, ious) if value <= threshold]",
+  "    return keep",
+  "",
+  "",
+  "print(my_nms(boxes, scores, 0.5))",
+  "print(nms(boxes, scores, 0.5).tolist())"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`my_nms` fonksiyonu tanımlanır: kutuları puana göre ayıklayacak.",
+    "en": "The `my_nms` function is defined: it will thin out the boxes according to their scores."
+   },
+   "why": {
+    "tr": "Fikir: en güvenli kutuyu tut, ona çok benzeyen (IoU'su büyük) kutuları at, kalanlarla tekrarla. Önceden `boxes` (5 kutu) ve `scores` (güven puanları) hazır.",
+    "en": "The idea: keep the most confident box, throw away the boxes that look too much like it (large IoU) and repeat with the rest. `boxes` (5 boxes) and `scores` (confidence scores) are ready beforehand."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`my_nms(boxes, scores, 0.5)` çağrılır: `threshold` (eşik) 0.5 olur.",
+    "en": "`my_nms(boxes, scores, 0.5)` is called: `threshold` is 0.5."
+   },
+   "why": {
+    "tr": "Eşik, \"bu kadar örtüşen kutu aynı nesnedir\" sınırı: IoU 0.5'ten büyükse kutu atılır.",
+    "en": "The threshold is the limit for \"boxes that overlap this much are the same object\": a box is thrown away if its IoU is above 0.5."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`order` kutu numaralarını puanı büyükten küçüğe sıralar: `[0, 3, 1, 2, 4]`.",
+    "en": "`order` lists the box numbers from the highest score to the lowest: `[0, 3, 1, 2, 4]`."
+   },
+   "why": {
+    "tr": "Puanlar 0.9, 0.85, 0.8, 0.7, 0.6 olduğu için sıra bu: 0. kutu en güvenli, 4. kutu en az.",
+    "en": "The scores are 0.9, 0.85, 0.8, 0.7 and 0.6, so this is the order: box 0 is the most confident and box 4 the least."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`keep` boş bir liste olur.",
+    "en": "`keep` becomes an empty list."
+   },
+   "why": {
+    "tr": "Tutulacak kutuların numaraları buraya eklenecek.",
+    "en": "The numbers of the boxes we keep will be added here."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`while order` döngüsü başlar: sırada kutu var, o yüzden devam edilir.",
+    "en": "The `while order` loop starts: there are boxes in line, so it goes on."
+   },
+   "why": {
+    "tr": "Boş olmayan liste `while` için \"doğru\" sayılır. Liste boşalınca döngü biter.",
+    "en": "A list that is not empty counts as \"true\" for `while`. When the list is empty, the loop ends."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`best` 0 olur: `pop(0)` sıranın başındaki kutuyu listeden çıkarıp verir.",
+    "en": "`best` becomes 0: `pop(0)` takes the box at the front of the line out of the list and gives it."
+   },
+   "why": {
+    "tr": "Sırada en büyük puanlı kutu 0. `order` artık `[3, 1, 2, 4]`.",
+    "en": "The box with the biggest score is box 0. `order` is now `[3, 1, 2, 4]`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`keep` `[0]` olur.",
+    "en": "`keep` becomes `[0]`."
+   },
+   "why": {
+    "tr": "0. kutu tutuldu: en güvenli kutu her zaman kalır.",
+    "en": "Box 0 is kept: the most confident box always stays."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`ious` 0. kutunun kalan dört kutuyla IoU'sunu tutar: `[0, 0.68, 0.75, 0]`.",
+    "en": "`ious` holds the IoU of box 0 with each of the four remaining boxes: `[0, 0.68, 0.75, 0]`."
+   },
+   "why": {
+    "tr": "Sıra `order` ile aynı: 3. kutu 0, 1. kutu 0.68, 2. kutu 0.75, 4. kutu 0. Yani 1 ve 2, 0. kutuyla aynı nesneyi gösteriyor.",
+    "en": "The order is the same as `order`: box 3 gives 0, box 1 gives 0.68, box 2 gives 0.75 and box 4 gives 0. So boxes 1 and 2 point at the same object as box 0."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`order` yeniden kurulur: IoU'su eşiğe (0.5) eşit ya da küçük olanlar kalır: `[3, 4]`.",
+    "en": "`order` is built again: only the boxes with an IoU equal to or below the threshold (0.5) stay: `[3, 4]`."
+   },
+   "why": {
+    "tr": "1 ve 2 (IoU 0.68 ve 0.75) 0. kutunun kopyası sayılıp atıldı. 3 ve 4 başka nesnede, onlara dokunulmadı.",
+    "en": "Boxes 1 and 2 (IoU 0.68 and 0.75) were counted as copies of box 0 and thrown away. Boxes 3 and 4 are on another object and were left alone."
+   },
+   "ask": {
+    "type": "value",
+    "var": "order",
+    "choices": [
+     "[3, 4]",
+     "[1, 2]",
+     "[3, 1, 2, 4]"
+    ],
+    "q": {
+     "tr": "`ious` `[0, 0.68, 0.75, 0]`, eşik 0.5, `order` `[3, 1, 2, 4]`. Bu satırdan sonra `order` ne olur?",
+     "en": "`ious` is `[0, 0.68, 0.75, 0]`, the threshold is 0.5 and `order` is `[3, 1, 2, 4]`. What is `order` after this line?"
+    },
+    "explain": {
+     "tr": "IoU değeri eşikten büyük olan kutu atılır. 0.68 ve 0.75 büyük, o yüzden 1 ve 2 gider; 0 olanlar (3 ve 4) kalır. `[1, 2]` ters yoruma, `[3, 1, 2, 4]` hiç atmamaya karşılık gelir.",
+     "en": "A box whose IoU is above the threshold is thrown away. 0.68 and 0.75 are above it, so 1 and 2 go; the ones with 0 (3 and 4) stay. `[1, 2]` is the opposite reading and `[3, 1, 2, 4]` throws nothing away."
+    }
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`while order` yine doğru: sırada iki kutu var.",
+    "en": "`while order` is true again: two boxes are in line."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`best` 3 olur; `order` `[4]` kalır.",
+    "en": "`best` becomes 3; `order` is left as `[4]`."
+   },
+   "why": {
+    "tr": "Şimdi sıranın başındaki 3. kutu, yani öteki nesnenin en güvenli kutusu.",
+    "en": "Now the box at the front is box 3, the most confident box of the other object."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`keep` `[0, 3]` olur.",
+    "en": "`keep` becomes `[0, 3]`."
+   },
+   "why": {
+    "tr": "Her nesnenin en güvenli kutusu tutuldu.",
+    "en": "The most confident box of each object has been kept."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`ious` 3. kutunun 4. kutuyla IoU'sunu tutar: `[0.68]`.",
+    "en": "`ious` holds the IoU of box 3 with box 4: `[0.68]`."
+   },
+   "why": {
+    "tr": "4. kutu 3. kutuyla çok örtüşüyor: aynı nesne.",
+    "en": "Box 4 overlaps a lot with box 3: it is the same object."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`order` boş kalır: 0.68 eşikten büyük olduğu için 4. kutu atıldı.",
+    "en": "`order` is left empty: 0.68 is above the threshold, so box 4 was thrown away."
+   },
+   "why": {
+    "tr": "Atacağımız kutu kalmadı; sıra bitti.",
+    "en": "No boxes are left in line."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`while order` yanlış olur: sıra boş, döngü biter.",
+    "en": "`while order` is false: the line is empty, so the loop ends."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`return keep` satırına gelinir.",
+    "en": "The `return keep` line is reached."
+   }
+  },
+  {
+   "line": 9,
+   "kind": "return",
+   "what": {
+    "tr": "Fonksiyon `keep` listesini geri verir: `[0, 3]`; ekrana `[0, 3]` yazılır.",
+    "en": "The function returns the `keep` list, `[0, 3]`, and `[0, 3]` is printed."
+   },
+   "why": {
+    "tr": "Beş kutudan ikisi kaldı: her nesne için bir kutu.",
+    "en": "Two of the five boxes are left: one box for each object."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[0, 3]",
+     "[0, 1, 2, 3, 4]",
+     "[0, 1, 3]"
+    ],
+    "q": {
+     "tr": "İki nesne ve beş kutu var; kutuların üçü bir nesneyi, ikisi ötekini çevreliyor. `print` hangi kutu numaralarını yazar?",
+     "en": "There are two objects and five boxes; three boxes surround one object and two the other. Which box numbers does `print` show?"
+    },
+    "explain": {
+     "tr": "Her nesnenin en güvenli kutusu kalır: birinde 0, ötekinde 3. Fazla kutular (1, 2 ve 4) atılır.",
+     "en": "The most confident box of each object stays: 0 on one and 3 on the other. The extra boxes (1, 2 and 4) are thrown away."
+    }
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "torchvision'ın hazır `nms` fonksiyonu da aynı sonucu verir: `[0, 3]`.",
+    "en": "torchvision's ready-made `nms` gives the same result: `[0, 3]`."
+   },
+   "why": {
+    "tr": "Kendi yazdığımız döngü ile kütüphane aynı kutuları tuttu. Gerçek projelerde hazır fonksiyon kullanılır, çünkü çok daha hızlıdır.",
+    "en": "Our own loop and the library kept the same boxes. In real projects the ready-made function is used because it is much faster."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "nms": {
+       "r": "nms",
+       "t": "function"
+      },
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "my_nms": {
+       "r": "my_nms",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "nms": {
+       "r": "nms",
+       "t": "function"
+      },
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "my_nms": {
+       "r": "my_nms",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "my_nms",
+     "vars": {
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "0.5",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "nms": {
+       "r": "nms",
+       "t": "function"
+      },
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "my_nms": {
+       "r": "my_nms",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "my_nms",
+     "vars": {
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "order": {
+       "r": "[0, 3, 1, 2, 4]",
+       "t": "list",
+       "items": [
+        "0",
+        "3",
+        "1",
+        "2",
+        "4"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "nms": {
+       "r": "nms",
+       "t": "function"
+      },
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "my_nms": {
+       "r": "my_nms",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "my_nms",
+     "vars": {
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "order": {
+       "r": "[0, 3, 1, 2, 4]",
+       "t": "list",
+       "items": [
+        "0",
+        "3",
+        "1",
+        "2",
+        "4"
+       ],
+       "ref": 1
+      },
+      "keep": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "nms": {
+       "r": "nms",
+       "t": "function"
+      },
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "my_nms": {
+       "r": "my_nms",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "my_nms",
+     "vars": {
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "order": {
+       "r": "[0, 3, 1, 2, 4]",
+       "t": "list",
+       "items": [
+        "0",
+        "3",
+        "1",
+        "2",
+        "4"
+       ],
+       "ref": 1
+      },
+      "keep": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "nms": {
+       "r": "nms",
+       "t": "function"
+      },
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "my_nms": {
+       "r": "my_nms",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "my_nms",
+     "vars": {
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "order": {
+       "r": "[3, 1, 2, 4]",
+       "t": "list",
+       "items": [
+        "3",
+        "1",
+        "2",
+        "4"
+       ],
+       "ref": 1
+      },
+      "keep": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      },
+      "best": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "nms": {
+       "r": "nms",
+       "t": "function"
+      },
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "my_nms": {
+       "r": "my_nms",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "my_nms",
+     "vars": {
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "order": {
+       "r": "[3, 1, 2, 4]",
+       "t": "list",
+       "items": [
+        "3",
+        "1",
+        "2",
+        "4"
+       ],
+       "ref": 1
+      },
+      "keep": {
+       "r": "[0]",
+       "t": "list",
+       "items": [
+        "0"
+       ],
+       "ref": 2
+      },
+      "best": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "nms": {
+       "r": "nms",
+       "t": "function"
+      },
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "my_nms": {
+       "r": "my_nms",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "my_nms",
+     "vars": {
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "order": {
+       "r": "[3, 1, 2, 4]",
+       "t": "list",
+       "items": [
+        "3",
+        "1",
+        "2",
+        "4"
+       ],
+       "ref": 1
+      },
+      "keep": {
+       "r": "[0]",
+       "t": "list",
+       "items": [
+        "0"
+       ],
+       "ref": 2
+      },
+      "best": {
+       "r": "0",
+       "t": "int"
+      },
+      "ious": {
+       "r": "tensor([0.0000, 0.6807, 0.7500, 0.0000])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "nms": {
+       "r": "nms",
+       "t": "function"
+      },
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "my_nms": {
+       "r": "my_nms",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "my_nms",
+     "vars": {
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "order": {
+       "r": "[3, 4]",
+       "t": "list",
+       "items": [
+        "3",
+        "4"
+       ],
+       "ref": 1
+      },
+      "keep": {
+       "r": "[0]",
+       "t": "list",
+       "items": [
+        "0"
+       ],
+       "ref": 2
+      },
+      "best": {
+       "r": "0",
+       "t": "int"
+      },
+      "ious": {
+       "r": "tensor([0.0000, 0.6807, 0.7500, 0.0000])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "nms": {
+       "r": "nms",
+       "t": "function"
+      },
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "my_nms": {
+       "r": "my_nms",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "my_nms",
+     "vars": {
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "order": {
+       "r": "[3, 4]",
+       "t": "list",
+       "items": [
+        "3",
+        "4"
+       ],
+       "ref": 1
+      },
+      "keep": {
+       "r": "[0]",
+       "t": "list",
+       "items": [
+        "0"
+       ],
+       "ref": 2
+      },
+      "best": {
+       "r": "0",
+       "t": "int"
+      },
+      "ious": {
+       "r": "tensor([0.0000, 0.6807, 0.7500, 0.0000])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "nms": {
+       "r": "nms",
+       "t": "function"
+      },
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "my_nms": {
+       "r": "my_nms",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "my_nms",
+     "vars": {
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "order": {
+       "r": "[4]",
+       "t": "list",
+       "items": [
+        "4"
+       ],
+       "ref": 1
+      },
+      "keep": {
+       "r": "[0]",
+       "t": "list",
+       "items": [
+        "0"
+       ],
+       "ref": 2
+      },
+      "best": {
+       "r": "3",
+       "t": "int"
+      },
+      "ious": {
+       "r": "tensor([0.0000, 0.6807, 0.7500, 0.0000])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "nms": {
+       "r": "nms",
+       "t": "function"
+      },
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "my_nms": {
+       "r": "my_nms",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "my_nms",
+     "vars": {
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "order": {
+       "r": "[4]",
+       "t": "list",
+       "items": [
+        "4"
+       ],
+       "ref": 1
+      },
+      "keep": {
+       "r": "[0, 3]",
+       "t": "list",
+       "items": [
+        "0",
+        "3"
+       ],
+       "ref": 2
+      },
+      "best": {
+       "r": "3",
+       "t": "int"
+      },
+      "ious": {
+       "r": "tensor([0.0000, 0.6807, 0.7500, 0.0000])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "nms": {
+       "r": "nms",
+       "t": "function"
+      },
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "my_nms": {
+       "r": "my_nms",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "my_nms",
+     "vars": {
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "order": {
+       "r": "[4]",
+       "t": "list",
+       "items": [
+        "4"
+       ],
+       "ref": 1
+      },
+      "keep": {
+       "r": "[0, 3]",
+       "t": "list",
+       "items": [
+        "0",
+        "3"
+       ],
+       "ref": 2
+      },
+      "best": {
+       "r": "3",
+       "t": "int"
+      },
+      "ious": {
+       "r": "tensor([0.6807])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "nms": {
+       "r": "nms",
+       "t": "function"
+      },
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "my_nms": {
+       "r": "my_nms",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "my_nms",
+     "vars": {
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "order": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 1
+      },
+      "keep": {
+       "r": "[0, 3]",
+       "t": "list",
+       "items": [
+        "0",
+        "3"
+       ],
+       "ref": 2
+      },
+      "best": {
+       "r": "3",
+       "t": "int"
+      },
+      "ious": {
+       "r": "tensor([0.6807])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "nms": {
+       "r": "nms",
+       "t": "function"
+      },
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "my_nms": {
+       "r": "my_nms",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "my_nms",
+     "vars": {
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "order": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 1
+      },
+      "keep": {
+       "r": "[0, 3]",
+       "t": "list",
+       "items": [
+        "0",
+        "3"
+       ],
+       "ref": 2
+      },
+      "best": {
+       "r": "3",
+       "t": "int"
+      },
+      "ious": {
+       "r": "tensor([0.6807])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "nms": {
+       "r": "nms",
+       "t": "function"
+      },
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "my_nms": {
+       "r": "my_nms",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "my_nms",
+     "vars": {
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "order": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 1
+      },
+      "keep": {
+       "r": "[0, 3]",
+       "t": "list",
+       "items": [
+        "0",
+        "3"
+       ],
+       "ref": 2
+      },
+      "best": {
+       "r": "3",
+       "t": "int"
+      },
+      "ious": {
+       "r": "tensor([0.6807])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "kind": "return",
+   "value": "[0, 3]",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "nms": {
+       "r": "nms",
+       "t": "function"
+      },
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "my_nms": {
+       "r": "my_nms",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "[0, 3]\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "box_iou": {
+       "r": "box_iou",
+       "t": "function"
+      },
+      "nms": {
+       "r": "nms",
+       "t": "function"
+      },
+      "boxes": {
+       "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+       "t": "Tensor"
+      },
+      "scores": {
+       "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+       "t": "Tensor"
+      },
+      "my_nms": {
+       "r": "my_nms",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "[0, 3]\n[0, 3]\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "box_iou": {
+     "r": "box_iou",
+     "t": "function"
+    },
+    "nms": {
+     "r": "nms",
+     "t": "function"
+    },
+    "boxes": {
+     "r": "tensor([[10., 10., 20., 20.], [11., 11., 21., 21.], [ 9., 1…",
+     "t": "Tensor"
+    },
+    "scores": {
+     "r": "tensor([0.9000, 0.8000, 0.7000, 0.8500, 0.6000])",
+     "t": "Tensor"
+    }
+   }
+  }
+ ]
+}

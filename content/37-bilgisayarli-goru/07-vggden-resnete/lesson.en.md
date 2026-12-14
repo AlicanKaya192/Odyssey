@@ -33,6 +33,10 @@ print(count(two_small), count(one_big))
 73856 102464
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: parametre -->
+
 Two small kernels see the same area with about 72% of the big one's
 parameters and add a non-linear step in between. That is why a VGG **block**
 is "a few 3 × 3 convolutions + pooling":

@@ -108,6 +108,10 @@ print(trainable(make_model("scratch", 2)), trainable(make_model("frozen", 2)))
 23650 130
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: aktar -->
+
 Dondurulmuş modelde eğitilecek parametre yalnızca başınkiler: 64 × 2 + 2 =
 130. `weights_only=True` dosyadan yalnızca tensörleri okuyor; başkasından
 gelen bir dosyada kod çalıştırılmasını önlüyor.

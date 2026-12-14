@@ -89,6 +89,10 @@ True
 2 [2, 2, 2, 2, 2]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: benzerlik -->
+
 - The diagonal is 1: each picture is perfectly similar to itself.
 - For the first picture, all five most similar pictures (excluding itself)
   are of the same class. The network gained this without any "search"

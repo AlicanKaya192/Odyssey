@@ -76,6 +76,10 @@ print(accuracy(model, x_test, y_test) < 0.5)
 True
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kayip -->
+
 - Ağın çıktısı her sınıf için bir puan (logit). `CrossEntropyLoss` bu
   puanları olasılığa çevirip doğru sınıfın olasılığının eksi logaritmasını
   alıyor. Üç sınıfta hiçbir şey bilmeyen bir ağın kaybı `log 3 ≈ 1,1`.

@@ -50,6 +50,10 @@ torch.Size([2, 4])
 [[0.0, 3.0, 3.0, 0.0], [0.0, 3.0, 3.0, 0.0]]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kenar -->
+
 - The left of the picture is dark (0), the right bright (1); between them is a
   vertical **edge**.
 - The kernel's left is negative, its right positive: where the left is dark

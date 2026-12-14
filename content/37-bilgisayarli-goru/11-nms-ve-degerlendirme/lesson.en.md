@@ -64,6 +64,10 @@ print(nms(boxes, scores, 0.5).tolist())
 [0, 3]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: nms -->
+
 Two objects, two boxes: each object's most confident box remained. Our own
 function gives the same result as torchvision's `nms`. If the threshold is
 small (such as 0.3), boxes of **different** objects that stand close may also

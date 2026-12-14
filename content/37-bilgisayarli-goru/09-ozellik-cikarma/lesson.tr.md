@@ -89,6 +89,10 @@ True
 2 [2, 2, 2, 2, 2]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: benzerlik -->
+
 - Köşegen 1: her resim kendisine tam benzer.
 - İlk resim için en benzer beş resmin (kendisi hariç) hepsi aynı sınıftan.
   Ağ bunu hiçbir "arama" eğitimi almadan, yalnızca sınıflandırmayı

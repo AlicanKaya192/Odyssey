@@ -72,6 +72,10 @@ print(image.shape, label)
 torch.Size([3, 16, 16]) 0
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: klasor -->
+
 - `classes` ve `class_to_idx` sınıf adlarını ve numaralarını veriyor;
   numaralar adların **alfabetik** sırasıyla.
 - Dikkat: resim `(3, 16, 16)` çıktı. `ImageFolder` dosyaları varsayılan

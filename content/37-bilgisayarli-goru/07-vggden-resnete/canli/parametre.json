@@ -1,0 +1,346 @@
+{
+ "code": [
+  "from torch import nn",
+  "",
+  "",
+  "def count(module):",
+  "    return sum(p.numel() for p in module.parameters())",
+  "",
+  "",
+  "two_small = nn.Sequential(nn.Conv2d(64, 64, 3, padding=1), nn.ReLU(),",
+  "                          nn.Conv2d(64, 64, 3, padding=1))",
+  "one_big = nn.Conv2d(64, 64, 5, padding=2)",
+  "print(count(two_small), count(one_big))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "PyTorch'tan `nn` (sinir ağı katmanları) yüklenir.",
+    "en": "`nn` (neural network layers) is loaded from PyTorch."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`count` fonksiyonu tanımlanır: bir modülün parametrelerini sayacak.",
+    "en": "The `count` function is defined: it will count the parameters of a module."
+   },
+   "why": {
+    "tr": "Parametre, ağın eğitimde öğrendiği sayıdır (ağırlık ve sapma). `module.parameters()` hepsini verir, `numel()` her birinin kaç sayı içerdiğini söyler.",
+    "en": "A parameter is a number the network learns in training (weights and biases). `module.parameters()` gives all of them and `numel()` says how many numbers each holds."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`two_small` adlı küçük ağ kurulur: iki 3 × 3 evrişim ve arada `ReLU`. İkisi de 64 kanalı alır, 64 kanal verir.",
+    "en": "A small network called `two_small` is created: two 3 by 3 convolutions with a `ReLU` between them. Both take 64 channels and give 64 channels."
+   },
+   "why": {
+    "tr": "`padding=1` resmin boyunu korur. İki 3 × 3 evrişim art arda gelince alıcı alan 5 × 5 olur.",
+    "en": "`padding=1` keeps the size of the picture. Two 3 by 3 convolutions in a row give a 5 by 5 receptive field."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`one_big` adlı tek bir 5 × 5 evrişim kurulur; yine 64 kanaldan 64 kanala.",
+    "en": "A single 5 by 5 convolution called `one_big` is created; again from 64 channels to 64 channels."
+   },
+   "why": {
+    "tr": "Bu da 5 × 5'lik bir alan görür. İki ağ aynı alanı görüyor; fark parametre sayısında.",
+    "en": "This one also sees a 5 by 5 area. Both see the same area; the difference is in the number of parameters."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`count(two_small)` çağrılır; fonksiyonun içinde `module` bu küçük ağ olur.",
+    "en": "`count(two_small)` is called; inside the function `module` is this small network."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`sum(...)` ağın her parametresinin eleman sayısını toplar.",
+    "en": "`sum(...)` adds up the number of elements of every parameter of the network."
+   },
+   "why": {
+    "tr": "`ReLU` öğrenilen sayı taşımaz; yalnızca iki evrişimin ağırlıkları ve sapmaları sayılır.",
+    "en": "`ReLU` holds no learned numbers; only the weights and biases of the two convolutions are counted."
+   }
+  },
+  {
+   "line": 5,
+   "kind": "return",
+   "what": {
+    "tr": "`count(two_small)` 73856 verir.",
+    "en": "`count(two_small)` gives 73856."
+   },
+   "why": {
+    "tr": "Bir evrişimde 64 × 64 × 3 × 3 = 36 864 ağırlık ve 64 sapma var: 36 928. İki evrişim: 73 856.",
+    "en": "One convolution has 64 × 64 × 3 × 3 = 36,864 weights and 64 biases: 36,928. Two convolutions: 73,856."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Şimdi `count(one_big)` çağrılır ve aynı satır bu sefer tek evrişim için çalışır.",
+    "en": "Now `count(one_big)` is called and the same line runs, this time for the single convolution."
+   }
+  },
+  {
+   "line": 5,
+   "kind": "return",
+   "what": {
+    "tr": "`count(one_big)` 102464 verir; ekrana `73856 102464` yazılır.",
+    "en": "`count(one_big)` gives 102464; `73856 102464` is printed."
+   },
+   "why": {
+    "tr": "5 × 5 çekirdek 64 × 64 × 5 × 5 = 102 400 ağırlık ve 64 sapma taşır. İki küçük çekirdek aynı alanı görüp daha az parametre kullanıyor; üstüne araya bir `ReLU` da katıyor. VGG'nin fikri bu.",
+    "en": "A 5 by 5 kernel holds 64 × 64 × 5 × 5 = 102,400 weights and 64 biases. Two small kernels see the same area with fewer parameters and add a `ReLU` in between. This is the idea behind VGG."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "73856 102464",
+     "102464 73856",
+     "73856 73856"
+    ],
+    "q": {
+     "tr": "İkisi de 5 × 5'lik alanı görüyor. `print` iki parametre sayısını (önce `two_small`, sonra `one_big`) nasıl yazar?",
+     "en": "Both see a 5 by 5 area. How does `print` show the two parameter counts (`two_small` first, then `one_big`)?"
+    },
+    "explain": {
+     "tr": "İki 3 × 3 evrişim 2 × (64 × 64 × 9 + 64) = 73 856, tek 5 × 5 evrişim 64 × 64 × 25 + 64 = 102 464 parametre taşır. Daha çok evrişim, daha çok parametre anlamına gelmez.",
+     "en": "Two 3 by 3 convolutions hold 2 × (64 × 64 × 9 + 64) = 73,856 and one 5 by 5 convolution holds 64 × 64 × 25 + 64 = 102,464 parameters. More convolutions do not mean more parameters."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count": {
+       "r": "count",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count": {
+       "r": "count",
+       "t": "function"
+      },
+      "two_small": {
+       "r": "Sequential( (0): Conv2d(64, 64, kernel_size=(3, 3), stride=…",
+       "t": "Sequential"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count": {
+       "r": "count",
+       "t": "function"
+      },
+      "two_small": {
+       "r": "Sequential( (0): Conv2d(64, 64, kernel_size=(3, 3), stride=…",
+       "t": "Sequential"
+      },
+      "one_big": {
+       "r": "Conv2d(64, 64, kernel_size=(5, 5), stride=(1, 1), padding=(…",
+       "t": "Conv2d"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count": {
+       "r": "count",
+       "t": "function"
+      },
+      "two_small": {
+       "r": "Sequential( (0): Conv2d(64, 64, kernel_size=(3, 3), stride=…",
+       "t": "Sequential"
+      },
+      "one_big": {
+       "r": "Conv2d(64, 64, kernel_size=(5, 5), stride=(1, 1), padding=(…",
+       "t": "Conv2d"
+      }
+     }
+    },
+    {
+     "func": "count",
+     "vars": {
+      "module": {
+       "r": "Sequential( (0): Conv2d(64, 64, kernel_size=(3, 3), stride=…",
+       "t": "Sequential"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count": {
+       "r": "count",
+       "t": "function"
+      },
+      "two_small": {
+       "r": "Sequential( (0): Conv2d(64, 64, kernel_size=(3, 3), stride=…",
+       "t": "Sequential"
+      },
+      "one_big": {
+       "r": "Conv2d(64, 64, kernel_size=(5, 5), stride=(1, 1), padding=(…",
+       "t": "Conv2d"
+      }
+     }
+    },
+    {
+     "func": "count",
+     "vars": {
+      "module": {
+       "r": "Sequential( (0): Conv2d(64, 64, kernel_size=(3, 3), stride=…",
+       "t": "Sequential"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "kind": "return",
+   "value": "73856",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count": {
+       "r": "count",
+       "t": "function"
+      },
+      "two_small": {
+       "r": "Sequential( (0): Conv2d(64, 64, kernel_size=(3, 3), stride=…",
+       "t": "Sequential"
+      },
+      "one_big": {
+       "r": "Conv2d(64, 64, kernel_size=(5, 5), stride=(1, 1), padding=(…",
+       "t": "Conv2d"
+      }
+     }
+    },
+    {
+     "func": "count",
+     "vars": {
+      "module": {
+       "r": "Conv2d(64, 64, kernel_size=(5, 5), stride=(1, 1), padding=(…",
+       "t": "Conv2d"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count": {
+       "r": "count",
+       "t": "function"
+      },
+      "two_small": {
+       "r": "Sequential( (0): Conv2d(64, 64, kernel_size=(3, 3), stride=…",
+       "t": "Sequential"
+      },
+      "one_big": {
+       "r": "Conv2d(64, 64, kernel_size=(5, 5), stride=(1, 1), padding=(…",
+       "t": "Conv2d"
+      }
+     }
+    },
+    {
+     "func": "count",
+     "vars": {
+      "module": {
+       "r": "Conv2d(64, 64, kernel_size=(5, 5), stride=(1, 1), padding=(…",
+       "t": "Conv2d"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "kind": "return",
+   "value": "102464",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "count": {
+       "r": "count",
+       "t": "function"
+      },
+      "two_small": {
+       "r": "Sequential( (0): Conv2d(64, 64, kernel_size=(3, 3), stride=…",
+       "t": "Sequential"
+      },
+      "one_big": {
+       "r": "Conv2d(64, 64, kernel_size=(5, 5), stride=(1, 1), padding=(…",
+       "t": "Conv2d"
+      }
+     }
+    }
+   ],
+   "out": "73856 102464\n"
+  }
+ ]
+}
