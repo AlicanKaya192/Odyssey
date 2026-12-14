@@ -435,7 +435,7 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict,
     # atlanır; 2000 turluk döngü ya da 2000 kez çağrılan fonksiyon şemaya
     # sığar. Atlanan adım sayısı bir sonraki gösterilen adıma yazılır.
     gorulen: dict = {}
-    atla = {"n": 0, "acik": False}
+    atla = {"n": 0, "acik": False, "cagri": None}   # cagri: dönüşü gösterilen program satırı
     if setup:
         with contextlib.redirect_stdout(io.StringIO()):
             exec(compile(setup, "<hazirlik>", "exec", dont_inherit=True), namespace)
@@ -474,6 +474,14 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict,
             # Çok satırlı bir komutun ara satırları da aynı adım: satır,
             # komutun ilk satırına çevrilir.
             satir = komut.get(frame.f_lineno, frame.f_lineno)
+            # Dönüşü gösterilen çağrıdan sonra aynı satıra geri gelmek (liste
+            # kavrama sürüyor) yeni bir adım değil.
+            if atla["cagri"] is not None and atla["cagri"][1] == id(frame):
+                if atla["cagri"][0] == satir:
+                    if atla["n"]:          # atlama sürüyorsa bu da atlanan bir adım
+                        atla["n"] += 1
+                    return yerel
+                atla["cagri"] = None
             onceki = olaylar[-1] if olaylar else None
             if (onceki is not None and "kind" not in onceki
                     and onceki["line"] == satir and onceki["_f"] == id(frame)):
@@ -488,8 +496,12 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict,
             # en dıştaki dönüşü, sonuç ve sondaki çıktı kaybolmasın); çağıran
             # satır katlandıysa dönüş de katlanır.
             cagiran = frame.f_back
-            goster = (cagiran is not None and cagiran.f_code.co_name == "<module>" and fold
-                      and gorulen.get((cagiran.f_code, komut.get(cagiran.f_lineno, cagiran.f_lineno)), 0) <= fold)
+            cagri = (komut.get(cagiran.f_lineno, cagiran.f_lineno), id(cagiran)) if cagiran is not None else None
+            goster = (cagri is not None and cagiran.f_code.co_name == "<module>" and fold
+                      and atla["cagri"] != cagri
+                      and gorulen.get((cagiran.f_code, cagri[0]), 0) <= fold)
+            if goster:
+                atla["cagri"] = cagri
             kaydet(frame, {"line": komut.get(frame.f_lineno, frame.f_lineno), "kind": "return",
                            "value": _value(arg, {})["r"]}, (frame.f_code, "return"), zorla=bool(goster))
         return yerel
