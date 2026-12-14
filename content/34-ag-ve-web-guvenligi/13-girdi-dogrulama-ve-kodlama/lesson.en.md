@@ -49,6 +49,10 @@ print(validate({"username": "ada", "age": "999"}))
 ['age', 'country']
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: dogrulama -->
+
 Three questions were asked for each field: **type** (is it a number),
 **form** (only allowed characters, of a given length) and **range or set**
 (between 13 and 120, one of the known countries). A missing field counted

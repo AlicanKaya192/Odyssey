@@ -111,6 +111,10 @@ click
 <a href="https://example.com/&quot; title=&quot;x">quote</a>
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: guvenli-baglanti -->
+
 İlk adres geçerli bir bağlantı oldu (`&` kodlandı). İkincisinin şeması
 izin listesinde olmadığı için bağlantı hiç üretilmedi, yalnızca metin
 kaldı. Üçüncüsündeki tırnak kodlandığı için `href` değerinden taşıp yeni

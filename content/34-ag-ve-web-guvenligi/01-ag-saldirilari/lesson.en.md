@@ -89,6 +89,10 @@ WARNING 192.168.1.1: 02:00:00:00:00:fe -> 02:00:00:00:00:66
 02:00:00:00:00:66
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: arp -->
+
 When someone on the same network sent a fake answer saying "`192.168.1.1`
 (the router) is me", the table changed silently; from now on every packet
 going to the internet goes to them first. This is **ARP spoofing**, and it

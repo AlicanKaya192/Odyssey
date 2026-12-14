@@ -40,6 +40,10 @@ SELECT item FROM orders WHERE owner = 'x' OR '1'='1'
 4
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: enjeksiyon -->
+
 With a normal name it works correctly. But the `'` in the input closes the
 text early and the rest (`OR '1'='1'`) is read as SQL. The resulting
 query's condition is now true for every row: all the orders (4 rows),

@@ -108,6 +108,10 @@ print(update_safe({"name": "Ada", "role": "user"}, body))
 ({'name': 'Ada L', 'role': 'user'}, ['role'])
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: toplu-atama -->
+
 `update_leaky` made the user an administrator at their own request. This
 mistake is called **mass assignment**. The defence is an **allow list**:
 only the fields that may be changed are copied. Instead of quietly

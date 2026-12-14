@@ -48,6 +48,10 @@ print(validate({"username": "ada", "age": "999"}))
 ['age', 'country']
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: dogrulama -->
+
 Her alan için üç soru soruldu: **tür** (sayı mı), **biçim** (yalnızca izin
 verilen karakterler, belirli uzunlukta) ve **aralık ya da küme** (13–120
 arası, bilinen ülkelerden biri). Eksik alan da hata sayıldı. Doğrulama

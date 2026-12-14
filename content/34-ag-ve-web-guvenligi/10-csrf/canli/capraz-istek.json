@@ -1,0 +1,2376 @@
+{
+ "code": [
+  "jar = {\"bank.example\": {\"session\": \"s-ada\"}}",
+  "SESSIONS = {\"s-ada\": \"ada\"}",
+  "BALANCE = {\"ada\": 1000}",
+  "",
+  "",
+  "def server(path, form, cookies):",
+  "    user = SESSIONS.get(cookies.get(\"session\"))",
+  "    if user is None:",
+  "        return \"401 login required\"",
+  "    if path == \"/transfer\":",
+  "        BALANCE[user] -= int(form[\"amount\"])",
+  "        return f\"200 sent {form['amount']} to {form['to']}\"",
+  "    return \"404\"",
+  "",
+  "",
+  "def browser_send(target, path, form, from_site):",
+  "    cookies = jar.get(target, {})",
+  "    return server(path, form, cookies)",
+  "",
+  "",
+  "print(browser_send(\"bank.example\", \"/transfer\",",
+  "                   {\"to\": \"bob\", \"amount\": \"50\"}, \"bank.example\"))",
+  "print(browser_send(\"bank.example\", \"/transfer\",",
+  "                   {\"to\": \"mallory\", \"amount\": \"900\"}, \"games.example\"))",
+  "print(BALANCE[\"ada\"])"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`jar` (çerez kutusu) kurulur: tarayıcı `bank.example` için `s-ada` oturum çerezini saklıyor.",
+    "en": "`jar` (the cookie jar) is created: the browser keeps the session cookie `s-ada` for `bank.example`."
+   },
+   "why": {
+    "tr": "Ada bankaya giriş yapmış. Tarayıcı bu çerezi o siteye giden her istekle birlikte gönderecek.",
+    "en": "Ada has logged in to the bank. The browser will send this cookie with every request to that site."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`SESSIONS` kurulur: sunucu `s-ada` kimliğinin Ada'ya ait olduğunu biliyor.",
+    "en": "`SESSIONS` is created: the server knows that the ID `s-ada` belongs to Ada."
+   },
+   "why": {
+    "tr": "Sunucu kullanıcıyı yalnızca bu çerez kimliğinden tanıyor.",
+    "en": "The server recognizes the user only from this cookie ID."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`BALANCE` kurulur: Ada'nın bakiyesi 1000.",
+    "en": "`BALANCE` is created: Ada's balance is 1000."
+   },
+   "why": {
+    "tr": "Bu sayı, saldırının neyi değiştireceğini gösterecek.",
+    "en": "This number will show what the attack changes."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`server` fonksiyonu (banka sunucusunun taklidi) tanımlanır.",
+    "en": "The function `server` (an imitation of the bank's server) is defined."
+   },
+   "why": {
+    "tr": "`def` yalnızca hazırlar; içi çağrılınca çalışır.",
+    "en": "`def` only sets it up; its body runs when it is called."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`browser_send` fonksiyonu (tarayıcının taklidi) tanımlanır.",
+    "en": "The function `browser_send` (an imitation of the browser) is defined."
+   },
+   "why": {
+    "tr": "Dikkat: `from_site` parametresi var ama fonksiyonun içinde hiç kullanılmıyor.",
+    "en": "Note: there is a `from_site` parameter, but the function never uses it."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "1. istek: `browser_send` çağrılır. Form `{'to': 'bob', 'amount': '50'}`, istek bankanın kendi sayfasından geliyor (`from_site` `'bank.example'`).",
+    "en": "1st request: `browser_send` is called. The form is `{'to': 'bob', 'amount': '50'}` and the request comes from the bank's own page (`from_site` is `'bank.example'`)."
+   },
+   "why": {
+    "tr": "Ada kendi bankasının sayfasında Bob'a 50 gönderiyor. Beklenen, doğru bir istek.",
+    "en": "Ada sends 50 to Bob from her own bank's page. An expected, legitimate request."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`cookies` `{'session': 's-ada'}` olur: tarayıcı hedef site için kayıtlı çerezi çerez kutusundan alır.",
+    "en": "`cookies` becomes `{'session': 's-ada'}`: the browser takes the cookie saved for the target site from the cookie jar."
+   },
+   "why": {
+    "tr": "Çerez yalnızca hedefe göre seçilir. İsteğin hangi siteden başladığına bakılmaz.",
+    "en": "The cookie is chosen by the target only. Where the request started is not looked at."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`server(path, form, cookies)` çağrılır: sunucu yolu, formu ve çerezleri alır.",
+    "en": "`server(path, form, cookies)` is called: the server receives the path, the form and the cookies."
+   },
+   "why": {
+    "tr": "Sunucu, isteğin nereden geldiğini bilmeden yalnızca bu üç şeye bakacak.",
+    "en": "The server will look at only these three things, without knowing where the request came from."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`user` `'ada'` olur: sunucu `s-ada` çerezini Ada'ya çevirir.",
+    "en": "`user` becomes `'ada'`: the server turns the cookie `s-ada` into Ada."
+   },
+   "why": {
+    "tr": "Sunucu yalnızca çerezin geçerli olup olmadığına bakar.",
+    "en": "The server checks only whether the cookie is valid."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`if user is None` koşulu yanlış çıkar: çerez geçerli, oturum açık.",
+    "en": "The condition `if user is None` is false: the cookie is valid and the session is open."
+   },
+   "why": {
+    "tr": "Giriş denetimi geçildi.",
+    "en": "The login check passed."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`path == \"/transfer\"` koşulu doğru çıkar.",
+    "en": "The condition `path == \"/transfer\"` is true."
+   },
+   "why": {
+    "tr": "İstek para gönderme yolunu istiyor.",
+    "en": "The request asks for the money-transfer path."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`BALANCE['ada']` 50 azalır: 1000 - 50 = 950.",
+    "en": "`BALANCE['ada']` goes down by 50: 1000 - 50 = 950."
+   },
+   "why": {
+    "tr": "`-=` çıkarıp sonucu aynı yere yazar. `int(...)` formdan metin olarak gelen `'50'`'yi sayıya çevirir.",
+    "en": "`-=` subtracts and stores the result in the same place. `int(...)` turns `'50'`, which arrives from the form as text, into a number."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`return` satırı `200 sent 50 to bob` metnini geri verecek.",
+    "en": "The `return` line will give back the text `200 sent 50 to bob`."
+   },
+   "why": {
+    "tr": "`200` HTTP'de \"işlem başarılı\" demektir.",
+    "en": "`200` means \"success\" in HTTP."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`server` `'200 sent 50 to bob'` verir.",
+    "en": "`server` gives back `'200 sent 50 to bob'`."
+   },
+   "why": {
+    "tr": "Cevap, onu çağıran `browser_send`'e döndü.",
+    "en": "The answer went back to `browser_send`, which called it."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`browser_send` cevabı olduğu gibi iletir; `print` `200 sent 50 to bob` yazar.",
+    "en": "`browser_send` passes the answer on as it is; `print` shows `200 sent 50 to bob`."
+   },
+   "why": {
+    "tr": "Ada kendi bankasının sayfasından para gönderdi; bu istek meşru.",
+    "en": "Ada sent money from her own bank's page; this request is legitimate."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "2. istek: aynı fonksiyon, ama form `{'to': 'mallory', 'amount': '900'}` ve `from_site` `'games.example'`.",
+    "en": "2nd request: the same function, but the form is `{'to': 'mallory', 'amount': '900'}` and `from_site` is `'games.example'`."
+   },
+   "why": {
+    "tr": "Bu isteği Ada değil, açık duran bir oyun sitesindeki gizli bir form başlattı. Ada'nın haberi yok.",
+    "en": "This request was started not by Ada but by a hidden form on a game site she has open. Ada does not know about it."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`cookies` yine `{'session': 's-ada'}` olur.",
+    "en": "`cookies` is `{'session': 's-ada'}` again."
+   },
+   "why": {
+    "tr": "Tarayıcı, isteği hangi sitenin başlattığına bakmadan bankanın çerezini ekledi. `from_site` hiç okunmadı.",
+    "en": "The browser added the bank's cookie without looking at which site started the request. `from_site` was never read."
+   },
+   "ask": {
+    "type": "value",
+    "var": "cookies",
+    "choices": [
+     "{'session': 's-ada'}",
+     "{}"
+    ],
+    "q": {
+     "tr": "İstek bankanın değil, oyun sitesinin sayfasından başladı. Sence `cookies` ne olur?",
+     "en": "The request started from the game site's page, not the bank's. What do you think `cookies` is?"
+    },
+    "explain": {
+     "tr": "`browser_send` çerezi yalnızca hedefe (`target`) göre seçer. İsteğin hangi siteden geldiği (`from_site`) hiç kullanılmaz, bu yüzden çerez yine eklenir.",
+     "en": "`browser_send` picks the cookie by the target (`target`) only. Which site the request came from (`from_site`) is never used, so the cookie is attached again."
+    }
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`server` yine çağrılır; bu kez form para göndermeyi saldırganın hesabına (`mallory`) istiyor.",
+    "en": "`server` is called again; this time the form asks to send money to the attacker's account (`mallory`)."
+   },
+   "why": {
+    "tr": "Sunucu görebildiği şeyler açısından bu isteği ilkinden ayıramaz.",
+    "en": "As far as the server can see, this request looks no different from the first."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`user` yine `'ada'` olur.",
+    "en": "`user` is `'ada'` again."
+   },
+   "why": {
+    "tr": "Sunucu bu isteği de Ada'dan gelmiş sanıyor. Çerez geçerli olduğu için ayırt edecek bir şey yok.",
+    "en": "The server thinks this request is from Ada too. The cookie is valid, so there is nothing to tell them apart."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`if user is None` koşulu yine yanlış çıkar.",
+    "en": "The condition `if user is None` is false again."
+   },
+   "why": {
+    "tr": "Giriş denetimi yine geçildi.",
+    "en": "The login check passed again."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`path == \"/transfer\"` koşulu doğru çıkar.",
+    "en": "The condition `path == \"/transfer\"` is true."
+   },
+   "why": {
+    "tr": "Yine para gönderme yolu.",
+    "en": "The money-transfer path again."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`BALANCE['ada']` 900 azalır: 950 - 900 = 50.",
+    "en": "`BALANCE['ada']` goes down by 900: 950 - 900 = 50."
+   },
+   "why": {
+    "tr": "Sunucu hiçbir şey sormadan işlemi yaptı.",
+    "en": "The server made the transfer without asking anything."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`return` satırı `200 sent 900 to mallory` metnini geri verecek.",
+    "en": "The `return` line will give back the text `200 sent 900 to mallory`."
+   },
+   "why": {
+    "tr": "Sunucu başarı bildiriyor.",
+    "en": "The server reports success."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`server` `'200 sent 900 to mallory'` verir.",
+    "en": "`server` gives back `'200 sent 900 to mallory'`."
+   },
+   "why": {
+    "tr": "Cevap `browser_send`'e döndü.",
+    "en": "The answer went back to `browser_send`."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`browser_send` cevabı iletir; `print` `200 sent 900 to mallory` yazar.",
+    "en": "`browser_send` passes the answer on; `print` shows `200 sent 900 to mallory`."
+   },
+   "why": {
+    "tr": "Sunucu isteği reddetmedi: çerez geçerliydi, sorması gereken soruyu sormadı. Saldırgan çerezi görmedi, tarayıcıya yalnızca bir istek gönderttirdi.",
+    "en": "The server did not refuse the request: the cookie was valid and it never asked the question it should have asked. The attacker never saw the cookie; they only made the browser send a request."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "out",
+    "choices": [
+     "200 sent 900 to mallory",
+     "401 login required"
+    ],
+    "q": {
+     "tr": "Sunucu bu ikinci isteğe ne cevap verir?",
+     "en": "What does the server answer to this second request?"
+    },
+    "explain": {
+     "tr": "Sunucu yalnızca \"çerez geçerli mi?\" diye bakar. Çerez geçerli olduğu için işlemi yapar ve başarı bildirir.",
+     "en": "The server only asks \"is the cookie valid?\". The cookie is valid, so it does the transfer and reports success."
+    }
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`print` Ada'nın bakiyesini yazar: 50.",
+    "en": "`print` shows Ada's balance: 50."
+   },
+   "why": {
+    "tr": "Bakiye 1000'den 50'ye indi. Ada ikinci isteği hiç göndermedi.",
+    "en": "The balance fell from 1000 to 50. Ada never sent the second request."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 1
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 1
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 2
+      },
+      "BALANCE": {
+       "r": "{'ada': 1000}",
+       "t": "dict",
+       "items": [
+        "'ada': 1000"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 1
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 2
+      },
+      "BALANCE": {
+       "r": "{'ada': 1000}",
+       "t": "dict",
+       "items": [
+        "'ada': 1000"
+       ],
+       "ref": 3
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 1
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 2
+      },
+      "BALANCE": {
+       "r": "{'ada': 1000}",
+       "t": "dict",
+       "items": [
+        "'ada': 1000"
+       ],
+       "ref": 3
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 2
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 3
+      },
+      "BALANCE": {
+       "r": "{'ada': 1000}",
+       "t": "dict",
+       "items": [
+        "'ada': 1000"
+       ],
+       "ref": 4
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "browser_send",
+     "vars": {
+      "target": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'bob', 'amount': '50'}",
+       "t": "dict",
+       "items": [
+        "'to': 'bob'",
+        "'amount': '50'"
+       ],
+       "ref": 1
+      },
+      "from_site": {
+       "r": "'bank.example'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 4
+      },
+      "BALANCE": {
+       "r": "{'ada': 1000}",
+       "t": "dict",
+       "items": [
+        "'ada': 1000"
+       ],
+       "ref": 5
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "browser_send",
+     "vars": {
+      "target": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'bob', 'amount': '50'}",
+       "t": "dict",
+       "items": [
+        "'to': 'bob'",
+        "'amount': '50'"
+       ],
+       "ref": 1
+      },
+      "from_site": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 4
+      },
+      "BALANCE": {
+       "r": "{'ada': 1000}",
+       "t": "dict",
+       "items": [
+        "'ada': 1000"
+       ],
+       "ref": 5
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "browser_send",
+     "vars": {
+      "target": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'bob', 'amount': '50'}",
+       "t": "dict",
+       "items": [
+        "'to': 'bob'",
+        "'amount': '50'"
+       ],
+       "ref": 1
+      },
+      "from_site": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "server",
+     "vars": {
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'bob', 'amount': '50'}",
+       "t": "dict",
+       "items": [
+        "'to': 'bob'",
+        "'amount': '50'"
+       ],
+       "ref": 1
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 4
+      },
+      "BALANCE": {
+       "r": "{'ada': 1000}",
+       "t": "dict",
+       "items": [
+        "'ada': 1000"
+       ],
+       "ref": 5
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "browser_send",
+     "vars": {
+      "target": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'bob', 'amount': '50'}",
+       "t": "dict",
+       "items": [
+        "'to': 'bob'",
+        "'amount': '50'"
+       ],
+       "ref": 1
+      },
+      "from_site": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "server",
+     "vars": {
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'bob', 'amount': '50'}",
+       "t": "dict",
+       "items": [
+        "'to': 'bob'",
+        "'amount': '50'"
+       ],
+       "ref": 1
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      },
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 4
+      },
+      "BALANCE": {
+       "r": "{'ada': 1000}",
+       "t": "dict",
+       "items": [
+        "'ada': 1000"
+       ],
+       "ref": 5
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "browser_send",
+     "vars": {
+      "target": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'bob', 'amount': '50'}",
+       "t": "dict",
+       "items": [
+        "'to': 'bob'",
+        "'amount': '50'"
+       ],
+       "ref": 1
+      },
+      "from_site": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "server",
+     "vars": {
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'bob', 'amount': '50'}",
+       "t": "dict",
+       "items": [
+        "'to': 'bob'",
+        "'amount': '50'"
+       ],
+       "ref": 1
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      },
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 4
+      },
+      "BALANCE": {
+       "r": "{'ada': 1000}",
+       "t": "dict",
+       "items": [
+        "'ada': 1000"
+       ],
+       "ref": 5
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "browser_send",
+     "vars": {
+      "target": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'bob', 'amount': '50'}",
+       "t": "dict",
+       "items": [
+        "'to': 'bob'",
+        "'amount': '50'"
+       ],
+       "ref": 1
+      },
+      "from_site": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "server",
+     "vars": {
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'bob', 'amount': '50'}",
+       "t": "dict",
+       "items": [
+        "'to': 'bob'",
+        "'amount': '50'"
+       ],
+       "ref": 1
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      },
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 4
+      },
+      "BALANCE": {
+       "r": "{'ada': 950}",
+       "t": "dict",
+       "items": [
+        "'ada': 950"
+       ],
+       "ref": 5
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "browser_send",
+     "vars": {
+      "target": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'bob', 'amount': '50'}",
+       "t": "dict",
+       "items": [
+        "'to': 'bob'",
+        "'amount': '50'"
+       ],
+       "ref": 1
+      },
+      "from_site": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "server",
+     "vars": {
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'bob', 'amount': '50'}",
+       "t": "dict",
+       "items": [
+        "'to': 'bob'",
+        "'amount': '50'"
+       ],
+       "ref": 1
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      },
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 4
+      },
+      "BALANCE": {
+       "r": "{'ada': 950}",
+       "t": "dict",
+       "items": [
+        "'ada': 950"
+       ],
+       "ref": 5
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "browser_send",
+     "vars": {
+      "target": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'bob', 'amount': '50'}",
+       "t": "dict",
+       "items": [
+        "'to': 'bob'",
+        "'amount': '50'"
+       ],
+       "ref": 1
+      },
+      "from_site": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "server",
+     "vars": {
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'bob', 'amount': '50'}",
+       "t": "dict",
+       "items": [
+        "'to': 'bob'",
+        "'amount': '50'"
+       ],
+       "ref": 1
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      },
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "'200 sent 50 to bob'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 4
+      },
+      "BALANCE": {
+       "r": "{'ada': 950}",
+       "t": "dict",
+       "items": [
+        "'ada': 950"
+       ],
+       "ref": 5
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "browser_send",
+     "vars": {
+      "target": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'bob', 'amount': '50'}",
+       "t": "dict",
+       "items": [
+        "'to': 'bob'",
+        "'amount': '50'"
+       ],
+       "ref": 1
+      },
+      "from_site": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "kind": "return",
+   "value": "'200 sent 50 to bob'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 1
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 2
+      },
+      "BALANCE": {
+       "r": "{'ada': 950}",
+       "t": "dict",
+       "items": [
+        "'ada': 950"
+       ],
+       "ref": 3
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "200 sent 50 to bob\n"
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 2
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 3
+      },
+      "BALANCE": {
+       "r": "{'ada': 950}",
+       "t": "dict",
+       "items": [
+        "'ada': 950"
+       ],
+       "ref": 4
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "browser_send",
+     "vars": {
+      "target": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'mallory', 'amount': '900'}",
+       "t": "dict",
+       "items": [
+        "'to': 'mallory'",
+        "'amount': '900'"
+       ],
+       "ref": 1
+      },
+      "from_site": {
+       "r": "'games.example'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "200 sent 50 to bob\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 4
+      },
+      "BALANCE": {
+       "r": "{'ada': 950}",
+       "t": "dict",
+       "items": [
+        "'ada': 950"
+       ],
+       "ref": 5
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "browser_send",
+     "vars": {
+      "target": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'mallory', 'amount': '900'}",
+       "t": "dict",
+       "items": [
+        "'to': 'mallory'",
+        "'amount': '900'"
+       ],
+       "ref": 1
+      },
+      "from_site": {
+       "r": "'games.example'",
+       "t": "str"
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "200 sent 50 to bob\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 4
+      },
+      "BALANCE": {
+       "r": "{'ada': 950}",
+       "t": "dict",
+       "items": [
+        "'ada': 950"
+       ],
+       "ref": 5
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "browser_send",
+     "vars": {
+      "target": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'mallory', 'amount': '900'}",
+       "t": "dict",
+       "items": [
+        "'to': 'mallory'",
+        "'amount': '900'"
+       ],
+       "ref": 1
+      },
+      "from_site": {
+       "r": "'games.example'",
+       "t": "str"
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "server",
+     "vars": {
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'mallory', 'amount': '900'}",
+       "t": "dict",
+       "items": [
+        "'to': 'mallory'",
+        "'amount': '900'"
+       ],
+       "ref": 1
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "200 sent 50 to bob\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 4
+      },
+      "BALANCE": {
+       "r": "{'ada': 950}",
+       "t": "dict",
+       "items": [
+        "'ada': 950"
+       ],
+       "ref": 5
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "browser_send",
+     "vars": {
+      "target": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'mallory', 'amount': '900'}",
+       "t": "dict",
+       "items": [
+        "'to': 'mallory'",
+        "'amount': '900'"
+       ],
+       "ref": 1
+      },
+      "from_site": {
+       "r": "'games.example'",
+       "t": "str"
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "server",
+     "vars": {
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'mallory', 'amount': '900'}",
+       "t": "dict",
+       "items": [
+        "'to': 'mallory'",
+        "'amount': '900'"
+       ],
+       "ref": 1
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      },
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "200 sent 50 to bob\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 4
+      },
+      "BALANCE": {
+       "r": "{'ada': 950}",
+       "t": "dict",
+       "items": [
+        "'ada': 950"
+       ],
+       "ref": 5
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "browser_send",
+     "vars": {
+      "target": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'mallory', 'amount': '900'}",
+       "t": "dict",
+       "items": [
+        "'to': 'mallory'",
+        "'amount': '900'"
+       ],
+       "ref": 1
+      },
+      "from_site": {
+       "r": "'games.example'",
+       "t": "str"
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "server",
+     "vars": {
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'mallory', 'amount': '900'}",
+       "t": "dict",
+       "items": [
+        "'to': 'mallory'",
+        "'amount': '900'"
+       ],
+       "ref": 1
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      },
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "200 sent 50 to bob\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 4
+      },
+      "BALANCE": {
+       "r": "{'ada': 950}",
+       "t": "dict",
+       "items": [
+        "'ada': 950"
+       ],
+       "ref": 5
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "browser_send",
+     "vars": {
+      "target": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'mallory', 'amount': '900'}",
+       "t": "dict",
+       "items": [
+        "'to': 'mallory'",
+        "'amount': '900'"
+       ],
+       "ref": 1
+      },
+      "from_site": {
+       "r": "'games.example'",
+       "t": "str"
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "server",
+     "vars": {
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'mallory', 'amount': '900'}",
+       "t": "dict",
+       "items": [
+        "'to': 'mallory'",
+        "'amount': '900'"
+       ],
+       "ref": 1
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      },
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "200 sent 50 to bob\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 4
+      },
+      "BALANCE": {
+       "r": "{'ada': 50}",
+       "t": "dict",
+       "items": [
+        "'ada': 50"
+       ],
+       "ref": 5
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "browser_send",
+     "vars": {
+      "target": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'mallory', 'amount': '900'}",
+       "t": "dict",
+       "items": [
+        "'to': 'mallory'",
+        "'amount': '900'"
+       ],
+       "ref": 1
+      },
+      "from_site": {
+       "r": "'games.example'",
+       "t": "str"
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "server",
+     "vars": {
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'mallory', 'amount': '900'}",
+       "t": "dict",
+       "items": [
+        "'to': 'mallory'",
+        "'amount': '900'"
+       ],
+       "ref": 1
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      },
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "200 sent 50 to bob\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 4
+      },
+      "BALANCE": {
+       "r": "{'ada': 50}",
+       "t": "dict",
+       "items": [
+        "'ada': 50"
+       ],
+       "ref": 5
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "browser_send",
+     "vars": {
+      "target": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'mallory', 'amount': '900'}",
+       "t": "dict",
+       "items": [
+        "'to': 'mallory'",
+        "'amount': '900'"
+       ],
+       "ref": 1
+      },
+      "from_site": {
+       "r": "'games.example'",
+       "t": "str"
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "server",
+     "vars": {
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'mallory', 'amount': '900'}",
+       "t": "dict",
+       "items": [
+        "'to': 'mallory'",
+        "'amount': '900'"
+       ],
+       "ref": 1
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      },
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "200 sent 50 to bob\n"
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "'200 sent 900 to mallory'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 4
+      },
+      "BALANCE": {
+       "r": "{'ada': 50}",
+       "t": "dict",
+       "items": [
+        "'ada': 50"
+       ],
+       "ref": 5
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "browser_send",
+     "vars": {
+      "target": {
+       "r": "'bank.example'",
+       "t": "str"
+      },
+      "path": {
+       "r": "'/transfer'",
+       "t": "str"
+      },
+      "form": {
+       "r": "{'to': 'mallory', 'amount': '900'}",
+       "t": "dict",
+       "items": [
+        "'to': 'mallory'",
+        "'amount': '900'"
+       ],
+       "ref": 1
+      },
+      "from_site": {
+       "r": "'games.example'",
+       "t": "str"
+      },
+      "cookies": {
+       "r": "{'session': 's-ada'}",
+       "t": "dict",
+       "items": [
+        "'session': 's-ada'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "200 sent 50 to bob\n"
+  },
+  {
+   "line": 18,
+   "kind": "return",
+   "value": "'200 sent 900 to mallory'",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 1
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 2
+      },
+      "BALANCE": {
+       "r": "{'ada': 50}",
+       "t": "dict",
+       "items": [
+        "'ada': 50"
+       ],
+       "ref": 3
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "200 sent 50 to bob\n200 sent 900 to mallory\n"
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "jar": {
+       "r": "{'bank.example': {'session': 's-ada'}}",
+       "t": "dict",
+       "items": [
+        "'bank.example': {'session': 's-ada'}"
+       ],
+       "ref": 1
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': 'ada'}",
+       "t": "dict",
+       "items": [
+        "'s-ada': 'ada'"
+       ],
+       "ref": 2
+      },
+      "BALANCE": {
+       "r": "{'ada': 50}",
+       "t": "dict",
+       "items": [
+        "'ada': 50"
+       ],
+       "ref": 3
+      },
+      "server": {
+       "r": "server",
+       "t": "function"
+      },
+      "browser_send": {
+       "r": "browser_send",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "200 sent 50 to bob\n200 sent 900 to mallory\n50\n"
+  }
+ ]
+}

@@ -50,6 +50,10 @@ print(BALANCE["ada"])
 50
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: capraz-istek -->
+
 İlk isteği Ada bankanın kendi sayfasından gönderdi. İkincisini Ada'nın o
 sırada açtığı bir oyun sitesindeki gizli bir form başlattı; tarayıcı
 `from_site` değerine hiç bakmadan bankanın çerezini ekledi ve sunucu iki

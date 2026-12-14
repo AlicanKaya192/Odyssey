@@ -104,6 +104,10 @@ session missing: ['secure', 'httponly', 'samesite']
 session missing: []
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: cerez-bayraklari -->
+
 The first cookie lacks all three protections: it is read on the way on a
 plain HTTP page, a script that leaks into the page can read it, and it is
 attached to requests started from other sites. The second is set up

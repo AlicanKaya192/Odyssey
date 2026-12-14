@@ -95,6 +95,10 @@ print(handle("POST", 1, ada, {"csrf": "t-123"}))
 (200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: not-isleyici -->
+
 Satır satır: notun içindeki `<b>` kodlandı ve sayfada yazı olarak
 görünecek (XSS). `bob`'un notu `ada`'ya `404` ile döndü; not var ama onun
 değil (nesne düzeyinde yetkilendirme, varlığı ele vermeyen cevap). Çerezi

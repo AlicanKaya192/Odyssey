@@ -104,6 +104,10 @@ session missing: ['secure', 'httponly', 'samesite']
 session missing: []
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: cerez-bayraklari -->
+
 İlk çerez üç korumanın üçünden de yoksun: düz HTTP sayfasında yolda
 okunur, sayfaya sızan bir betik onu okuyabilir ve başka sitelerden
 başlatılan isteklere eklenir. İkincisi doğru kurulmuş.

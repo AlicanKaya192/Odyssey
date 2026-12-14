@@ -40,6 +40,10 @@ ada     wrong password  invalid user name or password
 zeynep  no such user    invalid user name or password
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: giris-mesaji -->
+
 İlk fonksiyon `zeynep` diye bir kullanıcı olmadığını, `ada`'nın ise var
 olduğunu söyledi. Buna **kullanıcı adı numaralandırma** (user enumeration)
 denir: saldırgan önce hangi hesapların var olduğunu öğrenir, sonra

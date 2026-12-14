@@ -1,0 +1,1096 @@
+{
+ "code": [
+  "data = \"GET /index.html\"",
+  "segment = {\"sport\": 51514, \"dport\": 80, \"data\": data}",
+  "packet = {\"src\": \"192.168.1.10\", \"dst\": \"203.0.113.7\", \"segment\": segment}",
+  "frame = {\"src_mac\": \"02:00:00:00:00:01\", \"dst_mac\": \"02:00:00:00:00:fe\",",
+  "         \"packet\": packet}",
+  "",
+  "for name, header in [(\"frame\", frame), (\"packet\", packet), (\"segment\", segment)]:",
+  "    fields = [k for k, v in header.items() if not isinstance(v, dict)]",
+  "    print(f\"{name:<8} {fields}\")",
+  "print(\"data    \", repr(segment[\"data\"]))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`data` değişkeni kurulur: içinde gönderilecek asıl metin var, `GET /index.html`.",
+    "en": "The variable `data` is created. It holds the real message to send, `GET /index.html`."
+   },
+   "why": {
+    "tr": "Bu, kullanıcının sunucudan istediği sayfanın adı. Katmanlar bunu sırayla kendi başlıklarıyla saracak.",
+    "en": "This is the page the user asks the server for. Each layer will wrap it in its own header in turn."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`segment` sözlüğü kurulur: kaynak port (`sport`) 51514, hedef port (`dport`) 80 ve içinde `data`.",
+    "en": "The dictionary `segment` is created: source port (`sport`) 51514, destination port (`dport`) 80, and `data` inside it."
+   },
+   "why": {
+    "tr": "Taşıma katmanı portları yazar: port, hedef bilgisayardaki hangi programa gidileceğini söyler. `data` artık bu başlığın içinde.",
+    "en": "The transport layer writes the ports: a port says which program on the target computer the data is for. `data` now sits inside this header."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`packet` sözlüğü kurulur: kaynak ve hedef IP adresi, bir de içinde `segment`.",
+    "en": "The dictionary `packet` is created: a source and a destination IP address, and `segment` inside it."
+   },
+   "why": {
+    "tr": "Ağ katmanı IP adreslerini ekler: paketin hangi bilgisayardan hangisine gideceği burada yazar. `segment` kaybolmadı, paketin içine girdi.",
+    "en": "The internet layer adds the IP addresses: they say which computer the packet goes from and to. `segment` did not disappear, it went inside the packet."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`frame` sözlüğü kurulur: kaynak ve hedef MAC adresi, bir de içinde `packet`.",
+    "en": "The dictionary `frame` is created: a source and a destination MAC address, and `packet` inside it."
+   },
+   "why": {
+    "tr": "Bağlantı katmanı, aynı ağdaki iki cihazın birbirini bulması için MAC adreslerini (ağ kartının adresi) yazar. Zarf dıştan içe şöyle: çerçeve, paket, segment, veri.",
+    "en": "The link layer writes the MAC addresses (the address of the network card) so that two devices on the same network can find each other. The envelopes from the outside in: frame, packet, segment, data."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "1. tur: `name` `'frame'` olur, `header` en dıştaki sözlüğü, yani çerçeveyi alır.",
+    "en": "1st pass: `name` becomes `'frame'` and `header` takes the outermost dictionary, the frame."
+   },
+   "why": {
+    "tr": "Döngü zarfları dıştan içe gezer: önce çerçeve, sonra paket, sonra segment.",
+    "en": "The loop walks through the envelopes from the outside in: first the frame, then the packet, then the segment."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`fields` çerçevenin kendi alanlarını toplar: `['src_mac', 'dst_mac']`.",
+    "en": "`fields` collects the frame's own fields: `['src_mac', 'dst_mac']`."
+   },
+   "why": {
+    "tr": "Değeri başka bir sözlük olan `packet` anahtarı listeye girmez: o bir iç zarftır, çerçevenin kendi alanı değildir.",
+    "en": "The `packet` key does not enter the list because its value is another dictionary: it is an inner envelope, not a field of the frame itself."
+   },
+   "ask": {
+    "type": "value",
+    "var": "fields",
+    "choices": [
+     "['src_mac', 'dst_mac']",
+     "['src_mac', 'dst_mac', 'packet']",
+     "['src_mac']"
+    ],
+    "q": {
+     "tr": "`header` çerçeve. Sence `fields` neyi içerir?",
+     "en": "`header` is the frame. What do you think `fields` contains?"
+    },
+    "explain": {
+     "tr": "Köşeli parantez içindeki döngü yalnızca değeri sözlük olmayan anahtarları alır. `packet` anahtarının değeri bir sözlük olduğu için dışarıda kalır.",
+     "en": "The loop inside the square brackets keeps only keys whose value is not a dictionary. The value of `packet` is a dictionary, so it is left out."
+    }
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`print` çerçevenin alanlarını yazar.",
+    "en": "`print` shows the fields of the frame."
+   },
+   "why": {
+    "tr": "Bu yalnızca en dıştaki zarfın başlığı. İç zarfların başlıkları sırayla gelecek.",
+    "en": "This is only the header of the outermost envelope. The headers of the inner envelopes come next."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "2. tur: `name` `'packet'` olur, `header` IP paketini alır.",
+    "en": "2nd pass: `name` becomes `'packet'` and `header` takes the IP packet."
+   },
+   "why": {
+    "tr": "Bir iç zarfa geçtik.",
+    "en": "We moved one envelope inward."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`fields` IP başlığının alanlarını toplar: `['src', 'dst']`.",
+    "en": "`fields` collects the fields of the IP header: `['src', 'dst']`."
+   },
+   "why": {
+    "tr": "Burada da `segment` anahtarı dışarıda kalır: o, bir sonraki iç zarf.",
+    "en": "Here again the `segment` key is left out: it is the next inner envelope."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`print` paketin alanlarını yazar.",
+    "en": "`print` shows the fields of the packet."
+   },
+   "why": {
+    "tr": "Yolu izleyen biri çerçevenin yanında bu IP adreslerini de okuyabilir.",
+    "en": "Someone watching the road can read these IP addresses as well as the frame's fields."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "3. tur: `name` `'segment'` olur, `header` TCP segmentini alır.",
+    "en": "3rd pass: `name` becomes `'segment'` and `header` takes the TCP segment."
+   },
+   "why": {
+    "tr": "En içteki zarfa geldik.",
+    "en": "We have reached the innermost envelope."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`fields` `['sport', 'dport', 'data']` olur.",
+    "en": "`fields` becomes `['sport', 'dport', 'data']`."
+   },
+   "why": {
+    "tr": "İçinde başka sözlük kalmadı. `data` düz bir metin olduğu için o da listeye girer.",
+    "en": "There is no other dictionary inside. `data` is plain text, so it enters the list too."
+   },
+   "ask": {
+    "type": "value",
+    "var": "fields",
+    "choices": [
+     "['sport', 'dport', 'data']",
+     "['sport', 'dport']",
+     "['data']"
+    ],
+    "q": {
+     "tr": "`header` segment. `fields` şimdi neyi içerir?",
+     "en": "`header` is the segment. What does `fields` contain now?"
+    },
+    "explain": {
+     "tr": "`data` bir sözlük değil, düz metin. Koşul yalnızca sözlükleri dışarıda bıraktığı için `data` da listeye girer.",
+     "en": "`data` is plain text, not a dictionary. The condition leaves out only dictionaries, so `data` enters the list."
+    }
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`print` segmentin alanlarını yazar.",
+    "en": "`print` shows the fields of the segment."
+   },
+   "why": {
+    "tr": "Portlar ve veri de başlıkta açıkça durur; şifreleme yoksa onları da okuyan çıkar.",
+    "en": "The ports and the data are in plain view too; without encryption someone can read them as well."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Gezilecek zarf kalmadı, döngü biter.",
+    "en": "No envelopes are left to visit, so the loop ends."
+   },
+   "why": {
+    "tr": "`for` başa döner ama üç çiftin hepsi bitti; girintili satırlar bir daha çalışmaz.",
+    "en": "`for` goes back to the top, but all three pairs are used up; the indented lines do not run again."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`print` en içteki veriyi yazar: `'GET /index.html'`.",
+    "en": "`print` shows the innermost data: `'GET /index.html'`."
+   },
+   "why": {
+    "tr": "Bütün başlıklar sökülünce geriye bu metin kalır. Şifrelenmemişse yolu izleyen biri de aynısını okur.",
+    "en": "When all the headers are stripped, this text is what remains. If it is not encrypted, someone watching the road reads the same thing."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     10,
+     9,
+     7
+    ],
+    "q": {
+     "tr": "Üç tur bitti. Şimdi hangi satır çalışır?",
+     "en": "The three passes are done. Which line runs now?"
+    },
+    "explain": {
+     "tr": "Döngü 7. satıra son kez döndü ve gezecek zarf bulamadı. Program döngünün altındaki ilk satıra, 10. satıra geçer.",
+     "en": "The loop went back to line 7 for the last time and found no envelope left. The program moves to the first line below the loop, line 10."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "data": {
+       "r": "'GET /index.html'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "data": {
+       "r": "'GET /index.html'",
+       "t": "str"
+      },
+      "segment": {
+       "r": "{'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}",
+       "t": "dict",
+       "items": [
+        "'sport': 51514",
+        "'dport': 80",
+        "'data': 'GET /index.html'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "data": {
+       "r": "'GET /index.html'",
+       "t": "str"
+      },
+      "segment": {
+       "r": "{'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}",
+       "t": "dict",
+       "items": [
+        "'sport': 51514",
+        "'dport': 80",
+        "'data': 'GET /index.html'"
+       ],
+       "ref": 1
+      },
+      "packet": {
+       "r": "{'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…",
+       "t": "dict",
+       "items": [
+        "'src': '192.168.1.10'",
+        "'dst': '203.0.113.7'",
+        "'segment': {'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "data": {
+       "r": "'GET /index.html'",
+       "t": "str"
+      },
+      "segment": {
+       "r": "{'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}",
+       "t": "dict",
+       "items": [
+        "'sport': 51514",
+        "'dport': 80",
+        "'data': 'GET /index.html'"
+       ],
+       "ref": 1
+      },
+      "packet": {
+       "r": "{'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…",
+       "t": "dict",
+       "items": [
+        "'src': '192.168.1.10'",
+        "'dst': '203.0.113.7'",
+        "'segment': {'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}"
+       ],
+       "ref": 2
+      },
+      "frame": {
+       "r": "{'src_mac': '02:00:00:00:00:01', 'dst_mac': '02:00:00:00:00…",
+       "t": "dict",
+       "items": [
+        "'src_mac': '02:00:00:00:00:01'",
+        "'dst_mac': '02:00:00:00:00:fe'",
+        "'packet': {'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "data": {
+       "r": "'GET /index.html'",
+       "t": "str"
+      },
+      "segment": {
+       "r": "{'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}",
+       "t": "dict",
+       "items": [
+        "'sport': 51514",
+        "'dport': 80",
+        "'data': 'GET /index.html'"
+       ],
+       "ref": 1
+      },
+      "packet": {
+       "r": "{'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…",
+       "t": "dict",
+       "items": [
+        "'src': '192.168.1.10'",
+        "'dst': '203.0.113.7'",
+        "'segment': {'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}"
+       ],
+       "ref": 2
+      },
+      "frame": {
+       "r": "{'src_mac': '02:00:00:00:00:01', 'dst_mac': '02:00:00:00:00…",
+       "t": "dict",
+       "items": [
+        "'src_mac': '02:00:00:00:00:01'",
+        "'dst_mac': '02:00:00:00:00:fe'",
+        "'packet': {'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…"
+       ],
+       "ref": 3
+      },
+      "name": {
+       "r": "'frame'",
+       "t": "str"
+      },
+      "header": {
+       "r": "{'src_mac': '02:00:00:00:00:01', 'dst_mac': '02:00:00:00:00…",
+       "t": "dict",
+       "items": [
+        "'src_mac': '02:00:00:00:00:01'",
+        "'dst_mac': '02:00:00:00:00:fe'",
+        "'packet': {'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "data": {
+       "r": "'GET /index.html'",
+       "t": "str"
+      },
+      "segment": {
+       "r": "{'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}",
+       "t": "dict",
+       "items": [
+        "'sport': 51514",
+        "'dport': 80",
+        "'data': 'GET /index.html'"
+       ],
+       "ref": 1
+      },
+      "packet": {
+       "r": "{'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…",
+       "t": "dict",
+       "items": [
+        "'src': '192.168.1.10'",
+        "'dst': '203.0.113.7'",
+        "'segment': {'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}"
+       ],
+       "ref": 2
+      },
+      "frame": {
+       "r": "{'src_mac': '02:00:00:00:00:01', 'dst_mac': '02:00:00:00:00…",
+       "t": "dict",
+       "items": [
+        "'src_mac': '02:00:00:00:00:01'",
+        "'dst_mac': '02:00:00:00:00:fe'",
+        "'packet': {'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…"
+       ],
+       "ref": 3
+      },
+      "name": {
+       "r": "'frame'",
+       "t": "str"
+      },
+      "header": {
+       "r": "{'src_mac': '02:00:00:00:00:01', 'dst_mac': '02:00:00:00:00…",
+       "t": "dict",
+       "items": [
+        "'src_mac': '02:00:00:00:00:01'",
+        "'dst_mac': '02:00:00:00:00:fe'",
+        "'packet': {'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…"
+       ],
+       "ref": 3
+      },
+      "fields": {
+       "r": "['src_mac', 'dst_mac']",
+       "t": "list",
+       "items": [
+        "'src_mac'",
+        "'dst_mac'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "data": {
+       "r": "'GET /index.html'",
+       "t": "str"
+      },
+      "segment": {
+       "r": "{'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}",
+       "t": "dict",
+       "items": [
+        "'sport': 51514",
+        "'dport': 80",
+        "'data': 'GET /index.html'"
+       ],
+       "ref": 1
+      },
+      "packet": {
+       "r": "{'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…",
+       "t": "dict",
+       "items": [
+        "'src': '192.168.1.10'",
+        "'dst': '203.0.113.7'",
+        "'segment': {'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}"
+       ],
+       "ref": 2
+      },
+      "frame": {
+       "r": "{'src_mac': '02:00:00:00:00:01', 'dst_mac': '02:00:00:00:00…",
+       "t": "dict",
+       "items": [
+        "'src_mac': '02:00:00:00:00:01'",
+        "'dst_mac': '02:00:00:00:00:fe'",
+        "'packet': {'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…"
+       ],
+       "ref": 3
+      },
+      "name": {
+       "r": "'frame'",
+       "t": "str"
+      },
+      "header": {
+       "r": "{'src_mac': '02:00:00:00:00:01', 'dst_mac': '02:00:00:00:00…",
+       "t": "dict",
+       "items": [
+        "'src_mac': '02:00:00:00:00:01'",
+        "'dst_mac': '02:00:00:00:00:fe'",
+        "'packet': {'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…"
+       ],
+       "ref": 3
+      },
+      "fields": {
+       "r": "['src_mac', 'dst_mac']",
+       "t": "list",
+       "items": [
+        "'src_mac'",
+        "'dst_mac'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "frame    ['src_mac', 'dst_mac']\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "data": {
+       "r": "'GET /index.html'",
+       "t": "str"
+      },
+      "segment": {
+       "r": "{'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}",
+       "t": "dict",
+       "items": [
+        "'sport': 51514",
+        "'dport': 80",
+        "'data': 'GET /index.html'"
+       ],
+       "ref": 1
+      },
+      "packet": {
+       "r": "{'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…",
+       "t": "dict",
+       "items": [
+        "'src': '192.168.1.10'",
+        "'dst': '203.0.113.7'",
+        "'segment': {'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}"
+       ],
+       "ref": 2
+      },
+      "frame": {
+       "r": "{'src_mac': '02:00:00:00:00:01', 'dst_mac': '02:00:00:00:00…",
+       "t": "dict",
+       "items": [
+        "'src_mac': '02:00:00:00:00:01'",
+        "'dst_mac': '02:00:00:00:00:fe'",
+        "'packet': {'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…"
+       ],
+       "ref": 3
+      },
+      "name": {
+       "r": "'packet'",
+       "t": "str"
+      },
+      "header": {
+       "r": "{'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…",
+       "t": "dict",
+       "items": [
+        "'src': '192.168.1.10'",
+        "'dst': '203.0.113.7'",
+        "'segment': {'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}"
+       ],
+       "ref": 2
+      },
+      "fields": {
+       "r": "['src_mac', 'dst_mac']",
+       "t": "list",
+       "items": [
+        "'src_mac'",
+        "'dst_mac'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "frame    ['src_mac', 'dst_mac']\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "data": {
+       "r": "'GET /index.html'",
+       "t": "str"
+      },
+      "segment": {
+       "r": "{'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}",
+       "t": "dict",
+       "items": [
+        "'sport': 51514",
+        "'dport': 80",
+        "'data': 'GET /index.html'"
+       ],
+       "ref": 1
+      },
+      "packet": {
+       "r": "{'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…",
+       "t": "dict",
+       "items": [
+        "'src': '192.168.1.10'",
+        "'dst': '203.0.113.7'",
+        "'segment': {'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}"
+       ],
+       "ref": 2
+      },
+      "frame": {
+       "r": "{'src_mac': '02:00:00:00:00:01', 'dst_mac': '02:00:00:00:00…",
+       "t": "dict",
+       "items": [
+        "'src_mac': '02:00:00:00:00:01'",
+        "'dst_mac': '02:00:00:00:00:fe'",
+        "'packet': {'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…"
+       ],
+       "ref": 3
+      },
+      "name": {
+       "r": "'packet'",
+       "t": "str"
+      },
+      "header": {
+       "r": "{'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…",
+       "t": "dict",
+       "items": [
+        "'src': '192.168.1.10'",
+        "'dst': '203.0.113.7'",
+        "'segment': {'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}"
+       ],
+       "ref": 2
+      },
+      "fields": {
+       "r": "['src', 'dst']",
+       "t": "list",
+       "items": [
+        "'src'",
+        "'dst'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "frame    ['src_mac', 'dst_mac']\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "data": {
+       "r": "'GET /index.html'",
+       "t": "str"
+      },
+      "segment": {
+       "r": "{'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}",
+       "t": "dict",
+       "items": [
+        "'sport': 51514",
+        "'dport': 80",
+        "'data': 'GET /index.html'"
+       ],
+       "ref": 1
+      },
+      "packet": {
+       "r": "{'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…",
+       "t": "dict",
+       "items": [
+        "'src': '192.168.1.10'",
+        "'dst': '203.0.113.7'",
+        "'segment': {'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}"
+       ],
+       "ref": 2
+      },
+      "frame": {
+       "r": "{'src_mac': '02:00:00:00:00:01', 'dst_mac': '02:00:00:00:00…",
+       "t": "dict",
+       "items": [
+        "'src_mac': '02:00:00:00:00:01'",
+        "'dst_mac': '02:00:00:00:00:fe'",
+        "'packet': {'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…"
+       ],
+       "ref": 3
+      },
+      "name": {
+       "r": "'packet'",
+       "t": "str"
+      },
+      "header": {
+       "r": "{'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…",
+       "t": "dict",
+       "items": [
+        "'src': '192.168.1.10'",
+        "'dst': '203.0.113.7'",
+        "'segment': {'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}"
+       ],
+       "ref": 2
+      },
+      "fields": {
+       "r": "['src', 'dst']",
+       "t": "list",
+       "items": [
+        "'src'",
+        "'dst'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "frame    ['src_mac', 'dst_mac']\npacket   ['src', 'dst']\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "data": {
+       "r": "'GET /index.html'",
+       "t": "str"
+      },
+      "segment": {
+       "r": "{'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}",
+       "t": "dict",
+       "items": [
+        "'sport': 51514",
+        "'dport': 80",
+        "'data': 'GET /index.html'"
+       ],
+       "ref": 1
+      },
+      "packet": {
+       "r": "{'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…",
+       "t": "dict",
+       "items": [
+        "'src': '192.168.1.10'",
+        "'dst': '203.0.113.7'",
+        "'segment': {'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}"
+       ],
+       "ref": 2
+      },
+      "frame": {
+       "r": "{'src_mac': '02:00:00:00:00:01', 'dst_mac': '02:00:00:00:00…",
+       "t": "dict",
+       "items": [
+        "'src_mac': '02:00:00:00:00:01'",
+        "'dst_mac': '02:00:00:00:00:fe'",
+        "'packet': {'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…"
+       ],
+       "ref": 3
+      },
+      "name": {
+       "r": "'segment'",
+       "t": "str"
+      },
+      "header": {
+       "r": "{'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}",
+       "t": "dict",
+       "items": [
+        "'sport': 51514",
+        "'dport': 80",
+        "'data': 'GET /index.html'"
+       ],
+       "ref": 1
+      },
+      "fields": {
+       "r": "['src', 'dst']",
+       "t": "list",
+       "items": [
+        "'src'",
+        "'dst'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "frame    ['src_mac', 'dst_mac']\npacket   ['src', 'dst']\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "data": {
+       "r": "'GET /index.html'",
+       "t": "str"
+      },
+      "segment": {
+       "r": "{'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}",
+       "t": "dict",
+       "items": [
+        "'sport': 51514",
+        "'dport': 80",
+        "'data': 'GET /index.html'"
+       ],
+       "ref": 1
+      },
+      "packet": {
+       "r": "{'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…",
+       "t": "dict",
+       "items": [
+        "'src': '192.168.1.10'",
+        "'dst': '203.0.113.7'",
+        "'segment': {'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}"
+       ],
+       "ref": 2
+      },
+      "frame": {
+       "r": "{'src_mac': '02:00:00:00:00:01', 'dst_mac': '02:00:00:00:00…",
+       "t": "dict",
+       "items": [
+        "'src_mac': '02:00:00:00:00:01'",
+        "'dst_mac': '02:00:00:00:00:fe'",
+        "'packet': {'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…"
+       ],
+       "ref": 3
+      },
+      "name": {
+       "r": "'segment'",
+       "t": "str"
+      },
+      "header": {
+       "r": "{'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}",
+       "t": "dict",
+       "items": [
+        "'sport': 51514",
+        "'dport': 80",
+        "'data': 'GET /index.html'"
+       ],
+       "ref": 1
+      },
+      "fields": {
+       "r": "['sport', 'dport', 'data']",
+       "t": "list",
+       "items": [
+        "'sport'",
+        "'dport'",
+        "'data'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "frame    ['src_mac', 'dst_mac']\npacket   ['src', 'dst']\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "data": {
+       "r": "'GET /index.html'",
+       "t": "str"
+      },
+      "segment": {
+       "r": "{'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}",
+       "t": "dict",
+       "items": [
+        "'sport': 51514",
+        "'dport': 80",
+        "'data': 'GET /index.html'"
+       ],
+       "ref": 1
+      },
+      "packet": {
+       "r": "{'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…",
+       "t": "dict",
+       "items": [
+        "'src': '192.168.1.10'",
+        "'dst': '203.0.113.7'",
+        "'segment': {'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}"
+       ],
+       "ref": 2
+      },
+      "frame": {
+       "r": "{'src_mac': '02:00:00:00:00:01', 'dst_mac': '02:00:00:00:00…",
+       "t": "dict",
+       "items": [
+        "'src_mac': '02:00:00:00:00:01'",
+        "'dst_mac': '02:00:00:00:00:fe'",
+        "'packet': {'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…"
+       ],
+       "ref": 3
+      },
+      "name": {
+       "r": "'segment'",
+       "t": "str"
+      },
+      "header": {
+       "r": "{'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}",
+       "t": "dict",
+       "items": [
+        "'sport': 51514",
+        "'dport': 80",
+        "'data': 'GET /index.html'"
+       ],
+       "ref": 1
+      },
+      "fields": {
+       "r": "['sport', 'dport', 'data']",
+       "t": "list",
+       "items": [
+        "'sport'",
+        "'dport'",
+        "'data'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "frame    ['src_mac', 'dst_mac']\npacket   ['src', 'dst']\nsegment  ['sport', 'dport', 'data']\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "data": {
+       "r": "'GET /index.html'",
+       "t": "str"
+      },
+      "segment": {
+       "r": "{'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}",
+       "t": "dict",
+       "items": [
+        "'sport': 51514",
+        "'dport': 80",
+        "'data': 'GET /index.html'"
+       ],
+       "ref": 1
+      },
+      "packet": {
+       "r": "{'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…",
+       "t": "dict",
+       "items": [
+        "'src': '192.168.1.10'",
+        "'dst': '203.0.113.7'",
+        "'segment': {'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}"
+       ],
+       "ref": 2
+      },
+      "frame": {
+       "r": "{'src_mac': '02:00:00:00:00:01', 'dst_mac': '02:00:00:00:00…",
+       "t": "dict",
+       "items": [
+        "'src_mac': '02:00:00:00:00:01'",
+        "'dst_mac': '02:00:00:00:00:fe'",
+        "'packet': {'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…"
+       ],
+       "ref": 3
+      },
+      "name": {
+       "r": "'segment'",
+       "t": "str"
+      },
+      "header": {
+       "r": "{'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}",
+       "t": "dict",
+       "items": [
+        "'sport': 51514",
+        "'dport': 80",
+        "'data': 'GET /index.html'"
+       ],
+       "ref": 1
+      },
+      "fields": {
+       "r": "['sport', 'dport', 'data']",
+       "t": "list",
+       "items": [
+        "'sport'",
+        "'dport'",
+        "'data'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "frame    ['src_mac', 'dst_mac']\npacket   ['src', 'dst']\nsegment  ['sport', 'dport', 'data']\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "data": {
+       "r": "'GET /index.html'",
+       "t": "str"
+      },
+      "segment": {
+       "r": "{'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}",
+       "t": "dict",
+       "items": [
+        "'sport': 51514",
+        "'dport': 80",
+        "'data': 'GET /index.html'"
+       ],
+       "ref": 1
+      },
+      "packet": {
+       "r": "{'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…",
+       "t": "dict",
+       "items": [
+        "'src': '192.168.1.10'",
+        "'dst': '203.0.113.7'",
+        "'segment': {'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}"
+       ],
+       "ref": 2
+      },
+      "frame": {
+       "r": "{'src_mac': '02:00:00:00:00:01', 'dst_mac': '02:00:00:00:00…",
+       "t": "dict",
+       "items": [
+        "'src_mac': '02:00:00:00:00:01'",
+        "'dst_mac': '02:00:00:00:00:fe'",
+        "'packet': {'src': '192.168.1.10', 'dst': '203.0.113.7', 'segment': {'…"
+       ],
+       "ref": 3
+      },
+      "name": {
+       "r": "'segment'",
+       "t": "str"
+      },
+      "header": {
+       "r": "{'sport': 51514, 'dport': 80, 'data': 'GET /index.html'}",
+       "t": "dict",
+       "items": [
+        "'sport': 51514",
+        "'dport': 80",
+        "'data': 'GET /index.html'"
+       ],
+       "ref": 1
+      },
+      "fields": {
+       "r": "['sport', 'dport', 'data']",
+       "t": "list",
+       "items": [
+        "'sport'",
+        "'dport'",
+        "'data'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "frame    ['src_mac', 'dst_mac']\npacket   ['src', 'dst']\nsegment  ['sport', 'dport', 'data']\ndata     'GET /index.html'\n"
+  }
+ ]
+}

@@ -109,6 +109,10 @@ print(update_safe({"name": "Ada", "role": "user"}, body))
 ({'name': 'Ada L', 'role': 'user'}, ['role'])
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: toplu-atama -->
+
 `update_leaky` kullanıcıyı kendi isteğiyle yönetici yaptı. Bu hataya
 **toplu atama** (mass assignment) denir. Savunma bir **izin listesidir**:
 yalnızca değiştirilebilecek alanlar kopyalanır. Reddedilen alanları

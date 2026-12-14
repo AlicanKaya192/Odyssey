@@ -1,0 +1,4413 @@
+{
+ "code": [
+  "import hmac",
+  "import html",
+  "import sqlite3",
+  "",
+  "db = sqlite3.connect(\":memory:\")",
+  "db.execute(\"CREATE TABLE notes (id INTEGER, owner TEXT, body TEXT)\")",
+  "db.executemany(",
+  "    \"INSERT INTO notes VALUES (?, ?, ?)\",",
+  "    [(1, \"ada\", \"<b>hi</b>\"), (2, \"bob\", \"secret\")],",
+  ")",
+  "SESSIONS = {\"s-ada\": {\"user\": \"ada\", \"csrf\": \"t-123\"}}",
+  "ALLOWED_ORIGINS = {\"https://notes.example\"}",
+  "",
+  "",
+  "def handle(method, note_id, headers, form=None):",
+  "    session = SESSIONS.get(headers.get(\"cookie\", \"\"))",
+  "    if session is None:",
+  "        return 401, \"login required\"",
+  "    if method == \"POST\":",
+  "        if headers.get(\"origin\") not in ALLOWED_ORIGINS:",
+  "            return 403, \"bad origin\"",
+  "        if not hmac.compare_digest(form.get(\"csrf\", \"\"), session[\"csrf\"]):",
+  "            return 403, \"bad csrf token\"",
+  "    row = db.execute(",
+  "        \"SELECT body FROM notes WHERE id = ? AND owner = ?\",",
+  "        (note_id, session[\"user\"]),",
+  "    ).fetchone()",
+  "    if row is None:",
+  "        return 404, \"not found\"",
+  "    return 200, \"<p>\" + html.escape(row[0]) + \"</p>\"",
+  "",
+  "",
+  "ada = {\"cookie\": \"s-ada\", \"origin\": \"https://notes.example\"}",
+  "print(handle(\"GET\", 1, ada))",
+  "print(handle(\"GET\", 2, ada))",
+  "print(handle(\"GET\", 1, {}))",
+  "print(handle(\"POST\", 1, {\"cookie\": \"s-ada\", \"origin\": \"https://other.example\"}, {}))",
+  "print(handle(\"POST\", 1, ada, {\"csrf\": \"guess\"}))",
+  "print(handle(\"POST\", 1, ada, {\"csrf\": \"t-123\"}))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`hmac` modülü içe aktarılır.",
+    "en": "The `hmac` module is imported."
+   },
+   "why": {
+    "tr": "`hmac.compare_digest` iki metni sabit sürede karşılaştırır; böylece cevabın gelme süresinden ipucu çıkmaz.",
+    "en": "`hmac.compare_digest` compares two texts in constant time, so the time the answer takes gives no hint."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`html` modülü içe aktarılır.",
+    "en": "The `html` module is imported."
+   },
+   "why": {
+    "tr": "`html.escape` çıktıdaki özel işaretleri kodlar.",
+    "en": "`html.escape` encodes special characters in the output."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`sqlite3` modülü içe aktarılır.",
+    "en": "The `sqlite3` module is imported."
+   },
+   "why": {
+    "tr": "Python'la gelen küçük veritabanı motoru.",
+    "en": "The small database engine that comes with Python."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`db` adlı bir veritabanı bağlantısı bellekte kurulur.",
+    "en": "A database connection called `db` is created in memory."
+   },
+   "why": {
+    "tr": "Hiçbir dosyaya ya da dış veritabanına dokunulmaz.",
+    "en": "No file or outside database is touched."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`notes` tablosu oluşturulur: `id`, `owner` (sahibi) ve `body` (not metni) sütunlarıyla.",
+    "en": "The `notes` table is created with the columns `id`, `owner` and `body` (the text of the note)."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Tabloya iki not eklenir: 1 numaralı Ada'nın (`<b>hi</b>`), 2 numaralı Bob'un (`secret`).",
+    "en": "Two notes are added to the table: note 1 is Ada's (`<b>hi</b>`), note 2 is Bob's (`secret`)."
+   },
+   "why": {
+    "tr": "Ada'nın notunun içinde bir HTML etiketi var; çıktı kodlamanın işe yarayıp yaramadığını göreceğiz. `?` yer tutucuları veriyi sorgudan ayrı tutar.",
+    "en": "Ada's note contains an HTML tag; we will see whether output encoding works. The `?` placeholders keep the data apart from the query."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`SESSIONS` kurulur: `s-ada` oturumu Ada'ya ait ve kendi CSRF jetonu `t-123`.",
+    "en": "`SESSIONS` is created: the session `s-ada` belongs to Ada and has its own CSRF token `t-123`."
+   },
+   "why": {
+    "tr": "Jeton oturuma bağlı; başka bir site onu bilemez.",
+    "en": "The token is tied to the session; another site cannot know it."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`ALLOWED_ORIGINS` kurulur: yalnızca `https://notes.example` kökeni kabul edilir.",
+    "en": "`ALLOWED_ORIGINS` is created: only the origin `https://notes.example` is accepted."
+   },
+   "why": {
+    "tr": "İzin listesi: yazılmayan köken geçmez.",
+    "en": "An allow list: an origin that is not written here does not pass."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`handle` fonksiyonu tanımlanır: isteği sırayla kapılardan geçirir.",
+    "en": "The function `handle` is defined: it passes a request through the gates one by one."
+   },
+   "why": {
+    "tr": "Kapılar sırayla: oturum, köken ve jeton (yalnızca `POST` için), sahiplik, çıktı kodlama. `def` yalnızca hazırlar.",
+    "en": "The gates in order: session, origin and token (for `POST` only), ownership, output encoding. `def` only sets it up."
+   }
+  },
+  {
+   "line": 33,
+   "what": {
+    "tr": "`ada` kurulur: Ada'nın tarayıcısından geliyormuş gibi bir başlık sözlüğü, oturum çerezi ve doğru köken.",
+    "en": "`ada` is created: a header dictionary as if it came from Ada's browser, with the session cookie and the right origin."
+   },
+   "why": {
+    "tr": "Aşağıdaki isteklerin çoğu bunu kullanacak.",
+    "en": "Most of the requests below will use it."
+   }
+  },
+  {
+   "line": 34,
+   "what": {
+    "tr": "1. istek: `handle(\"GET\", 1, ada)`. `method` `'GET'`, `note_id` 1, `form` `None` olur.",
+    "en": "1st request: `handle(\"GET\", 1, ada)`. `method` becomes `'GET'`, `note_id` becomes 1 and `form` becomes `None`."
+   },
+   "why": {
+    "tr": "`form` verilmediği için varsayılan değer `None` kullanılır. Ada kendi notunu okumak istiyor.",
+    "en": "`form` was not given, so its default `None` is used. Ada wants to read her own note."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`session` `{'user': 'ada', 'csrf': 't-123'}` olur: çerez geçerli, kapı geçildi.",
+    "en": "`session` becomes `{'user': 'ada', 'csrf': 't-123'}`: the cookie is valid, so this gate is passed."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`if session is None` koşulu yanlış çıkar: oturum var.",
+    "en": "The condition `if session is None` is false: there is a session."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`method == \"POST\"` koşulu yanlış çıkar: bu bir `GET`.",
+    "en": "The condition `method == \"POST\"` is false: this is a `GET`."
+   },
+   "why": {
+    "tr": "Köken ve jeton denetimi yalnızca durumu değiştiren isteklerde (`POST`) yapılır; `GET` bu kapıları atlar.",
+    "en": "The origin and token checks are made only for requests that change something (`POST`); a `GET` skips these gates."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "`row` `('<b>hi</b>',)` olur: sorgu `id = 1` ve `owner = 'ada'` olan notu buldu.",
+    "en": "`row` becomes `('<b>hi</b>',)`: the query found the note with `id = 1` and `owner = 'ada'`."
+   },
+   "why": {
+    "tr": "Sahiplik denetimi sorgunun içinde: `id` ve `owner` birlikte aranıyor. Değerler `?` yer tutucusuyla veri olarak veriliyor.",
+    "en": "The ownership check is inside the query: `id` and `owner` are searched together. The values are passed as data with the `?` placeholders."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`row is None` koşulu yanlış çıkar: not bulundu.",
+    "en": "The condition `row is None` is false: the note was found."
+   }
+  },
+  {
+   "line": 30,
+   "what": {
+    "tr": "`return` satırı notu `html.escape`'ten geçirip `<p>` içine koyar.",
+    "en": "The `return` line passes the note through `html.escape` and puts it inside `<p>`."
+   },
+   "why": {
+    "tr": "`<b>` etiketi `&lt;b&gt;` olur; sayfada etiket olarak değil, yazı olarak görünür (XSS savunması).",
+    "en": "The `<b>` tag becomes `&lt;b&gt;`; on the page it shows as text, not as a tag (the XSS defence)."
+   }
+  },
+  {
+   "line": 30,
+   "what": {
+    "tr": "`handle` `200` ve kodlanmış sayfayı verir; `print` `(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')` yazar.",
+    "en": "`handle` gives back `200` and the encoded page; `print` shows `(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')`."
+   },
+   "why": {
+    "tr": "Meşru istek başarıyla tamamlandı.",
+    "en": "The legitimate request finished successfully."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 35,
+   "what": {
+    "tr": "2. istek: `handle(\"GET\", 2, ada)`. `note_id` 2: Ada, Bob'un notunu istiyor.",
+    "en": "2nd request: `handle(\"GET\", 2, ada)`. `note_id` is 2: Ada asks for Bob's note."
+   },
+   "why": {
+    "tr": "Numarayı değiştirerek başkasının kaydına ulaşma denemesi.",
+    "en": "An attempt to reach someone else's record by changing the number."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`session` `{'user': 'ada', 'csrf': 't-123'}` olur: çerez geçerli, kapı geçildi.",
+    "en": "`session` becomes `{'user': 'ada', 'csrf': 't-123'}`: the cookie is valid, so this gate is passed."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`if session is None` koşulu yanlış çıkar: oturum var.",
+    "en": "The condition `if session is None` is false: there is a session."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`method == \"POST\"` koşulu yanlış çıkar: bu da bir `GET`.",
+    "en": "The condition `method == \"POST\"` is false: this is a `GET` too."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "`row` `None` olur: sorgu `id = 2` ve `owner = 'ada'` olan notu bulamadı.",
+    "en": "`row` becomes `None`: the query did not find a note with `id = 2` and `owner = 'ada'`."
+   },
+   "why": {
+    "tr": "Not var ama Bob'un; sahip koşulu uymadı. Sorgu numarayı ve sahibi birlikte arar.",
+    "en": "The note exists but is Bob's, so the owner condition did not fit. The query looks for the number and the owner together."
+   },
+   "ask": {
+    "type": "value",
+    "var": "row",
+    "choices": [
+     "None",
+     "('secret',)",
+     "('<b>hi</b>',)"
+    ],
+    "q": {
+     "tr": "2 numaralı not tabloda var, ama Bob'un. Sence `row` ne olur?",
+     "en": "Note 2 exists in the table, but it is Bob's. What do you think `row` is?"
+    },
+    "explain": {
+     "tr": "Sorgu `id = 2` **ve** `owner = 'ada'` ister. 2 numaralı notun sahibi `bob` olduğu için hiçbir satır uymaz ve `fetchone()` `None` verir.",
+     "en": "The query asks for `id = 2` **and** `owner = 'ada'`. The owner of note 2 is `bob`, so no row fits and `fetchone()` gives `None`."
+    }
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`row is None` koşulu doğru çıkar.",
+    "en": "The condition `row is None` is true."
+   }
+  },
+  {
+   "line": 29,
+   "what": {
+    "tr": "`return 404, \"not found\"` çalışır.",
+    "en": "`return 404, \"not found\"` runs."
+   },
+   "why": {
+    "tr": "Not hiç yoksa da başkasının olsa da aynı cevap (`404`) döner; Bob'un notunun var olduğu ele verilmez.",
+    "en": "The same answer (`404`) comes back whether the note does not exist or belongs to someone else; it is not revealed that Bob's note exists."
+   }
+  },
+  {
+   "line": 29,
+   "what": {
+    "tr": "`handle` `404` verir; `print` `(404, 'not found')` yazar.",
+    "en": "`handle` gives back `404`; `print` shows `(404, 'not found')`."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 36,
+   "what": {
+    "tr": "3. istek: `handle(\"GET\", 1, {})`. `headers` boş sözlük: çerez yok.",
+    "en": "3rd request: `handle(\"GET\", 1, {})`. `headers` is an empty dictionary: there is no cookie."
+   },
+   "why": {
+    "tr": "Giriş yapmamış biri not 1'i istiyor.",
+    "en": "Someone who is not logged in asks for note 1."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`session` `None` olur: `headers.get(\"cookie\", \"\")` boş metin verir ve `SESSIONS` içinde bu anahtar yok.",
+    "en": "`session` becomes `None`: `headers.get(\"cookie\", \"\")` gives an empty text and `SESSIONS` has no such key."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`if session is None` koşulu doğru çıkar.",
+    "en": "The condition `if session is None` is true."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`return 401, \"login required\"` çalışır.",
+    "en": "`return 401, \"login required\"` runs."
+   },
+   "why": {
+    "tr": "Oturum yoksa fonksiyon hemen biter; sonraki kapılara ve veritabanına hiç gelinmez.",
+    "en": "With no session the function ends at once; the later gates and the database are never reached."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     18,
+     19,
+     24
+    ],
+    "q": {
+     "tr": "Çerez yok. Şimdi hangi satır çalışır?",
+     "en": "There is no cookie. Which line runs now?"
+    },
+    "explain": {
+     "tr": "`session` `None` olduğu için `if` koşulu doğru ve 18. satır çalışır; fonksiyon biter. 19. ve 24. satırlara hiç gelinmez.",
+     "en": "`session` is `None`, so the `if` condition is true and line 18 runs; the function ends. Lines 19 and 24 are never reached."
+    }
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`handle` `401` verir; `print` `(401, 'login required')` yazar.",
+    "en": "`handle` gives back `401`; `print` shows `(401, 'login required')`."
+   },
+   "why": {
+    "tr": "`401`: önce giriş yapılmalı.",
+    "en": "`401`: the user must log in first."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 37,
+   "what": {
+    "tr": "4. istek: `handle(\"POST\", 1, ...)`. Çerez doğru ama `origin` `'https://other.example'`, `form` boş sözlük.",
+    "en": "4th request: `handle(\"POST\", 1, ...)`. The cookie is right but `origin` is `'https://other.example'` and `form` is an empty dictionary."
+   },
+   "why": {
+    "tr": "Başka bir sitenin Ada'nın tarayıcısından gönderttirdiği bir `POST`: CSRF denemesi.",
+    "en": "A `POST` that another site made Ada's browser send: a CSRF attempt."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`session` `{'user': 'ada', 'csrf': 't-123'}` olur: çerez geçerli, kapı geçildi.",
+    "en": "`session` becomes `{'user': 'ada', 'csrf': 't-123'}`: the cookie is valid, so this gate is passed."
+   },
+   "why": {
+    "tr": "Çerez geçerli. Saldırgan çerezi çalmadı, tarayıcı onu kendiliğinden ekledi.",
+    "en": "The cookie is valid. The attacker did not steal it; the browser attached it by itself."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`if session is None` koşulu yanlış çıkar: oturum var.",
+    "en": "The condition `if session is None` is false: there is a session."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`method == \"POST\"` koşulu doğru çıkar: köken ve jeton denetimi başlar.",
+    "en": "The condition `method == \"POST\"` is true: the origin and token checks begin."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`headers.get(\"origin\") not in ALLOWED_ORIGINS` koşulu doğru çıkar: `https://other.example` listede yok.",
+    "en": "The condition `headers.get(\"origin\") not in ALLOWED_ORIGINS` is true: `https://other.example` is not in the list."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`return 403, \"bad origin\"` çalışır.",
+    "en": "`return 403, \"bad origin\"` runs."
+   },
+   "why": {
+    "tr": "Jetona hiç bakılmadı: istek kaynağı güvenilir olmadığı için daha önce geri çevrildi.",
+    "en": "The token was never looked at: the request was turned back earlier because its source is not trusted."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`handle` `403` verir; `print` `(403, 'bad origin')` yazar.",
+    "en": "`handle` gives back `403`; `print` shows `(403, 'bad origin')`."
+   },
+   "why": {
+    "tr": "`403`: yasak. Oturum geçerli olsa da istek yanlış kökenden geldi.",
+    "en": "`403`: forbidden. The session is valid, but the request came from the wrong origin."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 38,
+   "what": {
+    "tr": "5. istek: `handle(\"POST\", 1, ada, {\"csrf\": \"guess\"})`. Köken doğru ama form jetonu `'guess'`, bir tahmin.",
+    "en": "5th request: `handle(\"POST\", 1, ada, {\"csrf\": \"guess\"})`. The origin is right but the form token is `'guess'`, a guess."
+   },
+   "why": {
+    "tr": "Köken denetimini geçen ama jetonu bilmeyen bir istek.",
+    "en": "A request that passes the origin check but does not know the token."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`session` `{'user': 'ada', 'csrf': 't-123'}` olur: çerez geçerli, kapı geçildi.",
+    "en": "`session` becomes `{'user': 'ada', 'csrf': 't-123'}`: the cookie is valid, so this gate is passed."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`if session is None` koşulu yanlış çıkar: oturum var.",
+    "en": "The condition `if session is None` is false: there is a session."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`method == \"POST\"` koşulu doğru çıkar.",
+    "en": "The condition `method == \"POST\"` is true."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`headers.get(\"origin\") not in ALLOWED_ORIGINS` koşulu yanlış çıkar: köken listede, bu kapı geçildi.",
+    "en": "The condition `headers.get(\"origin\") not in ALLOWED_ORIGINS` is false: the origin is in the list, so this gate is passed."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`hmac.compare_digest('guess', 't-123')` yanlış çıkar, `not` onu doğru yapar: jeton uymuyor.",
+    "en": "`hmac.compare_digest('guess', 't-123')` is false and `not` makes it true: the token does not match."
+   },
+   "why": {
+    "tr": "`compare_digest` metinleri sabit sürede karşılaştırır; saldırgan cevap süresinden jetonu çözemez.",
+    "en": "`compare_digest` compares the texts in constant time; an attacker cannot work out the token from the response time."
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "`return 403, \"bad csrf token\"` çalışır.",
+    "en": "`return 403, \"bad csrf token\"` runs."
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "`handle` `403` verir; `print` `(403, 'bad csrf token')` yazar.",
+    "en": "`handle` gives back `403`; `print` shows `(403, 'bad csrf token')`."
+   },
+   "why": {
+    "tr": "Köken kapısı geçildi ama jeton kapısı durdurdu. Her kapı farklı bir şeyi denetliyor.",
+    "en": "The origin gate was passed but the token gate stopped it. Each gate checks a different thing."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "out",
+    "choices": [
+     "(403, 'bad csrf token')",
+     "(403, 'bad origin')",
+     "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')"
+    ],
+    "q": {
+     "tr": "Köken doğru ama jeton yanlış. Bu `print` ekrana ne yazar?",
+     "en": "The origin is right but the token is wrong. What does this `print` show?"
+    },
+    "explain": {
+     "tr": "Köken denetimi geçildiği için `bad origin` çıkmaz. Jeton `'guess'`, gerçek jeton `'t-123'` olmadığı için `bad csrf token` ile durur.",
+     "en": "The origin check was passed, so `bad origin` does not appear. The token `'guess'` is not the real token `'t-123'`, so the request stops with `bad csrf token`."
+    }
+   }
+  },
+  {
+   "line": 39,
+   "what": {
+    "tr": "6. istek: `handle(\"POST\", 1, ada, {\"csrf\": \"t-123\"})`. Köken doğru, jeton da doğru.",
+    "en": "6th request: `handle(\"POST\", 1, ada, {\"csrf\": \"t-123\"})`. The origin is right and the token is right too."
+   },
+   "why": {
+    "tr": "Ada'nın kendi sayfasından gönderdiği gerçek bir istek: sayfa jetonu `t-123`'ü formun içine koymuş.",
+    "en": "A real request that Ada sent from her own page: the page put the token `t-123` into the form."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`session` `{'user': 'ada', 'csrf': 't-123'}` olur: çerez geçerli, kapı geçildi.",
+    "en": "`session` becomes `{'user': 'ada', 'csrf': 't-123'}`: the cookie is valid, so this gate is passed."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`if session is None` koşulu yanlış çıkar: oturum var.",
+    "en": "The condition `if session is None` is false: there is a session."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`method == \"POST\"` koşulu doğru çıkar.",
+    "en": "The condition `method == \"POST\"` is true."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`headers.get(\"origin\") not in ALLOWED_ORIGINS` koşulu yanlış çıkar: köken listede.",
+    "en": "The condition `headers.get(\"origin\") not in ALLOWED_ORIGINS` is false: the origin is in the list."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`hmac.compare_digest('t-123', 't-123')` doğru çıkar, `not` onu yanlış yapar: jeton uyuyor, bu kapı da geçildi.",
+    "en": "`hmac.compare_digest('t-123', 't-123')` is true and `not` makes it false: the token matches, so this gate is passed too."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "`row` `('<b>hi</b>',)` olur: sahiplik koşuluyla Ada'nın notu bulundu.",
+    "en": "`row` becomes `('<b>hi</b>',)`: Ada's note was found with the ownership condition."
+   },
+   "why": {
+    "tr": "Bütün kapılar geçildi; sorgu yine `id` ve `owner` ile çalıştı.",
+    "en": "All the gates were passed; the query again ran with `id` and `owner`."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`row is None` koşulu yanlış çıkar: not bulundu.",
+    "en": "The condition `row is None` is false: the note was found."
+   }
+  },
+  {
+   "line": 30,
+   "what": {
+    "tr": "`return` satırı notu kodlayıp `<p>` içine koyar.",
+    "en": "The `return` line encodes the note and puts it inside `<p>`."
+   }
+  },
+  {
+   "line": 30,
+   "what": {
+    "tr": "`handle` `200` ve kodlanmış sayfayı verir; `print` `(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')` yazar.",
+    "en": "`handle` gives back `200` and the encoded page; `print` shows `(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')`."
+   },
+   "why": {
+    "tr": "Yalnızca bu istek bütün kapılardan geçti: oturum, köken, jeton, sahiplik ve kodlama. Her kapı farklı bir saldırıyı durdurdu.",
+    "en": "Only this request passed every gate: session, origin, token, ownership and encoding. Each gate stopped a different attack."
+   },
+   "kind": "return"
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 2
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 2
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 3
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 33,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 2
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 3
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 34,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 2
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 3
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 4
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'GET'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "None",
+       "t": "NoneType"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 4
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 5
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'GET'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 4
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 5
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'GET'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 4
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 5
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'GET'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 4
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 5
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'GET'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      },
+      "row": {
+       "r": "('<b>hi</b>',)",
+       "t": "tuple",
+       "items": [
+        "'<b>hi</b>'"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 4
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 5
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'GET'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      },
+      "row": {
+       "r": "('<b>hi</b>',)",
+       "t": "tuple",
+       "items": [
+        "'<b>hi</b>'"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 30,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 4
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 5
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'GET'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      },
+      "row": {
+       "r": "('<b>hi</b>',)",
+       "t": "tuple",
+       "items": [
+        "'<b>hi</b>'"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 30,
+   "kind": "return",
+   "value": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 2
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 3
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n"
+  },
+  {
+   "line": 35,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 2
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 3
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 4
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'GET'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "2",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "None",
+       "t": "NoneType"
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 4
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 5
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'GET'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "2",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 4
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 5
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'GET'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "2",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n"
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 4
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 5
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'GET'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "2",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n"
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 4
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 5
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'GET'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "2",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      },
+      "row": {
+       "r": "None",
+       "t": "NoneType"
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n"
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 4
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 5
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'GET'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "2",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      },
+      "row": {
+       "r": "None",
+       "t": "NoneType"
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n"
+  },
+  {
+   "line": 29,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 4
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 5
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'GET'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "2",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      },
+      "row": {
+       "r": "None",
+       "t": "NoneType"
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n"
+  },
+  {
+   "line": 29,
+   "kind": "return",
+   "value": "(404, 'not found')",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 2
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 3
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n"
+  },
+  {
+   "line": 36,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 2
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 3
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 4
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 5
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'GET'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 1
+      },
+      "form": {
+       "r": "None",
+       "t": "NoneType"
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 2
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 3
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 4
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 5
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'GET'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 1
+      },
+      "form": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "session": {
+       "r": "None",
+       "t": "NoneType"
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 2
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 3
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 4
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 5
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'GET'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 1
+      },
+      "form": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "session": {
+       "r": "None",
+       "t": "NoneType"
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 2
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 3
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 4
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 5
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'GET'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 1
+      },
+      "form": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "session": {
+       "r": "None",
+       "t": "NoneType"
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n"
+  },
+  {
+   "line": 18,
+   "kind": "return",
+   "value": "(401, 'login required')",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 2
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 3
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n"
+  },
+  {
+   "line": 37,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 4
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 5
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 6
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://other.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://other.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 4
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 5
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 6
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://other.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://other.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 4
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 5
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 6
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://other.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://other.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n"
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 4
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 5
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 6
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://other.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://other.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 4
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 5
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 6
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://other.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://other.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 4
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 5
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 6
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://other.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://other.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n"
+  },
+  {
+   "line": 21,
+   "kind": "return",
+   "value": "(403, 'bad origin')",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 2
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 3
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n(403, 'bad origin')\n"
+  },
+  {
+   "line": 38,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 4
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 5
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{'csrf': 'guess'}",
+       "t": "dict",
+       "items": [
+        "'csrf': 'guess'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n(403, 'bad origin')\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 4
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 5
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 6
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{'csrf': 'guess'}",
+       "t": "dict",
+       "items": [
+        "'csrf': 'guess'"
+       ],
+       "ref": 2
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n(403, 'bad origin')\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 4
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 5
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 6
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{'csrf': 'guess'}",
+       "t": "dict",
+       "items": [
+        "'csrf': 'guess'"
+       ],
+       "ref": 2
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n(403, 'bad origin')\n"
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 4
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 5
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 6
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{'csrf': 'guess'}",
+       "t": "dict",
+       "items": [
+        "'csrf': 'guess'"
+       ],
+       "ref": 2
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n(403, 'bad origin')\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 4
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 5
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 6
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{'csrf': 'guess'}",
+       "t": "dict",
+       "items": [
+        "'csrf': 'guess'"
+       ],
+       "ref": 2
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n(403, 'bad origin')\n"
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 4
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 5
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 6
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{'csrf': 'guess'}",
+       "t": "dict",
+       "items": [
+        "'csrf': 'guess'"
+       ],
+       "ref": 2
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n(403, 'bad origin')\n"
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 4
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 5
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 6
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{'csrf': 'guess'}",
+       "t": "dict",
+       "items": [
+        "'csrf': 'guess'"
+       ],
+       "ref": 2
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n(403, 'bad origin')\n"
+  },
+  {
+   "line": 23,
+   "kind": "return",
+   "value": "(403, 'bad csrf token')",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 2
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 3
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n(403, 'bad origin')\n(403, 'bad csrf token')\n"
+  },
+  {
+   "line": 39,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 3
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 4
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 5
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n(403, 'bad origin')\n(403, 'bad csrf token')\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 4
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 5
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 6
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n(403, 'bad origin')\n(403, 'bad csrf token')\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 4
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 5
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 6
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n(403, 'bad origin')\n(403, 'bad csrf token')\n"
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 4
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 5
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 6
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n(403, 'bad origin')\n(403, 'bad csrf token')\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 4
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 5
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 6
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n(403, 'bad origin')\n(403, 'bad csrf token')\n"
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 4
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 5
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 6
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n(403, 'bad origin')\n(403, 'bad csrf token')\n"
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 4
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 5
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 6
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 3
+      },
+      "row": {
+       "r": "('<b>hi</b>',)",
+       "t": "tuple",
+       "items": [
+        "'<b>hi</b>'"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n(403, 'bad origin')\n(403, 'bad csrf token')\n"
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 4
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 5
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 6
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 3
+      },
+      "row": {
+       "r": "('<b>hi</b>',)",
+       "t": "tuple",
+       "items": [
+        "'<b>hi</b>'"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n(403, 'bad origin')\n(403, 'bad csrf token')\n"
+  },
+  {
+   "line": 30,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 4
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 5
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 6
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "handle",
+     "vars": {
+      "method": {
+       "r": "'POST'",
+       "t": "str"
+      },
+      "note_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "headers": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 1
+      },
+      "form": {
+       "r": "{'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'csrf': 't-123'"
+       ],
+       "ref": 2
+      },
+      "session": {
+       "r": "{'user': 'ada', 'csrf': 't-123'}",
+       "t": "dict",
+       "items": [
+        "'user': 'ada'",
+        "'csrf': 't-123'"
+       ],
+       "ref": 3
+      },
+      "row": {
+       "r": "('<b>hi</b>',)",
+       "t": "tuple",
+       "items": [
+        "'<b>hi</b>'"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n(403, 'bad origin')\n(403, 'bad csrf token')\n"
+  },
+  {
+   "line": 30,
+   "kind": "return",
+   "value": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "db": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "SESSIONS": {
+       "r": "{'s-ada': {'user': 'ada', 'csrf': 't-123'}}",
+       "t": "dict",
+       "items": [
+        "'s-ada': {'user': 'ada', 'csrf': 't-123'}"
+       ],
+       "ref": 2
+      },
+      "ALLOWED_ORIGINS": {
+       "r": "{'https://notes.example'}",
+       "t": "set",
+       "items": [
+        "'https://notes.example'"
+       ],
+       "ref": 3
+      },
+      "handle": {
+       "r": "handle",
+       "t": "function"
+      },
+      "ada": {
+       "r": "{'cookie': 's-ada', 'origin': 'https://notes.example'}",
+       "t": "dict",
+       "items": [
+        "'cookie': 's-ada'",
+        "'origin': 'https://notes.example'"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n(404, 'not found')\n(401, 'login required')\n(403, 'bad origin')\n(403, 'bad csrf token')\n(200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')\n"
+  }
+ ]
+}

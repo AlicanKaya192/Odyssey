@@ -91,6 +91,10 @@ True  False https://images.example.com@127.0.0.1/admin
 False False file:///app/settings.ini
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: adres-denetimi -->
+
 Metin denetimi üçüncü adresi geçirdi: adres göze `images.example.com`
 gibi görünüyor ama gerçek ana bilgisayarı `127.0.0.1` (`@` işaretinin
 solu kullanıcı adıdır). Ayrıştırıcıyla yapılan denetim onu reddetti.

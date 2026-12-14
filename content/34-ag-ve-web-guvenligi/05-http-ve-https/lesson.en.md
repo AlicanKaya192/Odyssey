@@ -43,6 +43,10 @@ Cookie: session=abc123
 body: user=ada&password=s3cret
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: istek -->
+
 Note four things:
 
 - The **method** says what is wanted. `GET` reads something, `POST` sends

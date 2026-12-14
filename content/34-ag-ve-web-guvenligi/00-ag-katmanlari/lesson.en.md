@@ -71,6 +71,10 @@ segment  ['sport', 'dport', 'data']
 data     'GET /index.html'
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: katmanlar -->
+
 There is an important consequence for security: **someone watching the
 road can read every header.** Who talks to whom, on which port, is plain
 from the headers. If the content (`data`) is not encrypted, it can be read

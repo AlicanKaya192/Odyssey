@@ -44,6 +44,10 @@ False https://api.shop.example/cart
 False https://shop.example:8443/cart
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kaynak -->
+
 When no port is written, 443 counts for HTTPS; that is why the first
 address is the same origin. When the scheme (`http`), the subdomain
 (`api.`) or the port (`8443`) changes, the origin changes. A subdomain is

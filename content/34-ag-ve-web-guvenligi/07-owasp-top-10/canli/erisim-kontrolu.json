@@ -1,0 +1,862 @@
+{
+ "code": [
+  "INVOICES = {101: {\"owner\": \"ada\", \"amount\": 250},",
+  "            102: {\"owner\": \"bob\", \"amount\": 990}}",
+  "",
+  "",
+  "def get_invoice_bad(user, invoice_id):",
+  "    return INVOICES.get(invoice_id)",
+  "",
+  "",
+  "def get_invoice(user, invoice_id):",
+  "    invoice = INVOICES.get(invoice_id)",
+  "    if invoice is None or invoice[\"owner\"] != user:",
+  "        return None",
+  "    return invoice",
+  "",
+  "",
+  "print(get_invoice_bad(\"ada\", 102))",
+  "print(get_invoice(\"ada\", 102))",
+  "print(get_invoice(\"ada\", 101))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`INVOICES` sözlüğü kurulur: iki fatura, her birinin sahibi (`owner`) ve tutarı (`amount`) var.",
+    "en": "The dictionary `INVOICES` is created: two invoices, each with an owner (`owner`) and an amount (`amount`)."
+   },
+   "why": {
+    "tr": "101 numaralı fatura Ada'nın, 102 numaralı fatura Bob'un. Sorulacak soru: Ada, Bob'un faturasını görebilecek mi?",
+    "en": "Invoice 101 belongs to Ada, invoice 102 to Bob. The question is: will Ada be able to see Bob's invoice?"
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`get_invoice_bad` fonksiyonu tanımlanır.",
+    "en": "The function `get_invoice_bad` is defined."
+   },
+   "why": {
+    "tr": "`def` yalnızca hazırlar. Bu fonksiyonun içinde kullanıcıya bakan bir satır yok.",
+    "en": "`def` only sets it up. There is no line in this function that looks at the user."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`get_invoice` fonksiyonu tanımlanır.",
+    "en": "The function `get_invoice` is defined."
+   },
+   "why": {
+    "tr": "Bu fonksiyon faturanın sahibini de denetliyor.",
+    "en": "This function also checks the owner of the invoice."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`get_invoice_bad(\"ada\", 102)` çağrılır: `user` `'ada'`, `invoice_id` 102 olur.",
+    "en": "`get_invoice_bad(\"ada\", 102)` is called: `user` becomes `'ada'` and `invoice_id` becomes 102."
+   },
+   "why": {
+    "tr": "Sanki Ada adresteki numarayı 102 yapmış: bu onun faturası değil.",
+    "en": "It is as if Ada changed the number in the address to 102: this is not her invoice."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`INVOICES.get(102)` hesaplanır; `user` hiç kullanılmaz.",
+    "en": "`INVOICES.get(102)` is worked out; `user` is never used."
+   },
+   "why": {
+    "tr": "Fonksiyon kimin sorduğuna bakmadan, numaraya göre kaydı getirir.",
+    "en": "The function fetches the record by number without looking at who is asking."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`return` Bob'un faturasını verir; `print` `{'owner': 'bob', 'amount': 990}` yazar.",
+    "en": "`return` gives back Bob's invoice; `print` shows `{'owner': 'bob', 'amount': 990}`."
+   },
+   "why": {
+    "tr": "Ada başkasının kaydını gördü. Bu, bozuk erişim denetimidir; numarayı değiştirerek başkasının kaydına ulaşmaya IDOR denir.",
+    "en": "Ada saw someone else's record. This is broken access control; reaching another person's record by changing the number is called IDOR."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "out",
+    "choices": [
+     "{'owner': 'bob', 'amount': 990}",
+     "None"
+    ],
+    "q": {
+     "tr": "Ada 102 numaralı faturayı istiyor. İlk fonksiyon ekrana ne yazar?",
+     "en": "Ada asks for invoice 102. What does the first function show?"
+    },
+    "explain": {
+     "tr": "`get_invoice_bad` yalnızca numaraya bakar, `user`'ı hiç kullanmaz. Bu yüzden Bob'un faturasını olduğu gibi verir.",
+     "en": "`get_invoice_bad` looks only at the number and never uses `user`. So it hands over Bob's invoice as it is."
+    }
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`get_invoice(\"ada\", 102)` çağrılır: `user` `'ada'`, `invoice_id` 102 olur.",
+    "en": "`get_invoice(\"ada\", 102)` is called: `user` becomes `'ada'` and `invoice_id` becomes 102."
+   },
+   "why": {
+    "tr": "Aynı istek, bu kez sahibi denetleyen fonksiyona.",
+    "en": "The same request, this time to the function that checks the owner."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`invoice` Bob'un faturası olur: `{'owner': 'bob', 'amount': 990}`.",
+    "en": "`invoice` becomes Bob's invoice: `{'owner': 'bob', 'amount': 990}`."
+   },
+   "why": {
+    "tr": "Kayıt bulundu; şimdi sahibine bakılacak.",
+    "en": "The record was found; now its owner will be checked."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`if` koşulu doğru çıkar: `invoice['owner']` `'bob'`, `user` `'ada'`, ikisi eşit değil.",
+    "en": "The `if` condition is true: `invoice['owner']` is `'bob'`, `user` is `'ada'`, and they are not equal."
+   },
+   "why": {
+    "tr": "`or` ile bağlanan iki koşuldan biri doğruysa bütün koşul doğrudur. İlk yarı (`invoice is None`) yanlış, ikinci yarı doğru.",
+    "en": "When two conditions are joined with `or`, one true half makes the whole condition true. The first half (`invoice is None`) is false, the second half is true."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`return None` çalışır: fatura verilmez.",
+    "en": "`return None` runs: the invoice is not handed over."
+   },
+   "why": {
+    "tr": "Kayıt hiç yoksa da yetkisiz de olsa aynı cevap (`None`) döner. Böylece başkasının faturasının var olduğu da ele verilmez.",
+    "en": "The same answer (`None`) comes back whether the record does not exist or the user is not allowed. So it is not even revealed that someone else's invoice exists."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     12,
+     13,
+     11
+    ],
+    "q": {
+     "tr": "`invoice['owner']` `'bob'`, `user` ise `'ada'`. Şimdi hangi satır çalışır?",
+     "en": "`invoice['owner']` is `'bob'` and `user` is `'ada'`. Which line runs now?"
+    },
+    "explain": {
+     "tr": "Sahibi farklı olduğu için `if` koşulu doğru. Girintili 12. satır çalışır; 13. satıra gelinmez.",
+     "en": "The owner is different, so the `if` condition is true. The indented line 12 runs; line 13 is never reached."
+    }
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Fonksiyon `None` verir; `print` `None` yazar.",
+    "en": "The function gives back `None`; `print` shows `None`."
+   },
+   "why": {
+    "tr": "Ada Bob'un faturasını göremedi. Sahibi her istekte denetlemek doğru yol.",
+    "en": "Ada could not see Bob's invoice. Checking the owner on every request is the right way."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`get_invoice(\"ada\", 101)` çağrılır: `user` `'ada'`, `invoice_id` 101 olur.",
+    "en": "`get_invoice(\"ada\", 101)` is called: `user` becomes `'ada'` and `invoice_id` becomes 101."
+   },
+   "why": {
+    "tr": "Bu kez Ada kendi faturasını istiyor.",
+    "en": "This time Ada asks for her own invoice."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`invoice` Ada'nın faturası olur: `{'owner': 'ada', 'amount': 250}`.",
+    "en": "`invoice` becomes Ada's invoice: `{'owner': 'ada', 'amount': 250}`."
+   },
+   "why": {
+    "tr": "Kayıt bulundu.",
+    "en": "The record was found."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`if` koşulu yanlış çıkar: kayıt var ve sahibi `'ada'`, `user` de `'ada'`.",
+    "en": "The `if` condition is false: the record exists and its owner is `'ada'`, the same as `user`."
+   },
+   "why": {
+    "tr": "İki yarı da yanlış: kayıt boş değil, sahibi de uyuşuyor.",
+    "en": "Both halves are false: the record is not empty and its owner matches."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`return invoice` çalışır: fatura verilecek.",
+    "en": "`return invoice` runs: the invoice will be handed over."
+   },
+   "why": {
+    "tr": "`if` bloğu atlandı, program bir alttaki satıra geçti.",
+    "en": "The `if` block was skipped and the program moved to the line below it."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Fonksiyon faturayı verir; `print` `{'owner': 'ada', 'amount': 250}` yazar.",
+    "en": "The function gives back the invoice; `print` shows `{'owner': 'ada', 'amount': 250}`."
+   },
+   "why": {
+    "tr": "Sahibi olduğu kayda erişim serbest, başkasınınkine kapalı: istenen denetim bu.",
+    "en": "Access to her own record is open and to anyone else's is closed: that is the check we want."
+   },
+   "kind": "return"
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "INVOICES": {
+       "r": "{101: {'owner': 'ada', 'amount': 250}, 102: {'owner': 'bob'…",
+       "t": "dict",
+       "items": [
+        "101: {'owner': 'ada', 'amount': 250}",
+        "102: {'owner': 'bob', 'amount': 990}"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "INVOICES": {
+       "r": "{101: {'owner': 'ada', 'amount': 250}, 102: {'owner': 'bob'…",
+       "t": "dict",
+       "items": [
+        "101: {'owner': 'ada', 'amount': 250}",
+        "102: {'owner': 'bob', 'amount': 990}"
+       ],
+       "ref": 1
+      },
+      "get_invoice_bad": {
+       "r": "get_invoice_bad",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "INVOICES": {
+       "r": "{101: {'owner': 'ada', 'amount': 250}, 102: {'owner': 'bob'…",
+       "t": "dict",
+       "items": [
+        "101: {'owner': 'ada', 'amount': 250}",
+        "102: {'owner': 'bob', 'amount': 990}"
+       ],
+       "ref": 1
+      },
+      "get_invoice_bad": {
+       "r": "get_invoice_bad",
+       "t": "function"
+      },
+      "get_invoice": {
+       "r": "get_invoice",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "INVOICES": {
+       "r": "{101: {'owner': 'ada', 'amount': 250}, 102: {'owner': 'bob'…",
+       "t": "dict",
+       "items": [
+        "101: {'owner': 'ada', 'amount': 250}",
+        "102: {'owner': 'bob', 'amount': 990}"
+       ],
+       "ref": 1
+      },
+      "get_invoice_bad": {
+       "r": "get_invoice_bad",
+       "t": "function"
+      },
+      "get_invoice": {
+       "r": "get_invoice",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "get_invoice_bad",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "invoice_id": {
+       "r": "102",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "INVOICES": {
+       "r": "{101: {'owner': 'ada', 'amount': 250}, 102: {'owner': 'bob'…",
+       "t": "dict",
+       "items": [
+        "101: {'owner': 'ada', 'amount': 250}",
+        "102: {'owner': 'bob', 'amount': 990}"
+       ],
+       "ref": 1
+      },
+      "get_invoice_bad": {
+       "r": "get_invoice_bad",
+       "t": "function"
+      },
+      "get_invoice": {
+       "r": "get_invoice",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "get_invoice_bad",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "invoice_id": {
+       "r": "102",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "{'owner': 'bob', 'amount': 990}",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "INVOICES": {
+       "r": "{101: {'owner': 'ada', 'amount': 250}, 102: {'owner': 'bob'…",
+       "t": "dict",
+       "items": [
+        "101: {'owner': 'ada', 'amount': 250}",
+        "102: {'owner': 'bob', 'amount': 990}"
+       ],
+       "ref": 1
+      },
+      "get_invoice_bad": {
+       "r": "get_invoice_bad",
+       "t": "function"
+      },
+      "get_invoice": {
+       "r": "get_invoice",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "{'owner': 'bob', 'amount': 990}\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "INVOICES": {
+       "r": "{101: {'owner': 'ada', 'amount': 250}, 102: {'owner': 'bob'…",
+       "t": "dict",
+       "items": [
+        "101: {'owner': 'ada', 'amount': 250}",
+        "102: {'owner': 'bob', 'amount': 990}"
+       ],
+       "ref": 1
+      },
+      "get_invoice_bad": {
+       "r": "get_invoice_bad",
+       "t": "function"
+      },
+      "get_invoice": {
+       "r": "get_invoice",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "get_invoice",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "invoice_id": {
+       "r": "102",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "{'owner': 'bob', 'amount': 990}\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "INVOICES": {
+       "r": "{101: {'owner': 'ada', 'amount': 250}, 102: {'owner': 'bob'…",
+       "t": "dict",
+       "items": [
+        "101: {'owner': 'ada', 'amount': 250}",
+        "102: {'owner': 'bob', 'amount': 990}"
+       ],
+       "ref": 2
+      },
+      "get_invoice_bad": {
+       "r": "get_invoice_bad",
+       "t": "function"
+      },
+      "get_invoice": {
+       "r": "get_invoice",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "get_invoice",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "invoice_id": {
+       "r": "102",
+       "t": "int"
+      },
+      "invoice": {
+       "r": "{'owner': 'bob', 'amount': 990}",
+       "t": "dict",
+       "items": [
+        "'owner': 'bob'",
+        "'amount': 990"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "{'owner': 'bob', 'amount': 990}\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "INVOICES": {
+       "r": "{101: {'owner': 'ada', 'amount': 250}, 102: {'owner': 'bob'…",
+       "t": "dict",
+       "items": [
+        "101: {'owner': 'ada', 'amount': 250}",
+        "102: {'owner': 'bob', 'amount': 990}"
+       ],
+       "ref": 2
+      },
+      "get_invoice_bad": {
+       "r": "get_invoice_bad",
+       "t": "function"
+      },
+      "get_invoice": {
+       "r": "get_invoice",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "get_invoice",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "invoice_id": {
+       "r": "102",
+       "t": "int"
+      },
+      "invoice": {
+       "r": "{'owner': 'bob', 'amount': 990}",
+       "t": "dict",
+       "items": [
+        "'owner': 'bob'",
+        "'amount': 990"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "{'owner': 'bob', 'amount': 990}\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "INVOICES": {
+       "r": "{101: {'owner': 'ada', 'amount': 250}, 102: {'owner': 'bob'…",
+       "t": "dict",
+       "items": [
+        "101: {'owner': 'ada', 'amount': 250}",
+        "102: {'owner': 'bob', 'amount': 990}"
+       ],
+       "ref": 2
+      },
+      "get_invoice_bad": {
+       "r": "get_invoice_bad",
+       "t": "function"
+      },
+      "get_invoice": {
+       "r": "get_invoice",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "get_invoice",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "invoice_id": {
+       "r": "102",
+       "t": "int"
+      },
+      "invoice": {
+       "r": "{'owner': 'bob', 'amount': 990}",
+       "t": "dict",
+       "items": [
+        "'owner': 'bob'",
+        "'amount': 990"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "{'owner': 'bob', 'amount': 990}\n"
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "None",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "INVOICES": {
+       "r": "{101: {'owner': 'ada', 'amount': 250}, 102: {'owner': 'bob'…",
+       "t": "dict",
+       "items": [
+        "101: {'owner': 'ada', 'amount': 250}",
+        "102: {'owner': 'bob', 'amount': 990}"
+       ],
+       "ref": 1
+      },
+      "get_invoice_bad": {
+       "r": "get_invoice_bad",
+       "t": "function"
+      },
+      "get_invoice": {
+       "r": "get_invoice",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "{'owner': 'bob', 'amount': 990}\nNone\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "INVOICES": {
+       "r": "{101: {'owner': 'ada', 'amount': 250}, 102: {'owner': 'bob'…",
+       "t": "dict",
+       "items": [
+        "101: {'owner': 'ada', 'amount': 250}",
+        "102: {'owner': 'bob', 'amount': 990}"
+       ],
+       "ref": 1
+      },
+      "get_invoice_bad": {
+       "r": "get_invoice_bad",
+       "t": "function"
+      },
+      "get_invoice": {
+       "r": "get_invoice",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "get_invoice",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "invoice_id": {
+       "r": "101",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "{'owner': 'bob', 'amount': 990}\nNone\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "INVOICES": {
+       "r": "{101: {'owner': 'ada', 'amount': 250}, 102: {'owner': 'bob'…",
+       "t": "dict",
+       "items": [
+        "101: {'owner': 'ada', 'amount': 250}",
+        "102: {'owner': 'bob', 'amount': 990}"
+       ],
+       "ref": 2
+      },
+      "get_invoice_bad": {
+       "r": "get_invoice_bad",
+       "t": "function"
+      },
+      "get_invoice": {
+       "r": "get_invoice",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "get_invoice",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "invoice_id": {
+       "r": "101",
+       "t": "int"
+      },
+      "invoice": {
+       "r": "{'owner': 'ada', 'amount': 250}",
+       "t": "dict",
+       "items": [
+        "'owner': 'ada'",
+        "'amount': 250"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "{'owner': 'bob', 'amount': 990}\nNone\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "INVOICES": {
+       "r": "{101: {'owner': 'ada', 'amount': 250}, 102: {'owner': 'bob'…",
+       "t": "dict",
+       "items": [
+        "101: {'owner': 'ada', 'amount': 250}",
+        "102: {'owner': 'bob', 'amount': 990}"
+       ],
+       "ref": 2
+      },
+      "get_invoice_bad": {
+       "r": "get_invoice_bad",
+       "t": "function"
+      },
+      "get_invoice": {
+       "r": "get_invoice",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "get_invoice",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "invoice_id": {
+       "r": "101",
+       "t": "int"
+      },
+      "invoice": {
+       "r": "{'owner': 'ada', 'amount': 250}",
+       "t": "dict",
+       "items": [
+        "'owner': 'ada'",
+        "'amount': 250"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "{'owner': 'bob', 'amount': 990}\nNone\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "INVOICES": {
+       "r": "{101: {'owner': 'ada', 'amount': 250}, 102: {'owner': 'bob'…",
+       "t": "dict",
+       "items": [
+        "101: {'owner': 'ada', 'amount': 250}",
+        "102: {'owner': 'bob', 'amount': 990}"
+       ],
+       "ref": 2
+      },
+      "get_invoice_bad": {
+       "r": "get_invoice_bad",
+       "t": "function"
+      },
+      "get_invoice": {
+       "r": "get_invoice",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "get_invoice",
+     "vars": {
+      "user": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "invoice_id": {
+       "r": "101",
+       "t": "int"
+      },
+      "invoice": {
+       "r": "{'owner': 'ada', 'amount': 250}",
+       "t": "dict",
+       "items": [
+        "'owner': 'ada'",
+        "'amount': 250"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "{'owner': 'bob', 'amount': 990}\nNone\n"
+  },
+  {
+   "line": 13,
+   "kind": "return",
+   "value": "{'owner': 'ada', 'amount': 250}",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "INVOICES": {
+       "r": "{101: {'owner': 'ada', 'amount': 250}, 102: {'owner': 'bob'…",
+       "t": "dict",
+       "items": [
+        "101: {'owner': 'ada', 'amount': 250}",
+        "102: {'owner': 'bob', 'amount': 990}"
+       ],
+       "ref": 1
+      },
+      "get_invoice_bad": {
+       "r": "get_invoice_bad",
+       "t": "function"
+      },
+      "get_invoice": {
+       "r": "get_invoice",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "{'owner': 'bob', 'amount': 990}\nNone\n{'owner': 'ada', 'amount': 250}\n"
+  }
+ ]
+}

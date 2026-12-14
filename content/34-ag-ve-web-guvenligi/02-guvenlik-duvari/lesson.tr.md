@@ -105,6 +105,10 @@ intended: deny deny
 broken:   allow allow
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ilk-kural -->
+
 İkinci listede biri sorun ararken en üste "geçici olarak her şeye izin
 ver" kuralı eklemiş ve unutmuş. Altındaki "23'ü (eski, şifresiz uzak
 bağlantı) kapat" kuralı hâlâ listede duruyor, okuyan güvende sanıyor, ama

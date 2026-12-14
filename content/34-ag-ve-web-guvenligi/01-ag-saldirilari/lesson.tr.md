@@ -87,6 +87,10 @@ WARNING 192.168.1.1: 02:00:00:00:00:fe -> 02:00:00:00:00:66
 02:00:00:00:00:66
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: arp -->
+
 Aynı ağdaki biri "`192.168.1.1` (yönlendirici) benim" diye sahte cevap
 gönderince tablo sessizce değişti; bundan sonra internete giden bütün
 paketler önce ona gider. Buna **ARP sahteciliği** (ARP spoofing) denir ve

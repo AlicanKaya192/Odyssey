@@ -208,6 +208,10 @@ guest staff 445 deny
 dmz servers 5432 allow
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bolge-politikasi -->
+
 There is no direct access from the internet to the database; there is no
 file sharing (445) from the guest network to the staff computers. The web
 server has a single port to the database. Zones do not have to be built

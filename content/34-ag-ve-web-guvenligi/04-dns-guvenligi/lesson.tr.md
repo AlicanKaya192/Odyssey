@@ -109,6 +109,10 @@ for now in [0, 100, 299, 300, 450]:
 450 203.0.113.10 cache
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: onbellek -->
+
 İlk sorgu yetkili zincire gitti, sonrakiler 300. saniyeye kadar önbellekten
 geldi. Önbellek DNS'i hızlı yapar ama bir güvenlik sonucu da var: **yanlış
 bir cevap önbelleğe girerse, TTL bitene kadar o çözümleyiciyi kullanan

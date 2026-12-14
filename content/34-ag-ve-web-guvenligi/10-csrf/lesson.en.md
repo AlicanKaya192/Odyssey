@@ -50,6 +50,10 @@ print(BALANCE["ada"])
 50
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: capraz-istek -->
+
 Ada sent the first request from the bank's own page. The second was
 started by a hidden form on a games site Ada had open at the time; the
 browser attached the bank's cookie without looking at `from_site` at all,

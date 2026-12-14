@@ -78,6 +78,10 @@ None
 {'owner': 'ada', 'amount': 250}
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: erisim-kontrolu -->
+
 İlk fonksiyon Ada'ya Bob'un faturasını verdi. Doğrusu **her istekte**
 kaydın sahibini denetlemek (Güvenlik İlkeleri bölümündeki tam aracılık).
 Yok ile yetkisiz aynı cevabı (`None`, HTTP'de 404) veriyor; HTTP ve HTTPS

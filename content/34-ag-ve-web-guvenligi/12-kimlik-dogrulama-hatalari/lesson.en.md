@@ -41,6 +41,10 @@ ada     wrong password  invalid user name or password
 zeynep  no such user    invalid user name or password
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: giris-mesaji -->
+
 The first function said that there is no user called `zeynep` and that
 `ada` exists. This is called **user enumeration**: the attacker first
 learns which accounts exist, then attacks only those. The right way is to

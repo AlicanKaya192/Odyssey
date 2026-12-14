@@ -1,0 +1,2610 @@
+{
+ "code": [
+  "cache = {}",
+  "",
+  "",
+  "def lookup(name, now, ttl=300):",
+  "    entry = cache.get(name)",
+  "    if entry and now < entry[1]:",
+  "        return entry[0], \"cache\"",
+  "    answer = resolve(name)[1]",
+  "    cache[name] = (answer, now + ttl)",
+  "    return answer, \"asked\"",
+  "",
+  "",
+  "for now in [0, 100, 299, 300, 450]:",
+  "    print(now, *lookup(\"www.example.com\", now))"
+ ],
+ "setup": [
+  "RECORDS = {",
+  "    \"example.com\": (\"A\", \"203.0.113.10\"),",
+  "    \"www.example.com\": (\"CNAME\", \"example.com\"),",
+  "    \"shop.example.com\": (\"CNAME\", \"cdn.example.net\"),",
+  "    \"cdn.example.net\": (\"A\", \"198.51.100.20\"),",
+  "}",
+  "",
+  "",
+  "def resolve(name):",
+  "    steps = [name]",
+  "    while True:",
+  "        record = RECORDS.get(name)",
+  "        if record is None:",
+  "            return steps, \"NXDOMAIN\"",
+  "        kind, value = record",
+  "        if kind == \"A\":",
+  "            return steps, value",
+  "        name = value",
+  "        steps.append(name)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`cache` boş bir sözlük olarak kurulur: çözümleyicinin önbelleği şimdilik boş.",
+    "en": "`cache` is created as an empty dictionary: the resolver's cache is empty for now."
+   },
+   "why": {
+    "tr": "Önbellek, daha önce öğrenilen cevabı bir süre saklayan not defteridir. `resolve` önceki örnekteki sorgu zincirini yürüten fonksiyondur; hazır bekliyor.",
+    "en": "A cache is a notebook that keeps an answer for a while after it was learned. `resolve` is the function that runs the query chain from the previous example; it is ready and waiting."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`lookup` fonksiyonu tanımlanır: `ttl` verilmezse 300 saniye olur.",
+    "en": "The function `lookup` is defined: if `ttl` is not given it is 300 seconds."
+   },
+   "why": {
+    "tr": "TTL (time to live), bir cevabın önbellekte kaç saniye geçerli kalacağıdır. `def` fonksiyonu yalnızca hazırlar.",
+    "en": "TTL (time to live) is how many seconds an answer stays valid in the cache. `def` only sets the function up."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "1. sorgu: `now` 0 olur.",
+    "en": "1st query: `now` becomes 0."
+   },
+   "why": {
+    "tr": "`now` saniye cinsinden bir saat gibi davranır. Gerçek saati okumadığımız için kod her çalışmada aynı sonucu verir.",
+    "en": "`now` acts like a clock in seconds. Since we do not read the real clock, the code gives the same result on every run."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`lookup(\"www.example.com\", 0)` çağrılır: `name` `'www.example.com'`, `now` 0, `ttl` 300 olur.",
+    "en": "`lookup(\"www.example.com\", 0)` is called: `name` is `'www.example.com'`, `now` is 0 and `ttl` is 300."
+   },
+   "why": {
+    "tr": "`ttl` verilmediği için varsayılan 300 saniye kullanılır.",
+    "en": "`ttl` was not given, so the default of 300 seconds is used."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`entry` `None` olur: önbellekte bu ad için kayıt yok.",
+    "en": "`entry` becomes `None`: the cache has no entry for this name."
+   },
+   "why": {
+    "tr": "`get` anahtar yoksa hata vermez, `None` verir.",
+    "en": "`get` gives `None` instead of an error when the key is missing."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`if` koşulu yanlış çıkar: `entry` `None`.",
+    "en": "The `if` condition is false: `entry` is `None`."
+   },
+   "why": {
+    "tr": "Kayıt yoksa önbellek işe yaramaz; gerçek soru sorulmalı.",
+    "en": "With no entry the cache is no help; the real question has to be asked."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`resolve` ile asıl sorgu yapılır: `answer` `'203.0.113.10'` olur.",
+    "en": "The real query is made with `resolve`: `answer` becomes `'203.0.113.10'`."
+   },
+   "why": {
+    "tr": "Bu, adı IP adresine çeviren yavaş yoldur; çözümleyici zincire gidip sorar. `[1]` sonucun ikinci parçasını, yani adresi alır.",
+    "en": "This is the slow road that turns the name into an IP address; the resolver goes down the chain and asks. `[1]` takes the second part of the result, the address."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Önbelleğe yazılır: cevap ve geçerli kaldığı son an, `0 + 300 = 300`.",
+    "en": "The answer is written to the cache together with the moment it stops being valid, `0 + 300 = 300`."
+   },
+   "why": {
+    "tr": "Kayıt 300. saniyeye kadar geçerli. `now + ttl` bitiş anını verir.",
+    "en": "The entry is valid until second 300. `now + ttl` gives the expiry moment."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`return answer, \"asked\"` çalışır: cevap, \"sorarak bulundu\" etiketiyle geri verilecek.",
+    "en": "`return answer, \"asked\"` runs: the answer will be given back with the label \"found by asking\"."
+   },
+   "why": {
+    "tr": "Virgülle yazılan iki değer tek bir ikili olarak döner.",
+    "en": "Two values written with a comma come back as one pair."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "Fonksiyon cevabı verir; `print` `0 203.0.113.10 asked` yazar.",
+    "en": "The function gives back the answer; `print` shows `0 203.0.113.10 asked`."
+   },
+   "why": {
+    "tr": "`asked` cevabın önbellekten değil, gerçek sorgudan geldiğini söyler. `*` işareti ikiliyi iki ayrı değer olarak `print`'e verir.",
+    "en": "`asked` says the answer came from a real query, not from the cache. The `*` sign hands the pair to `print` as two separate values."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "2. sorgu: `now` 100 olur.",
+    "en": "2nd query: `now` becomes 100."
+   },
+   "why": {
+    "tr": "Aynı ad, 100 saniye sonra.",
+    "en": "The same name, 100 seconds later."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`lookup(\"www.example.com\", 100)` çağrılır: `name` `'www.example.com'`, `now` 100, `ttl` 300 olur.",
+    "en": "`lookup(\"www.example.com\", 100)` is called: `name` is `'www.example.com'`, `now` is 100 and `ttl` is 300."
+   },
+   "why": {
+    "tr": "`ttl` verilmediği için varsayılan 300 saniye kullanılır.",
+    "en": "`ttl` was not given, so the default of 300 seconds is used."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`entry` önbellekteki kayıt olur: `('203.0.113.10', 300)`.",
+    "en": "`entry` becomes the entry in the cache: `('203.0.113.10', 300)`."
+   },
+   "why": {
+    "tr": "Kayıt var: cevap ve geçerli kaldığı son an (300).",
+    "en": "There is an entry: the answer and the moment it stops being valid (300)."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`if` koşulu doğru çıkar: kayıt var ve 100 < 300.",
+    "en": "The `if` condition is true: there is an entry and 100 < 300."
+   },
+   "why": {
+    "tr": "Süre henüz dolmadı. `entry[1]` ikilinin ikinci elemanı, yani bitiş anıdır.",
+    "en": "The time is not up yet. `entry[1]` is the second item of the pair, the expiry moment."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`return entry[0], \"cache\"` çalışır: kayıtlı cevap geri verilecek.",
+    "en": "`return entry[0], \"cache\"` runs: the stored answer will be given back."
+   },
+   "why": {
+    "tr": "`entry[0]` ikilinin ilk elemanı, yani cevaptır. Gerçek bir sorgu yapılmadı, bu yüzden hızlıdır.",
+    "en": "`entry[0]` is the first item of the pair, the answer. No real query was made, which is why this is fast."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Fonksiyon cevabı verir; `print` `100 203.0.113.10 cache` yazar.",
+    "en": "The function gives back the answer; `print` shows `100 203.0.113.10 cache`."
+   },
+   "why": {
+    "tr": "`cache` etiketi, cevabın önbellekten geldiğini gösterir.",
+    "en": "The `cache` label shows the answer came from the cache."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "out",
+    "choices": [
+     "100 203.0.113.10 cache",
+     "100 203.0.113.10 asked"
+    ],
+    "q": {
+     "tr": "Bu `print` ekrana ne yazar?",
+     "en": "What does this `print` show?"
+    },
+    "explain": {
+     "tr": "Kayıt 300'e kadar geçerli ve şimdi 100. Süre dolmadığı için cevap önbellekten gelir.",
+     "en": "The entry is valid until 300 and it is 100 now. The time is not up, so the answer comes from the cache."
+    }
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "3. sorgu: `now` 299 olur.",
+    "en": "3rd query: `now` becomes 299."
+   },
+   "why": {
+    "tr": "Süre dolmasına bir saniye var.",
+    "en": "One second before the time is up."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`lookup(\"www.example.com\", 299)` çağrılır: `name` `'www.example.com'`, `now` 299, `ttl` 300 olur.",
+    "en": "`lookup(\"www.example.com\", 299)` is called: `name` is `'www.example.com'`, `now` is 299 and `ttl` is 300."
+   },
+   "why": {
+    "tr": "`ttl` verilmediği için varsayılan 300 saniye kullanılır.",
+    "en": "`ttl` was not given, so the default of 300 seconds is used."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`entry` yine `('203.0.113.10', 300)` olur.",
+    "en": "`entry` is `('203.0.113.10', 300)` again."
+   },
+   "why": {
+    "tr": "Kayıt hâlâ yerinde; önbellek bir şey silmedi.",
+    "en": "The entry is still there; the cache has removed nothing."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`if` koşulu doğru çıkar: 299 < 300.",
+    "en": "The `if` condition is true: 299 < 300."
+   },
+   "why": {
+    "tr": "299, bitiş anından küçük: kayıt hâlâ geçerli.",
+    "en": "299 is smaller than the expiry moment, so the entry is still valid."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`return entry[0], \"cache\"` çalışır: cevap yine önbellekten verilecek.",
+    "en": "`return entry[0], \"cache\"` runs: the answer will again come from the cache."
+   },
+   "why": {
+    "tr": "Gerçek sorguya gerek kalmadı.",
+    "en": "No real query was needed."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Fonksiyon cevabı verir; `print` `299 203.0.113.10 cache` yazar.",
+    "en": "The function gives back the answer; `print` shows `299 203.0.113.10 cache`."
+   },
+   "why": {
+    "tr": "Cevap hâlâ önbellekte. Yanlış bir cevap burada olsaydı, TTL bitene kadar herkese aynı yanlış cevap verilirdi.",
+    "en": "The answer is still in the cache. If a wrong answer were stored here, everyone would get the same wrong answer until the TTL ends."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "4. sorgu: `now` 300 olur.",
+    "en": "4th query: `now` becomes 300."
+   },
+   "why": {
+    "tr": "Süre tam 300. saniyede.",
+    "en": "Exactly at second 300."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`lookup(\"www.example.com\", 300)` çağrılır: `name` `'www.example.com'`, `now` 300, `ttl` 300 olur.",
+    "en": "`lookup(\"www.example.com\", 300)` is called: `name` is `'www.example.com'`, `now` is 300 and `ttl` is 300."
+   },
+   "why": {
+    "tr": "`ttl` verilmediği için varsayılan 300 saniye kullanılır.",
+    "en": "`ttl` was not given, so the default of 300 seconds is used."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`entry` hâlâ `('203.0.113.10', 300)` olur.",
+    "en": "`entry` is still `('203.0.113.10', 300)`."
+   },
+   "why": {
+    "tr": "Kayıt silinmedi, ama geçerliliği bu anda bitiyor.",
+    "en": "The entry was not removed, but its validity ends at this very moment."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`if` koşulu yanlış çıkar: 300 < 300 doğru değil.",
+    "en": "The `if` condition is false: 300 < 300 is not true."
+   },
+   "why": {
+    "tr": "`<` eşit olanı kabul etmez. Süre tam 300'de dolmuş sayılır; kayıt bayattır.",
+    "en": "`<` does not accept equal values. The time counts as up at exactly 300, so the entry is stale."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`resolve` yeniden çalışır: `answer` `'203.0.113.10'` olur.",
+    "en": "`resolve` runs again: `answer` becomes `'203.0.113.10'`."
+   },
+   "why": {
+    "tr": "Önbellek bayatladığı için çözümleyici zincire yeniden sorar. Önbelleğe yanlış bir cevap girdiyse, düzelmesi ancak böyle olur.",
+    "en": "The cache is stale, so the resolver asks down the chain again. If a wrong answer had got into the cache, this is the only way it is corrected."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     8,
+     7,
+     10
+    ],
+    "q": {
+     "tr": "Bu çağrıda `now` 300, kayıt da 300'e kadar geçerli. Şimdi hangi satır çalışır?",
+     "en": "In this call `now` is 300 and the entry is valid until 300. Which line runs now?"
+    },
+    "explain": {
+     "tr": "`300 < 300` yanlış olduğu için 7. satır atlanır ve program 8. satıra geçer: cevap yeniden sorulur.",
+     "en": "`300 < 300` is false, so line 7 is skipped and the program moves to line 8: the answer is asked for again."
+    }
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Kayıt yenilenir: yeni bitiş anı `300 + 300 = 600`.",
+    "en": "The entry is renewed: the new expiry moment is `300 + 300 = 600`."
+   },
+   "why": {
+    "tr": "Aynı ad için eski kayıt ezildi, yeni süre başladı.",
+    "en": "The old entry for the same name was overwritten and a new period started."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`return answer, \"asked\"` çalışır: cevap yine \"sorarak bulundu\" etiketiyle verilecek.",
+    "en": "`return answer, \"asked\"` runs: the answer will again be given back with the label \"found by asking\"."
+   },
+   "why": {
+    "tr": "Önbellek bu sefer işe yaramadı.",
+    "en": "The cache was no help this time."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "Fonksiyon cevabı verir; `print` `300 203.0.113.10 asked` yazar.",
+    "en": "The function gives back the answer; `print` shows `300 203.0.113.10 asked`."
+   },
+   "why": {
+    "tr": "`asked` etiketi geri geldi: cevap yeniden sorgudan alındı.",
+    "en": "The `asked` label is back: the answer was taken from a query again."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "5. sorgu: `now` 450 olur.",
+    "en": "5th query: `now` becomes 450."
+   },
+   "why": {
+    "tr": "Süre yenilendikten 150 saniye sonra.",
+    "en": "150 seconds after the entry was renewed."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`lookup(\"www.example.com\", 450)` çağrılır: `name` `'www.example.com'`, `now` 450, `ttl` 300 olur.",
+    "en": "`lookup(\"www.example.com\", 450)` is called: `name` is `'www.example.com'`, `now` is 450 and `ttl` is 300."
+   },
+   "why": {
+    "tr": "`ttl` verilmediği için varsayılan 300 saniye kullanılır.",
+    "en": "`ttl` was not given, so the default of 300 seconds is used."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`entry` yeni kayıt olur: `('203.0.113.10', 600)`.",
+    "en": "`entry` becomes the new entry: `('203.0.113.10', 600)`."
+   },
+   "why": {
+    "tr": "Kayıt artık 600'e kadar geçerli.",
+    "en": "The entry is now valid until 600."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`if` koşulu doğru çıkar: 450 < 600.",
+    "en": "The `if` condition is true: 450 < 600."
+   },
+   "why": {
+    "tr": "Yeni süre dolmadı.",
+    "en": "The new period is not over."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`return entry[0], \"cache\"` çalışır: cevap önbellekten verilecek.",
+    "en": "`return entry[0], \"cache\"` runs: the answer will come from the cache."
+   },
+   "why": {
+    "tr": "Yenilenen kayıt işe yarıyor.",
+    "en": "The renewed entry is doing its job."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Fonksiyon cevabı verir; `print` `450 203.0.113.10 cache` yazar.",
+    "en": "The function gives back the answer; `print` shows `450 203.0.113.10 cache`."
+   },
+   "why": {
+    "tr": "Beş sorgudan üçü önbellekten karşılandı: önbellek DNS'i hızlandırır, ama yanlış cevabı da TTL süresince saklar.",
+    "en": "Three of the five queries were answered from the cache: a cache speeds DNS up, but it also keeps a wrong answer for the length of the TTL."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Sorgu kalmadı, döngü biter.",
+    "en": "No queries are left, so the loop ends."
+   },
+   "why": {
+    "tr": "`for` başa döner ama listedeki beş zamanın hepsi kullanıldı.",
+    "en": "`for` goes back to the top, but all five times in the list have been used."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "0",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "0",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      },
+      "entry": {
+       "r": "None",
+       "t": "NoneType"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "0",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      },
+      "entry": {
+       "r": "None",
+       "t": "NoneType"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "0",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      },
+      "entry": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "answer": {
+       "r": "'203.0.113.10'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 300)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 300)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "0",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      },
+      "entry": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "answer": {
+       "r": "'203.0.113.10'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 300)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 300)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "0",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      },
+      "entry": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "answer": {
+       "r": "'203.0.113.10'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "kind": "return",
+   "value": "('203.0.113.10', 'asked')",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 300)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 300)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 300)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 300)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "100",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 300)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 300)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "100",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "100",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 300)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 300)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "100",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "100",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      },
+      "entry": {
+       "r": "('203.0.113.10', 300)",
+       "t": "tuple",
+       "items": [
+        "'203.0.113.10'",
+        "300"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 300)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 300)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "100",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "100",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      },
+      "entry": {
+       "r": "('203.0.113.10', 300)",
+       "t": "tuple",
+       "items": [
+        "'203.0.113.10'",
+        "300"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 300)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 300)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "100",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "100",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      },
+      "entry": {
+       "r": "('203.0.113.10', 300)",
+       "t": "tuple",
+       "items": [
+        "'203.0.113.10'",
+        "300"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n"
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "value": "('203.0.113.10', 'cache')",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 300)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 300)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "100",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 300)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 300)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "299",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 300)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 300)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "299",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "299",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 300)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 300)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "299",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "299",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      },
+      "entry": {
+       "r": "('203.0.113.10', 300)",
+       "t": "tuple",
+       "items": [
+        "'203.0.113.10'",
+        "300"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 300)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 300)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "299",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "299",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      },
+      "entry": {
+       "r": "('203.0.113.10', 300)",
+       "t": "tuple",
+       "items": [
+        "'203.0.113.10'",
+        "300"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 300)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 300)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "299",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "299",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      },
+      "entry": {
+       "r": "('203.0.113.10', 300)",
+       "t": "tuple",
+       "items": [
+        "'203.0.113.10'",
+        "300"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n"
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "value": "('203.0.113.10', 'cache')",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 300)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 300)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "299",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n299 203.0.113.10 cache\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 300)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 300)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "300",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n299 203.0.113.10 cache\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 300)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 300)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "300",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "300",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n299 203.0.113.10 cache\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 300)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 300)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "300",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "300",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      },
+      "entry": {
+       "r": "('203.0.113.10', 300)",
+       "t": "tuple",
+       "items": [
+        "'203.0.113.10'",
+        "300"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n299 203.0.113.10 cache\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 300)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 300)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "300",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "300",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      },
+      "entry": {
+       "r": "('203.0.113.10', 300)",
+       "t": "tuple",
+       "items": [
+        "'203.0.113.10'",
+        "300"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n299 203.0.113.10 cache\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 300)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 300)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "300",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "300",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      },
+      "entry": {
+       "r": "('203.0.113.10', 300)",
+       "t": "tuple",
+       "items": [
+        "'203.0.113.10'",
+        "300"
+       ]
+      },
+      "answer": {
+       "r": "'203.0.113.10'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n299 203.0.113.10 cache\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 600)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 600)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "300",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "300",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      },
+      "entry": {
+       "r": "('203.0.113.10', 300)",
+       "t": "tuple",
+       "items": [
+        "'203.0.113.10'",
+        "300"
+       ]
+      },
+      "answer": {
+       "r": "'203.0.113.10'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n299 203.0.113.10 cache\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 600)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 600)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "300",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "300",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      },
+      "entry": {
+       "r": "('203.0.113.10', 300)",
+       "t": "tuple",
+       "items": [
+        "'203.0.113.10'",
+        "300"
+       ]
+      },
+      "answer": {
+       "r": "'203.0.113.10'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n299 203.0.113.10 cache\n"
+  },
+  {
+   "line": 10,
+   "kind": "return",
+   "value": "('203.0.113.10', 'asked')",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 600)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 600)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "300",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n299 203.0.113.10 cache\n300 203.0.113.10 asked\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 600)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 600)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "450",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n299 203.0.113.10 cache\n300 203.0.113.10 asked\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 600)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 600)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "450",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "450",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n299 203.0.113.10 cache\n300 203.0.113.10 asked\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 600)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 600)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "450",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "450",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      },
+      "entry": {
+       "r": "('203.0.113.10', 600)",
+       "t": "tuple",
+       "items": [
+        "'203.0.113.10'",
+        "600"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n299 203.0.113.10 cache\n300 203.0.113.10 asked\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 600)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 600)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "450",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "450",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      },
+      "entry": {
+       "r": "('203.0.113.10', 600)",
+       "t": "tuple",
+       "items": [
+        "'203.0.113.10'",
+        "600"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n299 203.0.113.10 cache\n300 203.0.113.10 asked\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 600)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 600)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "450",
+       "t": "int"
+      }
+     }
+    },
+    {
+     "func": "lookup",
+     "vars": {
+      "name": {
+       "r": "'www.example.com'",
+       "t": "str"
+      },
+      "now": {
+       "r": "450",
+       "t": "int"
+      },
+      "ttl": {
+       "r": "300",
+       "t": "int"
+      },
+      "entry": {
+       "r": "('203.0.113.10', 600)",
+       "t": "tuple",
+       "items": [
+        "'203.0.113.10'",
+        "600"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n299 203.0.113.10 cache\n300 203.0.113.10 asked\n"
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "value": "('203.0.113.10', 'cache')",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 600)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 600)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "450",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n299 203.0.113.10 cache\n300 203.0.113.10 asked\n450 203.0.113.10 cache\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "RECORDS": {
+       "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+       "t": "dict",
+       "items": [
+        "'example.com': ('A', '203.0.113.10')",
+        "'www.example.com': ('CNAME', 'example.com')",
+        "'shop.example.com': ('CNAME', 'cdn.example.net')",
+        "'cdn.example.net': ('A', '198.51.100.20')"
+       ],
+       "ref": 1
+      },
+      "resolve": {
+       "r": "resolve",
+       "t": "function"
+      },
+      "cache": {
+       "r": "{'www.example.com': ('203.0.113.10', 600)}",
+       "t": "dict",
+       "items": [
+        "'www.example.com': ('203.0.113.10', 600)"
+       ],
+       "ref": 2
+      },
+      "lookup": {
+       "r": "lookup",
+       "t": "function"
+      },
+      "now": {
+       "r": "450",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0 203.0.113.10 asked\n100 203.0.113.10 cache\n299 203.0.113.10 cache\n300 203.0.113.10 asked\n450 203.0.113.10 cache\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "RECORDS": {
+     "r": "{'example.com': ('A', '203.0.113.10'), 'www.example.com': (…",
+     "t": "dict",
+     "items": [
+      "'example.com': ('A', '203.0.113.10')",
+      "'www.example.com': ('CNAME', 'example.com')",
+      "'shop.example.com': ('CNAME', 'cdn.example.net')",
+      "'cdn.example.net': ('A', '198.51.100.20')"
+     ],
+     "ref": 1
+    },
+    "resolve": {
+     "r": "resolve",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

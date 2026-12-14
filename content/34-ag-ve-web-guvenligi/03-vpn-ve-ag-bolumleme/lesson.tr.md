@@ -200,6 +200,10 @@ guest staff 445 deny
 dmz servers 5432 allow
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bolge-politikasi -->
+
 İnternetten veritabanına doğrudan erişim yok; misafir ağından çalışanların
 bilgisayarlarına dosya paylaşımı (445) yok. Web sunucusunun veritabanına
 tek bir portu var. Bölgeler ayrı kablolarla kurulmak zorunda değildir:

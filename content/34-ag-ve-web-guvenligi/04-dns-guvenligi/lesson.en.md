@@ -108,6 +108,10 @@ for now in [0, 100, 299, 300, 450]:
 450 203.0.113.10 cache
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: onbellek -->
+
 The first query went down the authoritative chain; the later ones came
 from the cache until second 300. The cache makes DNS fast, but it has a
 security consequence too: **if a wrong answer gets into the cache, everyone

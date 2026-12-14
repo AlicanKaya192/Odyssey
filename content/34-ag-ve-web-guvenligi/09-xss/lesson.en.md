@@ -112,6 +112,10 @@ click
 <a href="https://example.com/&quot; title=&quot;x">quote</a>
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: guvenli-baglanti -->
+
 The first address became a valid link (`&` was encoded). The second's
 scheme is not in the allow list, so no link was made at all, only the text
 remained. In the third, the quote was encoded, so it could not break out of

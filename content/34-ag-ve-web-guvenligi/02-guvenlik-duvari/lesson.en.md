@@ -104,6 +104,10 @@ intended: deny deny
 broken:   allow allow
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ilk-kural -->
+
 In the second list, someone hunting a problem added an "allow everything
 for now" rule at the top and forgot it. The "close 23 (an old, unencrypted
 remote login)" rule below it is still in the list, and whoever reads it

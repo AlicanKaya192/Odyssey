@@ -78,6 +78,10 @@ None
 {'owner': 'ada', 'amount': 250}
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: erisim-kontrolu -->
+
 The first function gave Ada Bob's invoice. The right way is to check the
 record's owner **on every request** (complete mediation from the Security
 Principles section). Missing and forbidden give the same answer (`None`,

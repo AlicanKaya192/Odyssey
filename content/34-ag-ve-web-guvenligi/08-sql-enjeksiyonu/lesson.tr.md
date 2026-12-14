@@ -41,6 +41,10 @@ SELECT item FROM orders WHERE owner = 'x' OR '1'='1'
 4
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: enjeksiyon -->
+
 Normal bir adla doğru çalışıyor. Ama girdinin içindeki `'` işareti metni
 erken kapatıyor ve geri kalanı (`OR '1'='1'`) SQL olarak okunuyor. Ortaya
 çıkan sorgunun koşulu artık her satır için doğru: başkalarının dahil

@@ -43,6 +43,10 @@ Cookie: session=abc123
 body: user=ada&password=s3cret
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: istek -->
+
 Dört şeyi not et:
 
 - **Yöntem** (method) ne yapılmak istendiğini söyler. `GET` bir şeyi

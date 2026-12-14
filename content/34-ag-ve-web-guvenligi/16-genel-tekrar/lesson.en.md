@@ -96,6 +96,10 @@ print(handle("POST", 1, ada, {"csrf": "t-123"}))
 (200, '<p>&lt;b&gt;hi&lt;/b&gt;</p>')
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: not-isleyici -->
+
 Line by line: the `<b>` inside the note was encoded and will show as text
 on the page (XSS). `bob`'s note came back to `ada` with `404`; the note
 exists but is not hers (object level authorization, a response that does

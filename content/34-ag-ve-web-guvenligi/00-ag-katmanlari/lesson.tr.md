@@ -70,6 +70,10 @@ segment  ['sport', 'dport', 'data']
 data     'GET /index.html'
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: katmanlar -->
+
 Güvenlik açısından önemli bir sonuç var: **yolu izleyen biri bütün
 başlıkları okuyabilir.** Kim kiminle, hangi portta konuşuyor, başlıklardan
 bellidir. İçerik (`data`) de şifrelenmemişse o da okunur. Bir sonraki

@@ -1,0 +1,631 @@
+{
+ "code": [
+  "import sqlite3",
+  "",
+  "conn = sqlite3.connect(\":memory:\")",
+  "conn.execute(\"CREATE TABLE orders (id INTEGER, owner TEXT, item TEXT)\")",
+  "conn.executemany(\"INSERT INTO orders VALUES (?, ?, ?)\",",
+  "                 [(1, \"ada\", \"book\"), (2, \"ada\", \"pen\"),",
+  "                  (3, \"bob\", \"laptop\"), (4, \"eve\", \"phone\")])",
+  "",
+  "",
+  "def orders_bad(owner):",
+  "    query = f\"SELECT item FROM orders WHERE owner = '{owner}'\"",
+  "    return conn.execute(query).fetchall()",
+  "",
+  "",
+  "owner = \"x' OR '1'='1\"",
+  "print(orders_bad(\"ada\"))",
+  "print(f\"SELECT item FROM orders WHERE owner = '{owner}'\")",
+  "print(len(orders_bad(owner)))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`sqlite3` modülü içe aktarılır.",
+    "en": "The `sqlite3` module is imported."
+   },
+   "why": {
+    "tr": "`sqlite3`, Python'la gelen küçük bir veritabanı motorudur; ayrı bir sunucu gerekmez.",
+    "en": "`sqlite3` is a small database engine that comes with Python; no separate server is needed."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`conn` adlı bir veritabanı bağlantısı kurulur.",
+    "en": "A database connection called `conn` is created."
+   },
+   "why": {
+    "tr": "`\":memory:\"` veritabanını dosyaya değil belleğe kurar; program bitince kaybolur. Dışarıdaki hiçbir veritabanına dokunulmaz.",
+    "en": "`\":memory:\"` builds the database in memory, not in a file; it disappears when the program ends. No outside database is touched."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`orders` tablosu oluşturulur: `id`, `owner` (sahibi) ve `item` (ürün) sütunlarıyla.",
+    "en": "The `orders` table is created with the columns `id`, `owner` and `item`."
+   },
+   "why": {
+    "tr": "Tablo, satır ve sütunlardan oluşan bir çizelge gibidir.",
+    "en": "A table is like a sheet made of rows and columns."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Tabloya dört sipariş eklenir: Ada'nın iki, Bob'un ve Eve'in birer tane.",
+    "en": "Four orders are added to the table: two for Ada, one each for Bob and Eve."
+   },
+   "why": {
+    "tr": "`?` işaretleri yer tutucudur; değerler ayrı bir listeyle gelir. Bu satırda veri güvenle eklenir.",
+    "en": "The `?` marks are placeholders; the values come in a separate list. Here the data is added safely."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`orders_bad` fonksiyonu tanımlanır.",
+    "en": "The function `orders_bad` is defined."
+   },
+   "why": {
+    "tr": "`def` yalnızca hazırlar. Bu fonksiyon sorguyu f-string ile, yani metin yapıştırarak kuruyor.",
+    "en": "`def` only sets it up. This function builds the query with an f-string, that is, by pasting text together."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`owner` bir saldırı metnine ayarlanır: `x' OR '1'='1`.",
+    "en": "`owner` is set to an attack text: `x' OR '1'='1`."
+   },
+   "why": {
+    "tr": "İçinde tek tırnak var. Bu, bir ad değil; SQL gibi okunmaya çalışan bir metin.",
+    "en": "It contains a single quote. This is not a name; it is a text that tries to be read as SQL."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`orders_bad(\"ada\")` çağrılır: parametre `owner` `'ada'` olur.",
+    "en": "`orders_bad(\"ada\")` is called: the parameter `owner` becomes `'ada'`."
+   },
+   "why": {
+    "tr": "Önce normal bir adla deniyoruz.",
+    "en": "First we try it with a normal name."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`query` kurulur: `SELECT item FROM orders WHERE owner = 'ada'`.",
+    "en": "`query` is built: `SELECT item FROM orders WHERE owner = 'ada'`."
+   },
+   "why": {
+    "tr": "f-string `{owner}` yerine adı olduğu gibi yapıştırır. Sorgu burada hâlâ doğru.",
+    "en": "The f-string pastes the name in place of `{owner}` as it is. The query is still correct here."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`conn.execute(query)` sorguyu çalıştırır, `fetchall()` bulunan bütün satırları liste olarak toplar.",
+    "en": "`conn.execute(query)` runs the query and `fetchall()` collects all the rows found into a list."
+   },
+   "why": {
+    "tr": "Sorgu yalnızca sahibi `'ada'` olan satırları ister: iki sipariş.",
+    "en": "The query asks only for rows whose owner is `'ada'`: two orders."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`return` iki siparişi verir; `print` `[('book',), ('pen',)]` yazar.",
+    "en": "`return` gives back the two orders; `print` shows `[('book',), ('pen',)]`."
+   },
+   "why": {
+    "tr": "Normal ad beklendiği gibi çalıştı. Her satır tek elemanlı bir ikili, çünkü yalnızca `item` sütunu istendi.",
+    "en": "The normal name worked as expected. Each row is a one-item tuple because only the `item` column was asked for."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[('book',), ('pen',)]",
+     "['book', 'pen']",
+     "[('book',)]"
+    ],
+    "q": {
+     "tr": "Bu `print` ekrana ne yazar?",
+     "en": "What does this `print` show?"
+    },
+    "explain": {
+     "tr": "`fetchall()` her satırı ikili olarak verir. Tek sütun istenmiş olsa da satır `('book',)` biçimindedir, düz metin değil. Ada'nın iki siparişi var.",
+     "en": "`fetchall()` gives every row as a tuple. Even when one column is asked for, the row looks like `('book',)`, not plain text. Ada has two orders."
+    }
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`print`, aynı kalıba saldırı metni yerleşince çıkan sorguyu yazar: `... WHERE owner = 'x' OR '1'='1'`.",
+    "en": "`print` shows the query that results when the attack text is placed in the same pattern: `... WHERE owner = 'x' OR '1'='1'`."
+   },
+   "why": {
+    "tr": "Tek tırnak `x` metnini erken kapattı. Kalan `OR '1'='1'` artık metin değil, SQL olarak okunur. `'1'='1'` her zaman doğrudur.",
+    "en": "The single quote closed the text `x` too early. The rest, `OR '1'='1'`, is no longer text but is read as SQL. `'1'='1'` is always true."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`orders_bad(owner)` çağrılır: parametre `owner` bu kez saldırı metnidir.",
+    "en": "`orders_bad(owner)` is called: this time the parameter `owner` is the attack text."
+   },
+   "why": {
+    "tr": "Fonksiyonun içindeki `owner`, 15. satırdaki saldırı metniyle aynı değer.",
+    "en": "`owner` inside the function holds the same value as the attack text on line 15."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`query` kurulur: `SELECT item FROM orders WHERE owner = 'x' OR '1'='1'`.",
+    "en": "`query` is built: `SELECT item FROM orders WHERE owner = 'x' OR '1'='1'`."
+   },
+   "why": {
+    "tr": "Kullanıcının yazdığı metin sorguya karıştı ve sorgunun anlamını değiştirdi.",
+    "en": "The text the user wrote got mixed into the query and changed its meaning."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Sorgu çalışır: koşul her satır için doğru.",
+    "en": "The query runs: the condition is true for every row."
+   },
+   "why": {
+    "tr": "`owner = 'x'` çoğu satırda yanlış, ama `OR '1'='1'` her satırda doğru. `OR` ile biri doğru olunca satır seçilir.",
+    "en": "`owner = 'x'` is false for most rows, but `OR '1'='1'` is true for every row. With `OR`, one true half is enough to select the row."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`return` bütün siparişleri verir; `print` bulunan satırların sayısını yazar: 4.",
+    "en": "`return` gives back all the orders; `print` shows how many rows were found: 4."
+   },
+   "why": {
+    "tr": "Başkalarının siparişleri de geldi. Saldırgan veriyi değil, sorgunun anlamını değiştirdi.",
+    "en": "Other people's orders came too. The attacker did not change the data but the meaning of the query."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "out",
+    "choices": [
+     "4",
+     "0",
+     "1"
+    ],
+    "q": {
+     "tr": "Saldırı metniyle kurulan sorgu kaç sipariş getirir?",
+     "en": "How many orders does the query built with the attack text return?"
+    },
+    "explain": {
+     "tr": "Koşul her satırda doğru olduğu için tablodaki dört sipariş de gelir. Böyle bir adı olan kimse yok; ama bu önemli değil, çünkü `OR '1'='1'` ad denetimini geçersiz kıldı.",
+     "en": "The condition is true for every row, so all four orders in the table come back. Nobody has such a name, but that does not matter, because `OR '1'='1'` cancelled the name check."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "orders_bad": {
+       "r": "orders_bad",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "orders_bad": {
+       "r": "orders_bad",
+       "t": "function"
+      },
+      "owner": {
+       "r": "\"x' OR '1'='1\"",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "orders_bad": {
+       "r": "orders_bad",
+       "t": "function"
+      },
+      "owner": {
+       "r": "\"x' OR '1'='1\"",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "orders_bad",
+     "vars": {
+      "owner": {
+       "r": "'ada'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "orders_bad": {
+       "r": "orders_bad",
+       "t": "function"
+      },
+      "owner": {
+       "r": "\"x' OR '1'='1\"",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "orders_bad",
+     "vars": {
+      "owner": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "query": {
+       "r": "\"SELECT item FROM orders WHERE owner = 'ada'\"",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "orders_bad": {
+       "r": "orders_bad",
+       "t": "function"
+      },
+      "owner": {
+       "r": "\"x' OR '1'='1\"",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "orders_bad",
+     "vars": {
+      "owner": {
+       "r": "'ada'",
+       "t": "str"
+      },
+      "query": {
+       "r": "\"SELECT item FROM orders WHERE owner = 'ada'\"",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "[('book',), ('pen',)]",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "orders_bad": {
+       "r": "orders_bad",
+       "t": "function"
+      },
+      "owner": {
+       "r": "\"x' OR '1'='1\"",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "[('book',), ('pen',)]\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "orders_bad": {
+       "r": "orders_bad",
+       "t": "function"
+      },
+      "owner": {
+       "r": "\"x' OR '1'='1\"",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "[('book',), ('pen',)]\nSELECT item FROM orders WHERE owner = 'x' OR '1'='1'\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "orders_bad": {
+       "r": "orders_bad",
+       "t": "function"
+      },
+      "owner": {
+       "r": "\"x' OR '1'='1\"",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "orders_bad",
+     "vars": {
+      "owner": {
+       "r": "\"x' OR '1'='1\"",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "[('book',), ('pen',)]\nSELECT item FROM orders WHERE owner = 'x' OR '1'='1'\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "orders_bad": {
+       "r": "orders_bad",
+       "t": "function"
+      },
+      "owner": {
+       "r": "\"x' OR '1'='1\"",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "orders_bad",
+     "vars": {
+      "owner": {
+       "r": "\"x' OR '1'='1\"",
+       "t": "str"
+      },
+      "query": {
+       "r": "\"SELECT item FROM orders WHERE owner = 'x' OR '1'='1'\"",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "[('book',), ('pen',)]\nSELECT item FROM orders WHERE owner = 'x' OR '1'='1'\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "orders_bad": {
+       "r": "orders_bad",
+       "t": "function"
+      },
+      "owner": {
+       "r": "\"x' OR '1'='1\"",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "orders_bad",
+     "vars": {
+      "owner": {
+       "r": "\"x' OR '1'='1\"",
+       "t": "str"
+      },
+      "query": {
+       "r": "\"SELECT item FROM orders WHERE owner = 'x' OR '1'='1'\"",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "[('book',), ('pen',)]\nSELECT item FROM orders WHERE owner = 'x' OR '1'='1'\n"
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "[('book',), ('pen',), ('laptop',), ('phone',)]",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "orders_bad": {
+       "r": "orders_bad",
+       "t": "function"
+      },
+      "owner": {
+       "r": "\"x' OR '1'='1\"",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "[('book',), ('pen',)]\nSELECT item FROM orders WHERE owner = 'x' OR '1'='1'\n4\n"
+  }
+ ]
+}

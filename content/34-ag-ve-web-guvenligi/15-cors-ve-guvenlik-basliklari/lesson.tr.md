@@ -44,6 +44,10 @@ False https://api.shop.example/cart
 False https://shop.example:8443/cart
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kaynak -->
+
 Port yazılmadığında HTTPS için 443 sayılır; bu yüzden ilk adres aynı
 köken. Şema (`http`), alt alan adı (`api.`) ya da port (`8443`) değişince
 köken değişir. Alt alan adı da ayrı bir kökendir: `api.shop.example`,

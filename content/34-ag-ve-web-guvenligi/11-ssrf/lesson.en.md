@@ -93,6 +93,10 @@ True  False https://images.example.com@127.0.0.1/admin
 False False file:///app/settings.ini
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: adres-denetimi -->
+
 The text check let the third address through: to the eye it looks like
 `images.example.com`, but its real host is `127.0.0.1` (the part left of
 the `@` is a user name). The check made with a parser refused it. The
