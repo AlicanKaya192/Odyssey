@@ -23,6 +23,10 @@ print(area.__annotations__)
 print(get_type_hints(area))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ipucu -->
+
 ```text
 6 abab
 {'width': <class 'float'>, 'height': <class 'float'>, 'return': <class 'float'>}

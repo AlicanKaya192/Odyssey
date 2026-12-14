@@ -22,6 +22,10 @@ print(area.__annotations__)
 print(get_type_hints(area))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ipucu -->
+
 ```text
 6 abab
 {'width': <class 'float'>, 'height': <class 'float'>, 'return': <class 'float'>}
