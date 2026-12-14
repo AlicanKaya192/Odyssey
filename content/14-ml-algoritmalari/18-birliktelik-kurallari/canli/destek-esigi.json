@@ -1,0 +1,1714 @@
+{
+ "code": [
+  "for ms in (0.2, 0.1, 0.05, 0.02, 0.01):",
+  "    f, c = apriori(baskets, ms)",
+  "    print(ms, len(f), c, max(len(x) for x in f))"
+ ],
+ "setup": [
+  "import numpy as np",
+  "from itertools import combinations",
+  "RULES = [(\"milk\", 0.6), (\"bread\", 0.4), (\"butter\", \"bread\", 0.6, 0.1),",
+  "         (\"coffee\", 0.35), (\"sugar\", \"coffee\", 0.55, 0.1),",
+  "         (\"tea\", \"coffee\", 0.15, 0.4), (\"beer\", 0.2),",
+  "         (\"chips\", \"beer\", 0.5, 0.08), (\"eggs\", 0.3), (\"apples\", 0.25)]",
+  "def make_basket(r):",
+  "    b = set()",
+  "    for u, rule in zip(r, RULES):",
+  "        p = rule[1] if len(rule) == 2 else (rule[2] if rule[1] in b else rule[3])",
+  "        if u < p:",
+  "            b.add(rule[0])",
+  "    return frozenset(b)",
+  "rng = np.random.default_rng(18)",
+  "baskets = [make_basket(rng.random(10)) for _ in range(2000)]",
+  "def apriori(baskets, min_support):",
+  "    n = len(baskets)",
+  "    level = [frozenset([i]) for i in sorted({i for b in baskets for i in b})]",
+  "    frequent, counted, k = {}, 0, 1",
+  "    while level:",
+  "        counted += len(level)",
+  "        counts = {c: sum(1 for b in baskets if c <= b) for c in level}",
+  "        kept = {c: v / n for c, v in counts.items() if v / n >= min_support}",
+  "        frequent.update(kept)",
+  "        k += 1",
+  "        cands = set()",
+  "        for a, b in combinations(list(kept), 2):",
+  "            u = a | b",
+  "            if len(u) == k and all(frozenset(s) in kept",
+  "                                   for s in combinations(u, k - 1)):",
+  "                cands.add(u)",
+  "        level = sorted(cands, key=sorted)",
+  "    return frequent, counted"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`ms` 0,2 olur: en küçük destek (min support) eşiği.",
+    "en": "`ms` becomes 0.2: the minimum support threshold."
+   },
+   "why": {
+    "tr": "Destek, bir ürün kümesinin sepetlerin ne kadarında geçtiği. Eşiğin altında kalan küme \"seyrek\" sayılır ve atılır.",
+    "en": "Support is the share of baskets a set of products appears in. A set below the threshold counts as \"rare\" and is dropped."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`apriori` çalışır: `f` 13 sık kümeyi tutar, `c` 46 olur.",
+    "en": "`apriori` runs: `f` holds 13 frequent sets and `c` becomes 46."
+   },
+   "why": {
+    "tr": "`f`, sık kümeleri ve desteklerini tutan bir sözlük. `c`, desteği gerçekten sayılan aday küme sayısı; Apriori budama sayesinde bütün olası kümeleri saymak zorunda kalmıyor.",
+    "en": "`f` is a dictionary of frequent sets and their supports. `c` is the number of candidate sets whose support was actually counted; thanks to pruning, Apriori does not have to count every possible set."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Ekrana `0.2 13 46 2` yazılır: eşik, sık küme sayısı, sayılan aday sayısı ve en büyük kümenin ürün sayısı.",
+    "en": "The screen shows `0.2 13 46 2`: the threshold, the number of frequent sets, the number of counted candidates and the item count of the largest set."
+   },
+   "why": {
+    "tr": "Yüksek eşik: yalnızca çok yaygın kümeler kalıyor, 13 tane; en büyüğü 2 ürünlü.",
+    "en": "High threshold: only very common sets remain, 13 of them; the largest has 2 items."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "`ms` 0,1 olur: en küçük destek (min support) eşiği.",
+    "en": "`ms` becomes 0.1: the minimum support threshold."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`apriori` çalışır: `f` 30 sık kümeyi tutar, `c` 67 olur.",
+    "en": "`apriori` runs: `f` holds 30 frequent sets and `c` becomes 67."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Ekrana `0.1 30 67 3` yazılır: eşik, sık küme sayısı, sayılan aday sayısı ve en büyük kümenin ürün sayısı.",
+    "en": "The screen shows `0.1 30 67 3`: the threshold, the number of frequent sets, the number of counted candidates and the item count of the largest set."
+   },
+   "why": {
+    "tr": "Eşik yarıya indi: sık küme sayısı 30'a, en büyük küme 3 ürüne çıktı.",
+    "en": "The threshold halved: the number of frequent sets rose to 30 and the largest set to 3 items."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "`ms` 0,05 olur: en küçük destek (min support) eşiği.",
+    "en": "`ms` becomes 0.05: the minimum support threshold."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`apriori` çalışır: `f` 77 sık kümeyi tutar, `c` 171 olur.",
+    "en": "`apriori` runs: `f` holds 77 frequent sets and `c` becomes 171."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Ekrana `0.05 77 171 4` yazılır: eşik, sık küme sayısı, sayılan aday sayısı ve en büyük kümenin ürün sayısı.",
+    "en": "The screen shows `0.05 77 171 4`: the threshold, the number of frequent sets, the number of counted candidates and the item count of the largest set."
+   },
+   "why": {
+    "tr": "Sık küme 77'ye çıktı; en büyük küme 4 ürünlü.",
+    "en": "Frequent sets rose to 77; the largest set has 4 items."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "`ms` 0,02 olur: en küçük destek (min support) eşiği.",
+    "en": "`ms` becomes 0.02: the minimum support threshold."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`apriori` çalışır: `f` 177 sık kümeyi tutar, `c` 264 olur.",
+    "en": "`apriori` runs: `f` holds 177 frequent sets and `c` becomes 264."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Ekrana `0.02 177 264 5` yazılır: eşik, sık küme sayısı, sayılan aday sayısı ve en büyük kümenin ürün sayısı.",
+    "en": "The screen shows `0.02 177 264 5`: the threshold, the number of frequent sets, the number of counted candidates and the item count of the largest set."
+   },
+   "why": {
+    "tr": "Sık küme 177'ye çıktı ve en büyük küme 5 ürünlü oldu.",
+    "en": "Frequent sets rose to 177 and the largest set has 5 items."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "0.02 177 264 5",
+     "0.02 40 100 3",
+     "0.02 77 171 4"
+    ],
+    "q": {
+     "tr": "Eşik 0,05'te 77 sık küme ve 171 aday vardı. Eşik 0,02'ye inince ekrana ne yazar?",
+     "en": "At a threshold of 0.05 there were 77 frequent sets and 171 candidates. What does the screen show when it drops to 0.02?"
+    },
+    "explain": {
+     "tr": "Eşik düştükçe daha az yaygın kümeler de eşiği geçer: sık küme sayısı (177) ve sayılan aday (264) artar, en büyük küme büyür (5). Az küme ya da aynı sayılar, eşiğin etkisiz olduğunu varsayardı.",
+     "en": "As the threshold drops, less common sets also pass it: the number of frequent sets (177) and counted candidates (264) grows and the largest set gets bigger (5). Fewer sets or the same numbers would assume the threshold has no effect."
+    }
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "`ms` 0,01 olur: en küçük destek (min support) eşiği.",
+    "en": "`ms` becomes 0.01: the minimum support threshold."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`apriori` çalışır: `f` 318 sık kümeyi tutar, `c` 434 olur.",
+    "en": "`apriori` runs: `f` holds 318 frequent sets and `c` becomes 434."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Ekrana `0.01 318 434 5` yazılır: eşik, sık küme sayısı, sayılan aday sayısı ve en büyük kümenin ürün sayısı.",
+    "en": "The screen shows `0.01 318 434 5`: the threshold, the number of frequent sets, the number of counted candidates and the item count of the largest set."
+   },
+   "why": {
+    "tr": "En düşük eşik: 318 sık küme, 434 aday sayıldı. En büyük küme 5 üründe kaldı.",
+    "en": "The lowest threshold: 318 frequent sets, 434 candidates counted. The largest set stays at 5 items."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "Beş eşik de denendi, döngü biter.",
+    "en": "All five thresholds have been tried and the loop ends."
+   },
+   "why": {
+    "tr": "Eşik 0,2'den 0,01'e inerken sık küme sayısı 13'ten 318'e çıktı. Düşük eşik nadir ama ilginç birliktelikleri yakalar, karşılığında çok daha fazla aday sayılır. Gerçek bir markette binlerce ürün olduğu için eşik dikkatle seçilir.",
+    "en": "As the threshold fell from 0.2 to 0.01 the number of frequent sets rose from 13 to 318. A low threshold catches rare but interesting associations, at the price of counting many more candidates. A real shop has thousands of products, so the threshold is chosen carefully."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "RULES": {
+       "r": "[('milk', 0.6), ('bread', 0.4), ('butter', 'bread', 0.6, 0.…",
+       "t": "list",
+       "items": [
+        "('milk', 0.6)",
+        "('bread', 0.4)",
+        "('butter', 'bread', 0.6, 0.1)",
+        "('coffee', 0.35)",
+        "('sugar', 'coffee', 0.55, 0.1)",
+        "('tea', 'coffee', 0.15, 0.4)",
+        "('beer', 0.2)",
+        "('chips', 'beer', 0.5, 0.08)",
+        "('eggs', 0.3)",
+        "('apples', 0.25)"
+       ],
+       "ref": 1
+      },
+      "make_basket": {
+       "r": "make_basket",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "baskets": {
+       "r": "[frozenset({'apples', 'coffee', 'milk'}), frozenset({'milk'…",
+       "t": "list",
+       "items": [
+        "frozenset({'apples', 'coffee', 'milk'})",
+        "frozenset({'milk', 'tea'})",
+        "frozenset({'coffee', 'milk', 'tea'})",
+        "frozenset({'eggs', 'milk'})",
+        "frozenset({'apples', 'bread', 'butter', 'eggs', 'milk'})",
+        "frozenset({'coffee', 'milk', 'sugar'})",
+        "frozenset()",
+        "frozenset({'apples', 'coffee'})",
+        "frozenset({'apples', 'bread', 'butter', 'milk', 'sugar', 't…",
+        "frozenset({'bread'})",
+        "frozenset({'bread', 'coffee', 'milk', 'sugar'})",
+        "frozenset({'bread', 'butter', 'coffee', 'eggs'})",
+        "…"
+       ],
+       "ref": 2
+      },
+      "apriori": {
+       "r": "apriori",
+       "t": "function"
+      },
+      "ms": {
+       "r": "0.2",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "RULES": {
+       "r": "[('milk', 0.6), ('bread', 0.4), ('butter', 'bread', 0.6, 0.…",
+       "t": "list",
+       "items": [
+        "('milk', 0.6)",
+        "('bread', 0.4)",
+        "('butter', 'bread', 0.6, 0.1)",
+        "('coffee', 0.35)",
+        "('sugar', 'coffee', 0.55, 0.1)",
+        "('tea', 'coffee', 0.15, 0.4)",
+        "('beer', 0.2)",
+        "('chips', 'beer', 0.5, 0.08)",
+        "('eggs', 0.3)",
+        "('apples', 0.25)"
+       ],
+       "ref": 1
+      },
+      "make_basket": {
+       "r": "make_basket",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "baskets": {
+       "r": "[frozenset({'apples', 'coffee', 'milk'}), frozenset({'milk'…",
+       "t": "list",
+       "items": [
+        "frozenset({'apples', 'coffee', 'milk'})",
+        "frozenset({'milk', 'tea'})",
+        "frozenset({'coffee', 'milk', 'tea'})",
+        "frozenset({'eggs', 'milk'})",
+        "frozenset({'apples', 'bread', 'butter', 'eggs', 'milk'})",
+        "frozenset({'coffee', 'milk', 'sugar'})",
+        "frozenset()",
+        "frozenset({'apples', 'coffee'})",
+        "frozenset({'apples', 'bread', 'butter', 'milk', 'sugar', 't…",
+        "frozenset({'bread'})",
+        "frozenset({'bread', 'coffee', 'milk', 'sugar'})",
+        "frozenset({'bread', 'butter', 'coffee', 'eggs'})",
+        "…"
+       ],
+       "ref": 2
+      },
+      "apriori": {
+       "r": "apriori",
+       "t": "function"
+      },
+      "ms": {
+       "r": "0.2",
+       "t": "float"
+      },
+      "f": {
+       "r": "{frozenset({'apples'}): 0.2435, frozenset({'beer'}): 0.2125…",
+       "t": "dict",
+       "items": [
+        "frozenset({'apples'}): 0.2435",
+        "frozenset({'beer'}): 0.2125",
+        "frozenset({'bread', 'butter'}): 0.2365",
+        "frozenset({'bread', 'milk'}): 0.2305",
+        "frozenset({'bread'}): 0.404",
+        "frozenset({'butter'}): 0.304",
+        "frozenset({'coffee', 'milk'}): 0.2125",
+        "frozenset({'coffee', 'sugar'}): 0.2045",
+        "frozenset({'coffee'}): 0.372",
+        "frozenset({'eggs'}): 0.2865",
+        "frozenset({'milk'}): 0.5845",
+        "frozenset({'sugar'}): 0.2645",
+        "…"
+       ],
+       "ref": 3
+      },
+      "c": {
+       "r": "46",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "RULES": {
+       "r": "[('milk', 0.6), ('bread', 0.4), ('butter', 'bread', 0.6, 0.…",
+       "t": "list",
+       "items": [
+        "('milk', 0.6)",
+        "('bread', 0.4)",
+        "('butter', 'bread', 0.6, 0.1)",
+        "('coffee', 0.35)",
+        "('sugar', 'coffee', 0.55, 0.1)",
+        "('tea', 'coffee', 0.15, 0.4)",
+        "('beer', 0.2)",
+        "('chips', 'beer', 0.5, 0.08)",
+        "('eggs', 0.3)",
+        "('apples', 0.25)"
+       ],
+       "ref": 1
+      },
+      "make_basket": {
+       "r": "make_basket",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "baskets": {
+       "r": "[frozenset({'apples', 'coffee', 'milk'}), frozenset({'milk'…",
+       "t": "list",
+       "items": [
+        "frozenset({'apples', 'coffee', 'milk'})",
+        "frozenset({'milk', 'tea'})",
+        "frozenset({'coffee', 'milk', 'tea'})",
+        "frozenset({'eggs', 'milk'})",
+        "frozenset({'apples', 'bread', 'butter', 'eggs', 'milk'})",
+        "frozenset({'coffee', 'milk', 'sugar'})",
+        "frozenset()",
+        "frozenset({'apples', 'coffee'})",
+        "frozenset({'apples', 'bread', 'butter', 'milk', 'sugar', 't…",
+        "frozenset({'bread'})",
+        "frozenset({'bread', 'coffee', 'milk', 'sugar'})",
+        "frozenset({'bread', 'butter', 'coffee', 'eggs'})",
+        "…"
+       ],
+       "ref": 2
+      },
+      "apriori": {
+       "r": "apriori",
+       "t": "function"
+      },
+      "ms": {
+       "r": "0.2",
+       "t": "float"
+      },
+      "f": {
+       "r": "{frozenset({'apples'}): 0.2435, frozenset({'beer'}): 0.2125…",
+       "t": "dict",
+       "items": [
+        "frozenset({'apples'}): 0.2435",
+        "frozenset({'beer'}): 0.2125",
+        "frozenset({'bread', 'butter'}): 0.2365",
+        "frozenset({'bread', 'milk'}): 0.2305",
+        "frozenset({'bread'}): 0.404",
+        "frozenset({'butter'}): 0.304",
+        "frozenset({'coffee', 'milk'}): 0.2125",
+        "frozenset({'coffee', 'sugar'}): 0.2045",
+        "frozenset({'coffee'}): 0.372",
+        "frozenset({'eggs'}): 0.2865",
+        "frozenset({'milk'}): 0.5845",
+        "frozenset({'sugar'}): 0.2645",
+        "…"
+       ],
+       "ref": 3
+      },
+      "c": {
+       "r": "46",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.2 13 46 2\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "RULES": {
+       "r": "[('milk', 0.6), ('bread', 0.4), ('butter', 'bread', 0.6, 0.…",
+       "t": "list",
+       "items": [
+        "('milk', 0.6)",
+        "('bread', 0.4)",
+        "('butter', 'bread', 0.6, 0.1)",
+        "('coffee', 0.35)",
+        "('sugar', 'coffee', 0.55, 0.1)",
+        "('tea', 'coffee', 0.15, 0.4)",
+        "('beer', 0.2)",
+        "('chips', 'beer', 0.5, 0.08)",
+        "('eggs', 0.3)",
+        "('apples', 0.25)"
+       ],
+       "ref": 1
+      },
+      "make_basket": {
+       "r": "make_basket",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "baskets": {
+       "r": "[frozenset({'apples', 'coffee', 'milk'}), frozenset({'milk'…",
+       "t": "list",
+       "items": [
+        "frozenset({'apples', 'coffee', 'milk'})",
+        "frozenset({'milk', 'tea'})",
+        "frozenset({'coffee', 'milk', 'tea'})",
+        "frozenset({'eggs', 'milk'})",
+        "frozenset({'apples', 'bread', 'butter', 'eggs', 'milk'})",
+        "frozenset({'coffee', 'milk', 'sugar'})",
+        "frozenset()",
+        "frozenset({'apples', 'coffee'})",
+        "frozenset({'apples', 'bread', 'butter', 'milk', 'sugar', 't…",
+        "frozenset({'bread'})",
+        "frozenset({'bread', 'coffee', 'milk', 'sugar'})",
+        "frozenset({'bread', 'butter', 'coffee', 'eggs'})",
+        "…"
+       ],
+       "ref": 2
+      },
+      "apriori": {
+       "r": "apriori",
+       "t": "function"
+      },
+      "ms": {
+       "r": "0.1",
+       "t": "float"
+      },
+      "f": {
+       "r": "{frozenset({'apples'}): 0.2435, frozenset({'beer'}): 0.2125…",
+       "t": "dict",
+       "items": [
+        "frozenset({'apples'}): 0.2435",
+        "frozenset({'beer'}): 0.2125",
+        "frozenset({'bread', 'butter'}): 0.2365",
+        "frozenset({'bread', 'milk'}): 0.2305",
+        "frozenset({'bread'}): 0.404",
+        "frozenset({'butter'}): 0.304",
+        "frozenset({'coffee', 'milk'}): 0.2125",
+        "frozenset({'coffee', 'sugar'}): 0.2045",
+        "frozenset({'coffee'}): 0.372",
+        "frozenset({'eggs'}): 0.2865",
+        "frozenset({'milk'}): 0.5845",
+        "frozenset({'sugar'}): 0.2645",
+        "…"
+       ],
+       "ref": 3
+      },
+      "c": {
+       "r": "46",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.2 13 46 2\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "RULES": {
+       "r": "[('milk', 0.6), ('bread', 0.4), ('butter', 'bread', 0.6, 0.…",
+       "t": "list",
+       "items": [
+        "('milk', 0.6)",
+        "('bread', 0.4)",
+        "('butter', 'bread', 0.6, 0.1)",
+        "('coffee', 0.35)",
+        "('sugar', 'coffee', 0.55, 0.1)",
+        "('tea', 'coffee', 0.15, 0.4)",
+        "('beer', 0.2)",
+        "('chips', 'beer', 0.5, 0.08)",
+        "('eggs', 0.3)",
+        "('apples', 0.25)"
+       ],
+       "ref": 1
+      },
+      "make_basket": {
+       "r": "make_basket",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "baskets": {
+       "r": "[frozenset({'apples', 'coffee', 'milk'}), frozenset({'milk'…",
+       "t": "list",
+       "items": [
+        "frozenset({'apples', 'coffee', 'milk'})",
+        "frozenset({'milk', 'tea'})",
+        "frozenset({'coffee', 'milk', 'tea'})",
+        "frozenset({'eggs', 'milk'})",
+        "frozenset({'apples', 'bread', 'butter', 'eggs', 'milk'})",
+        "frozenset({'coffee', 'milk', 'sugar'})",
+        "frozenset()",
+        "frozenset({'apples', 'coffee'})",
+        "frozenset({'apples', 'bread', 'butter', 'milk', 'sugar', 't…",
+        "frozenset({'bread'})",
+        "frozenset({'bread', 'coffee', 'milk', 'sugar'})",
+        "frozenset({'bread', 'butter', 'coffee', 'eggs'})",
+        "…"
+       ],
+       "ref": 2
+      },
+      "apriori": {
+       "r": "apriori",
+       "t": "function"
+      },
+      "ms": {
+       "r": "0.1",
+       "t": "float"
+      },
+      "f": {
+       "r": "{frozenset({'apples', 'milk'}): 0.145, frozenset({'apples'}…",
+       "t": "dict",
+       "items": [
+        "frozenset({'apples', 'milk'}): 0.145",
+        "frozenset({'apples'}): 0.2435",
+        "frozenset({'beer', 'chips'}): 0.112",
+        "frozenset({'beer', 'milk'}): 0.12",
+        "frozenset({'beer'}): 0.2125",
+        "frozenset({'bread', 'butter', 'milk'}): 0.132",
+        "frozenset({'bread', 'butter'}): 0.2365",
+        "frozenset({'bread', 'coffee'}): 0.154",
+        "frozenset({'bread', 'eggs'}): 0.111",
+        "frozenset({'bread', 'milk'}): 0.2305",
+        "frozenset({'bread', 'sugar'}): 0.1075",
+        "frozenset({'bread', 'tea'}): 0.1375",
+        "…"
+       ],
+       "ref": 4
+      },
+      "c": {
+       "r": "67",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.2 13 46 2\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "RULES": {
+       "r": "[('milk', 0.6), ('bread', 0.4), ('butter', 'bread', 0.6, 0.…",
+       "t": "list",
+       "items": [
+        "('milk', 0.6)",
+        "('bread', 0.4)",
+        "('butter', 'bread', 0.6, 0.1)",
+        "('coffee', 0.35)",
+        "('sugar', 'coffee', 0.55, 0.1)",
+        "('tea', 'coffee', 0.15, 0.4)",
+        "('beer', 0.2)",
+        "('chips', 'beer', 0.5, 0.08)",
+        "('eggs', 0.3)",
+        "('apples', 0.25)"
+       ],
+       "ref": 1
+      },
+      "make_basket": {
+       "r": "make_basket",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "baskets": {
+       "r": "[frozenset({'apples', 'coffee', 'milk'}), frozenset({'milk'…",
+       "t": "list",
+       "items": [
+        "frozenset({'apples', 'coffee', 'milk'})",
+        "frozenset({'milk', 'tea'})",
+        "frozenset({'coffee', 'milk', 'tea'})",
+        "frozenset({'eggs', 'milk'})",
+        "frozenset({'apples', 'bread', 'butter', 'eggs', 'milk'})",
+        "frozenset({'coffee', 'milk', 'sugar'})",
+        "frozenset()",
+        "frozenset({'apples', 'coffee'})",
+        "frozenset({'apples', 'bread', 'butter', 'milk', 'sugar', 't…",
+        "frozenset({'bread'})",
+        "frozenset({'bread', 'coffee', 'milk', 'sugar'})",
+        "frozenset({'bread', 'butter', 'coffee', 'eggs'})",
+        "…"
+       ],
+       "ref": 2
+      },
+      "apriori": {
+       "r": "apriori",
+       "t": "function"
+      },
+      "ms": {
+       "r": "0.1",
+       "t": "float"
+      },
+      "f": {
+       "r": "{frozenset({'apples', 'milk'}): 0.145, frozenset({'apples'}…",
+       "t": "dict",
+       "items": [
+        "frozenset({'apples', 'milk'}): 0.145",
+        "frozenset({'apples'}): 0.2435",
+        "frozenset({'beer', 'chips'}): 0.112",
+        "frozenset({'beer', 'milk'}): 0.12",
+        "frozenset({'beer'}): 0.2125",
+        "frozenset({'bread', 'butter', 'milk'}): 0.132",
+        "frozenset({'bread', 'butter'}): 0.2365",
+        "frozenset({'bread', 'coffee'}): 0.154",
+        "frozenset({'bread', 'eggs'}): 0.111",
+        "frozenset({'bread', 'milk'}): 0.2305",
+        "frozenset({'bread', 'sugar'}): 0.1075",
+        "frozenset({'bread', 'tea'}): 0.1375",
+        "…"
+       ],
+       "ref": 4
+      },
+      "c": {
+       "r": "67",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.2 13 46 2\n0.1 30 67 3\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "RULES": {
+       "r": "[('milk', 0.6), ('bread', 0.4), ('butter', 'bread', 0.6, 0.…",
+       "t": "list",
+       "items": [
+        "('milk', 0.6)",
+        "('bread', 0.4)",
+        "('butter', 'bread', 0.6, 0.1)",
+        "('coffee', 0.35)",
+        "('sugar', 'coffee', 0.55, 0.1)",
+        "('tea', 'coffee', 0.15, 0.4)",
+        "('beer', 0.2)",
+        "('chips', 'beer', 0.5, 0.08)",
+        "('eggs', 0.3)",
+        "('apples', 0.25)"
+       ],
+       "ref": 1
+      },
+      "make_basket": {
+       "r": "make_basket",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "baskets": {
+       "r": "[frozenset({'apples', 'coffee', 'milk'}), frozenset({'milk'…",
+       "t": "list",
+       "items": [
+        "frozenset({'apples', 'coffee', 'milk'})",
+        "frozenset({'milk', 'tea'})",
+        "frozenset({'coffee', 'milk', 'tea'})",
+        "frozenset({'eggs', 'milk'})",
+        "frozenset({'apples', 'bread', 'butter', 'eggs', 'milk'})",
+        "frozenset({'coffee', 'milk', 'sugar'})",
+        "frozenset()",
+        "frozenset({'apples', 'coffee'})",
+        "frozenset({'apples', 'bread', 'butter', 'milk', 'sugar', 't…",
+        "frozenset({'bread'})",
+        "frozenset({'bread', 'coffee', 'milk', 'sugar'})",
+        "frozenset({'bread', 'butter', 'coffee', 'eggs'})",
+        "…"
+       ],
+       "ref": 2
+      },
+      "apriori": {
+       "r": "apriori",
+       "t": "function"
+      },
+      "ms": {
+       "r": "0.05",
+       "t": "float"
+      },
+      "f": {
+       "r": "{frozenset({'apples', 'milk'}): 0.145, frozenset({'apples'}…",
+       "t": "dict",
+       "items": [
+        "frozenset({'apples', 'milk'}): 0.145",
+        "frozenset({'apples'}): 0.2435",
+        "frozenset({'beer', 'chips'}): 0.112",
+        "frozenset({'beer', 'milk'}): 0.12",
+        "frozenset({'beer'}): 0.2125",
+        "frozenset({'bread', 'butter', 'milk'}): 0.132",
+        "frozenset({'bread', 'butter'}): 0.2365",
+        "frozenset({'bread', 'coffee'}): 0.154",
+        "frozenset({'bread', 'eggs'}): 0.111",
+        "frozenset({'bread', 'milk'}): 0.2305",
+        "frozenset({'bread', 'sugar'}): 0.1075",
+        "frozenset({'bread', 'tea'}): 0.1375",
+        "…"
+       ],
+       "ref": 4
+      },
+      "c": {
+       "r": "67",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.2 13 46 2\n0.1 30 67 3\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "RULES": {
+       "r": "[('milk', 0.6), ('bread', 0.4), ('butter', 'bread', 0.6, 0.…",
+       "t": "list",
+       "items": [
+        "('milk', 0.6)",
+        "('bread', 0.4)",
+        "('butter', 'bread', 0.6, 0.1)",
+        "('coffee', 0.35)",
+        "('sugar', 'coffee', 0.55, 0.1)",
+        "('tea', 'coffee', 0.15, 0.4)",
+        "('beer', 0.2)",
+        "('chips', 'beer', 0.5, 0.08)",
+        "('eggs', 0.3)",
+        "('apples', 0.25)"
+       ],
+       "ref": 1
+      },
+      "make_basket": {
+       "r": "make_basket",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "baskets": {
+       "r": "[frozenset({'apples', 'coffee', 'milk'}), frozenset({'milk'…",
+       "t": "list",
+       "items": [
+        "frozenset({'apples', 'coffee', 'milk'})",
+        "frozenset({'milk', 'tea'})",
+        "frozenset({'coffee', 'milk', 'tea'})",
+        "frozenset({'eggs', 'milk'})",
+        "frozenset({'apples', 'bread', 'butter', 'eggs', 'milk'})",
+        "frozenset({'coffee', 'milk', 'sugar'})",
+        "frozenset()",
+        "frozenset({'apples', 'coffee'})",
+        "frozenset({'apples', 'bread', 'butter', 'milk', 'sugar', 't…",
+        "frozenset({'bread'})",
+        "frozenset({'bread', 'coffee', 'milk', 'sugar'})",
+        "frozenset({'bread', 'butter', 'coffee', 'eggs'})",
+        "…"
+       ],
+       "ref": 2
+      },
+      "apriori": {
+       "r": "apriori",
+       "t": "function"
+      },
+      "ms": {
+       "r": "0.05",
+       "t": "float"
+      },
+      "f": {
+       "r": "{frozenset({'apples', 'beer'}): 0.0555, frozenset({'apples'…",
+       "t": "dict",
+       "items": [
+        "frozenset({'apples', 'beer'}): 0.0555",
+        "frozenset({'apples', 'bread', 'butter'}): 0.0645",
+        "frozenset({'apples', 'bread', 'milk'}): 0.058",
+        "frozenset({'apples', 'bread'}): 0.099",
+        "frozenset({'apples', 'butter'}): 0.0785",
+        "frozenset({'apples', 'coffee', 'milk'}): 0.056",
+        "frozenset({'apples', 'coffee', 'sugar'}): 0.06",
+        "frozenset({'apples', 'coffee'}): 0.096",
+        "frozenset({'apples', 'eggs'}): 0.062",
+        "frozenset({'apples', 'milk'}): 0.145",
+        "frozenset({'apples', 'sugar'}): 0.075",
+        "frozenset({'apples', 'tea'}): 0.07",
+        "…"
+       ],
+       "ref": 5
+      },
+      "c": {
+       "r": "171",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.2 13 46 2\n0.1 30 67 3\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "RULES": {
+       "r": "[('milk', 0.6), ('bread', 0.4), ('butter', 'bread', 0.6, 0.…",
+       "t": "list",
+       "items": [
+        "('milk', 0.6)",
+        "('bread', 0.4)",
+        "('butter', 'bread', 0.6, 0.1)",
+        "('coffee', 0.35)",
+        "('sugar', 'coffee', 0.55, 0.1)",
+        "('tea', 'coffee', 0.15, 0.4)",
+        "('beer', 0.2)",
+        "('chips', 'beer', 0.5, 0.08)",
+        "('eggs', 0.3)",
+        "('apples', 0.25)"
+       ],
+       "ref": 1
+      },
+      "make_basket": {
+       "r": "make_basket",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "baskets": {
+       "r": "[frozenset({'apples', 'coffee', 'milk'}), frozenset({'milk'…",
+       "t": "list",
+       "items": [
+        "frozenset({'apples', 'coffee', 'milk'})",
+        "frozenset({'milk', 'tea'})",
+        "frozenset({'coffee', 'milk', 'tea'})",
+        "frozenset({'eggs', 'milk'})",
+        "frozenset({'apples', 'bread', 'butter', 'eggs', 'milk'})",
+        "frozenset({'coffee', 'milk', 'sugar'})",
+        "frozenset()",
+        "frozenset({'apples', 'coffee'})",
+        "frozenset({'apples', 'bread', 'butter', 'milk', 'sugar', 't…",
+        "frozenset({'bread'})",
+        "frozenset({'bread', 'coffee', 'milk', 'sugar'})",
+        "frozenset({'bread', 'butter', 'coffee', 'eggs'})",
+        "…"
+       ],
+       "ref": 2
+      },
+      "apriori": {
+       "r": "apriori",
+       "t": "function"
+      },
+      "ms": {
+       "r": "0.05",
+       "t": "float"
+      },
+      "f": {
+       "r": "{frozenset({'apples', 'beer'}): 0.0555, frozenset({'apples'…",
+       "t": "dict",
+       "items": [
+        "frozenset({'apples', 'beer'}): 0.0555",
+        "frozenset({'apples', 'bread', 'butter'}): 0.0645",
+        "frozenset({'apples', 'bread', 'milk'}): 0.058",
+        "frozenset({'apples', 'bread'}): 0.099",
+        "frozenset({'apples', 'butter'}): 0.0785",
+        "frozenset({'apples', 'coffee', 'milk'}): 0.056",
+        "frozenset({'apples', 'coffee', 'sugar'}): 0.06",
+        "frozenset({'apples', 'coffee'}): 0.096",
+        "frozenset({'apples', 'eggs'}): 0.062",
+        "frozenset({'apples', 'milk'}): 0.145",
+        "frozenset({'apples', 'sugar'}): 0.075",
+        "frozenset({'apples', 'tea'}): 0.07",
+        "…"
+       ],
+       "ref": 5
+      },
+      "c": {
+       "r": "171",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.2 13 46 2\n0.1 30 67 3\n0.05 77 171 4\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "RULES": {
+       "r": "[('milk', 0.6), ('bread', 0.4), ('butter', 'bread', 0.6, 0.…",
+       "t": "list",
+       "items": [
+        "('milk', 0.6)",
+        "('bread', 0.4)",
+        "('butter', 'bread', 0.6, 0.1)",
+        "('coffee', 0.35)",
+        "('sugar', 'coffee', 0.55, 0.1)",
+        "('tea', 'coffee', 0.15, 0.4)",
+        "('beer', 0.2)",
+        "('chips', 'beer', 0.5, 0.08)",
+        "('eggs', 0.3)",
+        "('apples', 0.25)"
+       ],
+       "ref": 1
+      },
+      "make_basket": {
+       "r": "make_basket",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "baskets": {
+       "r": "[frozenset({'apples', 'coffee', 'milk'}), frozenset({'milk'…",
+       "t": "list",
+       "items": [
+        "frozenset({'apples', 'coffee', 'milk'})",
+        "frozenset({'milk', 'tea'})",
+        "frozenset({'coffee', 'milk', 'tea'})",
+        "frozenset({'eggs', 'milk'})",
+        "frozenset({'apples', 'bread', 'butter', 'eggs', 'milk'})",
+        "frozenset({'coffee', 'milk', 'sugar'})",
+        "frozenset()",
+        "frozenset({'apples', 'coffee'})",
+        "frozenset({'apples', 'bread', 'butter', 'milk', 'sugar', 't…",
+        "frozenset({'bread'})",
+        "frozenset({'bread', 'coffee', 'milk', 'sugar'})",
+        "frozenset({'bread', 'butter', 'coffee', 'eggs'})",
+        "…"
+       ],
+       "ref": 2
+      },
+      "apriori": {
+       "r": "apriori",
+       "t": "function"
+      },
+      "ms": {
+       "r": "0.02",
+       "t": "float"
+      },
+      "f": {
+       "r": "{frozenset({'apples', 'beer'}): 0.0555, frozenset({'apples'…",
+       "t": "dict",
+       "items": [
+        "frozenset({'apples', 'beer'}): 0.0555",
+        "frozenset({'apples', 'bread', 'butter'}): 0.0645",
+        "frozenset({'apples', 'bread', 'milk'}): 0.058",
+        "frozenset({'apples', 'bread'}): 0.099",
+        "frozenset({'apples', 'butter'}): 0.0785",
+        "frozenset({'apples', 'coffee', 'milk'}): 0.056",
+        "frozenset({'apples', 'coffee', 'sugar'}): 0.06",
+        "frozenset({'apples', 'coffee'}): 0.096",
+        "frozenset({'apples', 'eggs'}): 0.062",
+        "frozenset({'apples', 'milk'}): 0.145",
+        "frozenset({'apples', 'sugar'}): 0.075",
+        "frozenset({'apples', 'tea'}): 0.07",
+        "…"
+       ],
+       "ref": 5
+      },
+      "c": {
+       "r": "171",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.2 13 46 2\n0.1 30 67 3\n0.05 77 171 4\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "RULES": {
+       "r": "[('milk', 0.6), ('bread', 0.4), ('butter', 'bread', 0.6, 0.…",
+       "t": "list",
+       "items": [
+        "('milk', 0.6)",
+        "('bread', 0.4)",
+        "('butter', 'bread', 0.6, 0.1)",
+        "('coffee', 0.35)",
+        "('sugar', 'coffee', 0.55, 0.1)",
+        "('tea', 'coffee', 0.15, 0.4)",
+        "('beer', 0.2)",
+        "('chips', 'beer', 0.5, 0.08)",
+        "('eggs', 0.3)",
+        "('apples', 0.25)"
+       ],
+       "ref": 1
+      },
+      "make_basket": {
+       "r": "make_basket",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "baskets": {
+       "r": "[frozenset({'apples', 'coffee', 'milk'}), frozenset({'milk'…",
+       "t": "list",
+       "items": [
+        "frozenset({'apples', 'coffee', 'milk'})",
+        "frozenset({'milk', 'tea'})",
+        "frozenset({'coffee', 'milk', 'tea'})",
+        "frozenset({'eggs', 'milk'})",
+        "frozenset({'apples', 'bread', 'butter', 'eggs', 'milk'})",
+        "frozenset({'coffee', 'milk', 'sugar'})",
+        "frozenset()",
+        "frozenset({'apples', 'coffee'})",
+        "frozenset({'apples', 'bread', 'butter', 'milk', 'sugar', 't…",
+        "frozenset({'bread'})",
+        "frozenset({'bread', 'coffee', 'milk', 'sugar'})",
+        "frozenset({'bread', 'butter', 'coffee', 'eggs'})",
+        "…"
+       ],
+       "ref": 2
+      },
+      "apriori": {
+       "r": "apriori",
+       "t": "function"
+      },
+      "ms": {
+       "r": "0.02",
+       "t": "float"
+      },
+      "f": {
+       "r": "{frozenset({'apples', 'beer', 'bread'}): 0.0225, frozenset(…",
+       "t": "dict",
+       "items": [
+        "frozenset({'apples', 'beer', 'bread'}): 0.0225",
+        "frozenset({'apples', 'beer', 'chips'}): 0.0285",
+        "frozenset({'apples', 'beer', 'coffee'}): 0.0225",
+        "frozenset({'apples', 'beer', 'milk'}): 0.0325",
+        "frozenset({'apples', 'beer'}): 0.0555",
+        "frozenset({'apples', 'bread', 'butter', 'coffee'}): 0.0245",
+        "frozenset({'apples', 'bread', 'butter', 'milk'}): 0.036",
+        "frozenset({'apples', 'bread', 'butter', 'tea'}): 0.021",
+        "frozenset({'apples', 'bread', 'butter'}): 0.0645",
+        "frozenset({'apples', 'bread', 'coffee', 'milk'}): 0.0225",
+        "frozenset({'apples', 'bread', 'coffee', 'sugar'}): 0.026",
+        "frozenset({'apples', 'bread', 'coffee'}): 0.0375",
+        "…"
+       ],
+       "ref": 6
+      },
+      "c": {
+       "r": "264",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.2 13 46 2\n0.1 30 67 3\n0.05 77 171 4\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "RULES": {
+       "r": "[('milk', 0.6), ('bread', 0.4), ('butter', 'bread', 0.6, 0.…",
+       "t": "list",
+       "items": [
+        "('milk', 0.6)",
+        "('bread', 0.4)",
+        "('butter', 'bread', 0.6, 0.1)",
+        "('coffee', 0.35)",
+        "('sugar', 'coffee', 0.55, 0.1)",
+        "('tea', 'coffee', 0.15, 0.4)",
+        "('beer', 0.2)",
+        "('chips', 'beer', 0.5, 0.08)",
+        "('eggs', 0.3)",
+        "('apples', 0.25)"
+       ],
+       "ref": 1
+      },
+      "make_basket": {
+       "r": "make_basket",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "baskets": {
+       "r": "[frozenset({'apples', 'coffee', 'milk'}), frozenset({'milk'…",
+       "t": "list",
+       "items": [
+        "frozenset({'apples', 'coffee', 'milk'})",
+        "frozenset({'milk', 'tea'})",
+        "frozenset({'coffee', 'milk', 'tea'})",
+        "frozenset({'eggs', 'milk'})",
+        "frozenset({'apples', 'bread', 'butter', 'eggs', 'milk'})",
+        "frozenset({'coffee', 'milk', 'sugar'})",
+        "frozenset()",
+        "frozenset({'apples', 'coffee'})",
+        "frozenset({'apples', 'bread', 'butter', 'milk', 'sugar', 't…",
+        "frozenset({'bread'})",
+        "frozenset({'bread', 'coffee', 'milk', 'sugar'})",
+        "frozenset({'bread', 'butter', 'coffee', 'eggs'})",
+        "…"
+       ],
+       "ref": 2
+      },
+      "apriori": {
+       "r": "apriori",
+       "t": "function"
+      },
+      "ms": {
+       "r": "0.02",
+       "t": "float"
+      },
+      "f": {
+       "r": "{frozenset({'apples', 'beer', 'bread'}): 0.0225, frozenset(…",
+       "t": "dict",
+       "items": [
+        "frozenset({'apples', 'beer', 'bread'}): 0.0225",
+        "frozenset({'apples', 'beer', 'chips'}): 0.0285",
+        "frozenset({'apples', 'beer', 'coffee'}): 0.0225",
+        "frozenset({'apples', 'beer', 'milk'}): 0.0325",
+        "frozenset({'apples', 'beer'}): 0.0555",
+        "frozenset({'apples', 'bread', 'butter', 'coffee'}): 0.0245",
+        "frozenset({'apples', 'bread', 'butter', 'milk'}): 0.036",
+        "frozenset({'apples', 'bread', 'butter', 'tea'}): 0.021",
+        "frozenset({'apples', 'bread', 'butter'}): 0.0645",
+        "frozenset({'apples', 'bread', 'coffee', 'milk'}): 0.0225",
+        "frozenset({'apples', 'bread', 'coffee', 'sugar'}): 0.026",
+        "frozenset({'apples', 'bread', 'coffee'}): 0.0375",
+        "…"
+       ],
+       "ref": 6
+      },
+      "c": {
+       "r": "264",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.2 13 46 2\n0.1 30 67 3\n0.05 77 171 4\n0.02 177 264 5\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "RULES": {
+       "r": "[('milk', 0.6), ('bread', 0.4), ('butter', 'bread', 0.6, 0.…",
+       "t": "list",
+       "items": [
+        "('milk', 0.6)",
+        "('bread', 0.4)",
+        "('butter', 'bread', 0.6, 0.1)",
+        "('coffee', 0.35)",
+        "('sugar', 'coffee', 0.55, 0.1)",
+        "('tea', 'coffee', 0.15, 0.4)",
+        "('beer', 0.2)",
+        "('chips', 'beer', 0.5, 0.08)",
+        "('eggs', 0.3)",
+        "('apples', 0.25)"
+       ],
+       "ref": 1
+      },
+      "make_basket": {
+       "r": "make_basket",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "baskets": {
+       "r": "[frozenset({'apples', 'coffee', 'milk'}), frozenset({'milk'…",
+       "t": "list",
+       "items": [
+        "frozenset({'apples', 'coffee', 'milk'})",
+        "frozenset({'milk', 'tea'})",
+        "frozenset({'coffee', 'milk', 'tea'})",
+        "frozenset({'eggs', 'milk'})",
+        "frozenset({'apples', 'bread', 'butter', 'eggs', 'milk'})",
+        "frozenset({'coffee', 'milk', 'sugar'})",
+        "frozenset()",
+        "frozenset({'apples', 'coffee'})",
+        "frozenset({'apples', 'bread', 'butter', 'milk', 'sugar', 't…",
+        "frozenset({'bread'})",
+        "frozenset({'bread', 'coffee', 'milk', 'sugar'})",
+        "frozenset({'bread', 'butter', 'coffee', 'eggs'})",
+        "…"
+       ],
+       "ref": 2
+      },
+      "apriori": {
+       "r": "apriori",
+       "t": "function"
+      },
+      "ms": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "f": {
+       "r": "{frozenset({'apples', 'beer', 'bread'}): 0.0225, frozenset(…",
+       "t": "dict",
+       "items": [
+        "frozenset({'apples', 'beer', 'bread'}): 0.0225",
+        "frozenset({'apples', 'beer', 'chips'}): 0.0285",
+        "frozenset({'apples', 'beer', 'coffee'}): 0.0225",
+        "frozenset({'apples', 'beer', 'milk'}): 0.0325",
+        "frozenset({'apples', 'beer'}): 0.0555",
+        "frozenset({'apples', 'bread', 'butter', 'coffee'}): 0.0245",
+        "frozenset({'apples', 'bread', 'butter', 'milk'}): 0.036",
+        "frozenset({'apples', 'bread', 'butter', 'tea'}): 0.021",
+        "frozenset({'apples', 'bread', 'butter'}): 0.0645",
+        "frozenset({'apples', 'bread', 'coffee', 'milk'}): 0.0225",
+        "frozenset({'apples', 'bread', 'coffee', 'sugar'}): 0.026",
+        "frozenset({'apples', 'bread', 'coffee'}): 0.0375",
+        "…"
+       ],
+       "ref": 6
+      },
+      "c": {
+       "r": "264",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.2 13 46 2\n0.1 30 67 3\n0.05 77 171 4\n0.02 177 264 5\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "RULES": {
+       "r": "[('milk', 0.6), ('bread', 0.4), ('butter', 'bread', 0.6, 0.…",
+       "t": "list",
+       "items": [
+        "('milk', 0.6)",
+        "('bread', 0.4)",
+        "('butter', 'bread', 0.6, 0.1)",
+        "('coffee', 0.35)",
+        "('sugar', 'coffee', 0.55, 0.1)",
+        "('tea', 'coffee', 0.15, 0.4)",
+        "('beer', 0.2)",
+        "('chips', 'beer', 0.5, 0.08)",
+        "('eggs', 0.3)",
+        "('apples', 0.25)"
+       ],
+       "ref": 1
+      },
+      "make_basket": {
+       "r": "make_basket",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "baskets": {
+       "r": "[frozenset({'apples', 'coffee', 'milk'}), frozenset({'milk'…",
+       "t": "list",
+       "items": [
+        "frozenset({'apples', 'coffee', 'milk'})",
+        "frozenset({'milk', 'tea'})",
+        "frozenset({'coffee', 'milk', 'tea'})",
+        "frozenset({'eggs', 'milk'})",
+        "frozenset({'apples', 'bread', 'butter', 'eggs', 'milk'})",
+        "frozenset({'coffee', 'milk', 'sugar'})",
+        "frozenset()",
+        "frozenset({'apples', 'coffee'})",
+        "frozenset({'apples', 'bread', 'butter', 'milk', 'sugar', 't…",
+        "frozenset({'bread'})",
+        "frozenset({'bread', 'coffee', 'milk', 'sugar'})",
+        "frozenset({'bread', 'butter', 'coffee', 'eggs'})",
+        "…"
+       ],
+       "ref": 2
+      },
+      "apriori": {
+       "r": "apriori",
+       "t": "function"
+      },
+      "ms": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "f": {
+       "r": "{frozenset({'apples', 'beer', 'bread', 'butter'}): 0.013, f…",
+       "t": "dict",
+       "items": [
+        "frozenset({'apples', 'beer', 'bread', 'butter'}): 0.013",
+        "frozenset({'apples', 'beer', 'bread', 'chips'}): 0.01",
+        "frozenset({'apples', 'beer', 'bread', 'milk'}): 0.013",
+        "frozenset({'apples', 'beer', 'bread'}): 0.0225",
+        "frozenset({'apples', 'beer', 'butter'}): 0.0145",
+        "frozenset({'apples', 'beer', 'chips', 'coffee', 'sugar'}): 0.0105",
+        "frozenset({'apples', 'beer', 'chips', 'coffee'}): 0.013",
+        "frozenset({'apples', 'beer', 'chips', 'milk'}): 0.017",
+        "frozenset({'apples', 'beer', 'chips', 'sugar'}): 0.0115",
+        "frozenset({'apples', 'beer', 'chips'}): 0.0285",
+        "frozenset({'apples', 'beer', 'coffee', 'milk', 'sugar'}): 0.0105",
+        "frozenset({'apples', 'beer', 'coffee', 'milk'}): 0.0135",
+        "…"
+       ],
+       "ref": 7
+      },
+      "c": {
+       "r": "434",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.2 13 46 2\n0.1 30 67 3\n0.05 77 171 4\n0.02 177 264 5\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "RULES": {
+       "r": "[('milk', 0.6), ('bread', 0.4), ('butter', 'bread', 0.6, 0.…",
+       "t": "list",
+       "items": [
+        "('milk', 0.6)",
+        "('bread', 0.4)",
+        "('butter', 'bread', 0.6, 0.1)",
+        "('coffee', 0.35)",
+        "('sugar', 'coffee', 0.55, 0.1)",
+        "('tea', 'coffee', 0.15, 0.4)",
+        "('beer', 0.2)",
+        "('chips', 'beer', 0.5, 0.08)",
+        "('eggs', 0.3)",
+        "('apples', 0.25)"
+       ],
+       "ref": 1
+      },
+      "make_basket": {
+       "r": "make_basket",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "baskets": {
+       "r": "[frozenset({'apples', 'coffee', 'milk'}), frozenset({'milk'…",
+       "t": "list",
+       "items": [
+        "frozenset({'apples', 'coffee', 'milk'})",
+        "frozenset({'milk', 'tea'})",
+        "frozenset({'coffee', 'milk', 'tea'})",
+        "frozenset({'eggs', 'milk'})",
+        "frozenset({'apples', 'bread', 'butter', 'eggs', 'milk'})",
+        "frozenset({'coffee', 'milk', 'sugar'})",
+        "frozenset()",
+        "frozenset({'apples', 'coffee'})",
+        "frozenset({'apples', 'bread', 'butter', 'milk', 'sugar', 't…",
+        "frozenset({'bread'})",
+        "frozenset({'bread', 'coffee', 'milk', 'sugar'})",
+        "frozenset({'bread', 'butter', 'coffee', 'eggs'})",
+        "…"
+       ],
+       "ref": 2
+      },
+      "apriori": {
+       "r": "apriori",
+       "t": "function"
+      },
+      "ms": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "f": {
+       "r": "{frozenset({'apples', 'beer', 'bread', 'butter'}): 0.013, f…",
+       "t": "dict",
+       "items": [
+        "frozenset({'apples', 'beer', 'bread', 'butter'}): 0.013",
+        "frozenset({'apples', 'beer', 'bread', 'chips'}): 0.01",
+        "frozenset({'apples', 'beer', 'bread', 'milk'}): 0.013",
+        "frozenset({'apples', 'beer', 'bread'}): 0.0225",
+        "frozenset({'apples', 'beer', 'butter'}): 0.0145",
+        "frozenset({'apples', 'beer', 'chips', 'coffee', 'sugar'}): 0.0105",
+        "frozenset({'apples', 'beer', 'chips', 'coffee'}): 0.013",
+        "frozenset({'apples', 'beer', 'chips', 'milk'}): 0.017",
+        "frozenset({'apples', 'beer', 'chips', 'sugar'}): 0.0115",
+        "frozenset({'apples', 'beer', 'chips'}): 0.0285",
+        "frozenset({'apples', 'beer', 'coffee', 'milk', 'sugar'}): 0.0105",
+        "frozenset({'apples', 'beer', 'coffee', 'milk'}): 0.0135",
+        "…"
+       ],
+       "ref": 7
+      },
+      "c": {
+       "r": "434",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.2 13 46 2\n0.1 30 67 3\n0.05 77 171 4\n0.02 177 264 5\n0.01 318 434 5\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "combinations": {
+       "r": "combinations",
+       "t": "class"
+      },
+      "RULES": {
+       "r": "[('milk', 0.6), ('bread', 0.4), ('butter', 'bread', 0.6, 0.…",
+       "t": "list",
+       "items": [
+        "('milk', 0.6)",
+        "('bread', 0.4)",
+        "('butter', 'bread', 0.6, 0.1)",
+        "('coffee', 0.35)",
+        "('sugar', 'coffee', 0.55, 0.1)",
+        "('tea', 'coffee', 0.15, 0.4)",
+        "('beer', 0.2)",
+        "('chips', 'beer', 0.5, 0.08)",
+        "('eggs', 0.3)",
+        "('apples', 0.25)"
+       ],
+       "ref": 1
+      },
+      "make_basket": {
+       "r": "make_basket",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "baskets": {
+       "r": "[frozenset({'apples', 'coffee', 'milk'}), frozenset({'milk'…",
+       "t": "list",
+       "items": [
+        "frozenset({'apples', 'coffee', 'milk'})",
+        "frozenset({'milk', 'tea'})",
+        "frozenset({'coffee', 'milk', 'tea'})",
+        "frozenset({'eggs', 'milk'})",
+        "frozenset({'apples', 'bread', 'butter', 'eggs', 'milk'})",
+        "frozenset({'coffee', 'milk', 'sugar'})",
+        "frozenset()",
+        "frozenset({'apples', 'coffee'})",
+        "frozenset({'apples', 'bread', 'butter', 'milk', 'sugar', 't…",
+        "frozenset({'bread'})",
+        "frozenset({'bread', 'coffee', 'milk', 'sugar'})",
+        "frozenset({'bread', 'butter', 'coffee', 'eggs'})",
+        "…"
+       ],
+       "ref": 2
+      },
+      "apriori": {
+       "r": "apriori",
+       "t": "function"
+      },
+      "ms": {
+       "r": "0.01",
+       "t": "float"
+      },
+      "f": {
+       "r": "{frozenset({'apples', 'beer', 'bread', 'butter'}): 0.013, f…",
+       "t": "dict",
+       "items": [
+        "frozenset({'apples', 'beer', 'bread', 'butter'}): 0.013",
+        "frozenset({'apples', 'beer', 'bread', 'chips'}): 0.01",
+        "frozenset({'apples', 'beer', 'bread', 'milk'}): 0.013",
+        "frozenset({'apples', 'beer', 'bread'}): 0.0225",
+        "frozenset({'apples', 'beer', 'butter'}): 0.0145",
+        "frozenset({'apples', 'beer', 'chips', 'coffee', 'sugar'}): 0.0105",
+        "frozenset({'apples', 'beer', 'chips', 'coffee'}): 0.013",
+        "frozenset({'apples', 'beer', 'chips', 'milk'}): 0.017",
+        "frozenset({'apples', 'beer', 'chips', 'sugar'}): 0.0115",
+        "frozenset({'apples', 'beer', 'chips'}): 0.0285",
+        "frozenset({'apples', 'beer', 'coffee', 'milk', 'sugar'}): 0.0105",
+        "frozenset({'apples', 'beer', 'coffee', 'milk'}): 0.0135",
+        "…"
+       ],
+       "ref": 7
+      },
+      "c": {
+       "r": "434",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.2 13 46 2\n0.1 30 67 3\n0.05 77 171 4\n0.02 177 264 5\n0.01 318 434 5\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "combinations": {
+     "r": "combinations",
+     "t": "class"
+    },
+    "RULES": {
+     "r": "[('milk', 0.6), ('bread', 0.4), ('butter', 'bread', 0.6, 0.…",
+     "t": "list",
+     "items": [
+      "('milk', 0.6)",
+      "('bread', 0.4)",
+      "('butter', 'bread', 0.6, 0.1)",
+      "('coffee', 0.35)",
+      "('sugar', 'coffee', 0.55, 0.1)",
+      "('tea', 'coffee', 0.15, 0.4)",
+      "('beer', 0.2)",
+      "('chips', 'beer', 0.5, 0.08)",
+      "('eggs', 0.3)",
+      "('apples', 0.25)"
+     ],
+     "ref": 1
+    },
+    "make_basket": {
+     "r": "make_basket",
+     "t": "function"
+    },
+    "rng": {
+     "r": "Generator(PCG64)",
+     "t": "Generator"
+    },
+    "baskets": {
+     "r": "[frozenset({'apples', 'coffee', 'milk'}), frozenset({'milk'…",
+     "t": "list",
+     "items": [
+      "frozenset({'apples', 'coffee', 'milk'})",
+      "frozenset({'milk', 'tea'})",
+      "frozenset({'coffee', 'milk', 'tea'})",
+      "frozenset({'eggs', 'milk'})",
+      "frozenset({'apples', 'bread', 'butter', 'eggs', 'milk'})",
+      "frozenset({'coffee', 'milk', 'sugar'})",
+      "frozenset()",
+      "frozenset({'apples', 'coffee'})",
+      "frozenset({'apples', 'bread', 'butter', 'milk', 'sugar', 't…",
+      "frozenset({'bread'})",
+      "frozenset({'bread', 'coffee', 'milk', 'sugar'})",
+      "frozenset({'bread', 'butter', 'coffee', 'eggs'})",
+      "…"
+     ],
+     "ref": 2
+    },
+    "apriori": {
+     "r": "apriori",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

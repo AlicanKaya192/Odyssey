@@ -186,6 +186,10 @@ for ms in (0.2, 0.1, 0.05, 0.02, 0.01):
     print(ms, len(f), c, max(len(x) for x in f))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: destek-esigi -->
+
 ```text
 0.2 13 46 2
 0.1 30 67 3
