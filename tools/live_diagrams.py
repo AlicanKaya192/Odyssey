@@ -380,6 +380,8 @@ def trace(code: str, setup: str = "", paths: list[Path] | None = None,
     asil_main, asil_klasor = sys.modules.get("__main__"), os.getcwd()
     # `os.environ` değişikliği bir sonraki çalıştırmaya (EN, denetim) sızmasın.
     asil_ortam = dict(os.environ)
+    # Çizim kodu (`plt.show()`) hiçbir zaman pencere açmasın.
+    os.environ["MPLBACKEND"] = "Agg"
     asil_ag = socket.getaddrinfo, socket.socket.connect, socket.create_connection
     sys.modules["__main__"] = modul
     # Dışarıya ağ kapalı: şemalar CI'da da çalıştırılıyor; hiçbiri dışarıya
