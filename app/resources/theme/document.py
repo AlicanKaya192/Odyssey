@@ -735,6 +735,7 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
 }}
 .canli table.tablo th {{ color: {p['text_muted']}; font-weight: 600; background: {p['surface']}; }}
 .canli .tur {{ font-family: {FONTS['ui']}; font-size: 11.5px; color: {p['text_subtle']}; }}
+.canli table.tablo tr.odak td {{ background: {p['accent_soft']}; font-weight: 700; }}
 .canli .hucre.odak {{ border-color: {p['accent']}; background: {p['accent_soft']}; font-weight: 700; }}
 .canli .satir.degisti {{ background: {p['accent_soft']}; }}
 .canli .satir.parla, .canli-cikti .yeni.parla {{ animation: canli-parla .9s ease-out; }}

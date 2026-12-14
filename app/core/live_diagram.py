@@ -221,7 +221,8 @@ PLAYER_SCRIPT = """
                  tb.cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr>';
         }
         var body = tb.rows.map(function (r, j) {
-          return '<tr>' + (tb.index.length ? '<th>' + esc(tb.index[j]) + '</th>' : '') +
+          var on = focus && (focus.index === j || (focus.index === undefined && j >= focus.from && j < focus.to));
+          return '<tr' + (on ? ' class="odak"' : '') + '>' + (tb.index.length ? '<th>' + esc(tb.index[j]) + '</th>' : '') +
                  r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>';
         }).join('');
         return '<span class="tablo-ad">' + esc(tb.name || v.r) + '</span><table class="tablo">' + head + body + '</table>' +

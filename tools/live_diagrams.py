@@ -167,24 +167,29 @@ def _records_table(value) -> dict | None:
         return None
     if len(satirlar) < 2:
         return None
+    # Kısa kayıt listesi bütünüyle görünür (odak her satıra gidebilmeli);
+    # uzun olanın ilk MAX_ROWS satırı.
+    sinir = len(satirlar) if len(satirlar) <= MAX_ITEMS else MAX_ROWS
+    index = index if sinir == MAX_ROWS else [str(i) for i in range(sinir)] if isinstance(value, (list, tuple)) \
+        else [_short(str(k)) for k in list(value)[:sinir]]
     if all(isinstance(s, dict) for s in satirlar):
         anahtarlar = list(satirlar[0])
         if not anahtarlar or any(list(s) != anahtarlar for s in satirlar):
             return None
         sutunlar = anahtarlar[:MAX_COLS]
-        rows = [[_cell(s[a]) for a in sutunlar] for s in satirlar[:MAX_ROWS]]
+        rows = [[_cell(s[a]) for a in sutunlar] for s in satirlar[:sinir]]
         cols, genislik = [_short(str(a)) for a in sutunlar], len(anahtarlar)
     elif isinstance(value, (list, tuple)) and all(isinstance(s, (list, tuple)) for s in satirlar):
         genislik = len(satirlar[0])
         uzun = len(satirlar) > MAX_ITEMS or any(len(_text(s)) > LONG_ITEM for s in satirlar[:MAX_ITEMS])
         if genislik < 2 or not uzun or any(len(s) != genislik for s in satirlar):
             return None
-        rows = [[_cell(v) for v in s[:MAX_COLS]] for s in satirlar[:MAX_ROWS]]
+        rows = [[_cell(v) for v in s[:MAX_COLS]] for s in satirlar[:sinir]]
         cols = []
     else:
         return None
     return {"name": f"{type(value).__name__} {len(satirlar)}×{genislik}", "cols": cols, "index": index,
-            "rows": rows, "more": len(satirlar) > MAX_ROWS or genislik > MAX_COLS}
+            "rows": rows, "more": len(satirlar) > sinir or genislik > MAX_COLS}
 
 
 def _tensor_value(value, ad: str) -> dict:
@@ -269,6 +274,10 @@ def _value(value, refs: dict[int, int]) -> dict:
         sonuc["items"] = _items(value)
     elif isinstance(value, (set, frozenset)):
         sonuc["items"] = sorted(_text(v) for v in value)[:MAX_ITEMS] + (["…"] if len(value) > MAX_ITEMS else [])
+    elif isinstance(value, dict) and type(value) is not dict and _installed(type(value)):
+        # `load_digits()` gibi kütüphane sözlükleri: değerler dev diziler, yalnız anahtarlar.
+        sonuc["r"] = type(value).__name__
+        sonuc["items"] = [_short(str(k)) for k in list(value)[:MAX_ITEMS]]
     elif isinstance(value, dict):
         sonuc["items"] = _dict_items(value)[:MAX_ITEMS]
         if len(value) > MAX_ITEMS:
@@ -605,6 +614,8 @@ def problems(data: dict, steps: list[dict]) -> list[str]:
         odak = note.get("focus")
         if odak is not None:
             liste = _vars_after(step).get(odak.get("var", ""))
+            if liste is not None and "table" in liste:
+                liste = {"items": liste["table"]["rows"]}   # odak tablonun satırı
             if liste is None or "items" not in liste:
                 sorunlar.append(f"{yer}: odak '{odak.get('var')}' bir liste değil")
             elif "index" in odak and not 0 <= odak["index"] < len(liste["items"]):
