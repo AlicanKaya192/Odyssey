@@ -38,6 +38,8 @@ LANGUAGES = ("tr", "en")
 MAX_STEPS = 80
 # Hazırlık (önceki bloklardaki tanımlar) kısa kalmalı.
 MAX_SETUP_LINES = 25
+# Deneme satırları (dersin kodundan sonra, fonksiyonu çağırmak için) kısa kalmalı.
+MAX_EXTRA_LINES = 6
 REPR_CHARS = 60
 
 
@@ -376,8 +378,19 @@ def setup_for(data: dict) -> str:
     return "\n".join(data.get("setup", []))
 
 
+def played_code(data: dict, language: str) -> list[str]:
+    """Oynatılan kod: dersin bloğu ve altında deneme satırları (`extra`).
+
+    Ders bloğu çoğu zaman yalnızca bir fonksiyon tanımlıyor ve çağırmıyor
+    (`def merge_sort(...)`, `@app.get(...)`); izlenecek bir şey kalmıyordu.
+    Deneme satırları fonksiyonu çağırır; şemada soluk ve "denemek için
+    eklendi" diye ayrı görünür, ders metninde yoktur.
+    """
+    return code_for(data, language) + data.get("extra", [])
+
+
 def run(data: dict, language: str) -> tuple[list[dict], list[dict]]:
-    return trace("\n".join(code_for(data, language)), setup_for(data))
+    return trace("\n".join(played_code(data, language)), setup_for(data))
 
 
 def problems(data: dict, steps: list[dict]) -> list[str]:
@@ -385,6 +398,8 @@ def problems(data: dict, steps: list[dict]) -> list[str]:
     sorunlar = []
     if len(data.get("setup", [])) > MAX_SETUP_LINES:
         sorunlar.append(f"hazırlık {len(data['setup'])} satır; en çok {MAX_SETUP_LINES}")
+    if len(data.get("extra", [])) > MAX_EXTRA_LINES:
+        sorunlar.append(f"deneme satırı {len(data['extra'])}; en çok {MAX_EXTRA_LINES}")
     notes = data.get("notes", [])
     if len(steps) > MAX_STEPS:
         sorunlar.append(f"{len(steps)} adım; en çok {MAX_STEPS} olmalı, örneği kısalt")
@@ -480,7 +495,7 @@ def _write(path: Path) -> None:
 
 def _show(path: Path) -> None:
     data = _load(path)
-    kod = code_for(data, "tr")
+    kod = played_code(data, "tr")
     base, steps = run(data, "tr")
     if base:
         print("hazırlıktan: " + ", ".join(f"{ad}={d['r']}" for ad, d in base[0]["vars"].items()))

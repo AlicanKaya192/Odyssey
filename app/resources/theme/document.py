@@ -690,6 +690,12 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
 }}
 .canli-kod .ln {{ position: relative; padding: 0 14px 0 8px; white-space: pre; transition: background .18s; }}
 .canli-kod .ln .no {{ display: inline-block; width: 22px; margin-right: 8px; text-align: right; opacity: .38; user-select: none; }}
+/* Deneme satırları: dersin kodunda yok, fonksiyonu çağırmak için eklendi. */
+.canli-kod .ek-bas {{
+    margin: 6px 14px 2px 38px; padding-top: 4px; border-top: 1px dashed {mix(p['code_panel'], p['code_text'], 0.3)};
+    font-family: {FONTS['ui']}; font-size: 11px; letter-spacing: .3px; opacity: .6;
+}}
+.canli-kod .ln.ek .tx {{ opacity: .72; font-style: italic; }}
 .canli-kod .ln.su-an {{ background: {mix(p['code_panel'], p['accent'], 0.18)}; }}
 .canli-kod .ln.su-an::before {{
     content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px;

@@ -80,12 +80,16 @@ def _without_comment(line: str) -> str:
     return "".join(parcalar).rstrip()
 
 
-def _code_lines(code: list[str]) -> str:
+def _code_lines(code: list[str], extra: list[str], extra_label: str) -> str:
+    """Kod satırları; deneme satırları (`extra`) ayrı bir başlığın altında, soluk."""
     satirlar = []
-    for numara, satir in enumerate(code, start=1):
+    for numara, satir in enumerate(code + extra, start=1):
+        if numara == len(code) + 1:
+            satirlar.append(f'<div class="ek-bas">{html.escape(extra_label)}</div>')
         boyali = highlight_code_classes(_without_comment(satir), "python") or "&#8203;"
+        sinif = "ln ek" if numara > len(code) else "ln"
         satirlar.append(
-            f'<div class="ln" data-line="{numara}"><span class="no">{numara}</span>'
+            f'<div class="{sinif}" data-line="{numara}"><span class="no">{numara}</span>'
             f'<span class="tx">{boyali}</span></div>'
         )
     return "".join(satirlar)
@@ -103,7 +107,7 @@ def render(name: str, data: dict, language: str, texts: dict) -> str:
         f'<div class="canli" tabindex="0" data-name="{html.escape(name)}" '
         f'aria-label="{html.escape(t["title"])}">'
         '<div class="canli-ic">'
-        f'<div class="canli-kod">{_code_lines(_code(data, language))}</div>'
+        f'<div class="canli-kod">{_code_lines(_code(data, language), data.get("extra", []), t["extra"])}</div>'
         '<div class="canli-durum">'
         f'<div class="canli-etiket">{html.escape(t["vars"])}</div>'
         '<div class="canli-degiskenler"></div>'
@@ -469,7 +473,7 @@ PLAYER_SCRIPT = """
 
 TEXT_KEYS = (
     "title", "vars", "output", "restart", "prev", "play", "pause", "next", "step",
-    "start", "show", "right", "wrong", "line", "inside", "same", "same_obj", "func", "cls",
+    "start", "show", "right", "wrong", "line", "inside", "same", "same_obj", "func", "cls", "extra",
     "no_vars", "no_output",
 )
 
