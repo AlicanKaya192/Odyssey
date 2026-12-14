@@ -91,6 +91,10 @@ def verify(answer, sources):
     return all(c in re.findall(r"\d+", source) for c in claims)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kaynak-dogrulama -->
+
 ## Sistem
 
 ```python

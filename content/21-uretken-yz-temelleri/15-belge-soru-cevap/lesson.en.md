@@ -92,6 +92,10 @@ def verify(answer, sources):
     return all(c in re.findall(r"\d+", source) for c in claims)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kaynak-dogrulama -->
+
 ## The system
 
 ```python

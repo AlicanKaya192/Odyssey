@@ -216,6 +216,10 @@ print(f"full history {full:.6f}  trimmed {short:.6f}")
 print(f"per 100000 chats: {full * 100_000:.2f} vs {short * 100_000:.2f}")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sohbet-maliyeti -->
+
 ```text
 full history 0.000690  trimmed 0.000425
 per 100000 chats: 68.95 vs 42.55

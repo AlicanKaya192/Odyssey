@@ -81,6 +81,10 @@ for k in [2, 8, 16, 32]:
     print(k, ((X_test - rebuilt) ** 2).mean().round(4))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: pca-yeniden-kurma -->
+
 ```text
 2 0.0539
 8 0.0245

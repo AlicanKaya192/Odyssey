@@ -61,6 +61,10 @@ for _, text in by_window(12, 4)[:3]:
     print(text)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: uc-parcalama -->
+
 ```text
 Orders over 50 euros ship for free. Smaller orders pay a shipping
 orders pay a shipping fee of 4.90 euros. Standard delivery takes 3

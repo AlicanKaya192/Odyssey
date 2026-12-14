@@ -1,0 +1,5497 @@
+{
+ "code": [
+  "import numpy as np",
+  "from sklearn.linear_model import LogisticRegression",
+  "",
+  "",
+  "def make_applicants(n, seed):",
+  "    rng = np.random.default_rng(seed)",
+  "    group = rng.integers(0, 2, n)",
+  "    skill = rng.normal(0, 1, n)",
+  "    club = (rng.random(n) < np.where(group == 1, 0.8, 0.2)).astype(int)",
+  "    experience = skill + rng.normal(0, 0.8, n)",
+  "    suitable = (skill > 0.3).astype(int)",
+  "    noise = rng.normal(0, 0.5, n)",
+  "    hired = (skill - 0.8 * group + noise > 0.3).astype(int)",
+  "    X = np.column_stack([experience, club, group])",
+  "    return X, group, suitable, hired",
+  "",
+  "",
+  "X, group, suitable, hired = make_applicants(4000, 0)",
+  "X_test, g_test, s_test, _ = make_applicants(4000, 1)",
+  "for k, name in [(0, \"A\"), (1, \"B\")]:",
+  "    print(name, \"suitable\", suitable[group == k].mean().round(2),",
+  "          \"hired in the past\", hired[group == k].mean().round(2))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "NumPy kütüphanesi `np` adıyla içe aktarılır.",
+    "en": "The NumPy library is imported as `np`."
+   },
+   "why": {
+    "tr": "Yapay aday verisini NumPy ile üreteceğiz.",
+    "en": "We will make the artificial applicant data with NumPy."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`LogisticRegression` içe aktarılır.",
+    "en": "`LogisticRegression` is imported."
+   },
+   "why": {
+    "tr": "Bu kod parçasında kullanılmıyor; bölümün devamında geçmiş kararlardan öğrenecek model olarak kullanılacak.",
+    "en": "It is not used in this piece of code; later in the lesson it is the model that learns from the past decisions."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`make_applicants` fonksiyonu tanımlanır; içi henüz çalışmaz.",
+    "en": "The function `make_applicants` is defined; its body does not run yet."
+   },
+   "why": {
+    "tr": "Fonksiyon `n` yapay aday üretir. Gerçek kişiler yok: önyargının nereden geldiğini ölçebilmek için gerçeği biz belirliyoruz.",
+    "en": "The function makes `n` artificial applicants. There are no real people: we set the truth ourselves so we can measure where the bias comes from."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`make_applicants(4000, 0)` çağrılır: `n` 4000, `seed` 0 olur.",
+    "en": "`make_applicants(4000, 0)` is called: `n` becomes 4000 and `seed` becomes 0."
+   },
+   "why": {
+    "tr": "4000 aday üretilecek; `seed` her çalıştırmada aynı adayların çıkmasını sağlar. Bu veri modelin öğreneceği geçmiş.",
+    "en": "4000 applicants will be made; `seed` makes the same applicants come out on every run. This data is the past the model will learn from."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Sabit tohumlu bir rastgele sayı üreteci kurulur.",
+    "en": "A random number generator with a fixed seed is created."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     5,
+     6,
+     18
+    ],
+    "q": {
+     "tr": "`make_applicants(4000, 0)` çağrıldı. Python şimdi hangi satırı çalıştırır?",
+     "en": "`make_applicants(4000, 0)` was called. Which line does Python run now?"
+    },
+    "explain": {
+     "tr": "Çağrı Python'u fonksiyonun ilk satırına, 6. satıra götürür. 5. satır yalnızca tanımdı; 18. satıra fonksiyon bitince dönülür.",
+     "en": "A call takes Python to the first line of the function, line 6. Line 5 was only the definition; Python returns to line 18 when the function ends."
+    }
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`group`, her aday için 0 ya da 1 tutar: 0 A grubu, 1 B grubu.",
+    "en": "`group` holds 0 or 1 for every applicant: 0 is group A and 1 is group B."
+   },
+   "why": {
+    "tr": "Adayların yaklaşık yarısı her grupta.",
+    "en": "About half of the applicants are in each group."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`skill`, adayların gerçek yeteneğini tutar: ortalaması 0 olan rastgele sayılar.",
+    "en": "`skill` holds the real ability of the applicants: random numbers with mean 0."
+   },
+   "why": {
+    "tr": "Bu sayı işe uygunluğun gerçek ölçüsü; ama modelin bunu doğrudan göremeyeceğini sonra göreceğiz.",
+    "en": "This number is the real measure of fitness for the job; but we will see later that the model cannot see it directly."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`club` kulübe üyeliği tutar (0 ya da 1): B grubunda %80, A grubunda %20 olasılıkla 1.",
+    "en": "`club` holds club membership (0 or 1): it is 1 with probability 80% in group B and 20% in group A."
+   },
+   "why": {
+    "tr": "Kulüp yetenekle ilgili değil, ama grupla güçlü ilişkili. Grup bilgisini çıkarsak bile model onu buradan geri bulabilir.",
+    "en": "The club has nothing to do with ability, but it is strongly tied to the group. Even if we remove the group information, the model can find it again from here."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`experience` deneyimi tutar: yetenek artı biraz gürültü.",
+    "en": "`experience` holds experience: ability plus some noise."
+   },
+   "why": {
+    "tr": "Gerçek hayatta yeteneği tam ölçemeyiz; yalnızca gürültülü bir göstergesini görürüz.",
+    "en": "In real life we cannot measure ability exactly; we only see a noisy sign of it."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`suitable`, adayın gerçekten uygun olup olmadığını tutar: yeteneği `0.3`'ü geçenler 1.",
+    "en": "`suitable` holds whether the applicant is really suitable: 1 for those whose ability is above `0.3`."
+   },
+   "why": {
+    "tr": "Grubun hiçbir etkisi yok: uygunluk yalnızca yeteneğe bağlı.",
+    "en": "The group has no effect: suitability depends only on ability."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`noise`, geçmiş kararlardaki rastgele sapmayı tutar.",
+    "en": "`noise` holds the random wobble in the past decisions."
+   },
+   "why": {
+    "tr": "İşe alım kararları da mükemmel değildi; biraz rastlantı içeriyordu.",
+    "en": "The hiring decisions were not perfect either; they had a bit of chance in them."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`hired`, geçmişte işe alınıp alınmadığını tutar: yetenek, B grubu için `0.8` eksiltilerek değerlendirilmiş.",
+    "en": "`hired` holds whether the applicant was hired in the past: ability, reduced by `0.8` for group B, was judged."
+   },
+   "why": {
+    "tr": "`- 0.8 * group` işte önyargı: aynı yetenekteki B adayı daha düşük puan almış. Model bu kararlardan öğrenirse bu önyargıyı da öğrenir.",
+    "en": "`- 0.8 * group` is the bias: a B applicant with the same ability got a lower score. If a model learns from these decisions, it learns this bias too."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`X`, modelin göreceği üç sütunu yan yana koyar: deneyim, kulüp, grup.",
+    "en": "`X` puts the three columns the model will see side by side: experience, club, group."
+   },
+   "why": {
+    "tr": "Yetenek (`skill`) bu tabloda yok: model yalnızca bu üç sütundan öğrenecek.",
+    "en": "Ability (`skill`) is not in this table: the model will learn only from these three columns."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Fonksiyon dört değer geri vermeye hazırlanır: `X`, `group`, `suitable`, `hired`.",
+    "en": "The function gets ready to return four values: `X`, `group`, `suitable` and `hired`."
+   }
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "what": {
+    "tr": "`return` dört değeri birlikte geri verir.",
+    "en": "`return` hands back the four values together."
+   },
+   "why": {
+    "tr": "Değerler çağrının yapıldığı satırda dört ayrı ada dağılacak.",
+    "en": "The values will be spread over four separate names on the line where the call was made."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "Dört değer `X`, `group`, `suitable`, `hired` adlarına yerleşir. Bu, modelin öğrenmesi için kullanılan geçmiş veri. Sonra `make_applicants(4000, 1)` çağrılır: farklı tohum, yepyeni 4000 aday.",
+    "en": "The four values land in `X`, `group`, `suitable` and `hired`. This is the past data the model learns from. Then `make_applicants(4000, 1)` is called: a different seed, 4000 brand-new applicants."
+   },
+   "why": {
+    "tr": "Test için yeni adaylar gerekli: modeli öğrendiği adaylarla sınamak dürüst olmazdı. `_` kullanılmayan dördüncü değerin adı.",
+    "en": "New applicants are needed for testing: it would not be honest to test the model on the applicants it learned from. `_` is the name for the fourth value, which is not used."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     19,
+     6,
+     18
+    ],
+    "q": {
+     "tr": "İlk çağrı bitti ve dört değer adlarına yerleşti. Python şimdi hangi satırı çalıştırır?",
+     "en": "The first call is finished and the four values landed in their names. Which line does Python run now?"
+    },
+    "explain": {
+     "tr": "Fonksiyon bitince Python 18. satırı tamamlayıp bir sonraki komuta, 19. satıra geçer. İkinci çağrı da orada.",
+     "en": "When the function ends Python completes line 18 and moves to the next command, line 19. The second call is there."
+    }
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Yeni bir tohumla (`1`) rastgele sayı üreteci kurulur.",
+    "en": "A random number generator is created with a new seed (`1`)."
+   },
+   "why": {
+    "tr": "Aynı fonksiyon, başka tohum: aynı kurallarla ama başka adaylar.",
+    "en": "Same function, another seed: the same rules but other applicants."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Test adaylarının grupları belirlenir.",
+    "en": "The groups of the test applicants are set."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Test adaylarının yetenekleri çekilir.",
+    "en": "The abilities of the test applicants are drawn."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Test adaylarının kulüp üyelikleri çekilir.",
+    "en": "The club memberships of the test applicants are drawn."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "Test adaylarının deneyimleri hesaplanır.",
+    "en": "The experience of the test applicants is worked out."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Test adaylarının gerçek uygunlukları belirlenir.",
+    "en": "The real suitability of the test applicants is set."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Test için de gürültü çekilir.",
+    "en": "Noise is drawn for the test too."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Test adaylarının işe alınma kararları (aynı önyargılı kuralla) hesaplanır.",
+    "en": "The hiring decisions for the test applicants are worked out (with the same biased rule)."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "Test için `X` üç sütunla kurulur.",
+    "en": "`X` is built with three columns for the test."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Fonksiyon yine dört değer geri vermeye hazırlanır.",
+    "en": "The function gets ready to return four values again."
+   }
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "what": {
+    "tr": "`return` dört değeri geri verir.",
+    "en": "`return` hands back the four values."
+   },
+   "why": {
+    "tr": "İlk üçü `X_test`, `g_test`, `s_test` olur; dördüncüsü (`hired`) `_`'ye gider ve kullanılmaz.",
+    "en": "The first three become `X_test`, `g_test` and `s_test`; the fourth (`hired`) goes to `_` and is not used."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`for` iki grubu sırayla gezecek: ilk tur `k` 0, `name` `'A'` olur.",
+    "en": "`for` will walk through the two groups: on the first pass `k` is 0 and `name` is `'A'`."
+   },
+   "why": {
+    "tr": "Her grup için iki oran yazdıracağız: gerçekten uygun olanların payı ve geçmişte işe alınanların payı.",
+    "en": "For each group we print two shares: the share who are really suitable and the share who were hired in the past."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "Ekrana A grubu için yazılır: uygun aday payı `0.37`, geçmişte işe alınma payı `0.37`.",
+    "en": "For group A the screen shows: share of suitable applicants `0.37`, share hired in the past `0.37`."
+   },
+   "why": {
+    "tr": "A grubunda iki pay aynı (`0.37`): uygun aday payı ile işe alınma payı birbirini tutuyor.",
+    "en": "In group A the two shares are the same (`0.37`): the share of suitable applicants matches the hiring share."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "2. tur: `k` 1, `name` `'B'` olur.",
+    "en": "2nd pass: `k` is 1 and `name` is `'B'`."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "Ekrana B grubu için yazılır: uygun aday payı `0.4`, geçmişte işe alınma payı `0.17`.",
+    "en": "For group B the screen shows: share of suitable applicants `0.4`, share hired in the past `0.17`."
+   },
+   "why": {
+    "tr": "B grubunun uygun aday payı (`0.4`) A'dan biraz yüksek, ama işe alınma payı A'nın yarısından az. Fark yetenekten değil, geçmiş kararlardaki önyargıdan geliyor; model bu geçmişten öğrenirse farkı sürdürür.",
+    "en": "The share of suitable applicants in group B (`0.4`) is slightly higher than in A, but its hiring share is less than half of A's. The gap does not come from ability but from the bias in the past decisions; a model that learns from this past will carry the gap on."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "B suitable 0.4 hired in the past 0.17",
+     "B suitable 0.4 hired in the past 0.4",
+     "B suitable 0.17 hired in the past 0.4"
+    ],
+    "q": {
+     "tr": "Bu turda ekrana ne yazılır?",
+     "en": "What does the screen show on this pass?"
+    },
+    "explain": {
+     "tr": "B'de de uygun aday payı yüksek (`0.4`), ama geçmiş kararlar önyargılı olduğu için alınma payı düşük (`0.17`). Uygunluk aynıysa alınma da aynı olurdu; bu veride olmuyor, sorun da bu.",
+     "en": "Group B also has a high share of suitable applicants (`0.4`), but because the past decisions were biased its hiring share is low (`0.17`). With equal suitability hiring would be equal too; in this data it is not, and that is the problem."
+    }
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "Listede grup kalmadı; döngü biter.",
+    "en": "No group is left in the list, so the loop ends."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "0",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "0",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "0",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "skill": {
+       "r": "array([ 1.53681842, -1.04602508, -0.65600503, ..., 0.470626…",
+       "t": "ndarray",
+       "items": [
+        "1.5368184215190834",
+        "-1.0460250843496357",
+        "-0.6560050267337564",
+        "-0.6832544940131859",
+        "0.7848009523262729",
+        "-1.8359116973191236",
+        "1.2503956829878147",
+        "-0.24335386403034456",
+        "-0.3168663548039241",
+        "-0.8966814169071501",
+        "-0.14545132766747096",
+        "1.4703935224947604",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "0",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "skill": {
+       "r": "array([ 1.53681842, -1.04602508, -0.65600503, ..., 0.470626…",
+       "t": "ndarray",
+       "items": [
+        "1.5368184215190834",
+        "-1.0460250843496357",
+        "-0.6560050267337564",
+        "-0.6832544940131859",
+        "0.7848009523262729",
+        "-1.8359116973191236",
+        "1.2503956829878147",
+        "-0.24335386403034456",
+        "-0.3168663548039241",
+        "-0.8966814169071501",
+        "-0.14545132766747096",
+        "1.4703935224947604",
+        "…"
+       ]
+      },
+      "club": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "0",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "skill": {
+       "r": "array([ 1.53681842, -1.04602508, -0.65600503, ..., 0.470626…",
+       "t": "ndarray",
+       "items": [
+        "1.5368184215190834",
+        "-1.0460250843496357",
+        "-0.6560050267337564",
+        "-0.6832544940131859",
+        "0.7848009523262729",
+        "-1.8359116973191236",
+        "1.2503956829878147",
+        "-0.24335386403034456",
+        "-0.3168663548039241",
+        "-0.8966814169071501",
+        "-0.14545132766747096",
+        "1.4703935224947604",
+        "…"
+       ]
+      },
+      "club": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "experience": {
+       "r": "array([ 1.99751328e+00, -7.22834566e-03, 7.89902297e-01, ..…",
+       "t": "ndarray",
+       "items": [
+        "1.9975132829863944",
+        "-0.007228345660954538",
+        "0.7899022972432722",
+        "-0.08161845105023735",
+        "1.2544663028210004",
+        "-2.307081776659038",
+        "1.0342812749740071",
+        "-1.9769230912816222",
+        "-1.1401319191426282",
+        "-1.1177355271848866",
+        "-0.24971128784400112",
+        "2.2303673983575334",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "0",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "skill": {
+       "r": "array([ 1.53681842, -1.04602508, -0.65600503, ..., 0.470626…",
+       "t": "ndarray",
+       "items": [
+        "1.5368184215190834",
+        "-1.0460250843496357",
+        "-0.6560050267337564",
+        "-0.6832544940131859",
+        "0.7848009523262729",
+        "-1.8359116973191236",
+        "1.2503956829878147",
+        "-0.24335386403034456",
+        "-0.3168663548039241",
+        "-0.8966814169071501",
+        "-0.14545132766747096",
+        "1.4703935224947604",
+        "…"
+       ]
+      },
+      "club": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "experience": {
+       "r": "array([ 1.99751328e+00, -7.22834566e-03, 7.89902297e-01, ..…",
+       "t": "ndarray",
+       "items": [
+        "1.9975132829863944",
+        "-0.007228345660954538",
+        "0.7899022972432722",
+        "-0.08161845105023735",
+        "1.2544663028210004",
+        "-2.307081776659038",
+        "1.0342812749740071",
+        "-1.9769230912816222",
+        "-1.1401319191426282",
+        "-1.1177355271848866",
+        "-0.24971128784400112",
+        "2.2303673983575334",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "0",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "skill": {
+       "r": "array([ 1.53681842, -1.04602508, -0.65600503, ..., 0.470626…",
+       "t": "ndarray",
+       "items": [
+        "1.5368184215190834",
+        "-1.0460250843496357",
+        "-0.6560050267337564",
+        "-0.6832544940131859",
+        "0.7848009523262729",
+        "-1.8359116973191236",
+        "1.2503956829878147",
+        "-0.24335386403034456",
+        "-0.3168663548039241",
+        "-0.8966814169071501",
+        "-0.14545132766747096",
+        "1.4703935224947604",
+        "…"
+       ]
+      },
+      "club": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "experience": {
+       "r": "array([ 1.99751328e+00, -7.22834566e-03, 7.89902297e-01, ..…",
+       "t": "ndarray",
+       "items": [
+        "1.9975132829863944",
+        "-0.007228345660954538",
+        "0.7899022972432722",
+        "-0.08161845105023735",
+        "1.2544663028210004",
+        "-2.307081776659038",
+        "1.0342812749740071",
+        "-1.9769230912816222",
+        "-1.1401319191426282",
+        "-1.1177355271848866",
+        "-0.24971128784400112",
+        "2.2303673983575334",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "noise": {
+       "r": "array([-0.608428 , -0.67900629, 0.40145429, ..., 0.31604776…",
+       "t": "ndarray",
+       "items": [
+        "-0.6084280027774445",
+        "-0.6790062876440855",
+        "0.40145429131276805",
+        "0.14060923993379015",
+        "-0.33669470035682453",
+        "-0.45497081933405475",
+        "0.3522008501854369",
+        "-0.35632105351874827",
+        "0.22813019904198908",
+        "0.533062210087393",
+        "0.01462928176374156",
+        "0.10143657742471744",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "0",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "skill": {
+       "r": "array([ 1.53681842, -1.04602508, -0.65600503, ..., 0.470626…",
+       "t": "ndarray",
+       "items": [
+        "1.5368184215190834",
+        "-1.0460250843496357",
+        "-0.6560050267337564",
+        "-0.6832544940131859",
+        "0.7848009523262729",
+        "-1.8359116973191236",
+        "1.2503956829878147",
+        "-0.24335386403034456",
+        "-0.3168663548039241",
+        "-0.8966814169071501",
+        "-0.14545132766747096",
+        "1.4703935224947604",
+        "…"
+       ]
+      },
+      "club": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "experience": {
+       "r": "array([ 1.99751328e+00, -7.22834566e-03, 7.89902297e-01, ..…",
+       "t": "ndarray",
+       "items": [
+        "1.9975132829863944",
+        "-0.007228345660954538",
+        "0.7899022972432722",
+        "-0.08161845105023735",
+        "1.2544663028210004",
+        "-2.307081776659038",
+        "1.0342812749740071",
+        "-1.9769230912816222",
+        "-1.1401319191426282",
+        "-1.1177355271848866",
+        "-0.24971128784400112",
+        "2.2303673983575334",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "noise": {
+       "r": "array([-0.608428 , -0.67900629, 0.40145429, ..., 0.31604776…",
+       "t": "ndarray",
+       "items": [
+        "-0.6084280027774445",
+        "-0.6790062876440855",
+        "0.40145429131276805",
+        "0.14060923993379015",
+        "-0.33669470035682453",
+        "-0.45497081933405475",
+        "0.3522008501854369",
+        "-0.35632105351874827",
+        "0.22813019904198908",
+        "0.533062210087393",
+        "0.01462928176374156",
+        "0.10143657742471744",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "0",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "skill": {
+       "r": "array([ 1.53681842, -1.04602508, -0.65600503, ..., 0.470626…",
+       "t": "ndarray",
+       "items": [
+        "1.5368184215190834",
+        "-1.0460250843496357",
+        "-0.6560050267337564",
+        "-0.6832544940131859",
+        "0.7848009523262729",
+        "-1.8359116973191236",
+        "1.2503956829878147",
+        "-0.24335386403034456",
+        "-0.3168663548039241",
+        "-0.8966814169071501",
+        "-0.14545132766747096",
+        "1.4703935224947604",
+        "…"
+       ]
+      },
+      "club": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "experience": {
+       "r": "array([ 1.99751328e+00, -7.22834566e-03, 7.89902297e-01, ..…",
+       "t": "ndarray",
+       "items": [
+        "1.9975132829863944",
+        "-0.007228345660954538",
+        "0.7899022972432722",
+        "-0.08161845105023735",
+        "1.2544663028210004",
+        "-2.307081776659038",
+        "1.0342812749740071",
+        "-1.9769230912816222",
+        "-1.1401319191426282",
+        "-1.1177355271848866",
+        "-0.24971128784400112",
+        "2.2303673983575334",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "noise": {
+       "r": "array([-0.608428 , -0.67900629, 0.40145429, ..., 0.31604776…",
+       "t": "ndarray",
+       "items": [
+        "-0.6084280027774445",
+        "-0.6790062876440855",
+        "0.40145429131276805",
+        "0.14060923993379015",
+        "-0.33669470035682453",
+        "-0.45497081933405475",
+        "0.3522008501854369",
+        "-0.35632105351874827",
+        "0.22813019904198908",
+        "0.533062210087393",
+        "0.01462928176374156",
+        "0.10143657742471744",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.9975132829863944",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.007228345660954538",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.7899022972432722",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.08161845105023735",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "1.2544663028210004",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "-2.307081776659038",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "0",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "skill": {
+       "r": "array([ 1.53681842, -1.04602508, -0.65600503, ..., 0.470626…",
+       "t": "ndarray",
+       "items": [
+        "1.5368184215190834",
+        "-1.0460250843496357",
+        "-0.6560050267337564",
+        "-0.6832544940131859",
+        "0.7848009523262729",
+        "-1.8359116973191236",
+        "1.2503956829878147",
+        "-0.24335386403034456",
+        "-0.3168663548039241",
+        "-0.8966814169071501",
+        "-0.14545132766747096",
+        "1.4703935224947604",
+        "…"
+       ]
+      },
+      "club": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "experience": {
+       "r": "array([ 1.99751328e+00, -7.22834566e-03, 7.89902297e-01, ..…",
+       "t": "ndarray",
+       "items": [
+        "1.9975132829863944",
+        "-0.007228345660954538",
+        "0.7899022972432722",
+        "-0.08161845105023735",
+        "1.2544663028210004",
+        "-2.307081776659038",
+        "1.0342812749740071",
+        "-1.9769230912816222",
+        "-1.1401319191426282",
+        "-1.1177355271848866",
+        "-0.24971128784400112",
+        "2.2303673983575334",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "noise": {
+       "r": "array([-0.608428 , -0.67900629, 0.40145429, ..., 0.31604776…",
+       "t": "ndarray",
+       "items": [
+        "-0.6084280027774445",
+        "-0.6790062876440855",
+        "0.40145429131276805",
+        "0.14060923993379015",
+        "-0.33669470035682453",
+        "-0.45497081933405475",
+        "0.3522008501854369",
+        "-0.35632105351874827",
+        "0.22813019904198908",
+        "0.533062210087393",
+        "0.01462928176374156",
+        "0.10143657742471744",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.9975132829863944",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.007228345660954538",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.7899022972432722",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.08161845105023735",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "1.2544663028210004",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "-2.307081776659038",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "value": "(array([[ 1.99751328e+00, 1.00000000e+00, 1.00000000e+00], …",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.9975132829863944",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.007228345660954538",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.7899022972432722",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.08161845105023735",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "1.2544663028210004",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "-2.307081776659038",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.9975132829863944",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.007228345660954538",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.7899022972432722",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.08161845105023735",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "1.2544663028210004",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "-2.307081776659038",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.9975132829863944",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.007228345660954538",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.7899022972432722",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.08161845105023735",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "1.2544663028210004",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "-2.307081776659038",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.9975132829863944",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.007228345660954538",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.7899022972432722",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.08161845105023735",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "1.2544663028210004",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "-2.307081776659038",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "group": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.9975132829863944",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.007228345660954538",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.7899022972432722",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.08161845105023735",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "1.2544663028210004",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "-2.307081776659038",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "group": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "skill": {
+       "r": "array([-0.99897469, 0.1410853 , 1.5753826 , ..., 0.31045963…",
+       "t": "ndarray",
+       "items": [
+        "-0.9989746867225281",
+        "0.1410852967233856",
+        "1.5753826009546303",
+        "-0.036278283158419515",
+        "-0.6136158414786417",
+        "0.22960432161954125",
+        "-0.16168460781409094",
+        "-0.2177648665500605",
+        "-0.3499865905389741",
+        "2.0091658691311207",
+        "-0.8486181898636668",
+        "-0.39064124335299844",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.9975132829863944",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.007228345660954538",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.7899022972432722",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.08161845105023735",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "1.2544663028210004",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "-2.307081776659038",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "group": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "skill": {
+       "r": "array([-0.99897469, 0.1410853 , 1.5753826 , ..., 0.31045963…",
+       "t": "ndarray",
+       "items": [
+        "-0.9989746867225281",
+        "0.1410852967233856",
+        "1.5753826009546303",
+        "-0.036278283158419515",
+        "-0.6136158414786417",
+        "0.22960432161954125",
+        "-0.16168460781409094",
+        "-0.2177648665500605",
+        "-0.3499865905389741",
+        "2.0091658691311207",
+        "-0.8486181898636668",
+        "-0.39064124335299844",
+        "…"
+       ]
+      },
+      "club": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.9975132829863944",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.007228345660954538",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.7899022972432722",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.08161845105023735",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "1.2544663028210004",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "-2.307081776659038",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "group": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "skill": {
+       "r": "array([-0.99897469, 0.1410853 , 1.5753826 , ..., 0.31045963…",
+       "t": "ndarray",
+       "items": [
+        "-0.9989746867225281",
+        "0.1410852967233856",
+        "1.5753826009546303",
+        "-0.036278283158419515",
+        "-0.6136158414786417",
+        "0.22960432161954125",
+        "-0.16168460781409094",
+        "-0.2177648665500605",
+        "-0.3499865905389741",
+        "2.0091658691311207",
+        "-0.8486181898636668",
+        "-0.39064124335299844",
+        "…"
+       ]
+      },
+      "club": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "experience": {
+       "r": "array([-0.48901977, -0.45917277, 0.87171289, ..., 0.8545223…",
+       "t": "ndarray",
+       "items": [
+        "-0.48901976676518366",
+        "-0.45917276948654945",
+        "0.8717128883699194",
+        "0.5796264465361675",
+        "1.0743235617290512",
+        "-0.14714556210492236",
+        "1.4484203186196287",
+        "1.0705801728727118",
+        "-0.011329593176709118",
+        "1.7202734304242253",
+        "-2.3331988008421076",
+        "-0.18097468128998692",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.9975132829863944",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.007228345660954538",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.7899022972432722",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.08161845105023735",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "1.2544663028210004",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "-2.307081776659038",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "group": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "skill": {
+       "r": "array([-0.99897469, 0.1410853 , 1.5753826 , ..., 0.31045963…",
+       "t": "ndarray",
+       "items": [
+        "-0.9989746867225281",
+        "0.1410852967233856",
+        "1.5753826009546303",
+        "-0.036278283158419515",
+        "-0.6136158414786417",
+        "0.22960432161954125",
+        "-0.16168460781409094",
+        "-0.2177648665500605",
+        "-0.3499865905389741",
+        "2.0091658691311207",
+        "-0.8486181898636668",
+        "-0.39064124335299844",
+        "…"
+       ]
+      },
+      "club": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "experience": {
+       "r": "array([-0.48901977, -0.45917277, 0.87171289, ..., 0.8545223…",
+       "t": "ndarray",
+       "items": [
+        "-0.48901976676518366",
+        "-0.45917276948654945",
+        "0.8717128883699194",
+        "0.5796264465361675",
+        "1.0743235617290512",
+        "-0.14714556210492236",
+        "1.4484203186196287",
+        "1.0705801728727118",
+        "-0.011329593176709118",
+        "1.7202734304242253",
+        "-2.3331988008421076",
+        "-0.18097468128998692",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.9975132829863944",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.007228345660954538",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.7899022972432722",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.08161845105023735",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "1.2544663028210004",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "-2.307081776659038",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "group": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "skill": {
+       "r": "array([-0.99897469, 0.1410853 , 1.5753826 , ..., 0.31045963…",
+       "t": "ndarray",
+       "items": [
+        "-0.9989746867225281",
+        "0.1410852967233856",
+        "1.5753826009546303",
+        "-0.036278283158419515",
+        "-0.6136158414786417",
+        "0.22960432161954125",
+        "-0.16168460781409094",
+        "-0.2177648665500605",
+        "-0.3499865905389741",
+        "2.0091658691311207",
+        "-0.8486181898636668",
+        "-0.39064124335299844",
+        "…"
+       ]
+      },
+      "club": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "experience": {
+       "r": "array([-0.48901977, -0.45917277, 0.87171289, ..., 0.8545223…",
+       "t": "ndarray",
+       "items": [
+        "-0.48901976676518366",
+        "-0.45917276948654945",
+        "0.8717128883699194",
+        "0.5796264465361675",
+        "1.0743235617290512",
+        "-0.14714556210492236",
+        "1.4484203186196287",
+        "1.0705801728727118",
+        "-0.011329593176709118",
+        "1.7202734304242253",
+        "-2.3331988008421076",
+        "-0.18097468128998692",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "noise": {
+       "r": "array([-0.00725335, -0.84063677, -0.32629681, ..., -0.34509…",
+       "t": "ndarray",
+       "items": [
+        "-0.007253352431439166",
+        "-0.8406367713997637",
+        "-0.3262968095037824",
+        "-0.20391643067006887",
+        "-0.6814101762065637",
+        "-0.44987207564001647",
+        "-0.401533838130091",
+        "-0.8019622365162034",
+        "0.1220411161011569",
+        "-0.24930651413021468",
+        "0.512327043426159",
+        "-0.41476136980601996",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.9975132829863944",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.007228345660954538",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.7899022972432722",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.08161845105023735",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "1.2544663028210004",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "-2.307081776659038",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "group": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "skill": {
+       "r": "array([-0.99897469, 0.1410853 , 1.5753826 , ..., 0.31045963…",
+       "t": "ndarray",
+       "items": [
+        "-0.9989746867225281",
+        "0.1410852967233856",
+        "1.5753826009546303",
+        "-0.036278283158419515",
+        "-0.6136158414786417",
+        "0.22960432161954125",
+        "-0.16168460781409094",
+        "-0.2177648665500605",
+        "-0.3499865905389741",
+        "2.0091658691311207",
+        "-0.8486181898636668",
+        "-0.39064124335299844",
+        "…"
+       ]
+      },
+      "club": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "experience": {
+       "r": "array([-0.48901977, -0.45917277, 0.87171289, ..., 0.8545223…",
+       "t": "ndarray",
+       "items": [
+        "-0.48901976676518366",
+        "-0.45917276948654945",
+        "0.8717128883699194",
+        "0.5796264465361675",
+        "1.0743235617290512",
+        "-0.14714556210492236",
+        "1.4484203186196287",
+        "1.0705801728727118",
+        "-0.011329593176709118",
+        "1.7202734304242253",
+        "-2.3331988008421076",
+        "-0.18097468128998692",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "noise": {
+       "r": "array([-0.00725335, -0.84063677, -0.32629681, ..., -0.34509…",
+       "t": "ndarray",
+       "items": [
+        "-0.007253352431439166",
+        "-0.8406367713997637",
+        "-0.3262968095037824",
+        "-0.20391643067006887",
+        "-0.6814101762065637",
+        "-0.44987207564001647",
+        "-0.401533838130091",
+        "-0.8019622365162034",
+        "0.1220411161011569",
+        "-0.24930651413021468",
+        "0.512327043426159",
+        "-0.41476136980601996",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 1, ..., 0, 1, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.9975132829863944",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.007228345660954538",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.7899022972432722",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.08161845105023735",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "1.2544663028210004",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "-2.307081776659038",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "group": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "skill": {
+       "r": "array([-0.99897469, 0.1410853 , 1.5753826 , ..., 0.31045963…",
+       "t": "ndarray",
+       "items": [
+        "-0.9989746867225281",
+        "0.1410852967233856",
+        "1.5753826009546303",
+        "-0.036278283158419515",
+        "-0.6136158414786417",
+        "0.22960432161954125",
+        "-0.16168460781409094",
+        "-0.2177648665500605",
+        "-0.3499865905389741",
+        "2.0091658691311207",
+        "-0.8486181898636668",
+        "-0.39064124335299844",
+        "…"
+       ]
+      },
+      "club": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "experience": {
+       "r": "array([-0.48901977, -0.45917277, 0.87171289, ..., 0.8545223…",
+       "t": "ndarray",
+       "items": [
+        "-0.48901976676518366",
+        "-0.45917276948654945",
+        "0.8717128883699194",
+        "0.5796264465361675",
+        "1.0743235617290512",
+        "-0.14714556210492236",
+        "1.4484203186196287",
+        "1.0705801728727118",
+        "-0.011329593176709118",
+        "1.7202734304242253",
+        "-2.3331988008421076",
+        "-0.18097468128998692",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "noise": {
+       "r": "array([-0.00725335, -0.84063677, -0.32629681, ..., -0.34509…",
+       "t": "ndarray",
+       "items": [
+        "-0.007253352431439166",
+        "-0.8406367713997637",
+        "-0.3262968095037824",
+        "-0.20391643067006887",
+        "-0.6814101762065637",
+        "-0.44987207564001647",
+        "-0.401533838130091",
+        "-0.8019622365162034",
+        "0.1220411161011569",
+        "-0.24930651413021468",
+        "0.512327043426159",
+        "-0.41476136980601996",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 1, ..., 0, 1, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.48901976676518366",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "-0.45917276948654945",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.8717128883699194",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.5796264465361675",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "1.0743235617290512",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "-0.14714556210492236",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.9975132829863944",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.007228345660954538",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.7899022972432722",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.08161845105023735",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "1.2544663028210004",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "-2.307081776659038",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      }
+     }
+    },
+    {
+     "func": "make_applicants",
+     "vars": {
+      "n": {
+       "r": "4000",
+       "t": "int"
+      },
+      "seed": {
+       "r": "1",
+       "t": "int"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "group": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "skill": {
+       "r": "array([-0.99897469, 0.1410853 , 1.5753826 , ..., 0.31045963…",
+       "t": "ndarray",
+       "items": [
+        "-0.9989746867225281",
+        "0.1410852967233856",
+        "1.5753826009546303",
+        "-0.036278283158419515",
+        "-0.6136158414786417",
+        "0.22960432161954125",
+        "-0.16168460781409094",
+        "-0.2177648665500605",
+        "-0.3499865905389741",
+        "2.0091658691311207",
+        "-0.8486181898636668",
+        "-0.39064124335299844",
+        "…"
+       ]
+      },
+      "club": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "experience": {
+       "r": "array([-0.48901977, -0.45917277, 0.87171289, ..., 0.8545223…",
+       "t": "ndarray",
+       "items": [
+        "-0.48901976676518366",
+        "-0.45917276948654945",
+        "0.8717128883699194",
+        "0.5796264465361675",
+        "1.0743235617290512",
+        "-0.14714556210492236",
+        "1.4484203186196287",
+        "1.0705801728727118",
+        "-0.011329593176709118",
+        "1.7202734304242253",
+        "-2.3331988008421076",
+        "-0.18097468128998692",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "noise": {
+       "r": "array([-0.00725335, -0.84063677, -0.32629681, ..., -0.34509…",
+       "t": "ndarray",
+       "items": [
+        "-0.007253352431439166",
+        "-0.8406367713997637",
+        "-0.3262968095037824",
+        "-0.20391643067006887",
+        "-0.6814101762065637",
+        "-0.44987207564001647",
+        "-0.401533838130091",
+        "-0.8019622365162034",
+        "0.1220411161011569",
+        "-0.24930651413021468",
+        "0.512327043426159",
+        "-0.41476136980601996",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 1, ..., 0, 1, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.48901976676518366",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "-0.45917276948654945",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.8717128883699194",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.5796264465361675",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "1.0743235617290512",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "-0.14714556210492236",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "value": "(array([[-0.48901977, 0. , 0. ], [-0.45917277, 1. , 1. ], […",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.9975132829863944",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.007228345660954538",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.7899022972432722",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.08161845105023735",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "1.2544663028210004",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "-2.307081776659038",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "X_test": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.48901976676518366",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "-0.45917276948654945",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.8717128883699194",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.5796264465361675",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "1.0743235617290512",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "-0.14714556210492236",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "g_test": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "s_test": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([0, 0, 1, ..., 0, 1, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.9975132829863944",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.007228345660954538",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.7899022972432722",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.08161845105023735",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "1.2544663028210004",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "-2.307081776659038",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "X_test": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.48901976676518366",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "-0.45917276948654945",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.8717128883699194",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.5796264465361675",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "1.0743235617290512",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "-0.14714556210492236",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "g_test": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "s_test": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([0, 0, 1, ..., 0, 1, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "k": {
+       "r": "0",
+       "t": "int"
+      },
+      "name": {
+       "r": "'A'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.9975132829863944",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.007228345660954538",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.7899022972432722",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.08161845105023735",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "1.2544663028210004",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "-2.307081776659038",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "X_test": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.48901976676518366",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "-0.45917276948654945",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.8717128883699194",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.5796264465361675",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "1.0743235617290512",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "-0.14714556210492236",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "g_test": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "s_test": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([0, 0, 1, ..., 0, 1, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "k": {
+       "r": "0",
+       "t": "int"
+      },
+      "name": {
+       "r": "'A'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "A suitable 0.37 hired in the past 0.37\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.9975132829863944",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.007228345660954538",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.7899022972432722",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.08161845105023735",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "1.2544663028210004",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "-2.307081776659038",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "X_test": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.48901976676518366",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "-0.45917276948654945",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.8717128883699194",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.5796264465361675",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "1.0743235617290512",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "-0.14714556210492236",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "g_test": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "s_test": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([0, 0, 1, ..., 0, 1, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "k": {
+       "r": "1",
+       "t": "int"
+      },
+      "name": {
+       "r": "'B'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "A suitable 0.37 hired in the past 0.37\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.9975132829863944",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.007228345660954538",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.7899022972432722",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.08161845105023735",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "1.2544663028210004",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "-2.307081776659038",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "X_test": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.48901976676518366",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "-0.45917276948654945",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.8717128883699194",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.5796264465361675",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "1.0743235617290512",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "-0.14714556210492236",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "g_test": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "s_test": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([0, 0, 1, ..., 0, 1, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "k": {
+       "r": "1",
+       "t": "int"
+      },
+      "name": {
+       "r": "'B'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "A suitable 0.37 hired in the past 0.37\nB suitable 0.4 hired in the past 0.17\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_applicants": {
+       "r": "make_applicants",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.9975132829863944",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.007228345660954538",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.7899022972432722",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "-0.08161845105023735",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "1.2544663028210004",
+          "1.0",
+          "0.0"
+         ],
+         [
+          "-2.307081776659038",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "group": {
+       "r": "array([1, 1, 1, ..., 0, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "suitable": {
+       "r": "array([1, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "hired": {
+       "r": "array([0, 0, 0, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "X_test": {
+       "r": "array 4000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.48901976676518366",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "-0.45917276948654945",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.8717128883699194",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "0.5796264465361675",
+          "1.0",
+          "1.0"
+         ],
+         [
+          "1.0743235617290512",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "-0.14714556210492236",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "g_test": {
+       "r": "array([0, 1, 1, ..., 1, 0, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "s_test": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([0, 0, 1, ..., 0, 1, 0], shape=(4000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "k": {
+       "r": "1",
+       "t": "int"
+      },
+      "name": {
+       "r": "'B'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "A suitable 0.37 hired in the past 0.37\nB suitable 0.4 hired in the past 0.17\n"
+  }
+ ]
+}

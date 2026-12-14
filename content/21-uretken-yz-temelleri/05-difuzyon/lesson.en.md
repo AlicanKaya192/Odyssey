@@ -57,6 +57,10 @@ for t in [0, 9, 29, 99]:
     print(t, alpha_bar[t].round(4))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ileri-gurultu -->
+
 ```text
 0 0.9999
 9 0.9545

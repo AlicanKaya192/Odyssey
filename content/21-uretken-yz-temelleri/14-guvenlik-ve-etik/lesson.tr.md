@@ -41,6 +41,10 @@ for k, name in [(0, "A"), (1, "B")]:
           "hired in the past", hired[group == k].mean().round(2))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: gecmis-onyargi -->
+
 ```text
 A suitable 0.37 hired in the past 0.37
 B suitable 0.4 hired in the past 0.17

@@ -41,6 +41,10 @@ for k, name in [(0, "A"), (1, "B")]:
           "hired in the past", hired[group == k].mean().round(2))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gecmis-onyargi -->
+
 ```text
 A suitable 0.37 hired in the past 0.37
 B suitable 0.4 hired in the past 0.17

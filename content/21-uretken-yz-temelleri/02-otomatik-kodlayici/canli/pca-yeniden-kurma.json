@@ -1,0 +1,8034 @@
+{
+ "setup": [
+  "import numpy as np",
+  "from sklearn.datasets import load_digits",
+  "",
+  "X = load_digits().data / 16.0",
+  "order = np.random.default_rng(0).permutation(len(X))",
+  "X_train, X_test = X[order[:1500]], X[order[1500:]]"
+ ],
+ "code": [
+  "mean = X_train.mean(axis=0)",
+  "_, _, Vt = np.linalg.svd(X_train - mean, full_matrices=False)",
+  "for k in [2, 8, 16, 32]:",
+  "    code = (X_test - mean) @ Vt[:k].T",
+  "    rebuilt = code @ Vt[:k] + mean",
+  "    print(k, ((X_test - rebuilt) ** 2).mean().round(4))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`mean` eğitim resimlerinin piksel piksel ortalamasını tutar: 64 sayılık bir ortalama resim.",
+    "en": "`mean` holds the pixel-by-pixel average of the training images: an average image of 64 numbers."
+   },
+   "why": {
+    "tr": "`axis=0` resimler boyunca (satırlar boyunca) ortalama alır. Ortalama resim, her resmin başlangıç noktası olacak. Resim verisi (`X_train`, `X_test`, 8×8 el yazısı rakamlar) bu bölümde daha önce kurulmuştu, hazır duruyor.",
+    "en": "`axis=0` averages across the images (down the rows). The average image will be the starting point of every image. The image data (`X_train`, `X_test`, handwritten 8×8 digits) was prepared earlier in this lesson and is ready."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Ortalaması çıkarılmış resimlerin yönleri bulunur: `Vt` 64 yön tutar, en çok yayılandan en azına doğru sıralı.",
+    "en": "The directions of the images, with the mean removed, are found: `Vt` holds 64 directions, sorted from the one with most spread to the least."
+   },
+   "why": {
+    "tr": "`svd` verinin en çok değiştiği yönleri çıkarır. Dönen ilk iki değeri kullanmıyoruz; Python'da kullanılmayan değere `_` adı verilir.",
+    "en": "`svd` pulls out the directions in which the data varies most. We do not use the first two returned values; in Python an unused value is given the name `_`."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "1. tur: `k` 2 olur.",
+    "en": "1st pass: `k` becomes 2."
+   },
+   "why": {
+    "tr": "Kod uzunluğunu 2, 8, 16 ve 32 olarak deneyeceğiz. Soru: kod uzadıkça yeniden kurma düzeliyor mu?",
+    "en": "We will try code lengths of 2, 8, 16 and 32. The question: does the rebuilding get better as the code gets longer?"
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`code` her test resmi için 2 sayı tutar: 297 resim, her biri 2 sayıya inmiş.",
+    "en": "`code` holds 2 numbers for every test image: 297 images, each squeezed to 2 numbers."
+   },
+   "why": {
+    "tr": "Resim, en çok yayılan yönlerin (`Vt[:k]`) üzerine yansıtılır; her resimden yalnızca bu yönlerdeki konumu kalır. Bu kısa sayı listesi resmin kodudur.",
+    "en": "The 64 pixels of the image are projected onto the directions with the most spread (`Vt[:k]`); only the position along these directions is left for each image. This short list of numbers is the code of the image."
+   },
+   "ask": {
+    "type": "value",
+    "var": "code",
+    "choices": [
+     "array 297×2",
+     "array 297×64",
+     "array 2×64"
+    ],
+    "q": {
+     "tr": "Bu adımdan sonra `code`'un şekli ne olur?",
+     "en": "What is the shape of `code` after this step?"
+    },
+    "explain": {
+     "tr": "297 test resminin her biri 2 sayılık bir koda iner: 297 satır, 2 sütun. 64 sütun resmin kendisi olurdu.",
+     "en": "Each of the 297 test images becomes a code of 2 numbers: 297 rows, 2 columns. 64 columns would be the image itself."
+    }
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`rebuilt`, koddan geri kurulan 297 resmi tutar; her biri yine 64 piksel.",
+    "en": "`rebuilt` holds the 297 images rebuilt from the code; each has 64 pixels again."
+   },
+   "why": {
+    "tr": "Kodu aynı yönlerle çarpıp ortalamayı geri eklemek, kodlamanın tersidir. Bilgi kaybolduysa geri kurulan resim aslına tam benzemez.",
+    "en": "Multiplying the code by the same directions and adding the mean back reverses the coding. If information was lost, the rebuilt image does not match the original exactly."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `k` ve yeniden kurma hatası yazılır: `2 0.0539`.",
+    "en": "The screen shows `k` and the rebuilding error: `2 0.0539`."
+   },
+   "why": {
+    "tr": "Hata, asıl ve geri kurulan piksellerin farkının karesinin ortalamasıdır; sıfıra ne kadar yakınsa resim o kadar iyi kurulmuştur.",
+    "en": "The error is the mean of the squared differences between original and rebuilt pixels; the closer to zero, the better the image was rebuilt."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "2. tur: `k` 8 olur.",
+    "en": "2nd pass: `k` becomes 8."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`code` her test resmi için 8 sayı tutar: 297 resim, her biri 8 sayıya inmiş.",
+    "en": "`code` holds 8 numbers for every test image: 297 images, each squeezed to 8 numbers."
+   },
+   "why": {
+    "tr": "Kod uzunluğu `k` = 8. Yön sayısı arttıkça resim hakkında daha çok bilgi korunur.",
+    "en": "The code length is `k` = 8. The more directions, the more information about the image is kept."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`rebuilt`, koddan geri kurulan 297 resmi tutar; her biri yine 64 piksel.",
+    "en": "`rebuilt` holds the 297 images rebuilt from the code; each has 64 pixels again."
+   },
+   "why": {
+    "tr": "Kodu aynı yönlerle çarpıp ortalamayı geri eklemek, kodlamanın tersidir. Bilgi kaybolduysa geri kurulan resim aslına tam benzemez.",
+    "en": "Multiplying the code by the same directions and adding the mean back reverses the coding. If information was lost, the rebuilt image does not match the original exactly."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `k` ve yeniden kurma hatası yazılır: `8 0.0245`.",
+    "en": "The screen shows `k` and the rebuilding error: `8 0.0245`."
+   },
+   "why": {
+    "tr": "Hata, asıl ve geri kurulan piksellerin farkının karesinin ortalamasıdır; sıfıra ne kadar yakınsa resim o kadar iyi kurulmuştur.",
+    "en": "The error is the mean of the squared differences between original and rebuilt pixels; the closer to zero, the better the image was rebuilt."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "3. tur: `k` 16 olur.",
+    "en": "3rd pass: `k` becomes 16."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "8 0.0245",
+     "8 0.0539",
+     "8 0.0912"
+    ],
+    "q": {
+     "tr": "`k` 8 olduğunda ekrana ne yazar? (2 için `2 0.0539` yazmıştı.)",
+     "en": "What does the screen show when `k` is 8? (For 2 it showed `2 0.0539`.)"
+    },
+    "explain": {
+     "tr": "Kod uzayınca daha çok bilgi korunur, hata düşer: `0.0539`'dan `0.0245`'e. Hatanın artması ya da aynı kalması kodun uzamasıyla çelişir.",
+     "en": "A longer code keeps more information, so the error falls, from `0.0539` to `0.0245`. A rise or no change would contradict having a longer code."
+    }
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`code` her test resmi için 16 sayı tutar: 297 resim, her biri 16 sayıya inmiş.",
+    "en": "`code` holds 16 numbers for every test image: 297 images, each squeezed to 16 numbers."
+   },
+   "why": {
+    "tr": "Kod uzunluğu `k` = 16. Yön sayısı arttıkça resim hakkında daha çok bilgi korunur.",
+    "en": "The code length is `k` = 16. The more directions, the more information about the image is kept."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`rebuilt`, koddan geri kurulan 297 resmi tutar; her biri yine 64 piksel.",
+    "en": "`rebuilt` holds the 297 images rebuilt from the code; each has 64 pixels again."
+   },
+   "why": {
+    "tr": "Kodu aynı yönlerle çarpıp ortalamayı geri eklemek, kodlamanın tersidir. Bilgi kaybolduysa geri kurulan resim aslına tam benzemez.",
+    "en": "Multiplying the code by the same directions and adding the mean back reverses the coding. If information was lost, the rebuilt image does not match the original exactly."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `k` ve yeniden kurma hatası yazılır: `16 0.0115`.",
+    "en": "The screen shows `k` and the rebuilding error: `16 0.0115`."
+   },
+   "why": {
+    "tr": "Hata, asıl ve geri kurulan piksellerin farkının karesinin ortalamasıdır; sıfıra ne kadar yakınsa resim o kadar iyi kurulmuştur.",
+    "en": "The error is the mean of the squared differences between original and rebuilt pixels; the closer to zero, the better the image was rebuilt."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "4. tur: `k` 32 olur.",
+    "en": "4th pass: `k` becomes 32."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`code` her test resmi için 32 sayı tutar: 297 resim, her biri 32 sayıya inmiş.",
+    "en": "`code` holds 32 numbers for every test image: 297 images, each squeezed to 32 numbers."
+   },
+   "why": {
+    "tr": "Kod uzunluğu `k` = 32. Yön sayısı arttıkça resim hakkında daha çok bilgi korunur.",
+    "en": "The code length is `k` = 32. The more directions, the more information about the image is kept."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`rebuilt`, koddan geri kurulan 297 resmi tutar; her biri yine 64 piksel.",
+    "en": "`rebuilt` holds the 297 images rebuilt from the code; each has 64 pixels again."
+   },
+   "why": {
+    "tr": "Kodu aynı yönlerle çarpıp ortalamayı geri eklemek, kodlamanın tersidir. Bilgi kaybolduysa geri kurulan resim aslına tam benzemez.",
+    "en": "Multiplying the code by the same directions and adding the mean back reverses the coding. If information was lost, the rebuilt image does not match the original exactly."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `k` ve yeniden kurma hatası yazılır: `32 0.0026`.",
+    "en": "The screen shows `k` and the rebuilding error: `32 0.0026`."
+   },
+   "why": {
+    "tr": "Hata, asıl ve geri kurulan piksellerin farkının karesinin ortalamasıdır; sıfıra ne kadar yakınsa resim o kadar iyi kurulmuştur.",
+    "en": "The error is the mean of the squared differences between original and rebuilt pixels; the closer to zero, the better the image was rebuilt."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Listede başka `k` kalmadı; döngü biter. Hata `0.0539`'dan `0.0026`'ya düştü.",
+    "en": "No `k` is left in the list, so the loop ends. The error fell from `0.0539` to `0.0026`."
+   },
+   "why": {
+    "tr": "32 sayı, 64 pikseli neredeyse kusursuz geri kuruyor. PCA doğrusaldır; eğri şekilleri anlatmak için sinir ağlı otomatik kodlayıcıya geçilecek.",
+    "en": "32 numbers rebuild the 64 pixels almost perfectly. PCA is linear; for curved shapes the lesson moves on to the neural autoencoder."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 1797×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.3125",
+          "0.8125",
+          "0.5625",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.8125",
+          "0.3125"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.25",
+          "0.9375",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.9375",
+          "0.8125",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.625",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "order": {
+       "r": "array([ 360, 1773, 1482, ..., 1528, 975, 607], shape=(1797,…",
+       "t": "ndarray",
+       "items": [
+        "360",
+        "1773",
+        "1482",
+        "600",
+        "850",
+        "196",
+        "968",
+        "1742",
+        "567",
+        "1168",
+        "667",
+        "813",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "array 1500×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.8125",
+          "0.4375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.625",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.9375",
+          "0.125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.8125",
+          "0.6875",
+          "0.5625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.875",
+          "0.375",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5625",
+          "0.8125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.875",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.5",
+          "0.875",
+          "0.9375"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([0.00000000e+00, 1.87500000e-02, 3.27875000e-01, 7.44…",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.01875",
+        "0.327875",
+        "0.744",
+        "0.745",
+        "0.36733333333333335",
+        "0.08791666666666667",
+        "0.007958333333333333",
+        "0.0004166666666666667",
+        "0.12625",
+        "0.6545",
+        "0.74525",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 1797×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.3125",
+          "0.8125",
+          "0.5625",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.8125",
+          "0.3125"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.25",
+          "0.9375",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.9375",
+          "0.8125",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.625",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "order": {
+       "r": "array([ 360, 1773, 1482, ..., 1528, 975, 607], shape=(1797,…",
+       "t": "ndarray",
+       "items": [
+        "360",
+        "1773",
+        "1482",
+        "600",
+        "850",
+        "196",
+        "968",
+        "1742",
+        "567",
+        "1168",
+        "667",
+        "813",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "array 1500×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.8125",
+          "0.4375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.625",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.9375",
+          "0.125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.8125",
+          "0.6875",
+          "0.5625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.875",
+          "0.375",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5625",
+          "0.8125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.875",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.5",
+          "0.875",
+          "0.9375"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([0.00000000e+00, 1.87500000e-02, 3.27875000e-01, 7.44…",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.01875",
+        "0.327875",
+        "0.744",
+        "0.745",
+        "0.36733333333333335",
+        "0.08791666666666667",
+        "0.007958333333333333",
+        "0.0004166666666666667",
+        "0.12625",
+        "0.6545",
+        "0.74525",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([3.24114782e+01, 3.10055360e+01, 2.85658604e+01, 2.42…",
+       "t": "ndarray",
+       "items": [
+        "32.41147822702728",
+        "31.005536026796225",
+        "28.565860351743662",
+        "24.235546181381004",
+        "20.340723949469734",
+        "18.758846417881376",
+        "17.197200431398112",
+        "16.02039905139382",
+        "15.452218507072802",
+        "14.645149926368783",
+        "12.87773678247934",
+        "12.51724552463134",
+        "…"
+       ]
+      },
+      "Vt": {
+       "r": "array 64×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-3.2382555273662416e-18",
+          "0.0172200332520982",
+          "0.21525894787860533",
+          "0.1233633595504306",
+          "0.048049033934145946",
+          "0.1229074966186055"
+         ],
+         [
+          "3.2243581168869236e-18",
+          "-0.008011870718334979",
+          "-0.026560817699738115",
+          "0.004367516411367484",
+          "-0.06733914664742446",
+          "-0.13980539529930514"
+         ],
+         [
+          "-2.5718548223290948e-18",
+          "-0.01851940390450252",
+          "-0.13715107445159289",
+          "-0.13910437789964125",
+          "0.12947490413523327",
+          "0.24704873073111466"
+         ],
+         [
+          "6.763243155063408e-19",
+          "0.019206925126689214",
+          "0.18500916294117192",
+          "0.19017046675488022",
+          "0.026789788182367436",
+          "0.093940581012708"
+         ],
+         [
+          "-8.773611307603983e-19",
+          "0.01347517175647825",
+          "0.07197225915452847",
+          "-0.07074449241400677",
+          "-0.008602833570238388",
+          "0.17717709568054132"
+         ],
+         [
+          "5.391732327543864e-18",
+          "-0.008993405030389201",
+          "-0.08308537412553102",
+          "0.01045547604779884",
+          "-0.005541545334242781",
+          "0.042348421755019766"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 1797×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.3125",
+          "0.8125",
+          "0.5625",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.8125",
+          "0.3125"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.25",
+          "0.9375",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.9375",
+          "0.8125",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.625",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "order": {
+       "r": "array([ 360, 1773, 1482, ..., 1528, 975, 607], shape=(1797,…",
+       "t": "ndarray",
+       "items": [
+        "360",
+        "1773",
+        "1482",
+        "600",
+        "850",
+        "196",
+        "968",
+        "1742",
+        "567",
+        "1168",
+        "667",
+        "813",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "array 1500×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.8125",
+          "0.4375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.625",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.9375",
+          "0.125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.8125",
+          "0.6875",
+          "0.5625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.875",
+          "0.375",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5625",
+          "0.8125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.875",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.5",
+          "0.875",
+          "0.9375"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([0.00000000e+00, 1.87500000e-02, 3.27875000e-01, 7.44…",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.01875",
+        "0.327875",
+        "0.744",
+        "0.745",
+        "0.36733333333333335",
+        "0.08791666666666667",
+        "0.007958333333333333",
+        "0.0004166666666666667",
+        "0.12625",
+        "0.6545",
+        "0.74525",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([3.24114782e+01, 3.10055360e+01, 2.85658604e+01, 2.42…",
+       "t": "ndarray",
+       "items": [
+        "32.41147822702728",
+        "31.005536026796225",
+        "28.565860351743662",
+        "24.235546181381004",
+        "20.340723949469734",
+        "18.758846417881376",
+        "17.197200431398112",
+        "16.02039905139382",
+        "15.452218507072802",
+        "14.645149926368783",
+        "12.87773678247934",
+        "12.51724552463134",
+        "…"
+       ]
+      },
+      "Vt": {
+       "r": "array 64×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-3.2382555273662416e-18",
+          "0.0172200332520982",
+          "0.21525894787860533",
+          "0.1233633595504306",
+          "0.048049033934145946",
+          "0.1229074966186055"
+         ],
+         [
+          "3.2243581168869236e-18",
+          "-0.008011870718334979",
+          "-0.026560817699738115",
+          "0.004367516411367484",
+          "-0.06733914664742446",
+          "-0.13980539529930514"
+         ],
+         [
+          "-2.5718548223290948e-18",
+          "-0.01851940390450252",
+          "-0.13715107445159289",
+          "-0.13910437789964125",
+          "0.12947490413523327",
+          "0.24704873073111466"
+         ],
+         [
+          "6.763243155063408e-19",
+          "0.019206925126689214",
+          "0.18500916294117192",
+          "0.19017046675488022",
+          "0.026789788182367436",
+          "0.093940581012708"
+         ],
+         [
+          "-8.773611307603983e-19",
+          "0.01347517175647825",
+          "0.07197225915452847",
+          "-0.07074449241400677",
+          "-0.008602833570238388",
+          "0.17717709568054132"
+         ],
+         [
+          "5.391732327543864e-18",
+          "-0.008993405030389201",
+          "-0.08308537412553102",
+          "0.01045547604779884",
+          "-0.005541545334242781",
+          "0.042348421755019766"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 1797×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.3125",
+          "0.8125",
+          "0.5625",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.8125",
+          "0.3125"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.25",
+          "0.9375",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.9375",
+          "0.8125",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.625",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "order": {
+       "r": "array([ 360, 1773, 1482, ..., 1528, 975, 607], shape=(1797,…",
+       "t": "ndarray",
+       "items": [
+        "360",
+        "1773",
+        "1482",
+        "600",
+        "850",
+        "196",
+        "968",
+        "1742",
+        "567",
+        "1168",
+        "667",
+        "813",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "array 1500×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.8125",
+          "0.4375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.625",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.9375",
+          "0.125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.8125",
+          "0.6875",
+          "0.5625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.875",
+          "0.375",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5625",
+          "0.8125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.875",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.5",
+          "0.875",
+          "0.9375"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([0.00000000e+00, 1.87500000e-02, 3.27875000e-01, 7.44…",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.01875",
+        "0.327875",
+        "0.744",
+        "0.745",
+        "0.36733333333333335",
+        "0.08791666666666667",
+        "0.007958333333333333",
+        "0.0004166666666666667",
+        "0.12625",
+        "0.6545",
+        "0.74525",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([3.24114782e+01, 3.10055360e+01, 2.85658604e+01, 2.42…",
+       "t": "ndarray",
+       "items": [
+        "32.41147822702728",
+        "31.005536026796225",
+        "28.565860351743662",
+        "24.235546181381004",
+        "20.340723949469734",
+        "18.758846417881376",
+        "17.197200431398112",
+        "16.02039905139382",
+        "15.452218507072802",
+        "14.645149926368783",
+        "12.87773678247934",
+        "12.51724552463134",
+        "…"
+       ]
+      },
+      "Vt": {
+       "r": "array 64×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-3.2382555273662416e-18",
+          "0.0172200332520982",
+          "0.21525894787860533",
+          "0.1233633595504306",
+          "0.048049033934145946",
+          "0.1229074966186055"
+         ],
+         [
+          "3.2243581168869236e-18",
+          "-0.008011870718334979",
+          "-0.026560817699738115",
+          "0.004367516411367484",
+          "-0.06733914664742446",
+          "-0.13980539529930514"
+         ],
+         [
+          "-2.5718548223290948e-18",
+          "-0.01851940390450252",
+          "-0.13715107445159289",
+          "-0.13910437789964125",
+          "0.12947490413523327",
+          "0.24704873073111466"
+         ],
+         [
+          "6.763243155063408e-19",
+          "0.019206925126689214",
+          "0.18500916294117192",
+          "0.19017046675488022",
+          "0.026789788182367436",
+          "0.093940581012708"
+         ],
+         [
+          "-8.773611307603983e-19",
+          "0.01347517175647825",
+          "0.07197225915452847",
+          "-0.07074449241400677",
+          "-0.008602833570238388",
+          "0.17717709568054132"
+         ],
+         [
+          "5.391732327543864e-18",
+          "-0.008993405030389201",
+          "-0.08308537412553102",
+          "0.01045547604779884",
+          "-0.005541545334242781",
+          "0.042348421755019766"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "2",
+       "t": "int"
+      },
+      "code": {
+       "r": "array 297×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.5112154183479604",
+          "1.3923757883627557"
+         ],
+         [
+          "-0.7929437795235217",
+          "-0.4086530415257139"
+         ],
+         [
+          "-1.522952873594839",
+          "-0.4259664180338358"
+         ],
+         [
+          "0.6664684990383136",
+          "0.3589473874490336"
+         ],
+         [
+          "-1.5894505636030798",
+          "0.584872638090932"
+         ],
+         [
+          "0.8577564243991795",
+          "0.8464245388943485"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 1797×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.3125",
+          "0.8125",
+          "0.5625",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.8125",
+          "0.3125"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.25",
+          "0.9375",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.9375",
+          "0.8125",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.625",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "order": {
+       "r": "array([ 360, 1773, 1482, ..., 1528, 975, 607], shape=(1797,…",
+       "t": "ndarray",
+       "items": [
+        "360",
+        "1773",
+        "1482",
+        "600",
+        "850",
+        "196",
+        "968",
+        "1742",
+        "567",
+        "1168",
+        "667",
+        "813",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "array 1500×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.8125",
+          "0.4375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.625",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.9375",
+          "0.125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.8125",
+          "0.6875",
+          "0.5625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.875",
+          "0.375",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5625",
+          "0.8125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.875",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.5",
+          "0.875",
+          "0.9375"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([0.00000000e+00, 1.87500000e-02, 3.27875000e-01, 7.44…",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.01875",
+        "0.327875",
+        "0.744",
+        "0.745",
+        "0.36733333333333335",
+        "0.08791666666666667",
+        "0.007958333333333333",
+        "0.0004166666666666667",
+        "0.12625",
+        "0.6545",
+        "0.74525",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([3.24114782e+01, 3.10055360e+01, 2.85658604e+01, 2.42…",
+       "t": "ndarray",
+       "items": [
+        "32.41147822702728",
+        "31.005536026796225",
+        "28.565860351743662",
+        "24.235546181381004",
+        "20.340723949469734",
+        "18.758846417881376",
+        "17.197200431398112",
+        "16.02039905139382",
+        "15.452218507072802",
+        "14.645149926368783",
+        "12.87773678247934",
+        "12.51724552463134",
+        "…"
+       ]
+      },
+      "Vt": {
+       "r": "array 64×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-3.2382555273662416e-18",
+          "0.0172200332520982",
+          "0.21525894787860533",
+          "0.1233633595504306",
+          "0.048049033934145946",
+          "0.1229074966186055"
+         ],
+         [
+          "3.2243581168869236e-18",
+          "-0.008011870718334979",
+          "-0.026560817699738115",
+          "0.004367516411367484",
+          "-0.06733914664742446",
+          "-0.13980539529930514"
+         ],
+         [
+          "-2.5718548223290948e-18",
+          "-0.01851940390450252",
+          "-0.13715107445159289",
+          "-0.13910437789964125",
+          "0.12947490413523327",
+          "0.24704873073111466"
+         ],
+         [
+          "6.763243155063408e-19",
+          "0.019206925126689214",
+          "0.18500916294117192",
+          "0.19017046675488022",
+          "0.026789788182367436",
+          "0.093940581012708"
+         ],
+         [
+          "-8.773611307603983e-19",
+          "0.01347517175647825",
+          "0.07197225915452847",
+          "-0.07074449241400677",
+          "-0.008602833570238388",
+          "0.17717709568054132"
+         ],
+         [
+          "5.391732327543864e-18",
+          "-0.008993405030389201",
+          "-0.08308537412553102",
+          "0.01045547604779884",
+          "-0.005541545334242781",
+          "0.042348421755019766"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "2",
+       "t": "int"
+      },
+      "code": {
+       "r": "array 297×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.5112154183479604",
+          "1.3923757883627557"
+         ],
+         [
+          "-0.7929437795235217",
+          "-0.4086530415257139"
+         ],
+         [
+          "-1.522952873594839",
+          "-0.4259664180338358"
+         ],
+         [
+          "0.6664684990383136",
+          "0.3589473874490336"
+         ],
+         [
+          "-1.5894505636030798",
+          "0.584872638090932"
+         ],
+         [
+          "0.8577564243991795",
+          "0.8464245388943485"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rebuilt": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "6.144964329104409e-18",
+          "-0.0012086813106393125",
+          "0.1808486674228647",
+          "0.6870159726450819",
+          "0.6266751956152574",
+          "0.10983947853411574"
+         ],
+         [
+          "1.2501108254987578e-18",
+          "0.008369557086918928",
+          "0.16804091523128994",
+          "0.6443949925579436",
+          "0.7344181645210205",
+          "0.3270064984435676"
+         ],
+         [
+          "3.558242283328141e-18",
+          "-0.004062511253042307",
+          "0.011359783136883517",
+          "0.5542630017549042",
+          "0.700507800787395",
+          "0.23970341162912961"
+         ],
+         [
+          "-1.0008203785696549e-18",
+          "0.027350769651989983",
+          "0.4618043717753897",
+          "0.8277855016814004",
+          "0.7528519567641909",
+          "0.399064526731327"
+         ],
+         [
+          "7.032885911036626e-18",
+          "-0.013306315520887329",
+          "-0.02980315154415336",
+          "0.5504744794800207",
+          "0.6292436115863169",
+          "0.09020959319379701"
+         ],
+         [
+          "-4.8458650128282467e-20",
+          "0.02673915017190691",
+          "0.49003301757812423",
+          "0.853512487254453",
+          "0.7292168613926027",
+          "0.3544233109136062"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 1797×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.3125",
+          "0.8125",
+          "0.5625",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.8125",
+          "0.3125"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.25",
+          "0.9375",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.9375",
+          "0.8125",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.625",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "order": {
+       "r": "array([ 360, 1773, 1482, ..., 1528, 975, 607], shape=(1797,…",
+       "t": "ndarray",
+       "items": [
+        "360",
+        "1773",
+        "1482",
+        "600",
+        "850",
+        "196",
+        "968",
+        "1742",
+        "567",
+        "1168",
+        "667",
+        "813",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "array 1500×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.8125",
+          "0.4375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.625",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.9375",
+          "0.125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.8125",
+          "0.6875",
+          "0.5625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.875",
+          "0.375",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5625",
+          "0.8125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.875",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.5",
+          "0.875",
+          "0.9375"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([0.00000000e+00, 1.87500000e-02, 3.27875000e-01, 7.44…",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.01875",
+        "0.327875",
+        "0.744",
+        "0.745",
+        "0.36733333333333335",
+        "0.08791666666666667",
+        "0.007958333333333333",
+        "0.0004166666666666667",
+        "0.12625",
+        "0.6545",
+        "0.74525",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([3.24114782e+01, 3.10055360e+01, 2.85658604e+01, 2.42…",
+       "t": "ndarray",
+       "items": [
+        "32.41147822702728",
+        "31.005536026796225",
+        "28.565860351743662",
+        "24.235546181381004",
+        "20.340723949469734",
+        "18.758846417881376",
+        "17.197200431398112",
+        "16.02039905139382",
+        "15.452218507072802",
+        "14.645149926368783",
+        "12.87773678247934",
+        "12.51724552463134",
+        "…"
+       ]
+      },
+      "Vt": {
+       "r": "array 64×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-3.2382555273662416e-18",
+          "0.0172200332520982",
+          "0.21525894787860533",
+          "0.1233633595504306",
+          "0.048049033934145946",
+          "0.1229074966186055"
+         ],
+         [
+          "3.2243581168869236e-18",
+          "-0.008011870718334979",
+          "-0.026560817699738115",
+          "0.004367516411367484",
+          "-0.06733914664742446",
+          "-0.13980539529930514"
+         ],
+         [
+          "-2.5718548223290948e-18",
+          "-0.01851940390450252",
+          "-0.13715107445159289",
+          "-0.13910437789964125",
+          "0.12947490413523327",
+          "0.24704873073111466"
+         ],
+         [
+          "6.763243155063408e-19",
+          "0.019206925126689214",
+          "0.18500916294117192",
+          "0.19017046675488022",
+          "0.026789788182367436",
+          "0.093940581012708"
+         ],
+         [
+          "-8.773611307603983e-19",
+          "0.01347517175647825",
+          "0.07197225915452847",
+          "-0.07074449241400677",
+          "-0.008602833570238388",
+          "0.17717709568054132"
+         ],
+         [
+          "5.391732327543864e-18",
+          "-0.008993405030389201",
+          "-0.08308537412553102",
+          "0.01045547604779884",
+          "-0.005541545334242781",
+          "0.042348421755019766"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "2",
+       "t": "int"
+      },
+      "code": {
+       "r": "array 297×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.5112154183479604",
+          "1.3923757883627557"
+         ],
+         [
+          "-0.7929437795235217",
+          "-0.4086530415257139"
+         ],
+         [
+          "-1.522952873594839",
+          "-0.4259664180338358"
+         ],
+         [
+          "0.6664684990383136",
+          "0.3589473874490336"
+         ],
+         [
+          "-1.5894505636030798",
+          "0.584872638090932"
+         ],
+         [
+          "0.8577564243991795",
+          "0.8464245388943485"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rebuilt": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "6.144964329104409e-18",
+          "-0.0012086813106393125",
+          "0.1808486674228647",
+          "0.6870159726450819",
+          "0.6266751956152574",
+          "0.10983947853411574"
+         ],
+         [
+          "1.2501108254987578e-18",
+          "0.008369557086918928",
+          "0.16804091523128994",
+          "0.6443949925579436",
+          "0.7344181645210205",
+          "0.3270064984435676"
+         ],
+         [
+          "3.558242283328141e-18",
+          "-0.004062511253042307",
+          "0.011359783136883517",
+          "0.5542630017549042",
+          "0.700507800787395",
+          "0.23970341162912961"
+         ],
+         [
+          "-1.0008203785696549e-18",
+          "0.027350769651989983",
+          "0.4618043717753897",
+          "0.8277855016814004",
+          "0.7528519567641909",
+          "0.399064526731327"
+         ],
+         [
+          "7.032885911036626e-18",
+          "-0.013306315520887329",
+          "-0.02980315154415336",
+          "0.5504744794800207",
+          "0.6292436115863169",
+          "0.09020959319379701"
+         ],
+         [
+          "-4.8458650128282467e-20",
+          "0.02673915017190691",
+          "0.49003301757812423",
+          "0.853512487254453",
+          "0.7292168613926027",
+          "0.3544233109136062"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "2 0.0539\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 1797×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.3125",
+          "0.8125",
+          "0.5625",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.8125",
+          "0.3125"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.25",
+          "0.9375",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.9375",
+          "0.8125",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.625",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "order": {
+       "r": "array([ 360, 1773, 1482, ..., 1528, 975, 607], shape=(1797,…",
+       "t": "ndarray",
+       "items": [
+        "360",
+        "1773",
+        "1482",
+        "600",
+        "850",
+        "196",
+        "968",
+        "1742",
+        "567",
+        "1168",
+        "667",
+        "813",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "array 1500×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.8125",
+          "0.4375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.625",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.9375",
+          "0.125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.8125",
+          "0.6875",
+          "0.5625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.875",
+          "0.375",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5625",
+          "0.8125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.875",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.5",
+          "0.875",
+          "0.9375"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([0.00000000e+00, 1.87500000e-02, 3.27875000e-01, 7.44…",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.01875",
+        "0.327875",
+        "0.744",
+        "0.745",
+        "0.36733333333333335",
+        "0.08791666666666667",
+        "0.007958333333333333",
+        "0.0004166666666666667",
+        "0.12625",
+        "0.6545",
+        "0.74525",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([3.24114782e+01, 3.10055360e+01, 2.85658604e+01, 2.42…",
+       "t": "ndarray",
+       "items": [
+        "32.41147822702728",
+        "31.005536026796225",
+        "28.565860351743662",
+        "24.235546181381004",
+        "20.340723949469734",
+        "18.758846417881376",
+        "17.197200431398112",
+        "16.02039905139382",
+        "15.452218507072802",
+        "14.645149926368783",
+        "12.87773678247934",
+        "12.51724552463134",
+        "…"
+       ]
+      },
+      "Vt": {
+       "r": "array 64×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-3.2382555273662416e-18",
+          "0.0172200332520982",
+          "0.21525894787860533",
+          "0.1233633595504306",
+          "0.048049033934145946",
+          "0.1229074966186055"
+         ],
+         [
+          "3.2243581168869236e-18",
+          "-0.008011870718334979",
+          "-0.026560817699738115",
+          "0.004367516411367484",
+          "-0.06733914664742446",
+          "-0.13980539529930514"
+         ],
+         [
+          "-2.5718548223290948e-18",
+          "-0.01851940390450252",
+          "-0.13715107445159289",
+          "-0.13910437789964125",
+          "0.12947490413523327",
+          "0.24704873073111466"
+         ],
+         [
+          "6.763243155063408e-19",
+          "0.019206925126689214",
+          "0.18500916294117192",
+          "0.19017046675488022",
+          "0.026789788182367436",
+          "0.093940581012708"
+         ],
+         [
+          "-8.773611307603983e-19",
+          "0.01347517175647825",
+          "0.07197225915452847",
+          "-0.07074449241400677",
+          "-0.008602833570238388",
+          "0.17717709568054132"
+         ],
+         [
+          "5.391732327543864e-18",
+          "-0.008993405030389201",
+          "-0.08308537412553102",
+          "0.01045547604779884",
+          "-0.005541545334242781",
+          "0.042348421755019766"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "8",
+       "t": "int"
+      },
+      "code": {
+       "r": "array 297×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.5112154183479604",
+          "1.3923757883627557"
+         ],
+         [
+          "-0.7929437795235217",
+          "-0.4086530415257139"
+         ],
+         [
+          "-1.522952873594839",
+          "-0.4259664180338358"
+         ],
+         [
+          "0.6664684990383136",
+          "0.3589473874490336"
+         ],
+         [
+          "-1.5894505636030798",
+          "0.584872638090932"
+         ],
+         [
+          "0.8577564243991795",
+          "0.8464245388943485"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rebuilt": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "6.144964329104409e-18",
+          "-0.0012086813106393125",
+          "0.1808486674228647",
+          "0.6870159726450819",
+          "0.6266751956152574",
+          "0.10983947853411574"
+         ],
+         [
+          "1.2501108254987578e-18",
+          "0.008369557086918928",
+          "0.16804091523128994",
+          "0.6443949925579436",
+          "0.7344181645210205",
+          "0.3270064984435676"
+         ],
+         [
+          "3.558242283328141e-18",
+          "-0.004062511253042307",
+          "0.011359783136883517",
+          "0.5542630017549042",
+          "0.700507800787395",
+          "0.23970341162912961"
+         ],
+         [
+          "-1.0008203785696549e-18",
+          "0.027350769651989983",
+          "0.4618043717753897",
+          "0.8277855016814004",
+          "0.7528519567641909",
+          "0.399064526731327"
+         ],
+         [
+          "7.032885911036626e-18",
+          "-0.013306315520887329",
+          "-0.02980315154415336",
+          "0.5504744794800207",
+          "0.6292436115863169",
+          "0.09020959319379701"
+         ],
+         [
+          "-4.8458650128282467e-20",
+          "0.02673915017190691",
+          "0.49003301757812423",
+          "0.853512487254453",
+          "0.7292168613926027",
+          "0.3544233109136062"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "2 0.0539\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 1797×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.3125",
+          "0.8125",
+          "0.5625",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.8125",
+          "0.3125"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.25",
+          "0.9375",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.9375",
+          "0.8125",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.625",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "order": {
+       "r": "array([ 360, 1773, 1482, ..., 1528, 975, 607], shape=(1797,…",
+       "t": "ndarray",
+       "items": [
+        "360",
+        "1773",
+        "1482",
+        "600",
+        "850",
+        "196",
+        "968",
+        "1742",
+        "567",
+        "1168",
+        "667",
+        "813",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "array 1500×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.8125",
+          "0.4375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.625",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.9375",
+          "0.125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.8125",
+          "0.6875",
+          "0.5625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.875",
+          "0.375",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5625",
+          "0.8125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.875",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.5",
+          "0.875",
+          "0.9375"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([0.00000000e+00, 1.87500000e-02, 3.27875000e-01, 7.44…",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.01875",
+        "0.327875",
+        "0.744",
+        "0.745",
+        "0.36733333333333335",
+        "0.08791666666666667",
+        "0.007958333333333333",
+        "0.0004166666666666667",
+        "0.12625",
+        "0.6545",
+        "0.74525",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([3.24114782e+01, 3.10055360e+01, 2.85658604e+01, 2.42…",
+       "t": "ndarray",
+       "items": [
+        "32.41147822702728",
+        "31.005536026796225",
+        "28.565860351743662",
+        "24.235546181381004",
+        "20.340723949469734",
+        "18.758846417881376",
+        "17.197200431398112",
+        "16.02039905139382",
+        "15.452218507072802",
+        "14.645149926368783",
+        "12.87773678247934",
+        "12.51724552463134",
+        "…"
+       ]
+      },
+      "Vt": {
+       "r": "array 64×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-3.2382555273662416e-18",
+          "0.0172200332520982",
+          "0.21525894787860533",
+          "0.1233633595504306",
+          "0.048049033934145946",
+          "0.1229074966186055"
+         ],
+         [
+          "3.2243581168869236e-18",
+          "-0.008011870718334979",
+          "-0.026560817699738115",
+          "0.004367516411367484",
+          "-0.06733914664742446",
+          "-0.13980539529930514"
+         ],
+         [
+          "-2.5718548223290948e-18",
+          "-0.01851940390450252",
+          "-0.13715107445159289",
+          "-0.13910437789964125",
+          "0.12947490413523327",
+          "0.24704873073111466"
+         ],
+         [
+          "6.763243155063408e-19",
+          "0.019206925126689214",
+          "0.18500916294117192",
+          "0.19017046675488022",
+          "0.026789788182367436",
+          "0.093940581012708"
+         ],
+         [
+          "-8.773611307603983e-19",
+          "0.01347517175647825",
+          "0.07197225915452847",
+          "-0.07074449241400677",
+          "-0.008602833570238388",
+          "0.17717709568054132"
+         ],
+         [
+          "5.391732327543864e-18",
+          "-0.008993405030389201",
+          "-0.08308537412553102",
+          "0.01045547604779884",
+          "-0.005541545334242781",
+          "0.042348421755019766"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "8",
+       "t": "int"
+      },
+      "code": {
+       "r": "array 297×8",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.5112154183479604",
+          "1.3923757883627557",
+          "0.4503109748775624",
+          "0.12763678322462857",
+          "-0.26491031753031147",
+          "-0.5360646469436222"
+         ],
+         [
+          "-0.7929437795235217",
+          "-0.4086530415257139",
+          "1.1590238861604545",
+          "-0.26426470932267326",
+          "0.8886422285315738",
+          "0.14926557992159026"
+         ],
+         [
+          "-1.522952873594839",
+          "-0.4259664180338358",
+          "0.6492925908092951",
+          "0.13313582880162733",
+          "-0.5309828000188145",
+          "0.24207335521256584"
+         ],
+         [
+          "0.6664684990383136",
+          "0.3589473874490336",
+          "-0.5704887391471578",
+          "-0.24939149861086077",
+          "0.01311304696439212",
+          "0.497299689950567"
+         ],
+         [
+          "-1.5894505636030798",
+          "0.584872638090932",
+          "0.46326944309407697",
+          "-0.8592579907555411",
+          "0.24058815169458195",
+          "-0.009295284835524803"
+         ],
+         [
+          "0.8577564243991795",
+          "0.8464245388943485",
+          "0.9336463153723533",
+          "0.07980027323572655",
+          "0.16711405015198974",
+          "-0.08010632196857254"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rebuilt": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "6.144964329104409e-18",
+          "-0.0012086813106393125",
+          "0.1808486674228647",
+          "0.6870159726450819",
+          "0.6266751956152574",
+          "0.10983947853411574"
+         ],
+         [
+          "1.2501108254987578e-18",
+          "0.008369557086918928",
+          "0.16804091523128994",
+          "0.6443949925579436",
+          "0.7344181645210205",
+          "0.3270064984435676"
+         ],
+         [
+          "3.558242283328141e-18",
+          "-0.004062511253042307",
+          "0.011359783136883517",
+          "0.5542630017549042",
+          "0.700507800787395",
+          "0.23970341162912961"
+         ],
+         [
+          "-1.0008203785696549e-18",
+          "0.027350769651989983",
+          "0.4618043717753897",
+          "0.8277855016814004",
+          "0.7528519567641909",
+          "0.399064526731327"
+         ],
+         [
+          "7.032885911036626e-18",
+          "-0.013306315520887329",
+          "-0.02980315154415336",
+          "0.5504744794800207",
+          "0.6292436115863169",
+          "0.09020959319379701"
+         ],
+         [
+          "-4.8458650128282467e-20",
+          "0.02673915017190691",
+          "0.49003301757812423",
+          "0.853512487254453",
+          "0.7292168613926027",
+          "0.3544233109136062"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "2 0.0539\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 1797×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.3125",
+          "0.8125",
+          "0.5625",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.8125",
+          "0.3125"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.25",
+          "0.9375",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.9375",
+          "0.8125",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.625",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "order": {
+       "r": "array([ 360, 1773, 1482, ..., 1528, 975, 607], shape=(1797,…",
+       "t": "ndarray",
+       "items": [
+        "360",
+        "1773",
+        "1482",
+        "600",
+        "850",
+        "196",
+        "968",
+        "1742",
+        "567",
+        "1168",
+        "667",
+        "813",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "array 1500×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.8125",
+          "0.4375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.625",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.9375",
+          "0.125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.8125",
+          "0.6875",
+          "0.5625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.875",
+          "0.375",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5625",
+          "0.8125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.875",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.5",
+          "0.875",
+          "0.9375"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([0.00000000e+00, 1.87500000e-02, 3.27875000e-01, 7.44…",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.01875",
+        "0.327875",
+        "0.744",
+        "0.745",
+        "0.36733333333333335",
+        "0.08791666666666667",
+        "0.007958333333333333",
+        "0.0004166666666666667",
+        "0.12625",
+        "0.6545",
+        "0.74525",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([3.24114782e+01, 3.10055360e+01, 2.85658604e+01, 2.42…",
+       "t": "ndarray",
+       "items": [
+        "32.41147822702728",
+        "31.005536026796225",
+        "28.565860351743662",
+        "24.235546181381004",
+        "20.340723949469734",
+        "18.758846417881376",
+        "17.197200431398112",
+        "16.02039905139382",
+        "15.452218507072802",
+        "14.645149926368783",
+        "12.87773678247934",
+        "12.51724552463134",
+        "…"
+       ]
+      },
+      "Vt": {
+       "r": "array 64×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-3.2382555273662416e-18",
+          "0.0172200332520982",
+          "0.21525894787860533",
+          "0.1233633595504306",
+          "0.048049033934145946",
+          "0.1229074966186055"
+         ],
+         [
+          "3.2243581168869236e-18",
+          "-0.008011870718334979",
+          "-0.026560817699738115",
+          "0.004367516411367484",
+          "-0.06733914664742446",
+          "-0.13980539529930514"
+         ],
+         [
+          "-2.5718548223290948e-18",
+          "-0.01851940390450252",
+          "-0.13715107445159289",
+          "-0.13910437789964125",
+          "0.12947490413523327",
+          "0.24704873073111466"
+         ],
+         [
+          "6.763243155063408e-19",
+          "0.019206925126689214",
+          "0.18500916294117192",
+          "0.19017046675488022",
+          "0.026789788182367436",
+          "0.093940581012708"
+         ],
+         [
+          "-8.773611307603983e-19",
+          "0.01347517175647825",
+          "0.07197225915452847",
+          "-0.07074449241400677",
+          "-0.008602833570238388",
+          "0.17717709568054132"
+         ],
+         [
+          "5.391732327543864e-18",
+          "-0.008993405030389201",
+          "-0.08308537412553102",
+          "0.01045547604779884",
+          "-0.005541545334242781",
+          "0.042348421755019766"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "8",
+       "t": "int"
+      },
+      "code": {
+       "r": "array 297×8",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.5112154183479604",
+          "1.3923757883627557",
+          "0.4503109748775624",
+          "0.12763678322462857",
+          "-0.26491031753031147",
+          "-0.5360646469436222"
+         ],
+         [
+          "-0.7929437795235217",
+          "-0.4086530415257139",
+          "1.1590238861604545",
+          "-0.26426470932267326",
+          "0.8886422285315738",
+          "0.14926557992159026"
+         ],
+         [
+          "-1.522952873594839",
+          "-0.4259664180338358",
+          "0.6492925908092951",
+          "0.13313582880162733",
+          "-0.5309828000188145",
+          "0.24207335521256584"
+         ],
+         [
+          "0.6664684990383136",
+          "0.3589473874490336",
+          "-0.5704887391471578",
+          "-0.24939149861086077",
+          "0.01311304696439212",
+          "0.497299689950567"
+         ],
+         [
+          "-1.5894505636030798",
+          "0.584872638090932",
+          "0.46326944309407697",
+          "-0.8592579907555411",
+          "0.24058815169458195",
+          "-0.009295284835524803"
+         ],
+         [
+          "0.8577564243991795",
+          "0.8464245388943485",
+          "0.9336463153723533",
+          "0.07980027323572655",
+          "0.16711405015198974",
+          "-0.08010632196857254"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rebuilt": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.7863462583654382e-18",
+          "-0.009643896131079507",
+          "0.1502256099824726",
+          "0.657682287558772",
+          "0.75382378026862",
+          "0.2567977608907758"
+         ],
+         [
+          "-2.3003510182223866e-18",
+          "0.0020454768850370446",
+          "0.08623071321815848",
+          "0.4037799221649709",
+          "0.8286716214745894",
+          "0.6437281810055488"
+         ],
+         [
+          "3.0812082503543858e-18",
+          "-0.010335559246581305",
+          "-0.021018698968560845",
+          "0.5661852054987199",
+          "0.7120524260917581",
+          "0.15651825076886586"
+         ],
+         [
+          "3.566821881869552e-18",
+          "0.022848125694516903",
+          "0.4261032629313804",
+          "0.858152781355716",
+          "0.7673996153788193",
+          "0.4087381564548913"
+         ],
+         [
+          "4.6589916655987304e-18",
+          "-0.026772096578506207",
+          "-0.16866450911219488",
+          "0.3341756745977453",
+          "0.6336128342987526",
+          "0.07709706016935913"
+         ],
+         [
+          "-2.1371028467260973e-18",
+          "-0.0015200997547051183",
+          "0.28445059421344354",
+          "0.6811493714481887",
+          "0.9517188665230575",
+          "0.8344391888584684"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "2 0.0539\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 1797×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.3125",
+          "0.8125",
+          "0.5625",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.8125",
+          "0.3125"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.25",
+          "0.9375",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.9375",
+          "0.8125",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.625",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "order": {
+       "r": "array([ 360, 1773, 1482, ..., 1528, 975, 607], shape=(1797,…",
+       "t": "ndarray",
+       "items": [
+        "360",
+        "1773",
+        "1482",
+        "600",
+        "850",
+        "196",
+        "968",
+        "1742",
+        "567",
+        "1168",
+        "667",
+        "813",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "array 1500×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.8125",
+          "0.4375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.625",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.9375",
+          "0.125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.8125",
+          "0.6875",
+          "0.5625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.875",
+          "0.375",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5625",
+          "0.8125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.875",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.5",
+          "0.875",
+          "0.9375"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([0.00000000e+00, 1.87500000e-02, 3.27875000e-01, 7.44…",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.01875",
+        "0.327875",
+        "0.744",
+        "0.745",
+        "0.36733333333333335",
+        "0.08791666666666667",
+        "0.007958333333333333",
+        "0.0004166666666666667",
+        "0.12625",
+        "0.6545",
+        "0.74525",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([3.24114782e+01, 3.10055360e+01, 2.85658604e+01, 2.42…",
+       "t": "ndarray",
+       "items": [
+        "32.41147822702728",
+        "31.005536026796225",
+        "28.565860351743662",
+        "24.235546181381004",
+        "20.340723949469734",
+        "18.758846417881376",
+        "17.197200431398112",
+        "16.02039905139382",
+        "15.452218507072802",
+        "14.645149926368783",
+        "12.87773678247934",
+        "12.51724552463134",
+        "…"
+       ]
+      },
+      "Vt": {
+       "r": "array 64×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-3.2382555273662416e-18",
+          "0.0172200332520982",
+          "0.21525894787860533",
+          "0.1233633595504306",
+          "0.048049033934145946",
+          "0.1229074966186055"
+         ],
+         [
+          "3.2243581168869236e-18",
+          "-0.008011870718334979",
+          "-0.026560817699738115",
+          "0.004367516411367484",
+          "-0.06733914664742446",
+          "-0.13980539529930514"
+         ],
+         [
+          "-2.5718548223290948e-18",
+          "-0.01851940390450252",
+          "-0.13715107445159289",
+          "-0.13910437789964125",
+          "0.12947490413523327",
+          "0.24704873073111466"
+         ],
+         [
+          "6.763243155063408e-19",
+          "0.019206925126689214",
+          "0.18500916294117192",
+          "0.19017046675488022",
+          "0.026789788182367436",
+          "0.093940581012708"
+         ],
+         [
+          "-8.773611307603983e-19",
+          "0.01347517175647825",
+          "0.07197225915452847",
+          "-0.07074449241400677",
+          "-0.008602833570238388",
+          "0.17717709568054132"
+         ],
+         [
+          "5.391732327543864e-18",
+          "-0.008993405030389201",
+          "-0.08308537412553102",
+          "0.01045547604779884",
+          "-0.005541545334242781",
+          "0.042348421755019766"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "8",
+       "t": "int"
+      },
+      "code": {
+       "r": "array 297×8",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.5112154183479604",
+          "1.3923757883627557",
+          "0.4503109748775624",
+          "0.12763678322462857",
+          "-0.26491031753031147",
+          "-0.5360646469436222"
+         ],
+         [
+          "-0.7929437795235217",
+          "-0.4086530415257139",
+          "1.1590238861604545",
+          "-0.26426470932267326",
+          "0.8886422285315738",
+          "0.14926557992159026"
+         ],
+         [
+          "-1.522952873594839",
+          "-0.4259664180338358",
+          "0.6492925908092951",
+          "0.13313582880162733",
+          "-0.5309828000188145",
+          "0.24207335521256584"
+         ],
+         [
+          "0.6664684990383136",
+          "0.3589473874490336",
+          "-0.5704887391471578",
+          "-0.24939149861086077",
+          "0.01311304696439212",
+          "0.497299689950567"
+         ],
+         [
+          "-1.5894505636030798",
+          "0.584872638090932",
+          "0.46326944309407697",
+          "-0.8592579907555411",
+          "0.24058815169458195",
+          "-0.009295284835524803"
+         ],
+         [
+          "0.8577564243991795",
+          "0.8464245388943485",
+          "0.9336463153723533",
+          "0.07980027323572655",
+          "0.16711405015198974",
+          "-0.08010632196857254"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rebuilt": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.7863462583654382e-18",
+          "-0.009643896131079507",
+          "0.1502256099824726",
+          "0.657682287558772",
+          "0.75382378026862",
+          "0.2567977608907758"
+         ],
+         [
+          "-2.3003510182223866e-18",
+          "0.0020454768850370446",
+          "0.08623071321815848",
+          "0.4037799221649709",
+          "0.8286716214745894",
+          "0.6437281810055488"
+         ],
+         [
+          "3.0812082503543858e-18",
+          "-0.010335559246581305",
+          "-0.021018698968560845",
+          "0.5661852054987199",
+          "0.7120524260917581",
+          "0.15651825076886586"
+         ],
+         [
+          "3.566821881869552e-18",
+          "0.022848125694516903",
+          "0.4261032629313804",
+          "0.858152781355716",
+          "0.7673996153788193",
+          "0.4087381564548913"
+         ],
+         [
+          "4.6589916655987304e-18",
+          "-0.026772096578506207",
+          "-0.16866450911219488",
+          "0.3341756745977453",
+          "0.6336128342987526",
+          "0.07709706016935913"
+         ],
+         [
+          "-2.1371028467260973e-18",
+          "-0.0015200997547051183",
+          "0.28445059421344354",
+          "0.6811493714481887",
+          "0.9517188665230575",
+          "0.8344391888584684"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "2 0.0539\n8 0.0245\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 1797×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.3125",
+          "0.8125",
+          "0.5625",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.8125",
+          "0.3125"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.25",
+          "0.9375",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.9375",
+          "0.8125",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.625",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "order": {
+       "r": "array([ 360, 1773, 1482, ..., 1528, 975, 607], shape=(1797,…",
+       "t": "ndarray",
+       "items": [
+        "360",
+        "1773",
+        "1482",
+        "600",
+        "850",
+        "196",
+        "968",
+        "1742",
+        "567",
+        "1168",
+        "667",
+        "813",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "array 1500×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.8125",
+          "0.4375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.625",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.9375",
+          "0.125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.8125",
+          "0.6875",
+          "0.5625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.875",
+          "0.375",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5625",
+          "0.8125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.875",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.5",
+          "0.875",
+          "0.9375"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([0.00000000e+00, 1.87500000e-02, 3.27875000e-01, 7.44…",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.01875",
+        "0.327875",
+        "0.744",
+        "0.745",
+        "0.36733333333333335",
+        "0.08791666666666667",
+        "0.007958333333333333",
+        "0.0004166666666666667",
+        "0.12625",
+        "0.6545",
+        "0.74525",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([3.24114782e+01, 3.10055360e+01, 2.85658604e+01, 2.42…",
+       "t": "ndarray",
+       "items": [
+        "32.41147822702728",
+        "31.005536026796225",
+        "28.565860351743662",
+        "24.235546181381004",
+        "20.340723949469734",
+        "18.758846417881376",
+        "17.197200431398112",
+        "16.02039905139382",
+        "15.452218507072802",
+        "14.645149926368783",
+        "12.87773678247934",
+        "12.51724552463134",
+        "…"
+       ]
+      },
+      "Vt": {
+       "r": "array 64×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-3.2382555273662416e-18",
+          "0.0172200332520982",
+          "0.21525894787860533",
+          "0.1233633595504306",
+          "0.048049033934145946",
+          "0.1229074966186055"
+         ],
+         [
+          "3.2243581168869236e-18",
+          "-0.008011870718334979",
+          "-0.026560817699738115",
+          "0.004367516411367484",
+          "-0.06733914664742446",
+          "-0.13980539529930514"
+         ],
+         [
+          "-2.5718548223290948e-18",
+          "-0.01851940390450252",
+          "-0.13715107445159289",
+          "-0.13910437789964125",
+          "0.12947490413523327",
+          "0.24704873073111466"
+         ],
+         [
+          "6.763243155063408e-19",
+          "0.019206925126689214",
+          "0.18500916294117192",
+          "0.19017046675488022",
+          "0.026789788182367436",
+          "0.093940581012708"
+         ],
+         [
+          "-8.773611307603983e-19",
+          "0.01347517175647825",
+          "0.07197225915452847",
+          "-0.07074449241400677",
+          "-0.008602833570238388",
+          "0.17717709568054132"
+         ],
+         [
+          "5.391732327543864e-18",
+          "-0.008993405030389201",
+          "-0.08308537412553102",
+          "0.01045547604779884",
+          "-0.005541545334242781",
+          "0.042348421755019766"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "16",
+       "t": "int"
+      },
+      "code": {
+       "r": "array 297×8",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.5112154183479604",
+          "1.3923757883627557",
+          "0.4503109748775624",
+          "0.12763678322462857",
+          "-0.26491031753031147",
+          "-0.5360646469436222"
+         ],
+         [
+          "-0.7929437795235217",
+          "-0.4086530415257139",
+          "1.1590238861604545",
+          "-0.26426470932267326",
+          "0.8886422285315738",
+          "0.14926557992159026"
+         ],
+         [
+          "-1.522952873594839",
+          "-0.4259664180338358",
+          "0.6492925908092951",
+          "0.13313582880162733",
+          "-0.5309828000188145",
+          "0.24207335521256584"
+         ],
+         [
+          "0.6664684990383136",
+          "0.3589473874490336",
+          "-0.5704887391471578",
+          "-0.24939149861086077",
+          "0.01311304696439212",
+          "0.497299689950567"
+         ],
+         [
+          "-1.5894505636030798",
+          "0.584872638090932",
+          "0.46326944309407697",
+          "-0.8592579907555411",
+          "0.24058815169458195",
+          "-0.009295284835524803"
+         ],
+         [
+          "0.8577564243991795",
+          "0.8464245388943485",
+          "0.9336463153723533",
+          "0.07980027323572655",
+          "0.16711405015198974",
+          "-0.08010632196857254"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rebuilt": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.7863462583654382e-18",
+          "-0.009643896131079507",
+          "0.1502256099824726",
+          "0.657682287558772",
+          "0.75382378026862",
+          "0.2567977608907758"
+         ],
+         [
+          "-2.3003510182223866e-18",
+          "0.0020454768850370446",
+          "0.08623071321815848",
+          "0.4037799221649709",
+          "0.8286716214745894",
+          "0.6437281810055488"
+         ],
+         [
+          "3.0812082503543858e-18",
+          "-0.010335559246581305",
+          "-0.021018698968560845",
+          "0.5661852054987199",
+          "0.7120524260917581",
+          "0.15651825076886586"
+         ],
+         [
+          "3.566821881869552e-18",
+          "0.022848125694516903",
+          "0.4261032629313804",
+          "0.858152781355716",
+          "0.7673996153788193",
+          "0.4087381564548913"
+         ],
+         [
+          "4.6589916655987304e-18",
+          "-0.026772096578506207",
+          "-0.16866450911219488",
+          "0.3341756745977453",
+          "0.6336128342987526",
+          "0.07709706016935913"
+         ],
+         [
+          "-2.1371028467260973e-18",
+          "-0.0015200997547051183",
+          "0.28445059421344354",
+          "0.6811493714481887",
+          "0.9517188665230575",
+          "0.8344391888584684"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "2 0.0539\n8 0.0245\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 1797×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.3125",
+          "0.8125",
+          "0.5625",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.8125",
+          "0.3125"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.25",
+          "0.9375",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.9375",
+          "0.8125",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.625",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "order": {
+       "r": "array([ 360, 1773, 1482, ..., 1528, 975, 607], shape=(1797,…",
+       "t": "ndarray",
+       "items": [
+        "360",
+        "1773",
+        "1482",
+        "600",
+        "850",
+        "196",
+        "968",
+        "1742",
+        "567",
+        "1168",
+        "667",
+        "813",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "array 1500×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.8125",
+          "0.4375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.625",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.9375",
+          "0.125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.8125",
+          "0.6875",
+          "0.5625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.875",
+          "0.375",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5625",
+          "0.8125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.875",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.5",
+          "0.875",
+          "0.9375"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([0.00000000e+00, 1.87500000e-02, 3.27875000e-01, 7.44…",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.01875",
+        "0.327875",
+        "0.744",
+        "0.745",
+        "0.36733333333333335",
+        "0.08791666666666667",
+        "0.007958333333333333",
+        "0.0004166666666666667",
+        "0.12625",
+        "0.6545",
+        "0.74525",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([3.24114782e+01, 3.10055360e+01, 2.85658604e+01, 2.42…",
+       "t": "ndarray",
+       "items": [
+        "32.41147822702728",
+        "31.005536026796225",
+        "28.565860351743662",
+        "24.235546181381004",
+        "20.340723949469734",
+        "18.758846417881376",
+        "17.197200431398112",
+        "16.02039905139382",
+        "15.452218507072802",
+        "14.645149926368783",
+        "12.87773678247934",
+        "12.51724552463134",
+        "…"
+       ]
+      },
+      "Vt": {
+       "r": "array 64×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-3.2382555273662416e-18",
+          "0.0172200332520982",
+          "0.21525894787860533",
+          "0.1233633595504306",
+          "0.048049033934145946",
+          "0.1229074966186055"
+         ],
+         [
+          "3.2243581168869236e-18",
+          "-0.008011870718334979",
+          "-0.026560817699738115",
+          "0.004367516411367484",
+          "-0.06733914664742446",
+          "-0.13980539529930514"
+         ],
+         [
+          "-2.5718548223290948e-18",
+          "-0.01851940390450252",
+          "-0.13715107445159289",
+          "-0.13910437789964125",
+          "0.12947490413523327",
+          "0.24704873073111466"
+         ],
+         [
+          "6.763243155063408e-19",
+          "0.019206925126689214",
+          "0.18500916294117192",
+          "0.19017046675488022",
+          "0.026789788182367436",
+          "0.093940581012708"
+         ],
+         [
+          "-8.773611307603983e-19",
+          "0.01347517175647825",
+          "0.07197225915452847",
+          "-0.07074449241400677",
+          "-0.008602833570238388",
+          "0.17717709568054132"
+         ],
+         [
+          "5.391732327543864e-18",
+          "-0.008993405030389201",
+          "-0.08308537412553102",
+          "0.01045547604779884",
+          "-0.005541545334242781",
+          "0.042348421755019766"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "16",
+       "t": "int"
+      },
+      "code": {
+       "r": "array 297×16",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.5112154183479604",
+          "1.3923757883627557",
+          "0.4503109748775624",
+          "0.12763678322462857",
+          "-0.26491031753031147",
+          "-0.5360646469436222"
+         ],
+         [
+          "-0.7929437795235217",
+          "-0.4086530415257139",
+          "1.1590238861604545",
+          "-0.26426470932267326",
+          "0.8886422285315738",
+          "0.14926557992159026"
+         ],
+         [
+          "-1.522952873594839",
+          "-0.4259664180338358",
+          "0.6492925908092951",
+          "0.13313582880162733",
+          "-0.5309828000188145",
+          "0.24207335521256584"
+         ],
+         [
+          "0.6664684990383136",
+          "0.3589473874490336",
+          "-0.5704887391471578",
+          "-0.24939149861086077",
+          "0.01311304696439212",
+          "0.497299689950567"
+         ],
+         [
+          "-1.5894505636030798",
+          "0.584872638090932",
+          "0.46326944309407697",
+          "-0.8592579907555411",
+          "0.24058815169458195",
+          "-0.009295284835524803"
+         ],
+         [
+          "0.8577564243991795",
+          "0.8464245388943485",
+          "0.9336463153723533",
+          "0.07980027323572655",
+          "0.16711405015198974",
+          "-0.08010632196857254"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rebuilt": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.7863462583654382e-18",
+          "-0.009643896131079507",
+          "0.1502256099824726",
+          "0.657682287558772",
+          "0.75382378026862",
+          "0.2567977608907758"
+         ],
+         [
+          "-2.3003510182223866e-18",
+          "0.0020454768850370446",
+          "0.08623071321815848",
+          "0.4037799221649709",
+          "0.8286716214745894",
+          "0.6437281810055488"
+         ],
+         [
+          "3.0812082503543858e-18",
+          "-0.010335559246581305",
+          "-0.021018698968560845",
+          "0.5661852054987199",
+          "0.7120524260917581",
+          "0.15651825076886586"
+         ],
+         [
+          "3.566821881869552e-18",
+          "0.022848125694516903",
+          "0.4261032629313804",
+          "0.858152781355716",
+          "0.7673996153788193",
+          "0.4087381564548913"
+         ],
+         [
+          "4.6589916655987304e-18",
+          "-0.026772096578506207",
+          "-0.16866450911219488",
+          "0.3341756745977453",
+          "0.6336128342987526",
+          "0.07709706016935913"
+         ],
+         [
+          "-2.1371028467260973e-18",
+          "-0.0015200997547051183",
+          "0.28445059421344354",
+          "0.6811493714481887",
+          "0.9517188665230575",
+          "0.8344391888584684"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "2 0.0539\n8 0.0245\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 1797×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.3125",
+          "0.8125",
+          "0.5625",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.8125",
+          "0.3125"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.25",
+          "0.9375",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.9375",
+          "0.8125",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.625",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "order": {
+       "r": "array([ 360, 1773, 1482, ..., 1528, 975, 607], shape=(1797,…",
+       "t": "ndarray",
+       "items": [
+        "360",
+        "1773",
+        "1482",
+        "600",
+        "850",
+        "196",
+        "968",
+        "1742",
+        "567",
+        "1168",
+        "667",
+        "813",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "array 1500×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.8125",
+          "0.4375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.625",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.9375",
+          "0.125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.8125",
+          "0.6875",
+          "0.5625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.875",
+          "0.375",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5625",
+          "0.8125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.875",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.5",
+          "0.875",
+          "0.9375"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([0.00000000e+00, 1.87500000e-02, 3.27875000e-01, 7.44…",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.01875",
+        "0.327875",
+        "0.744",
+        "0.745",
+        "0.36733333333333335",
+        "0.08791666666666667",
+        "0.007958333333333333",
+        "0.0004166666666666667",
+        "0.12625",
+        "0.6545",
+        "0.74525",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([3.24114782e+01, 3.10055360e+01, 2.85658604e+01, 2.42…",
+       "t": "ndarray",
+       "items": [
+        "32.41147822702728",
+        "31.005536026796225",
+        "28.565860351743662",
+        "24.235546181381004",
+        "20.340723949469734",
+        "18.758846417881376",
+        "17.197200431398112",
+        "16.02039905139382",
+        "15.452218507072802",
+        "14.645149926368783",
+        "12.87773678247934",
+        "12.51724552463134",
+        "…"
+       ]
+      },
+      "Vt": {
+       "r": "array 64×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-3.2382555273662416e-18",
+          "0.0172200332520982",
+          "0.21525894787860533",
+          "0.1233633595504306",
+          "0.048049033934145946",
+          "0.1229074966186055"
+         ],
+         [
+          "3.2243581168869236e-18",
+          "-0.008011870718334979",
+          "-0.026560817699738115",
+          "0.004367516411367484",
+          "-0.06733914664742446",
+          "-0.13980539529930514"
+         ],
+         [
+          "-2.5718548223290948e-18",
+          "-0.01851940390450252",
+          "-0.13715107445159289",
+          "-0.13910437789964125",
+          "0.12947490413523327",
+          "0.24704873073111466"
+         ],
+         [
+          "6.763243155063408e-19",
+          "0.019206925126689214",
+          "0.18500916294117192",
+          "0.19017046675488022",
+          "0.026789788182367436",
+          "0.093940581012708"
+         ],
+         [
+          "-8.773611307603983e-19",
+          "0.01347517175647825",
+          "0.07197225915452847",
+          "-0.07074449241400677",
+          "-0.008602833570238388",
+          "0.17717709568054132"
+         ],
+         [
+          "5.391732327543864e-18",
+          "-0.008993405030389201",
+          "-0.08308537412553102",
+          "0.01045547604779884",
+          "-0.005541545334242781",
+          "0.042348421755019766"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "16",
+       "t": "int"
+      },
+      "code": {
+       "r": "array 297×16",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.5112154183479604",
+          "1.3923757883627557",
+          "0.4503109748775624",
+          "0.12763678322462857",
+          "-0.26491031753031147",
+          "-0.5360646469436222"
+         ],
+         [
+          "-0.7929437795235217",
+          "-0.4086530415257139",
+          "1.1590238861604545",
+          "-0.26426470932267326",
+          "0.8886422285315738",
+          "0.14926557992159026"
+         ],
+         [
+          "-1.522952873594839",
+          "-0.4259664180338358",
+          "0.6492925908092951",
+          "0.13313582880162733",
+          "-0.5309828000188145",
+          "0.24207335521256584"
+         ],
+         [
+          "0.6664684990383136",
+          "0.3589473874490336",
+          "-0.5704887391471578",
+          "-0.24939149861086077",
+          "0.01311304696439212",
+          "0.497299689950567"
+         ],
+         [
+          "-1.5894505636030798",
+          "0.584872638090932",
+          "0.46326944309407697",
+          "-0.8592579907555411",
+          "0.24058815169458195",
+          "-0.009295284835524803"
+         ],
+         [
+          "0.8577564243991795",
+          "0.8464245388943485",
+          "0.9336463153723533",
+          "0.07980027323572655",
+          "0.16711405015198974",
+          "-0.08010632196857254"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rebuilt": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.4874871031548165e-18",
+          "-0.020577970005138866",
+          "0.14817081134787466",
+          "0.8526610240865357",
+          "0.7778052629010053",
+          "0.1217522063536971"
+         ],
+         [
+          "-4.708355785449478e-18",
+          "-0.023059111556591547",
+          "0.033108665449359975",
+          "0.5036005727752281",
+          "0.5073859343708242",
+          "0.28025671484917347"
+         ],
+         [
+          "4.098440404044882e-18",
+          "-0.04139831999781636",
+          "-0.05424859408967536",
+          "0.6666015431106523",
+          "0.5589025181725188",
+          "-0.1846670234828735"
+         ],
+         [
+          "3.252858027631536e-18",
+          "0.010143966304423588",
+          "0.3593173589339387",
+          "0.8491157693355497",
+          "0.8002011725419449",
+          "0.287872415112534"
+         ],
+         [
+          "6.378389392294242e-18",
+          "0.020333180342674548",
+          "-0.07069815591713818",
+          "0.01267672662352215",
+          "0.8687608541647923",
+          "0.5252177139720001"
+         ],
+         [
+          "-3.657605249808834e-18",
+          "-0.00572085221625181",
+          "0.1527562661707887",
+          "0.526612818387295",
+          "0.9918471096231212",
+          "0.9111789488946926"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "2 0.0539\n8 0.0245\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 1797×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.3125",
+          "0.8125",
+          "0.5625",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.8125",
+          "0.3125"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.25",
+          "0.9375",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.9375",
+          "0.8125",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.625",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "order": {
+       "r": "array([ 360, 1773, 1482, ..., 1528, 975, 607], shape=(1797,…",
+       "t": "ndarray",
+       "items": [
+        "360",
+        "1773",
+        "1482",
+        "600",
+        "850",
+        "196",
+        "968",
+        "1742",
+        "567",
+        "1168",
+        "667",
+        "813",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "array 1500×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.8125",
+          "0.4375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.625",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.9375",
+          "0.125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.8125",
+          "0.6875",
+          "0.5625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.875",
+          "0.375",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5625",
+          "0.8125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.875",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.5",
+          "0.875",
+          "0.9375"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([0.00000000e+00, 1.87500000e-02, 3.27875000e-01, 7.44…",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.01875",
+        "0.327875",
+        "0.744",
+        "0.745",
+        "0.36733333333333335",
+        "0.08791666666666667",
+        "0.007958333333333333",
+        "0.0004166666666666667",
+        "0.12625",
+        "0.6545",
+        "0.74525",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([3.24114782e+01, 3.10055360e+01, 2.85658604e+01, 2.42…",
+       "t": "ndarray",
+       "items": [
+        "32.41147822702728",
+        "31.005536026796225",
+        "28.565860351743662",
+        "24.235546181381004",
+        "20.340723949469734",
+        "18.758846417881376",
+        "17.197200431398112",
+        "16.02039905139382",
+        "15.452218507072802",
+        "14.645149926368783",
+        "12.87773678247934",
+        "12.51724552463134",
+        "…"
+       ]
+      },
+      "Vt": {
+       "r": "array 64×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-3.2382555273662416e-18",
+          "0.0172200332520982",
+          "0.21525894787860533",
+          "0.1233633595504306",
+          "0.048049033934145946",
+          "0.1229074966186055"
+         ],
+         [
+          "3.2243581168869236e-18",
+          "-0.008011870718334979",
+          "-0.026560817699738115",
+          "0.004367516411367484",
+          "-0.06733914664742446",
+          "-0.13980539529930514"
+         ],
+         [
+          "-2.5718548223290948e-18",
+          "-0.01851940390450252",
+          "-0.13715107445159289",
+          "-0.13910437789964125",
+          "0.12947490413523327",
+          "0.24704873073111466"
+         ],
+         [
+          "6.763243155063408e-19",
+          "0.019206925126689214",
+          "0.18500916294117192",
+          "0.19017046675488022",
+          "0.026789788182367436",
+          "0.093940581012708"
+         ],
+         [
+          "-8.773611307603983e-19",
+          "0.01347517175647825",
+          "0.07197225915452847",
+          "-0.07074449241400677",
+          "-0.008602833570238388",
+          "0.17717709568054132"
+         ],
+         [
+          "5.391732327543864e-18",
+          "-0.008993405030389201",
+          "-0.08308537412553102",
+          "0.01045547604779884",
+          "-0.005541545334242781",
+          "0.042348421755019766"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "16",
+       "t": "int"
+      },
+      "code": {
+       "r": "array 297×16",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.5112154183479604",
+          "1.3923757883627557",
+          "0.4503109748775624",
+          "0.12763678322462857",
+          "-0.26491031753031147",
+          "-0.5360646469436222"
+         ],
+         [
+          "-0.7929437795235217",
+          "-0.4086530415257139",
+          "1.1590238861604545",
+          "-0.26426470932267326",
+          "0.8886422285315738",
+          "0.14926557992159026"
+         ],
+         [
+          "-1.522952873594839",
+          "-0.4259664180338358",
+          "0.6492925908092951",
+          "0.13313582880162733",
+          "-0.5309828000188145",
+          "0.24207335521256584"
+         ],
+         [
+          "0.6664684990383136",
+          "0.3589473874490336",
+          "-0.5704887391471578",
+          "-0.24939149861086077",
+          "0.01311304696439212",
+          "0.497299689950567"
+         ],
+         [
+          "-1.5894505636030798",
+          "0.584872638090932",
+          "0.46326944309407697",
+          "-0.8592579907555411",
+          "0.24058815169458195",
+          "-0.009295284835524803"
+         ],
+         [
+          "0.8577564243991795",
+          "0.8464245388943485",
+          "0.9336463153723533",
+          "0.07980027323572655",
+          "0.16711405015198974",
+          "-0.08010632196857254"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rebuilt": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.4874871031548165e-18",
+          "-0.020577970005138866",
+          "0.14817081134787466",
+          "0.8526610240865357",
+          "0.7778052629010053",
+          "0.1217522063536971"
+         ],
+         [
+          "-4.708355785449478e-18",
+          "-0.023059111556591547",
+          "0.033108665449359975",
+          "0.5036005727752281",
+          "0.5073859343708242",
+          "0.28025671484917347"
+         ],
+         [
+          "4.098440404044882e-18",
+          "-0.04139831999781636",
+          "-0.05424859408967536",
+          "0.6666015431106523",
+          "0.5589025181725188",
+          "-0.1846670234828735"
+         ],
+         [
+          "3.252858027631536e-18",
+          "0.010143966304423588",
+          "0.3593173589339387",
+          "0.8491157693355497",
+          "0.8002011725419449",
+          "0.287872415112534"
+         ],
+         [
+          "6.378389392294242e-18",
+          "0.020333180342674548",
+          "-0.07069815591713818",
+          "0.01267672662352215",
+          "0.8687608541647923",
+          "0.5252177139720001"
+         ],
+         [
+          "-3.657605249808834e-18",
+          "-0.00572085221625181",
+          "0.1527562661707887",
+          "0.526612818387295",
+          "0.9918471096231212",
+          "0.9111789488946926"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "2 0.0539\n8 0.0245\n16 0.0115\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 1797×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.3125",
+          "0.8125",
+          "0.5625",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.8125",
+          "0.3125"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.25",
+          "0.9375",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.9375",
+          "0.8125",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.625",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "order": {
+       "r": "array([ 360, 1773, 1482, ..., 1528, 975, 607], shape=(1797,…",
+       "t": "ndarray",
+       "items": [
+        "360",
+        "1773",
+        "1482",
+        "600",
+        "850",
+        "196",
+        "968",
+        "1742",
+        "567",
+        "1168",
+        "667",
+        "813",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "array 1500×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.8125",
+          "0.4375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.625",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.9375",
+          "0.125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.8125",
+          "0.6875",
+          "0.5625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.875",
+          "0.375",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5625",
+          "0.8125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.875",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.5",
+          "0.875",
+          "0.9375"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([0.00000000e+00, 1.87500000e-02, 3.27875000e-01, 7.44…",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.01875",
+        "0.327875",
+        "0.744",
+        "0.745",
+        "0.36733333333333335",
+        "0.08791666666666667",
+        "0.007958333333333333",
+        "0.0004166666666666667",
+        "0.12625",
+        "0.6545",
+        "0.74525",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([3.24114782e+01, 3.10055360e+01, 2.85658604e+01, 2.42…",
+       "t": "ndarray",
+       "items": [
+        "32.41147822702728",
+        "31.005536026796225",
+        "28.565860351743662",
+        "24.235546181381004",
+        "20.340723949469734",
+        "18.758846417881376",
+        "17.197200431398112",
+        "16.02039905139382",
+        "15.452218507072802",
+        "14.645149926368783",
+        "12.87773678247934",
+        "12.51724552463134",
+        "…"
+       ]
+      },
+      "Vt": {
+       "r": "array 64×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-3.2382555273662416e-18",
+          "0.0172200332520982",
+          "0.21525894787860533",
+          "0.1233633595504306",
+          "0.048049033934145946",
+          "0.1229074966186055"
+         ],
+         [
+          "3.2243581168869236e-18",
+          "-0.008011870718334979",
+          "-0.026560817699738115",
+          "0.004367516411367484",
+          "-0.06733914664742446",
+          "-0.13980539529930514"
+         ],
+         [
+          "-2.5718548223290948e-18",
+          "-0.01851940390450252",
+          "-0.13715107445159289",
+          "-0.13910437789964125",
+          "0.12947490413523327",
+          "0.24704873073111466"
+         ],
+         [
+          "6.763243155063408e-19",
+          "0.019206925126689214",
+          "0.18500916294117192",
+          "0.19017046675488022",
+          "0.026789788182367436",
+          "0.093940581012708"
+         ],
+         [
+          "-8.773611307603983e-19",
+          "0.01347517175647825",
+          "0.07197225915452847",
+          "-0.07074449241400677",
+          "-0.008602833570238388",
+          "0.17717709568054132"
+         ],
+         [
+          "5.391732327543864e-18",
+          "-0.008993405030389201",
+          "-0.08308537412553102",
+          "0.01045547604779884",
+          "-0.005541545334242781",
+          "0.042348421755019766"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "32",
+       "t": "int"
+      },
+      "code": {
+       "r": "array 297×16",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.5112154183479604",
+          "1.3923757883627557",
+          "0.4503109748775624",
+          "0.12763678322462857",
+          "-0.26491031753031147",
+          "-0.5360646469436222"
+         ],
+         [
+          "-0.7929437795235217",
+          "-0.4086530415257139",
+          "1.1590238861604545",
+          "-0.26426470932267326",
+          "0.8886422285315738",
+          "0.14926557992159026"
+         ],
+         [
+          "-1.522952873594839",
+          "-0.4259664180338358",
+          "0.6492925908092951",
+          "0.13313582880162733",
+          "-0.5309828000188145",
+          "0.24207335521256584"
+         ],
+         [
+          "0.6664684990383136",
+          "0.3589473874490336",
+          "-0.5704887391471578",
+          "-0.24939149861086077",
+          "0.01311304696439212",
+          "0.497299689950567"
+         ],
+         [
+          "-1.5894505636030798",
+          "0.584872638090932",
+          "0.46326944309407697",
+          "-0.8592579907555411",
+          "0.24058815169458195",
+          "-0.009295284835524803"
+         ],
+         [
+          "0.8577564243991795",
+          "0.8464245388943485",
+          "0.9336463153723533",
+          "0.07980027323572655",
+          "0.16711405015198974",
+          "-0.08010632196857254"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rebuilt": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.4874871031548165e-18",
+          "-0.020577970005138866",
+          "0.14817081134787466",
+          "0.8526610240865357",
+          "0.7778052629010053",
+          "0.1217522063536971"
+         ],
+         [
+          "-4.708355785449478e-18",
+          "-0.023059111556591547",
+          "0.033108665449359975",
+          "0.5036005727752281",
+          "0.5073859343708242",
+          "0.28025671484917347"
+         ],
+         [
+          "4.098440404044882e-18",
+          "-0.04139831999781636",
+          "-0.05424859408967536",
+          "0.6666015431106523",
+          "0.5589025181725188",
+          "-0.1846670234828735"
+         ],
+         [
+          "3.252858027631536e-18",
+          "0.010143966304423588",
+          "0.3593173589339387",
+          "0.8491157693355497",
+          "0.8002011725419449",
+          "0.287872415112534"
+         ],
+         [
+          "6.378389392294242e-18",
+          "0.020333180342674548",
+          "-0.07069815591713818",
+          "0.01267672662352215",
+          "0.8687608541647923",
+          "0.5252177139720001"
+         ],
+         [
+          "-3.657605249808834e-18",
+          "-0.00572085221625181",
+          "0.1527562661707887",
+          "0.526612818387295",
+          "0.9918471096231212",
+          "0.9111789488946926"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "2 0.0539\n8 0.0245\n16 0.0115\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 1797×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.3125",
+          "0.8125",
+          "0.5625",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.8125",
+          "0.3125"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.25",
+          "0.9375",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.9375",
+          "0.8125",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.625",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "order": {
+       "r": "array([ 360, 1773, 1482, ..., 1528, 975, 607], shape=(1797,…",
+       "t": "ndarray",
+       "items": [
+        "360",
+        "1773",
+        "1482",
+        "600",
+        "850",
+        "196",
+        "968",
+        "1742",
+        "567",
+        "1168",
+        "667",
+        "813",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "array 1500×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.8125",
+          "0.4375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.625",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.9375",
+          "0.125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.8125",
+          "0.6875",
+          "0.5625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.875",
+          "0.375",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5625",
+          "0.8125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.875",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.5",
+          "0.875",
+          "0.9375"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([0.00000000e+00, 1.87500000e-02, 3.27875000e-01, 7.44…",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.01875",
+        "0.327875",
+        "0.744",
+        "0.745",
+        "0.36733333333333335",
+        "0.08791666666666667",
+        "0.007958333333333333",
+        "0.0004166666666666667",
+        "0.12625",
+        "0.6545",
+        "0.74525",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([3.24114782e+01, 3.10055360e+01, 2.85658604e+01, 2.42…",
+       "t": "ndarray",
+       "items": [
+        "32.41147822702728",
+        "31.005536026796225",
+        "28.565860351743662",
+        "24.235546181381004",
+        "20.340723949469734",
+        "18.758846417881376",
+        "17.197200431398112",
+        "16.02039905139382",
+        "15.452218507072802",
+        "14.645149926368783",
+        "12.87773678247934",
+        "12.51724552463134",
+        "…"
+       ]
+      },
+      "Vt": {
+       "r": "array 64×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-3.2382555273662416e-18",
+          "0.0172200332520982",
+          "0.21525894787860533",
+          "0.1233633595504306",
+          "0.048049033934145946",
+          "0.1229074966186055"
+         ],
+         [
+          "3.2243581168869236e-18",
+          "-0.008011870718334979",
+          "-0.026560817699738115",
+          "0.004367516411367484",
+          "-0.06733914664742446",
+          "-0.13980539529930514"
+         ],
+         [
+          "-2.5718548223290948e-18",
+          "-0.01851940390450252",
+          "-0.13715107445159289",
+          "-0.13910437789964125",
+          "0.12947490413523327",
+          "0.24704873073111466"
+         ],
+         [
+          "6.763243155063408e-19",
+          "0.019206925126689214",
+          "0.18500916294117192",
+          "0.19017046675488022",
+          "0.026789788182367436",
+          "0.093940581012708"
+         ],
+         [
+          "-8.773611307603983e-19",
+          "0.01347517175647825",
+          "0.07197225915452847",
+          "-0.07074449241400677",
+          "-0.008602833570238388",
+          "0.17717709568054132"
+         ],
+         [
+          "5.391732327543864e-18",
+          "-0.008993405030389201",
+          "-0.08308537412553102",
+          "0.01045547604779884",
+          "-0.005541545334242781",
+          "0.042348421755019766"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "32",
+       "t": "int"
+      },
+      "code": {
+       "r": "array 297×32",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.5112154183479604",
+          "1.3923757883627557",
+          "0.4503109748775624",
+          "0.12763678322462857",
+          "-0.26491031753031147",
+          "-0.5360646469436222"
+         ],
+         [
+          "-0.7929437795235217",
+          "-0.4086530415257139",
+          "1.1590238861604545",
+          "-0.26426470932267326",
+          "0.8886422285315738",
+          "0.14926557992159026"
+         ],
+         [
+          "-1.522952873594839",
+          "-0.4259664180338358",
+          "0.6492925908092951",
+          "0.13313582880162733",
+          "-0.5309828000188145",
+          "0.24207335521256584"
+         ],
+         [
+          "0.6664684990383136",
+          "0.3589473874490336",
+          "-0.5704887391471578",
+          "-0.24939149861086077",
+          "0.01311304696439212",
+          "0.497299689950567"
+         ],
+         [
+          "-1.5894505636030798",
+          "0.584872638090932",
+          "0.46326944309407697",
+          "-0.8592579907555411",
+          "0.24058815169458195",
+          "-0.009295284835524803"
+         ],
+         [
+          "0.8577564243991795",
+          "0.8464245388943485",
+          "0.9336463153723533",
+          "0.07980027323572655",
+          "0.16711405015198974",
+          "-0.08010632196857254"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rebuilt": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.4874871031548165e-18",
+          "-0.020577970005138866",
+          "0.14817081134787466",
+          "0.8526610240865357",
+          "0.7778052629010053",
+          "0.1217522063536971"
+         ],
+         [
+          "-4.708355785449478e-18",
+          "-0.023059111556591547",
+          "0.033108665449359975",
+          "0.5036005727752281",
+          "0.5073859343708242",
+          "0.28025671484917347"
+         ],
+         [
+          "4.098440404044882e-18",
+          "-0.04139831999781636",
+          "-0.05424859408967536",
+          "0.6666015431106523",
+          "0.5589025181725188",
+          "-0.1846670234828735"
+         ],
+         [
+          "3.252858027631536e-18",
+          "0.010143966304423588",
+          "0.3593173589339387",
+          "0.8491157693355497",
+          "0.8002011725419449",
+          "0.287872415112534"
+         ],
+         [
+          "6.378389392294242e-18",
+          "0.020333180342674548",
+          "-0.07069815591713818",
+          "0.01267672662352215",
+          "0.8687608541647923",
+          "0.5252177139720001"
+         ],
+         [
+          "-3.657605249808834e-18",
+          "-0.00572085221625181",
+          "0.1527562661707887",
+          "0.526612818387295",
+          "0.9918471096231212",
+          "0.9111789488946926"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "2 0.0539\n8 0.0245\n16 0.0115\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 1797×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.3125",
+          "0.8125",
+          "0.5625",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.8125",
+          "0.3125"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.25",
+          "0.9375",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.9375",
+          "0.8125",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.625",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "order": {
+       "r": "array([ 360, 1773, 1482, ..., 1528, 975, 607], shape=(1797,…",
+       "t": "ndarray",
+       "items": [
+        "360",
+        "1773",
+        "1482",
+        "600",
+        "850",
+        "196",
+        "968",
+        "1742",
+        "567",
+        "1168",
+        "667",
+        "813",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "array 1500×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.8125",
+          "0.4375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.625",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.9375",
+          "0.125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.8125",
+          "0.6875",
+          "0.5625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.875",
+          "0.375",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5625",
+          "0.8125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.875",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.5",
+          "0.875",
+          "0.9375"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([0.00000000e+00, 1.87500000e-02, 3.27875000e-01, 7.44…",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.01875",
+        "0.327875",
+        "0.744",
+        "0.745",
+        "0.36733333333333335",
+        "0.08791666666666667",
+        "0.007958333333333333",
+        "0.0004166666666666667",
+        "0.12625",
+        "0.6545",
+        "0.74525",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([3.24114782e+01, 3.10055360e+01, 2.85658604e+01, 2.42…",
+       "t": "ndarray",
+       "items": [
+        "32.41147822702728",
+        "31.005536026796225",
+        "28.565860351743662",
+        "24.235546181381004",
+        "20.340723949469734",
+        "18.758846417881376",
+        "17.197200431398112",
+        "16.02039905139382",
+        "15.452218507072802",
+        "14.645149926368783",
+        "12.87773678247934",
+        "12.51724552463134",
+        "…"
+       ]
+      },
+      "Vt": {
+       "r": "array 64×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-3.2382555273662416e-18",
+          "0.0172200332520982",
+          "0.21525894787860533",
+          "0.1233633595504306",
+          "0.048049033934145946",
+          "0.1229074966186055"
+         ],
+         [
+          "3.2243581168869236e-18",
+          "-0.008011870718334979",
+          "-0.026560817699738115",
+          "0.004367516411367484",
+          "-0.06733914664742446",
+          "-0.13980539529930514"
+         ],
+         [
+          "-2.5718548223290948e-18",
+          "-0.01851940390450252",
+          "-0.13715107445159289",
+          "-0.13910437789964125",
+          "0.12947490413523327",
+          "0.24704873073111466"
+         ],
+         [
+          "6.763243155063408e-19",
+          "0.019206925126689214",
+          "0.18500916294117192",
+          "0.19017046675488022",
+          "0.026789788182367436",
+          "0.093940581012708"
+         ],
+         [
+          "-8.773611307603983e-19",
+          "0.01347517175647825",
+          "0.07197225915452847",
+          "-0.07074449241400677",
+          "-0.008602833570238388",
+          "0.17717709568054132"
+         ],
+         [
+          "5.391732327543864e-18",
+          "-0.008993405030389201",
+          "-0.08308537412553102",
+          "0.01045547604779884",
+          "-0.005541545334242781",
+          "0.042348421755019766"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "32",
+       "t": "int"
+      },
+      "code": {
+       "r": "array 297×32",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.5112154183479604",
+          "1.3923757883627557",
+          "0.4503109748775624",
+          "0.12763678322462857",
+          "-0.26491031753031147",
+          "-0.5360646469436222"
+         ],
+         [
+          "-0.7929437795235217",
+          "-0.4086530415257139",
+          "1.1590238861604545",
+          "-0.26426470932267326",
+          "0.8886422285315738",
+          "0.14926557992159026"
+         ],
+         [
+          "-1.522952873594839",
+          "-0.4259664180338358",
+          "0.6492925908092951",
+          "0.13313582880162733",
+          "-0.5309828000188145",
+          "0.24207335521256584"
+         ],
+         [
+          "0.6664684990383136",
+          "0.3589473874490336",
+          "-0.5704887391471578",
+          "-0.24939149861086077",
+          "0.01311304696439212",
+          "0.497299689950567"
+         ],
+         [
+          "-1.5894505636030798",
+          "0.584872638090932",
+          "0.46326944309407697",
+          "-0.8592579907555411",
+          "0.24058815169458195",
+          "-0.009295284835524803"
+         ],
+         [
+          "0.8577564243991795",
+          "0.8464245388943485",
+          "0.9336463153723533",
+          "0.07980027323572655",
+          "0.16711405015198974",
+          "-0.08010632196857254"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rebuilt": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.212501740692071e-18",
+          "-0.01218738191060384",
+          "0.14654169832561714",
+          "0.8916641712164767",
+          "0.772447308497296",
+          "0.06644636903035117"
+         ],
+         [
+          "-7.162361336994837e-18",
+          "-0.018767072368857888",
+          "-0.015511354706001457",
+          "0.6287834552772326",
+          "0.7266686381432754",
+          "0.10306033748706295"
+         ],
+         [
+          "-5.643109300834551e-19",
+          "-0.019832203661713527",
+          "0.011977974476051423",
+          "0.6725582834389243",
+          "0.3509582947583466",
+          "0.05088071822217899"
+         ],
+         [
+          "5.545493974199688e-18",
+          "0.019921971598740786",
+          "0.3424665394364001",
+          "0.8424200443744503",
+          "0.7420938451007297",
+          "0.08787554171602124"
+         ],
+         [
+          "1.586066572367049e-18",
+          "0.02581606039700242",
+          "0.051738383506353625",
+          "-0.040555442922718066",
+          "0.7612562889890094",
+          "0.6472322256705332"
+         ],
+         [
+          "2.592538983548285e-18",
+          "-0.006420498747642327",
+          "0.054266023135156605",
+          "0.5559463293736506",
+          "0.8598328965383565",
+          "0.8949793225385732"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "2 0.0539\n8 0.0245\n16 0.0115\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 1797×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.3125",
+          "0.8125",
+          "0.5625",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.8125",
+          "0.3125"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.25",
+          "0.9375",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.9375",
+          "0.8125",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.625",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "order": {
+       "r": "array([ 360, 1773, 1482, ..., 1528, 975, 607], shape=(1797,…",
+       "t": "ndarray",
+       "items": [
+        "360",
+        "1773",
+        "1482",
+        "600",
+        "850",
+        "196",
+        "968",
+        "1742",
+        "567",
+        "1168",
+        "667",
+        "813",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "array 1500×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.8125",
+          "0.4375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.625",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.9375",
+          "0.125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.8125",
+          "0.6875",
+          "0.5625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.875",
+          "0.375",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5625",
+          "0.8125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.875",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.5",
+          "0.875",
+          "0.9375"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([0.00000000e+00, 1.87500000e-02, 3.27875000e-01, 7.44…",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.01875",
+        "0.327875",
+        "0.744",
+        "0.745",
+        "0.36733333333333335",
+        "0.08791666666666667",
+        "0.007958333333333333",
+        "0.0004166666666666667",
+        "0.12625",
+        "0.6545",
+        "0.74525",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([3.24114782e+01, 3.10055360e+01, 2.85658604e+01, 2.42…",
+       "t": "ndarray",
+       "items": [
+        "32.41147822702728",
+        "31.005536026796225",
+        "28.565860351743662",
+        "24.235546181381004",
+        "20.340723949469734",
+        "18.758846417881376",
+        "17.197200431398112",
+        "16.02039905139382",
+        "15.452218507072802",
+        "14.645149926368783",
+        "12.87773678247934",
+        "12.51724552463134",
+        "…"
+       ]
+      },
+      "Vt": {
+       "r": "array 64×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-3.2382555273662416e-18",
+          "0.0172200332520982",
+          "0.21525894787860533",
+          "0.1233633595504306",
+          "0.048049033934145946",
+          "0.1229074966186055"
+         ],
+         [
+          "3.2243581168869236e-18",
+          "-0.008011870718334979",
+          "-0.026560817699738115",
+          "0.004367516411367484",
+          "-0.06733914664742446",
+          "-0.13980539529930514"
+         ],
+         [
+          "-2.5718548223290948e-18",
+          "-0.01851940390450252",
+          "-0.13715107445159289",
+          "-0.13910437789964125",
+          "0.12947490413523327",
+          "0.24704873073111466"
+         ],
+         [
+          "6.763243155063408e-19",
+          "0.019206925126689214",
+          "0.18500916294117192",
+          "0.19017046675488022",
+          "0.026789788182367436",
+          "0.093940581012708"
+         ],
+         [
+          "-8.773611307603983e-19",
+          "0.01347517175647825",
+          "0.07197225915452847",
+          "-0.07074449241400677",
+          "-0.008602833570238388",
+          "0.17717709568054132"
+         ],
+         [
+          "5.391732327543864e-18",
+          "-0.008993405030389201",
+          "-0.08308537412553102",
+          "0.01045547604779884",
+          "-0.005541545334242781",
+          "0.042348421755019766"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "32",
+       "t": "int"
+      },
+      "code": {
+       "r": "array 297×32",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.5112154183479604",
+          "1.3923757883627557",
+          "0.4503109748775624",
+          "0.12763678322462857",
+          "-0.26491031753031147",
+          "-0.5360646469436222"
+         ],
+         [
+          "-0.7929437795235217",
+          "-0.4086530415257139",
+          "1.1590238861604545",
+          "-0.26426470932267326",
+          "0.8886422285315738",
+          "0.14926557992159026"
+         ],
+         [
+          "-1.522952873594839",
+          "-0.4259664180338358",
+          "0.6492925908092951",
+          "0.13313582880162733",
+          "-0.5309828000188145",
+          "0.24207335521256584"
+         ],
+         [
+          "0.6664684990383136",
+          "0.3589473874490336",
+          "-0.5704887391471578",
+          "-0.24939149861086077",
+          "0.01311304696439212",
+          "0.497299689950567"
+         ],
+         [
+          "-1.5894505636030798",
+          "0.584872638090932",
+          "0.46326944309407697",
+          "-0.8592579907555411",
+          "0.24058815169458195",
+          "-0.009295284835524803"
+         ],
+         [
+          "0.8577564243991795",
+          "0.8464245388943485",
+          "0.9336463153723533",
+          "0.07980027323572655",
+          "0.16711405015198974",
+          "-0.08010632196857254"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rebuilt": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.212501740692071e-18",
+          "-0.01218738191060384",
+          "0.14654169832561714",
+          "0.8916641712164767",
+          "0.772447308497296",
+          "0.06644636903035117"
+         ],
+         [
+          "-7.162361336994837e-18",
+          "-0.018767072368857888",
+          "-0.015511354706001457",
+          "0.6287834552772326",
+          "0.7266686381432754",
+          "0.10306033748706295"
+         ],
+         [
+          "-5.643109300834551e-19",
+          "-0.019832203661713527",
+          "0.011977974476051423",
+          "0.6725582834389243",
+          "0.3509582947583466",
+          "0.05088071822217899"
+         ],
+         [
+          "5.545493974199688e-18",
+          "0.019921971598740786",
+          "0.3424665394364001",
+          "0.8424200443744503",
+          "0.7420938451007297",
+          "0.08787554171602124"
+         ],
+         [
+          "1.586066572367049e-18",
+          "0.02581606039700242",
+          "0.051738383506353625",
+          "-0.040555442922718066",
+          "0.7612562889890094",
+          "0.6472322256705332"
+         ],
+         [
+          "2.592538983548285e-18",
+          "-0.006420498747642327",
+          "0.054266023135156605",
+          "0.5559463293736506",
+          "0.8598328965383565",
+          "0.8949793225385732"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "2 0.0539\n8 0.0245\n16 0.0115\n32 0.0026\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 1797×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.3125",
+          "0.8125",
+          "0.5625",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.8125",
+          "0.3125"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.25",
+          "0.9375",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.9375",
+          "0.8125",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.75",
+          "0.625",
+          "0.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "order": {
+       "r": "array([ 360, 1773, 1482, ..., 1528, 975, 607], shape=(1797,…",
+       "t": "ndarray",
+       "items": [
+        "360",
+        "1773",
+        "1482",
+        "600",
+        "850",
+        "196",
+        "968",
+        "1742",
+        "567",
+        "1168",
+        "667",
+        "813",
+        "…"
+       ]
+      },
+      "X_train": {
+       "r": "array 1500×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.8125",
+          "0.4375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.625",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.9375",
+          "0.125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.125",
+          "0.8125",
+          "0.8125",
+          "0.6875",
+          "0.5625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.875",
+          "0.375",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "X_test": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.125",
+          "1.0",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5625",
+          "0.8125",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.625",
+          "0.375",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.4375",
+          "0.875",
+          "0.75",
+          "0.0625"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.6875",
+          "0.75"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0625",
+          "0.5",
+          "0.875",
+          "0.9375"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([0.00000000e+00, 1.87500000e-02, 3.27875000e-01, 7.44…",
+       "t": "ndarray",
+       "items": [
+        "0.0",
+        "0.01875",
+        "0.327875",
+        "0.744",
+        "0.745",
+        "0.36733333333333335",
+        "0.08791666666666667",
+        "0.007958333333333333",
+        "0.0004166666666666667",
+        "0.12625",
+        "0.6545",
+        "0.74525",
+        "…"
+       ]
+      },
+      "_": {
+       "r": "array([3.24114782e+01, 3.10055360e+01, 2.85658604e+01, 2.42…",
+       "t": "ndarray",
+       "items": [
+        "32.41147822702728",
+        "31.005536026796225",
+        "28.565860351743662",
+        "24.235546181381004",
+        "20.340723949469734",
+        "18.758846417881376",
+        "17.197200431398112",
+        "16.02039905139382",
+        "15.452218507072802",
+        "14.645149926368783",
+        "12.87773678247934",
+        "12.51724552463134",
+        "…"
+       ]
+      },
+      "Vt": {
+       "r": "array 64×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-3.2382555273662416e-18",
+          "0.0172200332520982",
+          "0.21525894787860533",
+          "0.1233633595504306",
+          "0.048049033934145946",
+          "0.1229074966186055"
+         ],
+         [
+          "3.2243581168869236e-18",
+          "-0.008011870718334979",
+          "-0.026560817699738115",
+          "0.004367516411367484",
+          "-0.06733914664742446",
+          "-0.13980539529930514"
+         ],
+         [
+          "-2.5718548223290948e-18",
+          "-0.01851940390450252",
+          "-0.13715107445159289",
+          "-0.13910437789964125",
+          "0.12947490413523327",
+          "0.24704873073111466"
+         ],
+         [
+          "6.763243155063408e-19",
+          "0.019206925126689214",
+          "0.18500916294117192",
+          "0.19017046675488022",
+          "0.026789788182367436",
+          "0.093940581012708"
+         ],
+         [
+          "-8.773611307603983e-19",
+          "0.01347517175647825",
+          "0.07197225915452847",
+          "-0.07074449241400677",
+          "-0.008602833570238388",
+          "0.17717709568054132"
+         ],
+         [
+          "5.391732327543864e-18",
+          "-0.008993405030389201",
+          "-0.08308537412553102",
+          "0.01045547604779884",
+          "-0.005541545334242781",
+          "0.042348421755019766"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "k": {
+       "r": "32",
+       "t": "int"
+      },
+      "code": {
+       "r": "array 297×32",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.5112154183479604",
+          "1.3923757883627557",
+          "0.4503109748775624",
+          "0.12763678322462857",
+          "-0.26491031753031147",
+          "-0.5360646469436222"
+         ],
+         [
+          "-0.7929437795235217",
+          "-0.4086530415257139",
+          "1.1590238861604545",
+          "-0.26426470932267326",
+          "0.8886422285315738",
+          "0.14926557992159026"
+         ],
+         [
+          "-1.522952873594839",
+          "-0.4259664180338358",
+          "0.6492925908092951",
+          "0.13313582880162733",
+          "-0.5309828000188145",
+          "0.24207335521256584"
+         ],
+         [
+          "0.6664684990383136",
+          "0.3589473874490336",
+          "-0.5704887391471578",
+          "-0.24939149861086077",
+          "0.01311304696439212",
+          "0.497299689950567"
+         ],
+         [
+          "-1.5894505636030798",
+          "0.584872638090932",
+          "0.46326944309407697",
+          "-0.8592579907555411",
+          "0.24058815169458195",
+          "-0.009295284835524803"
+         ],
+         [
+          "0.8577564243991795",
+          "0.8464245388943485",
+          "0.9336463153723533",
+          "0.07980027323572655",
+          "0.16711405015198974",
+          "-0.08010632196857254"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rebuilt": {
+       "r": "array 297×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.212501740692071e-18",
+          "-0.01218738191060384",
+          "0.14654169832561714",
+          "0.8916641712164767",
+          "0.772447308497296",
+          "0.06644636903035117"
+         ],
+         [
+          "-7.162361336994837e-18",
+          "-0.018767072368857888",
+          "-0.015511354706001457",
+          "0.6287834552772326",
+          "0.7266686381432754",
+          "0.10306033748706295"
+         ],
+         [
+          "-5.643109300834551e-19",
+          "-0.019832203661713527",
+          "0.011977974476051423",
+          "0.6725582834389243",
+          "0.3509582947583466",
+          "0.05088071822217899"
+         ],
+         [
+          "5.545493974199688e-18",
+          "0.019921971598740786",
+          "0.3424665394364001",
+          "0.8424200443744503",
+          "0.7420938451007297",
+          "0.08787554171602124"
+         ],
+         [
+          "1.586066572367049e-18",
+          "0.02581606039700242",
+          "0.051738383506353625",
+          "-0.040555442922718066",
+          "0.7612562889890094",
+          "0.6472322256705332"
+         ],
+         [
+          "2.592538983548285e-18",
+          "-0.006420498747642327",
+          "0.054266023135156605",
+          "0.5559463293736506",
+          "0.8598328965383565",
+          "0.8949793225385732"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "2 0.0539\n8 0.0245\n16 0.0115\n32 0.0026\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "load_digits": {
+     "r": "load_digits",
+     "t": "function"
+    },
+    "X": {
+     "r": "array 1797×64",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "0.0",
+        "0.0",
+        "0.3125",
+        "0.8125",
+        "0.5625",
+        "0.0625"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.75",
+        "0.8125",
+        "0.3125"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.25",
+        "0.9375",
+        "0.75"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "0.4375",
+        "0.9375",
+        "0.8125",
+        "0.0625"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0625",
+        "0.6875",
+        "0.0"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "0.75",
+        "0.625",
+        "0.0",
+        "0.0"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "order": {
+     "r": "array([ 360, 1773, 1482, ..., 1528, 975, 607], shape=(1797,…",
+     "t": "ndarray",
+     "items": [
+      "360",
+      "1773",
+      "1482",
+      "600",
+      "850",
+      "196",
+      "968",
+      "1742",
+      "567",
+      "1168",
+      "667",
+      "813",
+      "…"
+     ]
+    },
+    "X_train": {
+     "r": "array 1500×64",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "0.0",
+        "0.0",
+        "0.0625",
+        "0.8125",
+        "0.4375",
+        "0.0"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "0.125",
+        "0.8125",
+        "0.625",
+        "0.0"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "0.125",
+        "1.0",
+        "0.5",
+        "0.0"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "0.625",
+        "0.9375",
+        "0.125",
+        "0.0"
+       ],
+       [
+        "0.0",
+        "0.125",
+        "0.8125",
+        "0.8125",
+        "0.6875",
+        "0.5625"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "0.0625",
+        "0.875",
+        "0.375",
+        "0.0"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "X_test": {
+     "r": "array 297×64",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "0.0",
+        "0.0",
+        "0.125",
+        "1.0",
+        "0.75",
+        "0.0625"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.5625",
+        "0.8125",
+        "0.0"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.625",
+        "0.375",
+        "0.0"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "0.4375",
+        "0.875",
+        "0.75",
+        "0.0625"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0625",
+        "0.6875",
+        "0.75"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "0.0625",
+        "0.5",
+        "0.875",
+        "0.9375"
+       ]
+      ],
+      "more": true
+     }
+    }
+   }
+  }
+ ]
+}

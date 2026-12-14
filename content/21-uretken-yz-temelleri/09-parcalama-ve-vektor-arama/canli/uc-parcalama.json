@@ -1,0 +1,3162 @@
+{
+ "setup": [
+  "import re",
+  "",
+  "DOCS = [",
+  "    {\"id\": \"shipping\", \"title\": \"Shipping costs and delivery times\",",
+  "     \"text\": \"Orders over 50 euros ship for free. Smaller orders pay a shipping fee of 4.90 euros. \"",
+  "             \"Standard delivery takes 3 to 5 working days. Express delivery costs 9.90 euros and arrives \"",
+  "             \"on the next working day if you order before 14:00. We ship to all EU countries, Norway and \"",
+  "             \"Switzerland. We do not ship outside Europe.\"},",
+  "]"
+ ],
+ "code": [
+  "def by_article():",
+  "    return [(d[\"id\"], d[\"title\"] + \". \" + d[\"text\"]) for d in DOCS]",
+  "",
+  "",
+  "def by_sentence():",
+  "    return [(d[\"id\"], s) for d in DOCS",
+  "            for s in re.split(r\"(?<=\\.) \", d[\"text\"])]",
+  "",
+  "",
+  "def by_window(size, overlap, title=False):",
+  "    chunks = []",
+  "    for d in DOCS:",
+  "        words = d[\"text\"].split()",
+  "        head = d[\"title\"] + \": \" if title else \"\"",
+  "        for i in range(0, max(len(words) - overlap, 1), size - overlap):",
+  "            chunks.append((d[\"id\"], head + \" \".join(words[i:i + size])))",
+  "    return chunks",
+  "",
+  "",
+  "for _, text in by_window(12, 4)[:3]:",
+  "    print(text)"
+ ],
+ "extra": [
+  "print(len(by_article()), len(by_sentence()))",
+  "print(by_sentence()[1][1])"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`by_article` fonksiyonu tanımlanır: her makale tek parça olacak.",
+    "en": "The function `by_article` is defined: every article will be one chunk."
+   },
+   "why": {
+    "tr": "Parça (chunk), aranacak metnin küçük bir dilimidir. Büyük bir belgeyi bütün hâlinde aramak yerine dilimlere böleriz. Bu fonksiyon dilimi makalenin tamamı yapar: anlam bütün kalır ama parça büyüktür.",
+    "en": "A chunk is a small slice of the text to be searched. Instead of searching a big document as a whole we cut it into slices. This function makes the slice the whole article: the meaning stays together but the chunk is big."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`by_sentence` fonksiyonu tanımlanır: her cümle bir parça olacak.",
+    "en": "The function `by_sentence` is defined: every sentence will be a chunk."
+   },
+   "why": {
+    "tr": "Parçalar küçük ve net olur; ama bir cümle bazen tek başına anlaşılmaz (\"Yes, within 30 days.\" gibi).",
+    "en": "Chunks are small and clear, but a sentence sometimes cannot be understood alone (like \"Yes, within 30 days.\")."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`by_window` fonksiyonu tanımlanır: sabit uzunlukta, birbiriyle örtüşen pencereler çıkaracak.",
+    "en": "The function `by_window` is defined: it will cut fixed-length windows that overlap each other."
+   },
+   "why": {
+    "tr": "`size` bir penceredeki kelime sayısı, `overlap` ardışık iki pencerenin ortak kelime sayısı. Örtüşme, bir bilgi pencere sınırına denk gelirse en az bir parçada bütün kalsın diye.",
+    "en": "`size` is the number of words in a window and `overlap` is the number of words two windows in a row share. The overlap makes sure a piece of information that falls on a window border stays whole in at least one chunk."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`by_window(12, 4)` çağrılır: pencere 12 kelime, örtüşme 4 kelime; `title` verilmediği için `False`.",
+    "en": "`by_window(12, 4)` is called: the window is 12 words, the overlap is 4 words; `title` was not given, so it is `False`."
+   },
+   "why": {
+    "tr": "Python önce fonksiyonu çalıştırıp bütün pencereleri çıkarır; `[:3]` sonra ilk üçünü alır. Bu şemada dersteki 14 makalenin yalnızca ilki (kargo) hazır duruyor; ilk üç parça derstekiyle aynı.",
+    "en": "Python first runs the function to produce all the windows; `[:3]` then takes the first three. In this diagram only the first of the lesson's 14 articles (shipping) is ready; the first three chunks are the same as in the lesson."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`chunks` boş bir liste olarak kurulur; pencereler buraya eklenecek.",
+    "en": "`chunks` is created as an empty list; the windows will be added to it."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`d`, `DOCS` listesindeki ilk (ve burada tek) makale olur.",
+    "en": "`d` becomes the first (and here the only) article in `DOCS`."
+   },
+   "why": {
+    "tr": "Gerçek derste `for` 14 makalenin hepsini sırayla gezer; her makale kendi pencerelerini ekler.",
+    "en": "In the real lesson `for` walks through all 14 articles; each article adds its own windows."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`words`, makale metninin kelime listesi olur: 56 kelime.",
+    "en": "`words` becomes the list of words of the article text: 56 words."
+   },
+   "why": {
+    "tr": "`split()` metni boşluklardan keser. Pencereleri harfe göre değil, kelimeye göre keseceğiz.",
+    "en": "`split()` cuts the text at the spaces. We cut windows by words, not by letters."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`head` boş metin (`''`) olur.",
+    "en": "`head` becomes an empty text (`''`)."
+   },
+   "why": {
+    "tr": "`title` `False` olduğu için pencerelerin başına makale başlığı eklenmeyecek. `True` olsaydı her parça başlıkla başlardı.",
+    "en": "Because `title` is `False`, the article title is not put in front of the windows. With `True` every chunk would start with the title."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "1. pencere: `i` 0 olur.",
+    "en": "1st window: `i` becomes 0."
+   },
+   "why": {
+    "tr": "`range` 0'dan başlayıp her seferinde `size - overlap` = 8 kelime ilerler: pencereler 0, 8, 16, ... kelimesinde başlar.",
+    "en": "`range` starts at 0 and moves on by `size - overlap` = 8 words each time: windows start at word 0, 8, 16, ..."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`chunks`'a ilk pencere eklenir: kelime 0'dan 12'ye, \"Orders over 50 euros ship for free. Smaller orders pay a shipping\".",
+    "en": "The first window is added to `chunks`: words 0 to 12, \"Orders over 50 euros ship for free. Smaller orders pay a shipping\"."
+   },
+   "why": {
+    "tr": "`words[i:i + size]` 12 kelimelik dilimi alır, `join` onları tekrar boşlukla birleştirir.",
+    "en": "`words[i:i + size]` takes the 12-word slice and `join` glues the words back together with spaces."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "2. pencere: `i` 8 olur.",
+    "en": "2nd window: `i` becomes 8."
+   },
+   "why": {
+    "tr": "Adım 12 değil 8: bir önceki pencerenin son 4 kelimesi yeni pencereye de girecek.",
+    "en": "The step is 8, not 12: the last 4 words of the previous window will also go into the new one."
+   },
+   "ask": {
+    "type": "value",
+    "var": "i",
+    "choices": [
+     "8",
+     "12",
+     "4"
+    ],
+    "q": {
+     "tr": "Bu adımdan sonra `i` kaç olur?",
+     "en": "What is `i` after this step?"
+    },
+    "explain": {
+     "tr": "Her pencere bir öncekinden `size - overlap` = 12 - 4 = 8 kelime sonra başlar. 12 olsaydı pencereler hiç örtüşmezdi; 4 örtüşme miktarı, adım değil.",
+     "en": "Each window starts `size - overlap` = 12 - 4 = 8 words after the previous one. With 12 the windows would not overlap at all; 4 is the amount of overlap, not the step."
+    }
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "2. pencere eklenir: \"orders pay a shipping fee of 4.90 euros. Standard delivery takes 3\".",
+    "en": "The 2nd window is added: \"orders pay a shipping fee of 4.90 euros. Standard delivery takes 3\"."
+   },
+   "why": {
+    "tr": "Bu pencere \"orders pay a shipping\" ile başlıyor: bunlar birinci pencerenin son dört kelimesi. Örtüşme bu.",
+    "en": "This window starts with \"orders pay a shipping\": these are the last four words of the first window. That is the overlap."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "3. pencere: `i` 16 olur.",
+    "en": "3rd window: `i` becomes 16."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "3. pencere eklenir: \"Standard delivery takes 3 to 5 working days. Express delivery costs 9.90\".",
+    "en": "The 3rd window is added: \"Standard delivery takes 3 to 5 working days. Express delivery costs 9.90\"."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "4. pencere: `i` 24 olur.",
+    "en": "4th window: `i` becomes 24."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "4. pencere eklenir: \"Express delivery costs 9.90 euros and arrives on the next working day\".",
+    "en": "The 4th window is added: \"Express delivery costs 9.90 euros and arrives on the next working day\"."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "5. pencere: `i` 32 olur.",
+    "en": "5th window: `i` becomes 32."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "5. pencere eklenir: \"the next working day if you order before 14:00. We ship to\".",
+    "en": "The 5th window is added: \"the next working day if you order before 14:00. We ship to\"."
+   },
+   "why": {
+    "tr": "Pencere cümle sınırına bakmaz: bir cümleyi ortasından kesebilir. Örtüşme bu yüzden gerekli.",
+    "en": "A window does not care about sentence borders: it can cut a sentence in the middle. That is why the overlap is needed."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "6. pencere: `i` 40 olur.",
+    "en": "6th window: `i` becomes 40."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "6. pencere eklenir: \"14:00. We ship to all EU countries, Norway and Switzerland. We do\".",
+    "en": "The 6th window is added: \"14:00. We ship to all EU countries, Norway and Switzerland. We do\"."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "7. pencere: `i` 48 olur.",
+    "en": "7th window: `i` becomes 48."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "Son pencere eklenir: \"and Switzerland. We do not ship outside Europe.\".",
+    "en": "The last window is added: \"and Switzerland. We do not ship outside Europe.\"."
+   },
+   "why": {
+    "tr": "Metin bittiği için bu pencere 12 kelimeden kısa: yalnızca 8 kelime kaldı.",
+    "en": "The text ended, so this window is shorter than 12 words: only 8 words were left."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`range` bitti: 56 kelimelik makalede başka pencere başlangıcı kalmadı.",
+    "en": "`range` is finished: in the 56-word article there is no other window start left."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`DOCS`'ta başka makale kalmadı; makale döngüsü biter.",
+    "en": "No other article is left in `DOCS`, so the article loop ends."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`chunks` listesi geri verilmeye hazırlanır: 7 pencere.",
+    "en": "The `chunks` list is made ready to be returned: 7 windows."
+   }
+  },
+  {
+   "line": 17,
+   "kind": "return",
+   "what": {
+    "tr": "`return` 7 pencerelik listeyi geri verir.",
+    "en": "`return` hands back the list of 7 windows."
+   },
+   "why": {
+    "tr": "Liste çağrının yapıldığı yere, 20. satıra gider; `[:3]` ondan ilk üçünü alacak.",
+    "en": "The list goes back to the call on line 20; `[:3]` will take the first three from it."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "İlk parça yazılır: \"Orders over 50 euros ship for free. Smaller orders pay a shipping\".",
+    "en": "The first chunk is printed: \"Orders over 50 euros ship for free. Smaller orders pay a shipping\"."
+   },
+   "why": {
+    "tr": "`for _, text in ...` her ikiliden yalnızca metni alır; makale kimliği `_` adında kalır, kullanılmaz.",
+    "en": "`for _, text in ...` takes only the text from each pair; the article id stays in `_` and is not used."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "2. parça: `text` ikinci pencere olur.",
+    "en": "2nd chunk: `text` becomes the second window."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "İkinci parça yazılır.",
+    "en": "The second chunk is printed."
+   },
+   "why": {
+    "tr": "İlk pencerenin son dört kelimesiyle başlıyor.",
+    "en": "It starts with the last four words of the first window."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "orders pay a shipping fee of 4.90 euros. Standard delivery takes 3",
+     "fee of 4.90 euros. Standard delivery takes 3 to 5 working days.",
+     "Orders over 50 euros ship for free. Smaller orders pay a shipping"
+    ],
+    "q": {
+     "tr": "Bu `print` ekrana ne yazar?",
+     "en": "What does this `print` show?"
+    },
+    "explain": {
+     "tr": "İkinci pencere 8. kelimede başlar, yani ilk pencerenin son dört kelimesiyle (`orders pay a shipping`) açılır. Örtüşme olmasaydı 12. kelimeden (`fee of 4.90 ...`) başlardı.",
+     "en": "The second window starts at word 8, so it opens with the last four words of the first window (`orders pay a shipping`). Without overlap it would start at word 12 (`fee of 4.90 ...`)."
+    }
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "3. parça: `text` üçüncü pencere olur.",
+    "en": "3rd chunk: `text` becomes the third window."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "Üçüncü parça yazılır.",
+    "en": "The third chunk is printed."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "İlk üç parça bitti; döngü sona erer.",
+    "en": "The first three chunks are done; the loop ends."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "Deneme satırı (dersin parçası değil): `by_article()` ve `by_sentence()` çağrılır.",
+    "en": "Try-it line (not part of the lesson): `by_article()` and `by_sentence()` are called."
+   },
+   "why": {
+    "tr": "Bu son satırlar aynı fonksiyonlarla öteki iki parçalama yolunu denemek için eklendi.",
+    "en": "These last lines were added to try the other two chunking ways with the same functions."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`by_article` her makaleyi başlığıyla birlikte tek parça yapar.",
+    "en": "`by_article` makes every article, with its title, one chunk."
+   }
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "what": {
+    "tr": "`return` 1 parçalık liste verir: elimizdeki tek makale.",
+    "en": "`return` hands back a list with 1 chunk: the only article we have."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`by_sentence` makale metnini her noktadan sonraki boşlukta keser.",
+    "en": "`by_sentence` cuts the article text at the space after each full stop."
+   },
+   "why": {
+    "tr": "`(?<=\\.) ` kalıbı \"önünde nokta olan boşluk\" demek: noktayı cümlede bırakır, boşluğu keser.",
+    "en": "The pattern `(?<=\\.) ` means \"a space with a full stop in front of it\": it keeps the full stop in the sentence and cuts at the space."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "`return` 6 cümlelik liste verir; ekrana `1 6` yazılır.",
+    "en": "`return` hands back a list of 6 sentences; the screen shows `1 6`."
+   },
+   "why": {
+    "tr": "Aynı metin makale olarak 1 parça, cümle olarak 6 parça: parçalama yolu, aranacak birimin boyutunu belirler.",
+    "en": "The same text is 1 chunk as an article and 6 chunks as sentences: the chunking way decides the size of the unit that is searched."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "1 6",
+     "1 1",
+     "6 1"
+    ],
+    "q": {
+     "tr": "`print` ekrana ne yazar? (Elimizde tek makale var, 6 cümlesi var.)",
+     "en": "What does `print` show? (We have one article, with 6 sentences.)"
+    },
+    "explain": {
+     "tr": "Önce makale sayısı, sonra cümle sayısı yazılır: tek makale bir parça, ama altı cümle altı parça eder.",
+     "en": "The article count comes first, then the sentence count: one article is one chunk, but six sentences are six chunks."
+    }
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "Deneme satırı: ikinci cümle (`[1]`) alınır.",
+    "en": "Try-it line: the second sentence (`[1]`) is taken."
+   },
+   "why": {
+    "tr": "Sayma 0'dan başlar: `[0]` ilk, `[1]` ikinci cümle.",
+    "en": "Counting starts at 0: `[0]` is the first sentence and `[1]` is the second."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`by_sentence()` yeniden çalışır.",
+    "en": "`by_sentence()` runs again."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "`return` 6 cümlelik listeyi geri verir; ekrana ikinci cümle yazılır: `Smaller orders pay a shipping fee of 4.90 euros.`",
+    "en": "`return` hands back the list of 6 sentences; the screen shows the second sentence: `Smaller orders pay a shipping fee of 4.90 euros.`"
+   },
+   "why": {
+    "tr": "Cümle parçası kısa ve net; ama \"Smaller orders\" tek başına hangi kuralı anlattığını söylemiyor. Bu yüzden başlık eklemek ya da örtüşme kullanmak işe yarıyor.",
+    "en": "A sentence chunk is short and clear, but \"Smaller orders\" alone does not say which rule it describes. That is why adding the title or using overlap helps."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      },
+      "d": {
+       "r": "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+       "t": "dict",
+       "items": [
+        "'id': 'shipping'",
+        "'title': 'Shipping costs and delivery times'",
+        "'text': 'Orders over 50 euros ship for free. Smaller orders pay a s…"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      },
+      "d": {
+       "r": "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+       "t": "dict",
+       "items": [
+        "'id': 'shipping'",
+        "'title': 'Shipping costs and delivery times'",
+        "'text': 'Orders over 50 euros ship for free. Smaller orders pay a s…"
+       ],
+       "ref": 3
+      },
+      "words": {
+       "r": "['Orders', 'over', '50', 'euros', 'ship', 'for', 'free.', '…",
+       "t": "list",
+       "items": [
+        "'Orders'",
+        "'over'",
+        "'50'",
+        "'euros'",
+        "'ship'",
+        "'for'",
+        "'free.'",
+        "'Smaller'",
+        "'orders'",
+        "'pay'",
+        "'a'",
+        "'shipping'",
+        "…"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      },
+      "d": {
+       "r": "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+       "t": "dict",
+       "items": [
+        "'id': 'shipping'",
+        "'title': 'Shipping costs and delivery times'",
+        "'text': 'Orders over 50 euros ship for free. Smaller orders pay a s…"
+       ],
+       "ref": 3
+      },
+      "words": {
+       "r": "['Orders', 'over', '50', 'euros', 'ship', 'for', 'free.', '…",
+       "t": "list",
+       "items": [
+        "'Orders'",
+        "'over'",
+        "'50'",
+        "'euros'",
+        "'ship'",
+        "'for'",
+        "'free.'",
+        "'Smaller'",
+        "'orders'",
+        "'pay'",
+        "'a'",
+        "'shipping'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "head": {
+       "r": "''",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[]",
+       "t": "list",
+       "items": [],
+       "ref": 2
+      },
+      "d": {
+       "r": "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+       "t": "dict",
+       "items": [
+        "'id': 'shipping'",
+        "'title': 'Shipping costs and delivery times'",
+        "'text': 'Orders over 50 euros ship for free. Smaller orders pay a s…"
+       ],
+       "ref": 3
+      },
+      "words": {
+       "r": "['Orders', 'over', '50', 'euros', 'ship', 'for', 'free.', '…",
+       "t": "list",
+       "items": [
+        "'Orders'",
+        "'over'",
+        "'50'",
+        "'euros'",
+        "'ship'",
+        "'for'",
+        "'free.'",
+        "'Smaller'",
+        "'orders'",
+        "'pay'",
+        "'a'",
+        "'shipping'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "head": {
+       "r": "''",
+       "t": "str"
+      },
+      "i": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[('shipping', 'Orders over 50 euros ship for free. Smaller …",
+       "t": "list",
+       "items": [
+        "('shipping', 'Orders over 50 euros ship for free. Smaller o…"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+       "t": "dict",
+       "items": [
+        "'id': 'shipping'",
+        "'title': 'Shipping costs and delivery times'",
+        "'text': 'Orders over 50 euros ship for free. Smaller orders pay a s…"
+       ],
+       "ref": 3
+      },
+      "words": {
+       "r": "['Orders', 'over', '50', 'euros', 'ship', 'for', 'free.', '…",
+       "t": "list",
+       "items": [
+        "'Orders'",
+        "'over'",
+        "'50'",
+        "'euros'",
+        "'ship'",
+        "'for'",
+        "'free.'",
+        "'Smaller'",
+        "'orders'",
+        "'pay'",
+        "'a'",
+        "'shipping'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "head": {
+       "r": "''",
+       "t": "str"
+      },
+      "i": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[('shipping', 'Orders over 50 euros ship for free. Smaller …",
+       "t": "list",
+       "items": [
+        "('shipping', 'Orders over 50 euros ship for free. Smaller o…"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+       "t": "dict",
+       "items": [
+        "'id': 'shipping'",
+        "'title': 'Shipping costs and delivery times'",
+        "'text': 'Orders over 50 euros ship for free. Smaller orders pay a s…"
+       ],
+       "ref": 3
+      },
+      "words": {
+       "r": "['Orders', 'over', '50', 'euros', 'ship', 'for', 'free.', '…",
+       "t": "list",
+       "items": [
+        "'Orders'",
+        "'over'",
+        "'50'",
+        "'euros'",
+        "'ship'",
+        "'for'",
+        "'free.'",
+        "'Smaller'",
+        "'orders'",
+        "'pay'",
+        "'a'",
+        "'shipping'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "head": {
+       "r": "''",
+       "t": "str"
+      },
+      "i": {
+       "r": "8",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[('shipping', 'Orders over 50 euros ship for free. Smaller …",
+       "t": "list",
+       "items": [
+        "('shipping', 'Orders over 50 euros ship for free. Smaller o…",
+        "('shipping', 'orders pay a shipping fee of 4.90 euros. Stan…"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+       "t": "dict",
+       "items": [
+        "'id': 'shipping'",
+        "'title': 'Shipping costs and delivery times'",
+        "'text': 'Orders over 50 euros ship for free. Smaller orders pay a s…"
+       ],
+       "ref": 3
+      },
+      "words": {
+       "r": "['Orders', 'over', '50', 'euros', 'ship', 'for', 'free.', '…",
+       "t": "list",
+       "items": [
+        "'Orders'",
+        "'over'",
+        "'50'",
+        "'euros'",
+        "'ship'",
+        "'for'",
+        "'free.'",
+        "'Smaller'",
+        "'orders'",
+        "'pay'",
+        "'a'",
+        "'shipping'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "head": {
+       "r": "''",
+       "t": "str"
+      },
+      "i": {
+       "r": "8",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[('shipping', 'Orders over 50 euros ship for free. Smaller …",
+       "t": "list",
+       "items": [
+        "('shipping', 'Orders over 50 euros ship for free. Smaller o…",
+        "('shipping', 'orders pay a shipping fee of 4.90 euros. Stan…"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+       "t": "dict",
+       "items": [
+        "'id': 'shipping'",
+        "'title': 'Shipping costs and delivery times'",
+        "'text': 'Orders over 50 euros ship for free. Smaller orders pay a s…"
+       ],
+       "ref": 3
+      },
+      "words": {
+       "r": "['Orders', 'over', '50', 'euros', 'ship', 'for', 'free.', '…",
+       "t": "list",
+       "items": [
+        "'Orders'",
+        "'over'",
+        "'50'",
+        "'euros'",
+        "'ship'",
+        "'for'",
+        "'free.'",
+        "'Smaller'",
+        "'orders'",
+        "'pay'",
+        "'a'",
+        "'shipping'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "head": {
+       "r": "''",
+       "t": "str"
+      },
+      "i": {
+       "r": "16",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[('shipping', 'Orders over 50 euros ship for free. Smaller …",
+       "t": "list",
+       "items": [
+        "('shipping', 'Orders over 50 euros ship for free. Smaller o…",
+        "('shipping', 'orders pay a shipping fee of 4.90 euros. Stan…",
+        "('shipping', 'Standard delivery takes 3 to 5 working days. …"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+       "t": "dict",
+       "items": [
+        "'id': 'shipping'",
+        "'title': 'Shipping costs and delivery times'",
+        "'text': 'Orders over 50 euros ship for free. Smaller orders pay a s…"
+       ],
+       "ref": 3
+      },
+      "words": {
+       "r": "['Orders', 'over', '50', 'euros', 'ship', 'for', 'free.', '…",
+       "t": "list",
+       "items": [
+        "'Orders'",
+        "'over'",
+        "'50'",
+        "'euros'",
+        "'ship'",
+        "'for'",
+        "'free.'",
+        "'Smaller'",
+        "'orders'",
+        "'pay'",
+        "'a'",
+        "'shipping'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "head": {
+       "r": "''",
+       "t": "str"
+      },
+      "i": {
+       "r": "16",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[('shipping', 'Orders over 50 euros ship for free. Smaller …",
+       "t": "list",
+       "items": [
+        "('shipping', 'Orders over 50 euros ship for free. Smaller o…",
+        "('shipping', 'orders pay a shipping fee of 4.90 euros. Stan…",
+        "('shipping', 'Standard delivery takes 3 to 5 working days. …"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+       "t": "dict",
+       "items": [
+        "'id': 'shipping'",
+        "'title': 'Shipping costs and delivery times'",
+        "'text': 'Orders over 50 euros ship for free. Smaller orders pay a s…"
+       ],
+       "ref": 3
+      },
+      "words": {
+       "r": "['Orders', 'over', '50', 'euros', 'ship', 'for', 'free.', '…",
+       "t": "list",
+       "items": [
+        "'Orders'",
+        "'over'",
+        "'50'",
+        "'euros'",
+        "'ship'",
+        "'for'",
+        "'free.'",
+        "'Smaller'",
+        "'orders'",
+        "'pay'",
+        "'a'",
+        "'shipping'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "head": {
+       "r": "''",
+       "t": "str"
+      },
+      "i": {
+       "r": "24",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[('shipping', 'Orders over 50 euros ship for free. Smaller …",
+       "t": "list",
+       "items": [
+        "('shipping', 'Orders over 50 euros ship for free. Smaller o…",
+        "('shipping', 'orders pay a shipping fee of 4.90 euros. Stan…",
+        "('shipping', 'Standard delivery takes 3 to 5 working days. …",
+        "('shipping', 'Express delivery costs 9.90 euros and arrives…"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+       "t": "dict",
+       "items": [
+        "'id': 'shipping'",
+        "'title': 'Shipping costs and delivery times'",
+        "'text': 'Orders over 50 euros ship for free. Smaller orders pay a s…"
+       ],
+       "ref": 3
+      },
+      "words": {
+       "r": "['Orders', 'over', '50', 'euros', 'ship', 'for', 'free.', '…",
+       "t": "list",
+       "items": [
+        "'Orders'",
+        "'over'",
+        "'50'",
+        "'euros'",
+        "'ship'",
+        "'for'",
+        "'free.'",
+        "'Smaller'",
+        "'orders'",
+        "'pay'",
+        "'a'",
+        "'shipping'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "head": {
+       "r": "''",
+       "t": "str"
+      },
+      "i": {
+       "r": "24",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[('shipping', 'Orders over 50 euros ship for free. Smaller …",
+       "t": "list",
+       "items": [
+        "('shipping', 'Orders over 50 euros ship for free. Smaller o…",
+        "('shipping', 'orders pay a shipping fee of 4.90 euros. Stan…",
+        "('shipping', 'Standard delivery takes 3 to 5 working days. …",
+        "('shipping', 'Express delivery costs 9.90 euros and arrives…"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+       "t": "dict",
+       "items": [
+        "'id': 'shipping'",
+        "'title': 'Shipping costs and delivery times'",
+        "'text': 'Orders over 50 euros ship for free. Smaller orders pay a s…"
+       ],
+       "ref": 3
+      },
+      "words": {
+       "r": "['Orders', 'over', '50', 'euros', 'ship', 'for', 'free.', '…",
+       "t": "list",
+       "items": [
+        "'Orders'",
+        "'over'",
+        "'50'",
+        "'euros'",
+        "'ship'",
+        "'for'",
+        "'free.'",
+        "'Smaller'",
+        "'orders'",
+        "'pay'",
+        "'a'",
+        "'shipping'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "head": {
+       "r": "''",
+       "t": "str"
+      },
+      "i": {
+       "r": "32",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[('shipping', 'Orders over 50 euros ship for free. Smaller …",
+       "t": "list",
+       "items": [
+        "('shipping', 'Orders over 50 euros ship for free. Smaller o…",
+        "('shipping', 'orders pay a shipping fee of 4.90 euros. Stan…",
+        "('shipping', 'Standard delivery takes 3 to 5 working days. …",
+        "('shipping', 'Express delivery costs 9.90 euros and arrives…",
+        "('shipping', 'the next working day if you order before 14:0…"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+       "t": "dict",
+       "items": [
+        "'id': 'shipping'",
+        "'title': 'Shipping costs and delivery times'",
+        "'text': 'Orders over 50 euros ship for free. Smaller orders pay a s…"
+       ],
+       "ref": 3
+      },
+      "words": {
+       "r": "['Orders', 'over', '50', 'euros', 'ship', 'for', 'free.', '…",
+       "t": "list",
+       "items": [
+        "'Orders'",
+        "'over'",
+        "'50'",
+        "'euros'",
+        "'ship'",
+        "'for'",
+        "'free.'",
+        "'Smaller'",
+        "'orders'",
+        "'pay'",
+        "'a'",
+        "'shipping'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "head": {
+       "r": "''",
+       "t": "str"
+      },
+      "i": {
+       "r": "32",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[('shipping', 'Orders over 50 euros ship for free. Smaller …",
+       "t": "list",
+       "items": [
+        "('shipping', 'Orders over 50 euros ship for free. Smaller o…",
+        "('shipping', 'orders pay a shipping fee of 4.90 euros. Stan…",
+        "('shipping', 'Standard delivery takes 3 to 5 working days. …",
+        "('shipping', 'Express delivery costs 9.90 euros and arrives…",
+        "('shipping', 'the next working day if you order before 14:0…"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+       "t": "dict",
+       "items": [
+        "'id': 'shipping'",
+        "'title': 'Shipping costs and delivery times'",
+        "'text': 'Orders over 50 euros ship for free. Smaller orders pay a s…"
+       ],
+       "ref": 3
+      },
+      "words": {
+       "r": "['Orders', 'over', '50', 'euros', 'ship', 'for', 'free.', '…",
+       "t": "list",
+       "items": [
+        "'Orders'",
+        "'over'",
+        "'50'",
+        "'euros'",
+        "'ship'",
+        "'for'",
+        "'free.'",
+        "'Smaller'",
+        "'orders'",
+        "'pay'",
+        "'a'",
+        "'shipping'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "head": {
+       "r": "''",
+       "t": "str"
+      },
+      "i": {
+       "r": "40",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[('shipping', 'Orders over 50 euros ship for free. Smaller …",
+       "t": "list",
+       "items": [
+        "('shipping', 'Orders over 50 euros ship for free. Smaller o…",
+        "('shipping', 'orders pay a shipping fee of 4.90 euros. Stan…",
+        "('shipping', 'Standard delivery takes 3 to 5 working days. …",
+        "('shipping', 'Express delivery costs 9.90 euros and arrives…",
+        "('shipping', 'the next working day if you order before 14:0…",
+        "('shipping', '14:00. We ship to all EU countries, Norway an…"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+       "t": "dict",
+       "items": [
+        "'id': 'shipping'",
+        "'title': 'Shipping costs and delivery times'",
+        "'text': 'Orders over 50 euros ship for free. Smaller orders pay a s…"
+       ],
+       "ref": 3
+      },
+      "words": {
+       "r": "['Orders', 'over', '50', 'euros', 'ship', 'for', 'free.', '…",
+       "t": "list",
+       "items": [
+        "'Orders'",
+        "'over'",
+        "'50'",
+        "'euros'",
+        "'ship'",
+        "'for'",
+        "'free.'",
+        "'Smaller'",
+        "'orders'",
+        "'pay'",
+        "'a'",
+        "'shipping'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "head": {
+       "r": "''",
+       "t": "str"
+      },
+      "i": {
+       "r": "40",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[('shipping', 'Orders over 50 euros ship for free. Smaller …",
+       "t": "list",
+       "items": [
+        "('shipping', 'Orders over 50 euros ship for free. Smaller o…",
+        "('shipping', 'orders pay a shipping fee of 4.90 euros. Stan…",
+        "('shipping', 'Standard delivery takes 3 to 5 working days. …",
+        "('shipping', 'Express delivery costs 9.90 euros and arrives…",
+        "('shipping', 'the next working day if you order before 14:0…",
+        "('shipping', '14:00. We ship to all EU countries, Norway an…"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+       "t": "dict",
+       "items": [
+        "'id': 'shipping'",
+        "'title': 'Shipping costs and delivery times'",
+        "'text': 'Orders over 50 euros ship for free. Smaller orders pay a s…"
+       ],
+       "ref": 3
+      },
+      "words": {
+       "r": "['Orders', 'over', '50', 'euros', 'ship', 'for', 'free.', '…",
+       "t": "list",
+       "items": [
+        "'Orders'",
+        "'over'",
+        "'50'",
+        "'euros'",
+        "'ship'",
+        "'for'",
+        "'free.'",
+        "'Smaller'",
+        "'orders'",
+        "'pay'",
+        "'a'",
+        "'shipping'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "head": {
+       "r": "''",
+       "t": "str"
+      },
+      "i": {
+       "r": "48",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[('shipping', 'Orders over 50 euros ship for free. Smaller …",
+       "t": "list",
+       "items": [
+        "('shipping', 'Orders over 50 euros ship for free. Smaller o…",
+        "('shipping', 'orders pay a shipping fee of 4.90 euros. Stan…",
+        "('shipping', 'Standard delivery takes 3 to 5 working days. …",
+        "('shipping', 'Express delivery costs 9.90 euros and arrives…",
+        "('shipping', 'the next working day if you order before 14:0…",
+        "('shipping', '14:00. We ship to all EU countries, Norway an…",
+        "('shipping', 'and Switzerland. We do not ship outside Europ…"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+       "t": "dict",
+       "items": [
+        "'id': 'shipping'",
+        "'title': 'Shipping costs and delivery times'",
+        "'text': 'Orders over 50 euros ship for free. Smaller orders pay a s…"
+       ],
+       "ref": 3
+      },
+      "words": {
+       "r": "['Orders', 'over', '50', 'euros', 'ship', 'for', 'free.', '…",
+       "t": "list",
+       "items": [
+        "'Orders'",
+        "'over'",
+        "'50'",
+        "'euros'",
+        "'ship'",
+        "'for'",
+        "'free.'",
+        "'Smaller'",
+        "'orders'",
+        "'pay'",
+        "'a'",
+        "'shipping'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "head": {
+       "r": "''",
+       "t": "str"
+      },
+      "i": {
+       "r": "48",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[('shipping', 'Orders over 50 euros ship for free. Smaller …",
+       "t": "list",
+       "items": [
+        "('shipping', 'Orders over 50 euros ship for free. Smaller o…",
+        "('shipping', 'orders pay a shipping fee of 4.90 euros. Stan…",
+        "('shipping', 'Standard delivery takes 3 to 5 working days. …",
+        "('shipping', 'Express delivery costs 9.90 euros and arrives…",
+        "('shipping', 'the next working day if you order before 14:0…",
+        "('shipping', '14:00. We ship to all EU countries, Norway an…",
+        "('shipping', 'and Switzerland. We do not ship outside Europ…"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+       "t": "dict",
+       "items": [
+        "'id': 'shipping'",
+        "'title': 'Shipping costs and delivery times'",
+        "'text': 'Orders over 50 euros ship for free. Smaller orders pay a s…"
+       ],
+       "ref": 3
+      },
+      "words": {
+       "r": "['Orders', 'over', '50', 'euros', 'ship', 'for', 'free.', '…",
+       "t": "list",
+       "items": [
+        "'Orders'",
+        "'over'",
+        "'50'",
+        "'euros'",
+        "'ship'",
+        "'for'",
+        "'free.'",
+        "'Smaller'",
+        "'orders'",
+        "'pay'",
+        "'a'",
+        "'shipping'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "head": {
+       "r": "''",
+       "t": "str"
+      },
+      "i": {
+       "r": "48",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[('shipping', 'Orders over 50 euros ship for free. Smaller …",
+       "t": "list",
+       "items": [
+        "('shipping', 'Orders over 50 euros ship for free. Smaller o…",
+        "('shipping', 'orders pay a shipping fee of 4.90 euros. Stan…",
+        "('shipping', 'Standard delivery takes 3 to 5 working days. …",
+        "('shipping', 'Express delivery costs 9.90 euros and arrives…",
+        "('shipping', 'the next working day if you order before 14:0…",
+        "('shipping', '14:00. We ship to all EU countries, Norway an…",
+        "('shipping', 'and Switzerland. We do not ship outside Europ…"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+       "t": "dict",
+       "items": [
+        "'id': 'shipping'",
+        "'title': 'Shipping costs and delivery times'",
+        "'text': 'Orders over 50 euros ship for free. Smaller orders pay a s…"
+       ],
+       "ref": 3
+      },
+      "words": {
+       "r": "['Orders', 'over', '50', 'euros', 'ship', 'for', 'free.', '…",
+       "t": "list",
+       "items": [
+        "'Orders'",
+        "'over'",
+        "'50'",
+        "'euros'",
+        "'ship'",
+        "'for'",
+        "'free.'",
+        "'Smaller'",
+        "'orders'",
+        "'pay'",
+        "'a'",
+        "'shipping'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "head": {
+       "r": "''",
+       "t": "str"
+      },
+      "i": {
+       "r": "48",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "by_window",
+     "vars": {
+      "size": {
+       "r": "12",
+       "t": "int"
+      },
+      "overlap": {
+       "r": "4",
+       "t": "int"
+      },
+      "title": {
+       "r": "False",
+       "t": "bool"
+      },
+      "chunks": {
+       "r": "[('shipping', 'Orders over 50 euros ship for free. Smaller …",
+       "t": "list",
+       "items": [
+        "('shipping', 'Orders over 50 euros ship for free. Smaller o…",
+        "('shipping', 'orders pay a shipping fee of 4.90 euros. Stan…",
+        "('shipping', 'Standard delivery takes 3 to 5 working days. …",
+        "('shipping', 'Express delivery costs 9.90 euros and arrives…",
+        "('shipping', 'the next working day if you order before 14:0…",
+        "('shipping', '14:00. We ship to all EU countries, Norway an…",
+        "('shipping', 'and Switzerland. We do not ship outside Europ…"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…",
+       "t": "dict",
+       "items": [
+        "'id': 'shipping'",
+        "'title': 'Shipping costs and delivery times'",
+        "'text': 'Orders over 50 euros ship for free. Smaller orders pay a s…"
+       ],
+       "ref": 3
+      },
+      "words": {
+       "r": "['Orders', 'over', '50', 'euros', 'ship', 'for', 'free.', '…",
+       "t": "list",
+       "items": [
+        "'Orders'",
+        "'over'",
+        "'50'",
+        "'euros'",
+        "'ship'",
+        "'for'",
+        "'free.'",
+        "'Smaller'",
+        "'orders'",
+        "'pay'",
+        "'a'",
+        "'shipping'",
+        "…"
+       ],
+       "ref": 4
+      },
+      "head": {
+       "r": "''",
+       "t": "str"
+      },
+      "i": {
+       "r": "48",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "kind": "return",
+   "value": "[('shipping', 'Orders over 50 euros ship for free. Smaller …",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      },
+      "_": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "text": {
+       "r": "'Orders over 50 euros ship for free. Smaller orders pay a s…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      },
+      "_": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "text": {
+       "r": "'Orders over 50 euros ship for free. Smaller orders pay a s…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "Orders over 50 euros ship for free. Smaller orders pay a shipping\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      },
+      "_": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "text": {
+       "r": "'orders pay a shipping fee of 4.90 euros. Standard delivery…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "Orders over 50 euros ship for free. Smaller orders pay a shipping\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      },
+      "_": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "text": {
+       "r": "'orders pay a shipping fee of 4.90 euros. Standard delivery…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "Orders over 50 euros ship for free. Smaller orders pay a shipping\norders pay a shipping fee of 4.90 euros. Standard delivery takes 3\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      },
+      "_": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "text": {
+       "r": "'Standard delivery takes 3 to 5 working days. Express deliv…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "Orders over 50 euros ship for free. Smaller orders pay a shipping\norders pay a shipping fee of 4.90 euros. Standard delivery takes 3\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      },
+      "_": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "text": {
+       "r": "'Standard delivery takes 3 to 5 working days. Express deliv…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "Orders over 50 euros ship for free. Smaller orders pay a shipping\norders pay a shipping fee of 4.90 euros. Standard delivery takes 3\nStandard delivery takes 3 to 5 working days. Express delivery costs 9.90\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      },
+      "_": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "text": {
+       "r": "'Standard delivery takes 3 to 5 working days. Express deliv…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "Orders over 50 euros ship for free. Smaller orders pay a shipping\norders pay a shipping fee of 4.90 euros. Standard delivery takes 3\nStandard delivery takes 3 to 5 working days. Express delivery costs 9.90\n"
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      },
+      "_": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "text": {
+       "r": "'Standard delivery takes 3 to 5 working days. Express deliv…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "by_article",
+     "vars": {}
+    }
+   ],
+   "out": "Orders over 50 euros ship for free. Smaller orders pay a shipping\norders pay a shipping fee of 4.90 euros. Standard delivery takes 3\nStandard delivery takes 3 to 5 working days. Express delivery costs 9.90\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      },
+      "_": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "text": {
+       "r": "'Standard delivery takes 3 to 5 working days. Express deliv…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "by_article",
+     "vars": {}
+    }
+   ],
+   "out": "Orders over 50 euros ship for free. Smaller orders pay a shipping\norders pay a shipping fee of 4.90 euros. Standard delivery takes 3\nStandard delivery takes 3 to 5 working days. Express delivery costs 9.90\n"
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "value": "[('shipping', 'Shipping costs and delivery times. Orders ov…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      },
+      "_": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "text": {
+       "r": "'Standard delivery takes 3 to 5 working days. Express deliv…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "by_sentence",
+     "vars": {}
+    }
+   ],
+   "out": "Orders over 50 euros ship for free. Smaller orders pay a shipping\norders pay a shipping fee of 4.90 euros. Standard delivery takes 3\nStandard delivery takes 3 to 5 working days. Express delivery costs 9.90\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      },
+      "_": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "text": {
+       "r": "'Standard delivery takes 3 to 5 working days. Express deliv…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "by_sentence",
+     "vars": {}
+    }
+   ],
+   "out": "Orders over 50 euros ship for free. Smaller orders pay a shipping\norders pay a shipping fee of 4.90 euros. Standard delivery takes 3\nStandard delivery takes 3 to 5 working days. Express delivery costs 9.90\n"
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "[('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      },
+      "_": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "text": {
+       "r": "'Standard delivery takes 3 to 5 working days. Express deliv…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "Orders over 50 euros ship for free. Smaller orders pay a shipping\norders pay a shipping fee of 4.90 euros. Standard delivery takes 3\nStandard delivery takes 3 to 5 working days. Express delivery costs 9.90\n1 6\n"
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      },
+      "_": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "text": {
+       "r": "'Standard delivery takes 3 to 5 working days. Express deliv…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "by_sentence",
+     "vars": {}
+    }
+   ],
+   "out": "Orders over 50 euros ship for free. Smaller orders pay a shipping\norders pay a shipping fee of 4.90 euros. Standard delivery takes 3\nStandard delivery takes 3 to 5 working days. Express delivery costs 9.90\n1 6\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      },
+      "_": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "text": {
+       "r": "'Standard delivery takes 3 to 5 working days. Express deliv…",
+       "t": "str"
+      }
+     }
+    },
+    {
+     "func": "by_sentence",
+     "vars": {}
+    }
+   ],
+   "out": "Orders over 50 euros ship for free. Smaller orders pay a shipping\norders pay a shipping fee of 4.90 euros. Standard delivery takes 3\nStandard delivery takes 3 to 5 working days. Express delivery costs 9.90\n1 6\n"
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "[('shipping', 'Orders over 50 euros ship for free.'), ('shi…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DOCS": {
+       "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+       "t": "list",
+       "items": [
+        "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+       ],
+       "ref": 1
+      },
+      "by_article": {
+       "r": "by_article",
+       "t": "function"
+      },
+      "by_sentence": {
+       "r": "by_sentence",
+       "t": "function"
+      },
+      "by_window": {
+       "r": "by_window",
+       "t": "function"
+      },
+      "_": {
+       "r": "'shipping'",
+       "t": "str"
+      },
+      "text": {
+       "r": "'Standard delivery takes 3 to 5 working days. Express deliv…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "Orders over 50 euros ship for free. Smaller orders pay a shipping\norders pay a shipping fee of 4.90 euros. Standard delivery takes 3\nStandard delivery takes 3 to 5 working days. Express delivery costs 9.90\n1 6\nSmaller orders pay a shipping fee of 4.90 euros.\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "DOCS": {
+     "r": "[{'id': 'shipping', 'title': 'Shipping costs and delivery t…",
+     "t": "list",
+     "items": [
+      "{'id': 'shipping', 'title': 'Shipping costs and delivery ti…"
+     ],
+     "ref": 1
+    }
+   }
+  }
+ ]
+}

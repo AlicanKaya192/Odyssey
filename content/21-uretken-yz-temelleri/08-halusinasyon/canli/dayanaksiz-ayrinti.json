@@ -1,0 +1,5135 @@
+{
+ "code": [
+  "import re",
+  "",
+  "POLICY = (\"Orders over 50 euros ship for free. Standard delivery takes \"",
+  "          \"3 to 5 working days. Returns are accepted within 30 days of \"",
+  "          \"delivery. Refunds are paid to the original card within 7 days. \"",
+  "          \"Customer service is open Monday to Friday, 9:00 to 17:00.\")",
+  "",
+  "EXAMPLES = [",
+  "    (\"Shipping is free for orders over 50 euros.\", True),",
+  "    (\"Standard delivery takes 3 to 5 working days.\", True),",
+  "    (\"Standard delivery takes 1 to 2 working days.\", False),",
+  "    (\"Yes, within 30 days of delivery.\", True),",
+  "    (\"Yes, within 60 days of delivery.\", False),",
+  "    (\"The refund is paid to your original card within 7 days.\", True),",
+  "    (\"The refund is paid as store credit within 7 days.\", False),",
+  "    (\"Monday to Friday, from 9:00 to 17:00.\", True),",
+  "    (\"Every day from 9:00 to 17:00, including Sunday.\", False),",
+  "    (\"Yes, we ship to Canada in 10 days.\", False),",
+  "    (\"Yes, if your order is over 50 euros.\", True),",
+  "    (\"The policy does not say; please ask customer service.\", True),",
+  "]",
+  "DETAIL = re.compile(r\"\\d+(?::\\d+)?|[A-Z][a-z]+\")",
+  "",
+  "",
+  "def details(text):",
+  "    found = DETAIL.findall(text)",
+  "    first = text.split()[0].strip(\",.\")",
+  "    return [d for d in found if d != first]",
+  "",
+  "",
+  "def unsupported(answer, source):",
+  "    known = set(DETAIL.findall(source))",
+  "    return [d for d in details(answer) if d not in known]",
+  "",
+  "",
+  "for answer, faithful in EXAMPLES[:3] + EXAMPLES[8:10]:",
+  "    print(faithful, unsupported(answer, POLICY))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`re` modülü içe aktarılır.",
+    "en": "The `re` module is imported."
+   },
+   "why": {
+    "tr": "`re`, metinde bir kalıp (desen) arayan yerleşik araçtır. Cevaplardaki sayıları ve adları bununla bulacağız.",
+    "en": "`re` is a built-in tool that looks for a pattern in text. We will use it to find the numbers and names in answers."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`POLICY` mağazanın politikasını tutar: kargo, teslimat, iade ve müşteri hizmeti saatleri.",
+    "en": "`POLICY` holds the store's policy: shipping, delivery, returns and customer service hours."
+   },
+   "why": {
+    "tr": "Bu metin kaynak: cevabın doğru sayılması için ayrıntılarının burada geçmesi gerekir.",
+    "en": "This text is the source: for an answer to count as faithful, its details must appear here."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`EXAMPLES`, on iki örnek cevap tutar; her biri (cevap, sadık mı) çifti.",
+    "en": "`EXAMPLES` holds twelve sample answers; each is an (answer, faithful) pair."
+   },
+   "why": {
+    "tr": "`True` cevabın politikaya sadık olduğunu, `False` uydurma bir ayrıntı içerdiğini söyler. Bunları elle yazdık, o yüzden doğrusunu biliyoruz.",
+    "en": "`True` says the answer is faithful to the policy and `False` says it contains an invented detail. We wrote them by hand, so we know the truth."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`DETAIL`, aranacak kalıbı tutar: bir sayı (saat dahil, örneğin `9:00`) ya da büyük harfle başlayan bir kelime.",
+    "en": "`DETAIL` holds the pattern to look for: a number (a time such as `9:00` counts too) or a word that starts with a capital letter."
+   },
+   "why": {
+    "tr": "Uydurma çoğunlukla sayıda, saatte ya da özel adda (ülke, gün) görünür; bu yüzden denetçi yalnızca bu üç şeye bakıyor.",
+    "en": "Invented details mostly show up in a number, a time or a proper name (a country, a day), so the checker looks only at these."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`details` fonksiyonu tanımlanır; cevaptaki sayıları ve adları toplayacak.",
+    "en": "The function `details` is defined; it will collect the numbers and names in an answer."
+   },
+   "why": {
+    "tr": "Cümlenin ilk kelimesi her zaman büyük harfle başlar; o yüzden atlanır, yoksa her cevapta bir ad sanılırdı.",
+    "en": "The first word of a sentence always starts with a capital, so it is skipped; otherwise every answer would seem to contain a name."
+   }
+  },
+  {
+   "line": 31,
+   "what": {
+    "tr": "`unsupported` fonksiyonu tanımlanır; cevaptaki, kaynakta bulunmayan ayrıntıları verecek.",
+    "en": "The function `unsupported` is defined; it will return the details of an answer that are missing from the source."
+   },
+   "why": {
+    "tr": "Boş liste \"her ayrıntı kaynakta var\" demek; dolu liste uydurma şüphesidir.",
+    "en": "An empty list means \"every detail is in the source\"; a non-empty list means a suspected invention."
+   }
+  },
+  {
+   "line": 36,
+   "what": {
+    "tr": "1. tur: `answer` `'Shipping is free for orders over 50 euros.'`, `faithful` `True` olur.",
+    "en": "1st pass: `answer` is `'Shipping is free for orders over 50 euros.'` and `faithful` is `True`."
+   },
+   "why": {
+    "tr": "Her örnek bir (cevap, sadık mı) çiftidir; `for` çifti iki adda karşılar.",
+    "en": "Each example is an (answer, faithful) pair; `for` receives the pair in two names."
+   }
+  },
+  {
+   "line": 37,
+   "what": {
+    "tr": "`print` için `unsupported(answer, POLICY)` çağrılır: Python fonksiyonun içine girer.",
+    "en": "For the `print`, `unsupported(answer, POLICY)` is called: Python goes inside the function."
+   },
+   "why": {
+    "tr": "Cevap ve kaynak metin fonksiyona girer; `source` politika olur.",
+    "en": "The answer and the source text go in; `source` becomes the policy."
+   }
+  },
+  {
+   "line": 32,
+   "what": {
+    "tr": "`known` politikadaki bütün ayrıntıları tutar (sayılar, saatler, büyük harfli kelimeler).",
+    "en": "`known` holds all the details of the policy (numbers, times, capitalised words)."
+   },
+   "why": {
+    "tr": "`set` yinelenenleri atar ve \"var mı?\" sorusunu hızlı cevaplar.",
+    "en": "A `set` drops repeats and answers \"is it there?\" quickly."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     31,
+     32,
+     25
+    ],
+    "q": {
+     "tr": "`unsupported(answer, POLICY)` çağrıldı. Python şimdi hangi satırı çalıştırır?",
+     "en": "`unsupported(answer, POLICY)` was called. Which line does Python run now?"
+    },
+    "explain": {
+     "tr": "Çağrı Python'u fonksiyonun ilk satırına, 32. satıra götürür. 31. satır yalnızca tanımdı; 25. satır başka bir fonksiyonun tanımı.",
+     "en": "A call takes Python to the first line of the function, line 32. Line 31 was only the definition and line 25 defines another function."
+    }
+   }
+  },
+  {
+   "line": 33,
+   "what": {
+    "tr": "Önce `details(answer)` çağrılır: Python bu sefer cevaptaki ayrıntıları toplamaya gider.",
+    "en": "First `details(answer)` is called: this time Python goes to collect the details in the answer."
+   },
+   "why": {
+    "tr": "Satırdaki iç içe çağrı önce çözülür: `unsupported`, `details`'in sonucunu bekler.",
+    "en": "The nested call on the line is resolved first: `unsupported` waits for the result of `details`."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "`found` cevaptaki bütün eşleşmeleri tutar: `['Shipping', '50']`.",
+    "en": "`found` holds all the matches in the answer: `['Shipping', '50']`."
+   },
+   "why": {
+    "tr": "`findall` kalıba uyan her parçayı listeler; cümlenin ilk kelimesi de büyük harfle başladığı için listede.",
+    "en": "`findall` lists every piece that fits the pattern; the first word of the sentence is in the list too because it starts with a capital."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "`first` cümlenin ilk kelimesi olur: `'Shipping'`.",
+    "en": "`first` becomes the first word of the sentence: `'Shipping'`."
+   },
+   "why": {
+    "tr": "`strip(\",.\")` kelimenin başındaki ya da sonundaki virgül ve noktayı atar.",
+    "en": "`strip(\",.\")` removes a comma or full stop at the start or end of the word."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "Liste kavraması çalışır: `found`'daki elemanlardan `first`'e eşit olmayanlar kalır.",
+    "en": "The list comprehension runs: of the items in `found`, those that are not equal to `first` are kept."
+   },
+   "why": {
+    "tr": "Kavrama, bir listeyi süzüp yeni liste kurmanın kısa yoludur; ayrıca adım sayılmaz.",
+    "en": "A comprehension is a short way to filter a list into a new one; it does not count as separate steps."
+   }
+  },
+  {
+   "line": 28,
+   "kind": "return",
+   "what": {
+    "tr": "`details` `['50']` geri verir: cümle başı kelime çıkarılmış ayrıntılar.",
+    "en": "`details` hands back `['50']`: the details without the first word of the sentence."
+   }
+  },
+  {
+   "line": 33,
+   "what": {
+    "tr": "Şimdi `unsupported` içinde bu ayrıntılardan `known`'da olmayanlar süzülür.",
+    "en": "Now, inside `unsupported`, the details that are not in `known` are filtered out."
+   },
+   "why": {
+    "tr": "`d not in known` kaynakta bulunmayan ayrıntıyı seçer.",
+    "en": "`d not in known` selects a detail that is missing from the source."
+   }
+  },
+  {
+   "line": 33,
+   "kind": "return",
+   "what": {
+    "tr": "`unsupported` `[]` geri verir; ekrana `True []` yazılır.",
+    "en": "`unsupported` hands back `[]`; the screen shows `True []`."
+   },
+   "why": {
+    "tr": "`50` kaynakta var; ayrıntı desteklendi, liste boş.",
+    "en": "`50` is in the source; the detail is supported and the list is empty."
+   }
+  },
+  {
+   "line": 36,
+   "what": {
+    "tr": "2. tur: `answer` `'Standard delivery takes 3 to 5 working days.'`, `faithful` `True` olur.",
+    "en": "2nd pass: `answer` is `'Standard delivery takes 3 to 5 working days.'` and `faithful` is `True`."
+   }
+  },
+  {
+   "line": 37,
+   "what": {
+    "tr": "`print` için `unsupported(answer, POLICY)` çağrılır: Python fonksiyonun içine girer.",
+    "en": "For the `print`, `unsupported(answer, POLICY)` is called: Python goes inside the function."
+   }
+  },
+  {
+   "line": 32,
+   "what": {
+    "tr": "`known` politikadaki bütün ayrıntıları tutar (sayılar, saatler, büyük harfli kelimeler).",
+    "en": "`known` holds all the details of the policy (numbers, times, capitalised words)."
+   }
+  },
+  {
+   "line": 33,
+   "what": {
+    "tr": "Önce `details(answer)` çağrılır: Python bu sefer cevaptaki ayrıntıları toplamaya gider.",
+    "en": "First `details(answer)` is called: this time Python goes to collect the details in the answer."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "`found` cevaptaki bütün eşleşmeleri tutar: `['Standard', '3', '5']`.",
+    "en": "`found` holds all the matches in the answer: `['Standard', '3', '5']`."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "`first` cümlenin ilk kelimesi olur: `'Standard'`.",
+    "en": "`first` becomes the first word of the sentence: `'Standard'`."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "Liste kavraması çalışır: `found`'daki elemanlardan `first`'e eşit olmayanlar kalır.",
+    "en": "The list comprehension runs: of the items in `found`, those that are not equal to `first` are kept."
+   }
+  },
+  {
+   "line": 28,
+   "kind": "return",
+   "what": {
+    "tr": "`details` `['3', '5']` geri verir: cümle başı kelime çıkarılmış ayrıntılar.",
+    "en": "`details` hands back `['3', '5']`: the details without the first word of the sentence."
+   }
+  },
+  {
+   "line": 33,
+   "what": {
+    "tr": "Şimdi `unsupported` içinde bu ayrıntılardan `known`'da olmayanlar süzülür.",
+    "en": "Now, inside `unsupported`, the details that are not in `known` are filtered out."
+   }
+  },
+  {
+   "line": 33,
+   "kind": "return",
+   "what": {
+    "tr": "`unsupported` `[]` geri verir; ekrana `True []` yazılır.",
+    "en": "`unsupported` hands back `[]`; the screen shows `True []`."
+   },
+   "why": {
+    "tr": "`3` ve `5` kaynakta var; liste boş.",
+    "en": "`3` and `5` are in the source; the list is empty."
+   }
+  },
+  {
+   "line": 36,
+   "what": {
+    "tr": "3. tur: `answer` `'Standard delivery takes 1 to 2 working days.'`, `faithful` `False` olur.",
+    "en": "3rd pass: `answer` is `'Standard delivery takes 1 to 2 working days.'` and `faithful` is `False`."
+   }
+  },
+  {
+   "line": 37,
+   "what": {
+    "tr": "`print` için `unsupported(answer, POLICY)` çağrılır: Python fonksiyonun içine girer.",
+    "en": "For the `print`, `unsupported(answer, POLICY)` is called: Python goes inside the function."
+   }
+  },
+  {
+   "line": 32,
+   "what": {
+    "tr": "`known` politikadaki bütün ayrıntıları tutar (sayılar, saatler, büyük harfli kelimeler).",
+    "en": "`known` holds all the details of the policy (numbers, times, capitalised words)."
+   }
+  },
+  {
+   "line": 33,
+   "what": {
+    "tr": "Önce `details(answer)` çağrılır: Python bu sefer cevaptaki ayrıntıları toplamaya gider.",
+    "en": "First `details(answer)` is called: this time Python goes to collect the details in the answer."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "`found` cevaptaki bütün eşleşmeleri tutar: `['Standard', '1', '2']`.",
+    "en": "`found` holds all the matches in the answer: `['Standard', '1', '2']`."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "`first` cümlenin ilk kelimesi olur: `'Standard'`.",
+    "en": "`first` becomes the first word of the sentence: `'Standard'`."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "Liste kavraması çalışır: `found`'daki elemanlardan `first`'e eşit olmayanlar kalır.",
+    "en": "The list comprehension runs: of the items in `found`, those that are not equal to `first` are kept."
+   }
+  },
+  {
+   "line": 28,
+   "kind": "return",
+   "what": {
+    "tr": "`details` `['1', '2']` geri verir: cümle başı kelime çıkarılmış ayrıntılar.",
+    "en": "`details` hands back `['1', '2']`: the details without the first word of the sentence."
+   }
+  },
+  {
+   "line": 33,
+   "what": {
+    "tr": "Şimdi `unsupported` içinde bu ayrıntılardan `known`'da olmayanlar süzülür.",
+    "en": "Now, inside `unsupported`, the details that are not in `known` are filtered out."
+   }
+  },
+  {
+   "line": 33,
+   "kind": "return",
+   "what": {
+    "tr": "`unsupported` `['1', '2']` geri verir; ekrana `False ['1', '2']` yazılır.",
+    "en": "`unsupported` hands back `['1', '2']`; the screen shows `False ['1', '2']`."
+   },
+   "why": {
+    "tr": "`1` ve `2` kaynakta yok: uydurma süre yakalandı. Politika 3 ile 5 gün diyor.",
+    "en": "`1` and `2` are not in the source: the invented time is caught. The policy says 3 to 5 days."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "False ['1', '2']",
+     "True []",
+     "False []"
+    ],
+    "q": {
+     "tr": "Bu `print` ekrana ne yazar?",
+     "en": "What does this `print` show?"
+    },
+    "explain": {
+     "tr": "Cevaptaki `1` ve `2` politikada yok (politika 3 ile 5 gün diyor), bu yüzden liste dolu ve `faithful` `False`. Boş liste olsaydı `True []` görürdük.",
+     "en": "The `1` and `2` in the answer are not in the policy (it says 3 to 5 days), so the list is not empty and `faithful` is `False`. With an empty list we would see `True []`."
+    }
+   }
+  },
+  {
+   "line": 36,
+   "what": {
+    "tr": "4. tur: `answer` `'Every day from 9:00 to 17:00, including Sunday.'`, `faithful` `False` olur.",
+    "en": "4th pass: `answer` is `'Every day from 9:00 to 17:00, including Sunday.'` and `faithful` is `False`."
+   }
+  },
+  {
+   "line": 37,
+   "what": {
+    "tr": "`print` için `unsupported(answer, POLICY)` çağrılır: Python fonksiyonun içine girer.",
+    "en": "For the `print`, `unsupported(answer, POLICY)` is called: Python goes inside the function."
+   }
+  },
+  {
+   "line": 32,
+   "what": {
+    "tr": "`known` politikadaki bütün ayrıntıları tutar (sayılar, saatler, büyük harfli kelimeler).",
+    "en": "`known` holds all the details of the policy (numbers, times, capitalised words)."
+   }
+  },
+  {
+   "line": 33,
+   "what": {
+    "tr": "Önce `details(answer)` çağrılır: Python bu sefer cevaptaki ayrıntıları toplamaya gider.",
+    "en": "First `details(answer)` is called: this time Python goes to collect the details in the answer."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "`found` cevaptaki bütün eşleşmeleri tutar: `['Every', '9:00', '17:00', 'Sunday']`.",
+    "en": "`found` holds all the matches in the answer: `['Every', '9:00', '17:00', 'Sunday']`."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "`first` cümlenin ilk kelimesi olur: `'Every'`.",
+    "en": "`first` becomes the first word of the sentence: `'Every'`."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "Liste kavraması çalışır: `found`'daki elemanlardan `first`'e eşit olmayanlar kalır.",
+    "en": "The list comprehension runs: of the items in `found`, those that are not equal to `first` are kept."
+   }
+  },
+  {
+   "line": 28,
+   "kind": "return",
+   "what": {
+    "tr": "`details` `['9:00', '17:00', 'Sunday']` geri verir: cümle başı kelime çıkarılmış ayrıntılar.",
+    "en": "`details` hands back `['9:00', '17:00', 'Sunday']`: the details without the first word of the sentence."
+   }
+  },
+  {
+   "line": 33,
+   "what": {
+    "tr": "Şimdi `unsupported` içinde bu ayrıntılardan `known`'da olmayanlar süzülür.",
+    "en": "Now, inside `unsupported`, the details that are not in `known` are filtered out."
+   }
+  },
+  {
+   "line": 33,
+   "kind": "return",
+   "what": {
+    "tr": "`unsupported` `['Sunday']` geri verir; ekrana `False ['Sunday']` yazılır.",
+    "en": "`unsupported` hands back `['Sunday']`; the screen shows `False ['Sunday']`."
+   },
+   "why": {
+    "tr": "`9:00` ve `17:00` kaynakta var; `Sunday` yok. Politika hafta sonunu anmıyor, uydurma gün yakalandı.",
+    "en": "`9:00` and `17:00` are in the source; `Sunday` is not. The policy says nothing about the weekend, so the invented day is caught."
+   }
+  },
+  {
+   "line": 36,
+   "what": {
+    "tr": "5. tur: `answer` `'Yes, we ship to Canada in 10 days.'`, `faithful` `False` olur.",
+    "en": "5th pass: `answer` is `'Yes, we ship to Canada in 10 days.'` and `faithful` is `False`."
+   }
+  },
+  {
+   "line": 37,
+   "what": {
+    "tr": "`print` için `unsupported(answer, POLICY)` çağrılır: Python fonksiyonun içine girer.",
+    "en": "For the `print`, `unsupported(answer, POLICY)` is called: Python goes inside the function."
+   }
+  },
+  {
+   "line": 32,
+   "what": {
+    "tr": "`known` politikadaki bütün ayrıntıları tutar (sayılar, saatler, büyük harfli kelimeler).",
+    "en": "`known` holds all the details of the policy (numbers, times, capitalised words)."
+   }
+  },
+  {
+   "line": 33,
+   "what": {
+    "tr": "Önce `details(answer)` çağrılır: Python bu sefer cevaptaki ayrıntıları toplamaya gider.",
+    "en": "First `details(answer)` is called: this time Python goes to collect the details in the answer."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "`found` cevaptaki bütün eşleşmeleri tutar: `['Yes', 'Canada', '10']`.",
+    "en": "`found` holds all the matches in the answer: `['Yes', 'Canada', '10']`."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "`first` cümlenin ilk kelimesi olur: `'Yes'`.",
+    "en": "`first` becomes the first word of the sentence: `'Yes'`."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "Liste kavraması çalışır: `found`'daki elemanlardan `first`'e eşit olmayanlar kalır.",
+    "en": "The list comprehension runs: of the items in `found`, those that are not equal to `first` are kept."
+   }
+  },
+  {
+   "line": 28,
+   "kind": "return",
+   "what": {
+    "tr": "`details` `['Canada', '10']` geri verir: cümle başı kelime çıkarılmış ayrıntılar.",
+    "en": "`details` hands back `['Canada', '10']`: the details without the first word of the sentence."
+   }
+  },
+  {
+   "line": 33,
+   "what": {
+    "tr": "Şimdi `unsupported` içinde bu ayrıntılardan `known`'da olmayanlar süzülür.",
+    "en": "Now, inside `unsupported`, the details that are not in `known` are filtered out."
+   }
+  },
+  {
+   "line": 33,
+   "kind": "return",
+   "what": {
+    "tr": "`unsupported` `['Canada', '10']` geri verir; ekrana `False ['Canada', '10']` yazılır.",
+    "en": "`unsupported` hands back `['Canada', '10']`; the screen shows `False ['Canada', '10']`."
+   },
+   "why": {
+    "tr": "`Canada` ve `10` kaynakta yok: uydurma ülke ve süre yakalandı.",
+    "en": "`Canada` and `10` are not in the source: the invented country and time are caught."
+   }
+  },
+  {
+   "line": 36,
+   "what": {
+    "tr": "Listede örnek kalmadı; döngü biter.",
+    "en": "No example is left in the list, so the loop ends."
+   },
+   "why": {
+    "tr": "Beş örnekte uydurma ayrıntılar (`1`, `2`, `Sunday`, `Canada`, `10`) yakalandı; sadık cevapların listesi boş kaldı. Her uydurma yakalanmayabilir; sınırı sonraki bölümde ölçüyoruz.",
+    "en": "In the five examples the invented details (`1`, `2`, `Sunday`, `Canada`, `10`) were caught and the lists for the faithful answers stayed empty. Not every invention will be caught; the lesson measures the limit next."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 31,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 36,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "True",
+       "t": "bool"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 37,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "True",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 32,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "True",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 33,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "True",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "details",
+     "vars": {
+      "text": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "True",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "details",
+     "vars": {
+      "text": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "found": {
+       "r": "['Shipping', '50']",
+       "t": "list",
+       "items": [
+        "'Shipping'",
+        "'50'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "True",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "details",
+     "vars": {
+      "text": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "found": {
+       "r": "['Shipping', '50']",
+       "t": "list",
+       "items": [
+        "'Shipping'",
+        "'50'"
+       ],
+       "ref": 3
+      },
+      "first": {
+       "r": "'Shipping'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "True",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "details",
+     "vars": {
+      "text": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "found": {
+       "r": "['Shipping', '50']",
+       "t": "list",
+       "items": [
+        "'Shipping'",
+        "'50'"
+       ],
+       "ref": 3
+      },
+      "first": {
+       "r": "'Shipping'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 28,
+   "kind": "return",
+   "value": "['50']",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "True",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "'50'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 33,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "True",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 33,
+   "kind": "return",
+   "value": "[]",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Shipping is free for orders over 50 euros.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "True",
+       "t": "bool"
+      }
+     }
+    }
+   ],
+   "out": "True []\n"
+  },
+  {
+   "line": 36,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "True",
+       "t": "bool"
+      }
+     }
+    }
+   ],
+   "out": "True []\n"
+  },
+  {
+   "line": 37,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "True",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "True []\n"
+  },
+  {
+   "line": 32,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "True",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "True []\n"
+  },
+  {
+   "line": 33,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "True",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "details",
+     "vars": {
+      "text": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "True []\n"
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "True",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "details",
+     "vars": {
+      "text": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "found": {
+       "r": "['Standard', '3', '5']",
+       "t": "list",
+       "items": [
+        "'Standard'",
+        "'3'",
+        "'5'"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": "True []\n"
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "True",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "details",
+     "vars": {
+      "text": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "found": {
+       "r": "['Standard', '3', '5']",
+       "t": "list",
+       "items": [
+        "'Standard'",
+        "'3'",
+        "'5'"
+       ],
+       "ref": 5
+      },
+      "first": {
+       "r": "'Standard'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "True []\n"
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "True",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "details",
+     "vars": {
+      "text": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "found": {
+       "r": "['Standard', '3', '5']",
+       "t": "list",
+       "items": [
+        "'Standard'",
+        "'3'",
+        "'5'"
+       ],
+       "ref": 5
+      },
+      "first": {
+       "r": "'Standard'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "True []\n"
+  },
+  {
+   "line": 28,
+   "kind": "return",
+   "value": "['3', '5']",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "True",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "'3'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "True []\n"
+  },
+  {
+   "line": 33,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "True",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "True []\n"
+  },
+  {
+   "line": 33,
+   "kind": "return",
+   "value": "[]",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Standard delivery takes 3 to 5 working days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "True",
+       "t": "bool"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\n"
+  },
+  {
+   "line": 36,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\n"
+  },
+  {
+   "line": 37,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\n"
+  },
+  {
+   "line": 32,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\n"
+  },
+  {
+   "line": 33,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "details",
+     "vars": {
+      "text": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\n"
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "details",
+     "vars": {
+      "text": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "found": {
+       "r": "['Standard', '1', '2']",
+       "t": "list",
+       "items": [
+        "'Standard'",
+        "'1'",
+        "'2'"
+       ],
+       "ref": 7
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\n"
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "details",
+     "vars": {
+      "text": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "found": {
+       "r": "['Standard', '1', '2']",
+       "t": "list",
+       "items": [
+        "'Standard'",
+        "'1'",
+        "'2'"
+       ],
+       "ref": 7
+      },
+      "first": {
+       "r": "'Standard'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\n"
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "details",
+     "vars": {
+      "text": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "found": {
+       "r": "['Standard', '1', '2']",
+       "t": "list",
+       "items": [
+        "'Standard'",
+        "'1'",
+        "'2'"
+       ],
+       "ref": 7
+      },
+      "first": {
+       "r": "'Standard'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\n"
+  },
+  {
+   "line": 28,
+   "kind": "return",
+   "value": "['1', '2']",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "'1'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\n"
+  },
+  {
+   "line": 33,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\n"
+  },
+  {
+   "line": 33,
+   "kind": "return",
+   "value": "['1', '2']",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Standard delivery takes 1 to 2 working days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\n"
+  },
+  {
+   "line": 36,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\n"
+  },
+  {
+   "line": 37,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\n"
+  },
+  {
+   "line": 32,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\n"
+  },
+  {
+   "line": 33,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "details",
+     "vars": {
+      "text": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\n"
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "details",
+     "vars": {
+      "text": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "found": {
+       "r": "['Every', '9:00', '17:00', 'Sunday']",
+       "t": "list",
+       "items": [
+        "'Every'",
+        "'9:00'",
+        "'17:00'",
+        "'Sunday'"
+       ],
+       "ref": 9
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\n"
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "details",
+     "vars": {
+      "text": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "found": {
+       "r": "['Every', '9:00', '17:00', 'Sunday']",
+       "t": "list",
+       "items": [
+        "'Every'",
+        "'9:00'",
+        "'17:00'",
+        "'Sunday'"
+       ],
+       "ref": 9
+      },
+      "first": {
+       "r": "'Every'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\n"
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "details",
+     "vars": {
+      "text": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "found": {
+       "r": "['Every', '9:00', '17:00', 'Sunday']",
+       "t": "list",
+       "items": [
+        "'Every'",
+        "'9:00'",
+        "'17:00'",
+        "'Sunday'"
+       ],
+       "ref": 9
+      },
+      "first": {
+       "r": "'Every'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\n"
+  },
+  {
+   "line": 28,
+   "kind": "return",
+   "value": "['9:00', '17:00', 'Sunday']",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "'9:00'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\n"
+  },
+  {
+   "line": 33,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\n"
+  },
+  {
+   "line": 33,
+   "kind": "return",
+   "value": "['Sunday']",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Every day from 9:00 to 17:00, including Sunday.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\nFalse ['Sunday']\n"
+  },
+  {
+   "line": 36,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\nFalse ['Sunday']\n"
+  },
+  {
+   "line": 37,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\nFalse ['Sunday']\n"
+  },
+  {
+   "line": 32,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\nFalse ['Sunday']\n"
+  },
+  {
+   "line": 33,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "details",
+     "vars": {
+      "text": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\nFalse ['Sunday']\n"
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "details",
+     "vars": {
+      "text": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "found": {
+       "r": "['Yes', 'Canada', '10']",
+       "t": "list",
+       "items": [
+        "'Yes'",
+        "'Canada'",
+        "'10'"
+       ],
+       "ref": 11
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\nFalse ['Sunday']\n"
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "details",
+     "vars": {
+      "text": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "found": {
+       "r": "['Yes', 'Canada', '10']",
+       "t": "list",
+       "items": [
+        "'Yes'",
+        "'Canada'",
+        "'10'"
+       ],
+       "ref": 11
+      },
+      "first": {
+       "r": "'Yes'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\nFalse ['Sunday']\n"
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "details",
+     "vars": {
+      "text": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "found": {
+       "r": "['Yes', 'Canada', '10']",
+       "t": "list",
+       "items": [
+        "'Yes'",
+        "'Canada'",
+        "'10'"
+       ],
+       "ref": 11
+      },
+      "first": {
+       "r": "'Yes'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\nFalse ['Sunday']\n"
+  },
+  {
+   "line": 28,
+   "kind": "return",
+   "value": "['Canada', '10']",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "d": {
+       "r": "'Canada'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\nFalse ['Sunday']\n"
+  },
+  {
+   "line": 33,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    },
+    {
+     "func": "unsupported",
+     "vars": {
+      "answer": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "source": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "known": {
+       "r": "{'17:00', '3', '30', '5', '50', '7', '9:00', 'Customer', 'F…",
+       "t": "set",
+       "items": [
+        "'17:00'",
+        "'3'",
+        "'30'",
+        "'5'",
+        "'50'",
+        "'7'",
+        "'9:00'",
+        "'Customer'",
+        "'Friday'",
+        "'Monday'",
+        "'Orders'",
+        "'Refunds'",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\nFalse ['Sunday']\n"
+  },
+  {
+   "line": 33,
+   "kind": "return",
+   "value": "['Canada', '10']",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\nFalse ['Sunday']\nFalse ['Canada', '10']\n"
+  },
+  {
+   "line": 36,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "POLICY": {
+       "r": "'Orders over 50 euros ship for free. Standard delivery take…",
+       "t": "str"
+      },
+      "EXAMPLES": {
+       "r": "[('Shipping is free for orders over 50 euros.', True), ('St…",
+       "t": "list",
+       "items": [
+        "('Shipping is free for orders over 50 euros.', True)",
+        "('Standard delivery takes 3 to 5 working days.', True)",
+        "('Standard delivery takes 1 to 2 working days.', False)",
+        "('Yes, within 30 days of delivery.', True)",
+        "('Yes, within 60 days of delivery.', False)",
+        "('The refund is paid to your original card within 7 days.',…",
+        "('The refund is paid as store credit within 7 days.', False)",
+        "('Monday to Friday, from 9:00 to 17:00.', True)",
+        "('Every day from 9:00 to 17:00, including Sunday.', False)",
+        "('Yes, we ship to Canada in 10 days.', False)",
+        "('Yes, if your order is over 50 euros.', True)",
+        "('The policy does not say; please ask customer service.', T…"
+       ],
+       "ref": 1
+      },
+      "DETAIL": {
+       "r": "re.compile('\\\\d+(?::\\\\d+)?|[A-Z][a-z]+')",
+       "t": "Pattern"
+      },
+      "details": {
+       "r": "details",
+       "t": "function"
+      },
+      "unsupported": {
+       "r": "unsupported",
+       "t": "function"
+      },
+      "answer": {
+       "r": "'Yes, we ship to Canada in 10 days.'",
+       "t": "str"
+      },
+      "faithful": {
+       "r": "False",
+       "t": "bool"
+      }
+     }
+    }
+   ],
+   "out": "True []\nTrue []\nFalse ['1', '2']\nFalse ['Sunday']\nFalse ['Canada', '10']\n"
+  }
+ ]
+}

@@ -146,6 +146,10 @@ for answer, faithful in EXAMPLES[:3] + EXAMPLES[8:10]:
     print(faithful, unsupported(answer, POLICY))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: dayanaksiz-ayrinti -->
+
 ```text
 True []
 True []

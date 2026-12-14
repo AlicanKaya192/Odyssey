@@ -1,0 +1,1265 @@
+{
+ "setup": [
+  "from collections import namedtuple",
+  "",
+  "Reply = namedtuple(\"Reply\", [\"input_tokens\", \"output_tokens\"])",
+  "replies = [Reply(35, 15), Reply(66, 8), Reply(92, 5), Reply(113, 17),",
+  "           Reply(147, 16), Reply(183, 14), Reply(211, 17), Reply(241, 5)]",
+  "short_replies = [Reply(35, 15), Reply(66, 8), Reply(74, 5), Reply(64, 17),",
+  "                 Reply(72, 16), Reply(87, 14), Reply(81, 17), Reply(75, 7)]"
+ ],
+ "code": [
+  "PRICE_IN, PRICE_OUT = 0.50, 1.50",
+  "",
+  "",
+  "def cost(replies):",
+  "    tokens_in = sum(r.input_tokens for r in replies)",
+  "    tokens_out = sum(r.output_tokens for r in replies)",
+  "    return (tokens_in * PRICE_IN + tokens_out * PRICE_OUT) / 1_000_000",
+  "",
+  "",
+  "full, short = cost(replies), cost(short_replies)",
+  "print(f\"full history {full:.6f}  trimmed {short:.6f}\")",
+  "print(f\"per 100000 chats: {full * 100_000:.2f} vs {short * 100_000:.2f}\")"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "İki fiyat kurulur: giren token için `0.50`, çıkan token için `1.50` (milyon token başına).",
+    "en": "Two prices are set: `0.50` for input tokens and `1.50` for output tokens (per million tokens)."
+   },
+   "why": {
+    "tr": "Giren token, modele gönderdiğin metindir; çıkan token, modelin yazdığı cevaptır. Çıkan genelde daha pahalı. Bu fiyatlar yalnızca örnek.",
+    "en": "Input tokens are the text you send to the model; output tokens are the answer it writes. Output usually costs more. These prices are only an example."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`cost` fonksiyonu tanımlanır; içi henüz çalışmaz.",
+    "en": "The function `cost` is defined; its body does not run yet."
+   },
+   "why": {
+    "tr": "Fonksiyon, bir sohbetteki bütün çağrıların bedelini hesaplayacak.",
+    "en": "The function will work out the price of all the calls in a chat."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "İlk `cost(replies)` çağrılır: tam geçmişle yapılan sohbetin sekiz cevabı fonksiyona girer.",
+    "en": "The first `cost(replies)` is called: the eight replies of the chat that kept the full history go in."
+   },
+   "why": {
+    "tr": "`replies` ve `short_replies` bu derste önce yapılan iki sohbetin sonucudur: her cevap için giren ve çıkan token sayısı hazır duruyor.",
+    "en": "`replies` and `short_replies` are the results of the two chats made earlier in this lesson: the input and output token counts of every reply are ready."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`tokens_in` bütün çağrıların giren token'larını toplar: `1088`.",
+    "en": "`tokens_in` adds up the input tokens of all the calls: `1088`."
+   },
+   "why": {
+    "tr": "Geçmiş her seferinde yeniden gönderildiği için bu sayı büyük: `35 + 66 + 92 + ... + 241`.",
+    "en": "This number is big because the history is sent again every time: `35 + 66 + 92 + ... + 241`."
+   },
+   "ask": {
+    "type": "value",
+    "var": "tokens_in",
+    "choices": [
+     "1088",
+     "554",
+     "97"
+    ],
+    "q": {
+     "tr": "Bu adımdan sonra `tokens_in` kaç olur?",
+     "en": "What is `tokens_in` after this step?"
+    },
+    "explain": {
+     "tr": "Her çağrının giren token'ları toplanır: `35 + 66 + 92 + 113 + 147 + 183 + 211 + 241 = 1088`. `97` çıkan token toplamı, `554` ise kırpılmış sohbetin toplamıdır.",
+     "en": "The input tokens of every call are added up: `35 + 66 + 92 + 113 + 147 + 183 + 211 + 241 = 1088`. `97` is the output total and `554` is the total of the trimmed chat."
+    }
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`tokens_out` bütün cevapların çıkan token'larını toplar: `97`.",
+    "en": "`tokens_out` adds up the output tokens of all the replies: `97`."
+   },
+   "why": {
+    "tr": "Cevaplar kısa olduğu için çıkan token az; ama fiyatı daha yüksek.",
+    "en": "The replies are short, so there are few output tokens; but their price is higher."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Bedel hesaplanır: `(1088 * 0.50 + 97 * 1.50) / 1_000_000`, yani `0.0006895`.",
+    "en": "The cost is worked out: `(1088 * 0.50 + 97 * 1.50) / 1_000_000`, which is `0.0006895`."
+   },
+   "why": {
+    "tr": "Her token sayısı kendi fiyatıyla çarpılır; milyona bölmek, fiyatın \"milyon token başına\" olmasından gelir.",
+    "en": "Each token count is multiplied by its own price; dividing by a million is because the price is \"per million tokens\"."
+   }
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "what": {
+    "tr": "`return` `0.0006895`'i geri verir; tam geçmişli sohbetin bedeli bu.",
+    "en": "`return` hands back `0.0006895`; this is the cost of the chat with the full history."
+   },
+   "why": {
+    "tr": "Sonuç, çağrının yapıldığı satıra gider ve `full` adına yerleşecek.",
+    "en": "The result goes back to the line of the call and will be stored in `full`."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "İkinci çağrı: kırpılmış sohbette `tokens_in` yalnızca `554` olur.",
+    "en": "Second call: for the trimmed chat `tokens_in` is only `554`."
+   },
+   "why": {
+    "tr": "Son 4 mesajla sınırlı olduğu için giren token artık hızla büyümüyor; toplam yarıya yakın düştü.",
+    "en": "Because only the last 4 messages are sent, the input tokens no longer grow fast; the total fell to about half."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`tokens_out` `99` olur.",
+    "en": "`tokens_out` becomes `99`."
+   },
+   "why": {
+    "tr": "Cevaplar neredeyse aynı: ikisinde de sekiz kısa cevap var. Son cevap farklı: \"I do not know your name.\" daha uzun.",
+    "en": "The replies are nearly the same: both chats have eight short replies. Only the last one differs: \"I do not know your name.\" is longer."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Bedel hesaplanır: `(554 * 0.50 + 99 * 1.50) / 1_000_000`, yani `0.0004255`.",
+    "en": "The cost is worked out: `(554 * 0.50 + 99 * 1.50) / 1_000_000`, which is `0.0004255`."
+   }
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "what": {
+    "tr": "`return` `0.0004255`'i geri verir. Şimdi `full` ve `short` iki bedeli tutuyor.",
+    "en": "`return` hands back `0.0004255`. Now `full` and `short` hold the two costs."
+   },
+   "why": {
+    "tr": "Satır tek çağrıda iki değer atıyordu: ilk çağrının sonucu `full`'a, ikincisininki `short`'a gitti.",
+    "en": "The line assigned two values: the result of the first call went to `full` and the second to `short`."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Ekrana iki bedel yazılır: tam geçmiş `0.000690`, kırpılmış `0.000425`.",
+    "en": "The two costs are printed: `0.000690` for the full history, `0.000425` for the trimmed one."
+   },
+   "why": {
+    "tr": "`:.6f` sayıyı virgülden sonra 6 basamakla yazar.",
+    "en": "`:.6f` writes the number with 6 digits after the decimal point."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Ekrana 100000 sohbetin bedeli yazılır: `68.95` ve `42.55`.",
+    "en": "The cost of 100000 chats is printed: `68.95` and `42.55`."
+   },
+   "why": {
+    "tr": "Tek sohbette fark küçük; ama bir uygulama günde binlerce sohbet yapar. Her çağrıda neyi gönderdiğin doğrudan bir maliyet kararı. Kırpmanın bedeli unutmaktır; ad ilk mesajdaydı ve son cevap \"bilmiyorum\" çıktı.",
+    "en": "The difference in one chat is small, but an app makes thousands of chats a day. What you send in every call is directly a cost decision. The price of trimming is forgetting: the name was in the first message and the last answer came out as \"I do not know\"."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "per 100000 chats: 68.95 vs 42.55",
+     "per 100000 chats: 42.55 vs 68.95",
+     "per 100000 chats: 68.95 vs 68.95"
+    ],
+    "q": {
+     "tr": "Bu `print` ekrana ne yazar?",
+     "en": "What does this `print` show?"
+    },
+    "explain": {
+     "tr": "Kırpılmış sohbet daha az giren token gönderdiği için daha ucuz: önce tam geçmişin bedeli (`68.95`), sonra kırpılmışın (`42.55`). Sıra `full`, sonra `short`.",
+     "en": "The trimmed chat sends fewer input tokens, so it is cheaper: first the full history (`68.95`), then the trimmed one (`42.55`). The order is `full`, then `short`."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "namedtuple": {
+       "r": "namedtuple",
+       "t": "function"
+      },
+      "Reply": {
+       "r": "Reply",
+       "t": "class"
+      },
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=92, output_tokens=5)",
+        "Reply(input_tokens=113, output_tokens=17)",
+        "Reply(input_tokens=147, output_tokens=16)",
+        "Reply(input_tokens=183, output_tokens=14)",
+        "Reply(input_tokens=211, output_tokens=17)",
+        "Reply(input_tokens=241, output_tokens=5)"
+       ],
+       "ref": 1
+      },
+      "short_replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=74, output_tokens=5)",
+        "Reply(input_tokens=64, output_tokens=17)",
+        "Reply(input_tokens=72, output_tokens=16)",
+        "Reply(input_tokens=87, output_tokens=14)",
+        "Reply(input_tokens=81, output_tokens=17)",
+        "Reply(input_tokens=75, output_tokens=7)"
+       ],
+       "ref": 2
+      },
+      "PRICE_IN": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "PRICE_OUT": {
+       "r": "1.5",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "namedtuple": {
+       "r": "namedtuple",
+       "t": "function"
+      },
+      "Reply": {
+       "r": "Reply",
+       "t": "class"
+      },
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=92, output_tokens=5)",
+        "Reply(input_tokens=113, output_tokens=17)",
+        "Reply(input_tokens=147, output_tokens=16)",
+        "Reply(input_tokens=183, output_tokens=14)",
+        "Reply(input_tokens=211, output_tokens=17)",
+        "Reply(input_tokens=241, output_tokens=5)"
+       ],
+       "ref": 1
+      },
+      "short_replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=74, output_tokens=5)",
+        "Reply(input_tokens=64, output_tokens=17)",
+        "Reply(input_tokens=72, output_tokens=16)",
+        "Reply(input_tokens=87, output_tokens=14)",
+        "Reply(input_tokens=81, output_tokens=17)",
+        "Reply(input_tokens=75, output_tokens=7)"
+       ],
+       "ref": 2
+      },
+      "PRICE_IN": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "PRICE_OUT": {
+       "r": "1.5",
+       "t": "float"
+      },
+      "cost": {
+       "r": "cost",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "namedtuple": {
+       "r": "namedtuple",
+       "t": "function"
+      },
+      "Reply": {
+       "r": "Reply",
+       "t": "class"
+      },
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=92, output_tokens=5)",
+        "Reply(input_tokens=113, output_tokens=17)",
+        "Reply(input_tokens=147, output_tokens=16)",
+        "Reply(input_tokens=183, output_tokens=14)",
+        "Reply(input_tokens=211, output_tokens=17)",
+        "Reply(input_tokens=241, output_tokens=5)"
+       ],
+       "ref": 1
+      },
+      "short_replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=74, output_tokens=5)",
+        "Reply(input_tokens=64, output_tokens=17)",
+        "Reply(input_tokens=72, output_tokens=16)",
+        "Reply(input_tokens=87, output_tokens=14)",
+        "Reply(input_tokens=81, output_tokens=17)",
+        "Reply(input_tokens=75, output_tokens=7)"
+       ],
+       "ref": 2
+      },
+      "PRICE_IN": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "PRICE_OUT": {
+       "r": "1.5",
+       "t": "float"
+      },
+      "cost": {
+       "r": "cost",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "cost",
+     "vars": {
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=92, output_tokens=5)",
+        "Reply(input_tokens=113, output_tokens=17)",
+        "Reply(input_tokens=147, output_tokens=16)",
+        "Reply(input_tokens=183, output_tokens=14)",
+        "Reply(input_tokens=211, output_tokens=17)",
+        "Reply(input_tokens=241, output_tokens=5)"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "namedtuple": {
+       "r": "namedtuple",
+       "t": "function"
+      },
+      "Reply": {
+       "r": "Reply",
+       "t": "class"
+      },
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=92, output_tokens=5)",
+        "Reply(input_tokens=113, output_tokens=17)",
+        "Reply(input_tokens=147, output_tokens=16)",
+        "Reply(input_tokens=183, output_tokens=14)",
+        "Reply(input_tokens=211, output_tokens=17)",
+        "Reply(input_tokens=241, output_tokens=5)"
+       ],
+       "ref": 1
+      },
+      "short_replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=74, output_tokens=5)",
+        "Reply(input_tokens=64, output_tokens=17)",
+        "Reply(input_tokens=72, output_tokens=16)",
+        "Reply(input_tokens=87, output_tokens=14)",
+        "Reply(input_tokens=81, output_tokens=17)",
+        "Reply(input_tokens=75, output_tokens=7)"
+       ],
+       "ref": 2
+      },
+      "PRICE_IN": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "PRICE_OUT": {
+       "r": "1.5",
+       "t": "float"
+      },
+      "cost": {
+       "r": "cost",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "cost",
+     "vars": {
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=92, output_tokens=5)",
+        "Reply(input_tokens=113, output_tokens=17)",
+        "Reply(input_tokens=147, output_tokens=16)",
+        "Reply(input_tokens=183, output_tokens=14)",
+        "Reply(input_tokens=211, output_tokens=17)",
+        "Reply(input_tokens=241, output_tokens=5)"
+       ],
+       "ref": 1
+      },
+      "tokens_in": {
+       "r": "1088",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "namedtuple": {
+       "r": "namedtuple",
+       "t": "function"
+      },
+      "Reply": {
+       "r": "Reply",
+       "t": "class"
+      },
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=92, output_tokens=5)",
+        "Reply(input_tokens=113, output_tokens=17)",
+        "Reply(input_tokens=147, output_tokens=16)",
+        "Reply(input_tokens=183, output_tokens=14)",
+        "Reply(input_tokens=211, output_tokens=17)",
+        "Reply(input_tokens=241, output_tokens=5)"
+       ],
+       "ref": 1
+      },
+      "short_replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=74, output_tokens=5)",
+        "Reply(input_tokens=64, output_tokens=17)",
+        "Reply(input_tokens=72, output_tokens=16)",
+        "Reply(input_tokens=87, output_tokens=14)",
+        "Reply(input_tokens=81, output_tokens=17)",
+        "Reply(input_tokens=75, output_tokens=7)"
+       ],
+       "ref": 2
+      },
+      "PRICE_IN": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "PRICE_OUT": {
+       "r": "1.5",
+       "t": "float"
+      },
+      "cost": {
+       "r": "cost",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "cost",
+     "vars": {
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=92, output_tokens=5)",
+        "Reply(input_tokens=113, output_tokens=17)",
+        "Reply(input_tokens=147, output_tokens=16)",
+        "Reply(input_tokens=183, output_tokens=14)",
+        "Reply(input_tokens=211, output_tokens=17)",
+        "Reply(input_tokens=241, output_tokens=5)"
+       ],
+       "ref": 1
+      },
+      "tokens_in": {
+       "r": "1088",
+       "t": "int"
+      },
+      "tokens_out": {
+       "r": "97",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "namedtuple": {
+       "r": "namedtuple",
+       "t": "function"
+      },
+      "Reply": {
+       "r": "Reply",
+       "t": "class"
+      },
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=92, output_tokens=5)",
+        "Reply(input_tokens=113, output_tokens=17)",
+        "Reply(input_tokens=147, output_tokens=16)",
+        "Reply(input_tokens=183, output_tokens=14)",
+        "Reply(input_tokens=211, output_tokens=17)",
+        "Reply(input_tokens=241, output_tokens=5)"
+       ],
+       "ref": 1
+      },
+      "short_replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=74, output_tokens=5)",
+        "Reply(input_tokens=64, output_tokens=17)",
+        "Reply(input_tokens=72, output_tokens=16)",
+        "Reply(input_tokens=87, output_tokens=14)",
+        "Reply(input_tokens=81, output_tokens=17)",
+        "Reply(input_tokens=75, output_tokens=7)"
+       ],
+       "ref": 2
+      },
+      "PRICE_IN": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "PRICE_OUT": {
+       "r": "1.5",
+       "t": "float"
+      },
+      "cost": {
+       "r": "cost",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "cost",
+     "vars": {
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=92, output_tokens=5)",
+        "Reply(input_tokens=113, output_tokens=17)",
+        "Reply(input_tokens=147, output_tokens=16)",
+        "Reply(input_tokens=183, output_tokens=14)",
+        "Reply(input_tokens=211, output_tokens=17)",
+        "Reply(input_tokens=241, output_tokens=5)"
+       ],
+       "ref": 1
+      },
+      "tokens_in": {
+       "r": "1088",
+       "t": "int"
+      },
+      "tokens_out": {
+       "r": "97",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "value": "0.0006895",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "namedtuple": {
+       "r": "namedtuple",
+       "t": "function"
+      },
+      "Reply": {
+       "r": "Reply",
+       "t": "class"
+      },
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=92, output_tokens=5)",
+        "Reply(input_tokens=113, output_tokens=17)",
+        "Reply(input_tokens=147, output_tokens=16)",
+        "Reply(input_tokens=183, output_tokens=14)",
+        "Reply(input_tokens=211, output_tokens=17)",
+        "Reply(input_tokens=241, output_tokens=5)"
+       ],
+       "ref": 1
+      },
+      "short_replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=74, output_tokens=5)",
+        "Reply(input_tokens=64, output_tokens=17)",
+        "Reply(input_tokens=72, output_tokens=16)",
+        "Reply(input_tokens=87, output_tokens=14)",
+        "Reply(input_tokens=81, output_tokens=17)",
+        "Reply(input_tokens=75, output_tokens=7)"
+       ],
+       "ref": 2
+      },
+      "PRICE_IN": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "PRICE_OUT": {
+       "r": "1.5",
+       "t": "float"
+      },
+      "cost": {
+       "r": "cost",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "cost",
+     "vars": {
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=74, output_tokens=5)",
+        "Reply(input_tokens=64, output_tokens=17)",
+        "Reply(input_tokens=72, output_tokens=16)",
+        "Reply(input_tokens=87, output_tokens=14)",
+        "Reply(input_tokens=81, output_tokens=17)",
+        "Reply(input_tokens=75, output_tokens=7)"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "namedtuple": {
+       "r": "namedtuple",
+       "t": "function"
+      },
+      "Reply": {
+       "r": "Reply",
+       "t": "class"
+      },
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=92, output_tokens=5)",
+        "Reply(input_tokens=113, output_tokens=17)",
+        "Reply(input_tokens=147, output_tokens=16)",
+        "Reply(input_tokens=183, output_tokens=14)",
+        "Reply(input_tokens=211, output_tokens=17)",
+        "Reply(input_tokens=241, output_tokens=5)"
+       ],
+       "ref": 1
+      },
+      "short_replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=74, output_tokens=5)",
+        "Reply(input_tokens=64, output_tokens=17)",
+        "Reply(input_tokens=72, output_tokens=16)",
+        "Reply(input_tokens=87, output_tokens=14)",
+        "Reply(input_tokens=81, output_tokens=17)",
+        "Reply(input_tokens=75, output_tokens=7)"
+       ],
+       "ref": 2
+      },
+      "PRICE_IN": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "PRICE_OUT": {
+       "r": "1.5",
+       "t": "float"
+      },
+      "cost": {
+       "r": "cost",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "cost",
+     "vars": {
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=74, output_tokens=5)",
+        "Reply(input_tokens=64, output_tokens=17)",
+        "Reply(input_tokens=72, output_tokens=16)",
+        "Reply(input_tokens=87, output_tokens=14)",
+        "Reply(input_tokens=81, output_tokens=17)",
+        "Reply(input_tokens=75, output_tokens=7)"
+       ],
+       "ref": 2
+      },
+      "tokens_in": {
+       "r": "554",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "namedtuple": {
+       "r": "namedtuple",
+       "t": "function"
+      },
+      "Reply": {
+       "r": "Reply",
+       "t": "class"
+      },
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=92, output_tokens=5)",
+        "Reply(input_tokens=113, output_tokens=17)",
+        "Reply(input_tokens=147, output_tokens=16)",
+        "Reply(input_tokens=183, output_tokens=14)",
+        "Reply(input_tokens=211, output_tokens=17)",
+        "Reply(input_tokens=241, output_tokens=5)"
+       ],
+       "ref": 1
+      },
+      "short_replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=74, output_tokens=5)",
+        "Reply(input_tokens=64, output_tokens=17)",
+        "Reply(input_tokens=72, output_tokens=16)",
+        "Reply(input_tokens=87, output_tokens=14)",
+        "Reply(input_tokens=81, output_tokens=17)",
+        "Reply(input_tokens=75, output_tokens=7)"
+       ],
+       "ref": 2
+      },
+      "PRICE_IN": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "PRICE_OUT": {
+       "r": "1.5",
+       "t": "float"
+      },
+      "cost": {
+       "r": "cost",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "cost",
+     "vars": {
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=74, output_tokens=5)",
+        "Reply(input_tokens=64, output_tokens=17)",
+        "Reply(input_tokens=72, output_tokens=16)",
+        "Reply(input_tokens=87, output_tokens=14)",
+        "Reply(input_tokens=81, output_tokens=17)",
+        "Reply(input_tokens=75, output_tokens=7)"
+       ],
+       "ref": 2
+      },
+      "tokens_in": {
+       "r": "554",
+       "t": "int"
+      },
+      "tokens_out": {
+       "r": "99",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "namedtuple": {
+       "r": "namedtuple",
+       "t": "function"
+      },
+      "Reply": {
+       "r": "Reply",
+       "t": "class"
+      },
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=92, output_tokens=5)",
+        "Reply(input_tokens=113, output_tokens=17)",
+        "Reply(input_tokens=147, output_tokens=16)",
+        "Reply(input_tokens=183, output_tokens=14)",
+        "Reply(input_tokens=211, output_tokens=17)",
+        "Reply(input_tokens=241, output_tokens=5)"
+       ],
+       "ref": 1
+      },
+      "short_replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=74, output_tokens=5)",
+        "Reply(input_tokens=64, output_tokens=17)",
+        "Reply(input_tokens=72, output_tokens=16)",
+        "Reply(input_tokens=87, output_tokens=14)",
+        "Reply(input_tokens=81, output_tokens=17)",
+        "Reply(input_tokens=75, output_tokens=7)"
+       ],
+       "ref": 2
+      },
+      "PRICE_IN": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "PRICE_OUT": {
+       "r": "1.5",
+       "t": "float"
+      },
+      "cost": {
+       "r": "cost",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "cost",
+     "vars": {
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=74, output_tokens=5)",
+        "Reply(input_tokens=64, output_tokens=17)",
+        "Reply(input_tokens=72, output_tokens=16)",
+        "Reply(input_tokens=87, output_tokens=14)",
+        "Reply(input_tokens=81, output_tokens=17)",
+        "Reply(input_tokens=75, output_tokens=7)"
+       ],
+       "ref": 2
+      },
+      "tokens_in": {
+       "r": "554",
+       "t": "int"
+      },
+      "tokens_out": {
+       "r": "99",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "value": "0.0004255",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "namedtuple": {
+       "r": "namedtuple",
+       "t": "function"
+      },
+      "Reply": {
+       "r": "Reply",
+       "t": "class"
+      },
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=92, output_tokens=5)",
+        "Reply(input_tokens=113, output_tokens=17)",
+        "Reply(input_tokens=147, output_tokens=16)",
+        "Reply(input_tokens=183, output_tokens=14)",
+        "Reply(input_tokens=211, output_tokens=17)",
+        "Reply(input_tokens=241, output_tokens=5)"
+       ],
+       "ref": 1
+      },
+      "short_replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=74, output_tokens=5)",
+        "Reply(input_tokens=64, output_tokens=17)",
+        "Reply(input_tokens=72, output_tokens=16)",
+        "Reply(input_tokens=87, output_tokens=14)",
+        "Reply(input_tokens=81, output_tokens=17)",
+        "Reply(input_tokens=75, output_tokens=7)"
+       ],
+       "ref": 2
+      },
+      "PRICE_IN": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "PRICE_OUT": {
+       "r": "1.5",
+       "t": "float"
+      },
+      "cost": {
+       "r": "cost",
+       "t": "function"
+      },
+      "full": {
+       "r": "0.0006895",
+       "t": "float"
+      },
+      "short": {
+       "r": "0.0004255",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "namedtuple": {
+       "r": "namedtuple",
+       "t": "function"
+      },
+      "Reply": {
+       "r": "Reply",
+       "t": "class"
+      },
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=92, output_tokens=5)",
+        "Reply(input_tokens=113, output_tokens=17)",
+        "Reply(input_tokens=147, output_tokens=16)",
+        "Reply(input_tokens=183, output_tokens=14)",
+        "Reply(input_tokens=211, output_tokens=17)",
+        "Reply(input_tokens=241, output_tokens=5)"
+       ],
+       "ref": 1
+      },
+      "short_replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=74, output_tokens=5)",
+        "Reply(input_tokens=64, output_tokens=17)",
+        "Reply(input_tokens=72, output_tokens=16)",
+        "Reply(input_tokens=87, output_tokens=14)",
+        "Reply(input_tokens=81, output_tokens=17)",
+        "Reply(input_tokens=75, output_tokens=7)"
+       ],
+       "ref": 2
+      },
+      "PRICE_IN": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "PRICE_OUT": {
+       "r": "1.5",
+       "t": "float"
+      },
+      "cost": {
+       "r": "cost",
+       "t": "function"
+      },
+      "full": {
+       "r": "0.0006895",
+       "t": "float"
+      },
+      "short": {
+       "r": "0.0004255",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "full history 0.000690  trimmed 0.000425\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "namedtuple": {
+       "r": "namedtuple",
+       "t": "function"
+      },
+      "Reply": {
+       "r": "Reply",
+       "t": "class"
+      },
+      "replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=92, output_tokens=5)",
+        "Reply(input_tokens=113, output_tokens=17)",
+        "Reply(input_tokens=147, output_tokens=16)",
+        "Reply(input_tokens=183, output_tokens=14)",
+        "Reply(input_tokens=211, output_tokens=17)",
+        "Reply(input_tokens=241, output_tokens=5)"
+       ],
+       "ref": 1
+      },
+      "short_replies": {
+       "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+       "t": "list",
+       "items": [
+        "Reply(input_tokens=35, output_tokens=15)",
+        "Reply(input_tokens=66, output_tokens=8)",
+        "Reply(input_tokens=74, output_tokens=5)",
+        "Reply(input_tokens=64, output_tokens=17)",
+        "Reply(input_tokens=72, output_tokens=16)",
+        "Reply(input_tokens=87, output_tokens=14)",
+        "Reply(input_tokens=81, output_tokens=17)",
+        "Reply(input_tokens=75, output_tokens=7)"
+       ],
+       "ref": 2
+      },
+      "PRICE_IN": {
+       "r": "0.5",
+       "t": "float"
+      },
+      "PRICE_OUT": {
+       "r": "1.5",
+       "t": "float"
+      },
+      "cost": {
+       "r": "cost",
+       "t": "function"
+      },
+      "full": {
+       "r": "0.0006895",
+       "t": "float"
+      },
+      "short": {
+       "r": "0.0004255",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "full history 0.000690  trimmed 0.000425\nper 100000 chats: 68.95 vs 42.55\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "namedtuple": {
+     "r": "namedtuple",
+     "t": "function"
+    },
+    "Reply": {
+     "r": "Reply",
+     "t": "class"
+    },
+    "replies": {
+     "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+     "t": "list",
+     "items": [
+      "Reply(input_tokens=35, output_tokens=15)",
+      "Reply(input_tokens=66, output_tokens=8)",
+      "Reply(input_tokens=92, output_tokens=5)",
+      "Reply(input_tokens=113, output_tokens=17)",
+      "Reply(input_tokens=147, output_tokens=16)",
+      "Reply(input_tokens=183, output_tokens=14)",
+      "Reply(input_tokens=211, output_tokens=17)",
+      "Reply(input_tokens=241, output_tokens=5)"
+     ],
+     "ref": 1
+    },
+    "short_replies": {
+     "r": "[Reply(input_tokens=35, output_tokens=15), Reply(input_toke…",
+     "t": "list",
+     "items": [
+      "Reply(input_tokens=35, output_tokens=15)",
+      "Reply(input_tokens=66, output_tokens=8)",
+      "Reply(input_tokens=74, output_tokens=5)",
+      "Reply(input_tokens=64, output_tokens=17)",
+      "Reply(input_tokens=72, output_tokens=16)",
+      "Reply(input_tokens=87, output_tokens=14)",
+      "Reply(input_tokens=81, output_tokens=17)",
+      "Reply(input_tokens=75, output_tokens=7)"
+     ],
+     "ref": 2
+    }
+   }
+  }
+ ]
+}

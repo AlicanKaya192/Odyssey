@@ -220,6 +220,10 @@ print("correct: first answer", candidates[:, 0, 0].mean().round(3),
       "best of 8", best[:, 0].mean().round(3))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: en-iyi-8 -->
+
 ```text
 correct: first answer 0.497 best of 8 0.993
 ```

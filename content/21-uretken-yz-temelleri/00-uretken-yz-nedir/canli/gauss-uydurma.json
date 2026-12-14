@@ -1,0 +1,3951 @@
+{
+ "setup": [
+  "import numpy as np",
+  "",
+  "gen = np.random.default_rng(7)",
+  "y = np.where(gen.random(600) < 0.55, \"perch\", \"bream\")",
+  "X = np.empty((600, 2))",
+  "X[y == \"perch\"] = gen.multivariate_normal((24.0, 310.0), ((16.0, 220.0), (220.0, 5200.0)),",
+  "                                          size=(y == \"perch\").sum())",
+  "X[y == \"bream\"] = gen.multivariate_normal((31.0, 560.0), ((12.0, 260.0), (260.0, 9800.0)),",
+  "                                          size=(y == \"bream\").sum())",
+  "X = X.round(1)",
+  "del gen"
+ ],
+ "code": [
+  "rng = np.random.default_rng(0)",
+  "order = rng.permutation(len(y))",
+  "train, test = order[:450], order[450:]",
+  "",
+  "",
+  "def fit_gaussian(points):",
+  "    return points.mean(axis=0), np.cov(points, rowvar=False)",
+  "",
+  "",
+  "params = {}",
+  "for name in [\"perch\", \"bream\"]:",
+  "    part = X[train][y[train] == name]",
+  "    params[name] = fit_gaussian(part)",
+  "    mean, cov = params[name]",
+  "    print(name, mean.round(1), cov.round(1).tolist())"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "Sabit tohumlu (`0`) bir rastgele sayı üreteci kurulur ve `rng` adını alır.",
+    "en": "A random number generator with a fixed seed (`0`) is created and called `rng`."
+   },
+   "why": {
+    "tr": "Tohum aynı kaldıkça karıştırma her çalıştırmada aynı çıkar. Balık verisi (`X` ölçüler, `y` tür adları) bu bölümde daha önce kurulmuştu, hazır duruyor.",
+    "en": "As long as the seed stays the same, the shuffle comes out the same on every run. The fish data (`X` measurements, `y` species names) was created earlier in this lesson and is ready."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`order`, 600 balığın numaralarının karıştırılmış sırası olur.",
+    "en": "`order` becomes a shuffled list of the numbers of the 600 fish."
+   },
+   "why": {
+    "tr": "Balıkları rastgele sıralıyoruz ki eğitim ve test grubuna düşenler gelişigüzel olsun.",
+    "en": "We shuffle the fish so that the ones that land in the training and test groups are random."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "İlk 450 numara `train` (eğitim), kalan 150 numara `test` olur.",
+    "en": "The first 450 numbers become `train` and the remaining 150 become `test`."
+   },
+   "why": {
+    "tr": "Modeli yalnızca eğitim balıklarından kuracağız. Test balıklarını model hiç görmeyecek; böylece sonra onu dürüstçe sınayabiliriz.",
+    "en": "We build the model from the training fish only. The model never sees the test fish, so we can check it honestly later."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`fit_gaussian` fonksiyonu tanımlanır; içi henüz çalışmaz.",
+    "en": "The function `fit_gaussian` is defined; its body does not run yet."
+   },
+   "why": {
+    "tr": "`def` yalnızca fonksiyonu hazırlar. Fonksiyon bir nokta kümesinden iki şey çıkaracak: ortalamayı ve kovaryansı (ölçülerin ne kadar yayıldığını ve birlikte nasıl değiştiğini).",
+    "en": "`def` only prepares the function. It will pull two things from a set of points: the mean and the covariance (how spread out the measurements are and how they change together)."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`params` adında boş bir sözlük kurulur.",
+    "en": "An empty dictionary called `params` is created."
+   },
+   "why": {
+    "tr": "Sözlük bir adı bir değerle eşleştirir. Burada tür adını, o türün ortalama ve kovaryansıyla eşleştireceğiz.",
+    "en": "A dictionary pairs a name with a value. Here it will pair a species name with the mean and covariance of that species."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "1. tur: `name` `'perch'` olur.",
+    "en": "1st pass: `name` becomes `'perch'`."
+   },
+   "why": {
+    "tr": "`for` listedeki adları sırayla, teker teker verir; iki tür olduğu için döngü iki tur dönecek.",
+    "en": "`for` hands out the names from the list one at a time; with two species the loop runs twice."
+   },
+   "ask": {
+    "type": "value",
+    "var": "name",
+    "choices": [
+     "'perch'",
+     "'bream'",
+     "'perch', 'bream'"
+    ],
+    "q": {
+     "tr": "Bu adımdan sonra `name` ne olur?",
+     "en": "What is `name` after this step?"
+    },
+    "explain": {
+     "tr": "Döngü listeyi teker teker gezer: ilk turda yalnızca ilk ad, `'perch'`, `name`'e girer.",
+     "en": "The loop walks through the list one item at a time: on the first pass only the first name, `'perch'`, goes into `name`."
+    }
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`part` yalnızca eğitim balıklarından perch olanların ölçülerini tutar: 245 satır, her satırda boy ve ağırlık.",
+    "en": "`part` holds the measurements of only the perch among the training fish: 245 rows, each with a length and a weight."
+   },
+   "why": {
+    "tr": "`X[train]` eğitim balıklarını seçer, `y[train] == name` bunlardan türü uyanları süzer.",
+    "en": "`X[train]` picks the training fish and `y[train] == name` keeps the ones whose species matches."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`fit_gaussian(part)` çağrılır: Python fonksiyonun içine girer ve `points` bu 245 balığı alır.",
+    "en": "`fit_gaussian(part)` is called: Python goes inside the function and `points` receives these 245 fish."
+   },
+   "why": {
+    "tr": "Çağrıdaki değer parametreye yerleşir. Sonuç `params['perch']`'e henüz yazılmadı; önce fonksiyonun bitmesi gerekiyor.",
+    "en": "The value in the call lands in the parameter. The result is not yet stored in `params['perch']`; the function has to finish first."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Fonksiyonun tek satırı çalışır: boy ve ağırlığın ortalaması (yaklaşık `24.07` cm ve `304.4` g) ile 2×2 kovaryans matrisi hesaplanır.",
+    "en": "The function's one line runs: the mean of length and weight (about `24.07` cm and `304.4` g) and a 2×2 covariance matrix are worked out."
+   },
+   "why": {
+    "tr": "`axis=0` her sütunun ayrı ortalamasını alır: ilk sütun boy, ikinci sütun ağırlık. Kovaryans matrisi iki ölçünün birlikte nasıl değiştiğini tutar.",
+    "en": "`axis=0` takes the mean of each column separately: the first column is length, the second is weight. The covariance matrix holds how the two measurements change together."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     6,
+     7,
+     14
+    ],
+    "q": {
+     "tr": "`fit_gaussian(part)` çağrıldı. Python şimdi hangi satırı çalıştırır?",
+     "en": "`fit_gaussian(part)` was called. Which line does Python run now?"
+    },
+    "explain": {
+     "tr": "Çağrı Python'u fonksiyonun gövdesine, 7. satıra götürür. 6. satır yalnızca tanımdı; onu çalıştırmak fonksiyonu kurar, çağırmaz.",
+     "en": "A call takes Python into the body of the function, line 7. Line 6 was only the definition; running it sets the function up, it does not call it."
+    }
+   }
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "what": {
+    "tr": "`return` ortalamayı ve kovaryansı birlikte geri verir; `params['perch']` bu ikiliyi saklar.",
+    "en": "`return` hands back the mean and the covariance together; `params['perch']` stores this pair."
+   },
+   "why": {
+    "tr": "Fonksiyon bitince `points` kaybolur, sonuç çağrının yapıldığı yere, 13. satırdaki `params[name] =`'e gider.",
+    "en": "When the function ends, `points` disappears and the result goes back to where the call was made, to `params[name] =` on line 13."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "İkili açılır: `mean` ortalama olur (`[24.07 304.43]`), `cov` 2×2 kovaryans matrisi olur.",
+    "en": "The pair is unpacked: `mean` becomes the mean (`[24.07 304.43]`) and `cov` becomes the 2×2 covariance matrix."
+   },
+   "why": {
+    "tr": "Bir ikiliyi iki adda karşılamak ( `a, b = ...` ) iki değeri tek satırda ayırır.",
+    "en": "Receiving a pair in two names (`a, b = ...`) splits the two values in one line."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Ekrana perch için ortalama `[ 24.1 304.4]` ve kovaryans `[[15.5, 197.0], [197.0, 4453.5]]` yazılır.",
+    "en": "The screen shows the perch mean `[ 24.1 304.4]` and covariance `[[15.5, 197.0], [197.0, 4453.5]]`."
+   },
+   "why": {
+    "tr": "`round(1)` yalnızca yazdırılan metni kısaltır; saklanan sayıları değiştirmez. Köşegen dışındaki `197.0` pozitif: uzun perch daha ağır olur.",
+    "en": "`round(1)` only shortens the printed text; it does not change the stored numbers. The off-diagonal `197.0` is positive: a longer perch tends to be heavier."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "2. tur: `name` `'bream'` olur.",
+    "en": "2nd pass: `name` becomes `'bream'`."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`part` şimdi 205 bream balığının ölçülerini tutar.",
+    "en": "`part` now holds the measurements of 205 bream."
+   },
+   "why": {
+    "tr": "Eğitim grubundaki 450 balıktan 245'i perch, 205'i bream; ikisi toplam 450 eder.",
+    "en": "Of the 450 training fish, 245 are perch and 205 are bream; together that is 450."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`fit_gaussian(part)` bu sefer bream ölçüleriyle çağrılır.",
+    "en": "`fit_gaussian(part)` is called again, this time with the bream measurements."
+   },
+   "why": {
+    "tr": "Aynı fonksiyon, farklı girdi: kod bir kez yazıldı, iki türe de uygulanıyor.",
+    "en": "Same function, different input: the code was written once and now serves both species."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Bream için ortalama (yaklaşık `30.83` cm ve `559.07` g) ve kovaryans matrisi hesaplanır.",
+    "en": "The mean for bream (about `30.83` cm and `559.07` g) and its covariance matrix are worked out."
+   }
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "what": {
+    "tr": "`return` bream'in ikilisini geri verir; `params['bream']` bunu saklar.",
+    "en": "`return` hands back the bream pair; `params['bream']` stores it."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`mean` bream'in ortalaması (`[30.83 559.07]`) olur; `cov` bream'in kovaryansı olur.",
+    "en": "`mean` becomes the bream mean (`[30.83 559.07]`) and `cov` becomes the bream covariance."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Ekrana bream için ortalama `[ 30.8 559.1]` ve kovaryans `[[13.1, 280.2], [280.2, 10012.2]]` yazılır.",
+    "en": "The screen shows the bream mean `[ 30.8 559.1]` and covariance `[[13.1, 280.2], [280.2, 10012.2]]`."
+   },
+   "why": {
+    "tr": "Bream ortalamada hem daha uzun hem daha ağır. Ağırlıktaki yayılım (`10012.2`) de perch'ünkinden (`4453.5`) geniş.",
+    "en": "On average bream is both longer and heavier, and its spread in weight (`10012.2`) is wider than that of perch (`4453.5`)."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Listede başka tür kalmadı; döngü biter. `params` iki türün ortalama ve kovaryansını tutuyor.",
+    "en": "No species is left in the list, so the loop ends. `params` holds the mean and covariance of both species."
+   },
+   "why": {
+    "tr": "Bu dört sayı grubu, tür başına birer normal dağılım olarak üretken modelin kendisi. Yeni balık üretmek için ondan örnek çekeceğiz.",
+    "en": "These sets of numbers, one normal distribution per species, are the generative model itself. To make new fish we will draw samples from it."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     11,
+     12,
+     6
+    ],
+    "q": {
+     "tr": "`print` bitti ve ikinci tur tamamlandı. Python şimdi hangi satıra gelir?",
+     "en": "The `print` is done and the second pass is complete. Which line does Python come to now?"
+    },
+    "explain": {
+     "tr": "Her turun sonunda Python `for` satırına döner ve listede başka eleman olup olmadığına bakar. Kalmadığı için döngü biter.",
+     "en": "At the end of each pass Python comes back to the `for` line and checks whether the list has more items. None are left, so the loop ends."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "y": {
+       "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+       "t": "ndarray",
+       "items": [
+        "bream",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "bream",
+        "perch",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "perch",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 600×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "33.5",
+          "595.6"
+         ],
+         [
+          "31.2",
+          "593.4"
+         ],
+         [
+          "26.6",
+          "496.7"
+         ],
+         [
+          "22.5",
+          "281.5"
+         ],
+         [
+          "23.0",
+          "238.2"
+         ],
+         [
+          "25.1",
+          "440.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "y": {
+       "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+       "t": "ndarray",
+       "items": [
+        "bream",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "bream",
+        "perch",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "perch",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 600×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "33.5",
+          "595.6"
+         ],
+         [
+          "31.2",
+          "593.4"
+         ],
+         [
+          "26.6",
+          "496.7"
+         ],
+         [
+          "22.5",
+          "281.5"
+         ],
+         [
+          "23.0",
+          "238.2"
+         ],
+         [
+          "25.1",
+          "440.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "order": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "y": {
+       "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+       "t": "ndarray",
+       "items": [
+        "bream",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "bream",
+        "perch",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "perch",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 600×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "33.5",
+          "595.6"
+         ],
+         [
+          "31.2",
+          "593.4"
+         ],
+         [
+          "26.6",
+          "496.7"
+         ],
+         [
+          "22.5",
+          "281.5"
+         ],
+         [
+          "23.0",
+          "238.2"
+         ],
+         [
+          "25.1",
+          "440.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "order": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "train": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "test": {
+       "r": "array([567, 183, 82, 369, 50, 138, 187, 569, 511, 179, 35, …",
+       "t": "ndarray",
+       "items": [
+        "567",
+        "183",
+        "82",
+        "369",
+        "50",
+        "138",
+        "187",
+        "569",
+        "511",
+        "179",
+        "35",
+        "378",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "y": {
+       "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+       "t": "ndarray",
+       "items": [
+        "bream",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "bream",
+        "perch",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "perch",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 600×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "33.5",
+          "595.6"
+         ],
+         [
+          "31.2",
+          "593.4"
+         ],
+         [
+          "26.6",
+          "496.7"
+         ],
+         [
+          "22.5",
+          "281.5"
+         ],
+         [
+          "23.0",
+          "238.2"
+         ],
+         [
+          "25.1",
+          "440.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "order": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "train": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "test": {
+       "r": "array([567, 183, 82, 369, 50, 138, 187, 569, 511, 179, 35, …",
+       "t": "ndarray",
+       "items": [
+        "567",
+        "183",
+        "82",
+        "369",
+        "50",
+        "138",
+        "187",
+        "569",
+        "511",
+        "179",
+        "35",
+        "378",
+        "…"
+       ]
+      },
+      "fit_gaussian": {
+       "r": "fit_gaussian",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "y": {
+       "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+       "t": "ndarray",
+       "items": [
+        "bream",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "bream",
+        "perch",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "perch",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 600×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "33.5",
+          "595.6"
+         ],
+         [
+          "31.2",
+          "593.4"
+         ],
+         [
+          "26.6",
+          "496.7"
+         ],
+         [
+          "22.5",
+          "281.5"
+         ],
+         [
+          "23.0",
+          "238.2"
+         ],
+         [
+          "25.1",
+          "440.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "order": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "train": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "test": {
+       "r": "array([567, 183, 82, 369, 50, 138, 187, 569, 511, 179, 35, …",
+       "t": "ndarray",
+       "items": [
+        "567",
+        "183",
+        "82",
+        "369",
+        "50",
+        "138",
+        "187",
+        "569",
+        "511",
+        "179",
+        "35",
+        "378",
+        "…"
+       ]
+      },
+      "fit_gaussian": {
+       "r": "fit_gaussian",
+       "t": "function"
+      },
+      "params": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "y": {
+       "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+       "t": "ndarray",
+       "items": [
+        "bream",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "bream",
+        "perch",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "perch",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 600×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "33.5",
+          "595.6"
+         ],
+         [
+          "31.2",
+          "593.4"
+         ],
+         [
+          "26.6",
+          "496.7"
+         ],
+         [
+          "22.5",
+          "281.5"
+         ],
+         [
+          "23.0",
+          "238.2"
+         ],
+         [
+          "25.1",
+          "440.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "order": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "train": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "test": {
+       "r": "array([567, 183, 82, 369, 50, 138, 187, 569, 511, 179, 35, …",
+       "t": "ndarray",
+       "items": [
+        "567",
+        "183",
+        "82",
+        "369",
+        "50",
+        "138",
+        "187",
+        "569",
+        "511",
+        "179",
+        "35",
+        "378",
+        "…"
+       ]
+      },
+      "fit_gaussian": {
+       "r": "fit_gaussian",
+       "t": "function"
+      },
+      "params": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 1
+      },
+      "name": {
+       "r": "'perch'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "y": {
+       "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+       "t": "ndarray",
+       "items": [
+        "bream",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "bream",
+        "perch",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "perch",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 600×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "33.5",
+          "595.6"
+         ],
+         [
+          "31.2",
+          "593.4"
+         ],
+         [
+          "26.6",
+          "496.7"
+         ],
+         [
+          "22.5",
+          "281.5"
+         ],
+         [
+          "23.0",
+          "238.2"
+         ],
+         [
+          "25.1",
+          "440.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "order": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "train": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "test": {
+       "r": "array([567, 183, 82, 369, 50, 138, 187, 569, 511, 179, 35, …",
+       "t": "ndarray",
+       "items": [
+        "567",
+        "183",
+        "82",
+        "369",
+        "50",
+        "138",
+        "187",
+        "569",
+        "511",
+        "179",
+        "35",
+        "378",
+        "…"
+       ]
+      },
+      "fit_gaussian": {
+       "r": "fit_gaussian",
+       "t": "function"
+      },
+      "params": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 1
+      },
+      "name": {
+       "r": "'perch'",
+       "t": "str"
+      },
+      "part": {
+       "r": "array 245×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "22.8",
+          "312.0"
+         ],
+         [
+          "26.8",
+          "302.3"
+         ],
+         [
+          "13.2",
+          "177.1"
+         ],
+         [
+          "17.7",
+          "275.5"
+         ],
+         [
+          "27.8",
+          "336.0"
+         ],
+         [
+          "28.5",
+          "456.3"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "y": {
+       "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+       "t": "ndarray",
+       "items": [
+        "bream",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "bream",
+        "perch",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "perch",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 600×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "33.5",
+          "595.6"
+         ],
+         [
+          "31.2",
+          "593.4"
+         ],
+         [
+          "26.6",
+          "496.7"
+         ],
+         [
+          "22.5",
+          "281.5"
+         ],
+         [
+          "23.0",
+          "238.2"
+         ],
+         [
+          "25.1",
+          "440.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "order": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "train": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "test": {
+       "r": "array([567, 183, 82, 369, 50, 138, 187, 569, 511, 179, 35, …",
+       "t": "ndarray",
+       "items": [
+        "567",
+        "183",
+        "82",
+        "369",
+        "50",
+        "138",
+        "187",
+        "569",
+        "511",
+        "179",
+        "35",
+        "378",
+        "…"
+       ]
+      },
+      "fit_gaussian": {
+       "r": "fit_gaussian",
+       "t": "function"
+      },
+      "params": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 1
+      },
+      "name": {
+       "r": "'perch'",
+       "t": "str"
+      },
+      "part": {
+       "r": "array 245×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "22.8",
+          "312.0"
+         ],
+         [
+          "26.8",
+          "302.3"
+         ],
+         [
+          "13.2",
+          "177.1"
+         ],
+         [
+          "17.7",
+          "275.5"
+         ],
+         [
+          "27.8",
+          "336.0"
+         ],
+         [
+          "28.5",
+          "456.3"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    },
+    {
+     "func": "fit_gaussian",
+     "vars": {
+      "points": {
+       "r": "array 245×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "22.8",
+          "312.0"
+         ],
+         [
+          "26.8",
+          "302.3"
+         ],
+         [
+          "13.2",
+          "177.1"
+         ],
+         [
+          "17.7",
+          "275.5"
+         ],
+         [
+          "27.8",
+          "336.0"
+         ],
+         [
+          "28.5",
+          "456.3"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "y": {
+       "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+       "t": "ndarray",
+       "items": [
+        "bream",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "bream",
+        "perch",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "perch",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 600×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "33.5",
+          "595.6"
+         ],
+         [
+          "31.2",
+          "593.4"
+         ],
+         [
+          "26.6",
+          "496.7"
+         ],
+         [
+          "22.5",
+          "281.5"
+         ],
+         [
+          "23.0",
+          "238.2"
+         ],
+         [
+          "25.1",
+          "440.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "order": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "train": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "test": {
+       "r": "array([567, 183, 82, 369, 50, 138, 187, 569, 511, 179, 35, …",
+       "t": "ndarray",
+       "items": [
+        "567",
+        "183",
+        "82",
+        "369",
+        "50",
+        "138",
+        "187",
+        "569",
+        "511",
+        "179",
+        "35",
+        "378",
+        "…"
+       ]
+      },
+      "fit_gaussian": {
+       "r": "fit_gaussian",
+       "t": "function"
+      },
+      "params": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 1
+      },
+      "name": {
+       "r": "'perch'",
+       "t": "str"
+      },
+      "part": {
+       "r": "array 245×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "22.8",
+          "312.0"
+         ],
+         [
+          "26.8",
+          "302.3"
+         ],
+         [
+          "13.2",
+          "177.1"
+         ],
+         [
+          "17.7",
+          "275.5"
+         ],
+         [
+          "27.8",
+          "336.0"
+         ],
+         [
+          "28.5",
+          "456.3"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    },
+    {
+     "func": "fit_gaussian",
+     "vars": {
+      "points": {
+       "r": "array 245×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "22.8",
+          "312.0"
+         ],
+         [
+          "26.8",
+          "302.3"
+         ],
+         [
+          "13.2",
+          "177.1"
+         ],
+         [
+          "17.7",
+          "275.5"
+         ],
+         [
+          "27.8",
+          "336.0"
+         ],
+         [
+          "28.5",
+          "456.3"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "value": "(array([ 24.06979592, 304.42734694]), array([[ 15.48547742,…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "y": {
+       "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+       "t": "ndarray",
+       "items": [
+        "bream",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "bream",
+        "perch",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "perch",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 600×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "33.5",
+          "595.6"
+         ],
+         [
+          "31.2",
+          "593.4"
+         ],
+         [
+          "26.6",
+          "496.7"
+         ],
+         [
+          "22.5",
+          "281.5"
+         ],
+         [
+          "23.0",
+          "238.2"
+         ],
+         [
+          "25.1",
+          "440.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "order": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "train": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "test": {
+       "r": "array([567, 183, 82, 369, 50, 138, 187, 569, 511, 179, 35, …",
+       "t": "ndarray",
+       "items": [
+        "567",
+        "183",
+        "82",
+        "369",
+        "50",
+        "138",
+        "187",
+        "569",
+        "511",
+        "179",
+        "35",
+        "378",
+        "…"
+       ]
+      },
+      "fit_gaussian": {
+       "r": "fit_gaussian",
+       "t": "function"
+      },
+      "params": {
+       "r": "{'perch': (array([ 24.06979592, 304.42734694]), array([[ 15…",
+       "t": "dict",
+       "items": [
+        "'perch': (array([ 24.06979592, 304.42734694]), array([[ 15.48547742,…"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'perch'",
+       "t": "str"
+      },
+      "part": {
+       "r": "array 245×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "22.8",
+          "312.0"
+         ],
+         [
+          "26.8",
+          "302.3"
+         ],
+         [
+          "13.2",
+          "177.1"
+         ],
+         [
+          "17.7",
+          "275.5"
+         ],
+         [
+          "27.8",
+          "336.0"
+         ],
+         [
+          "28.5",
+          "456.3"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "y": {
+       "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+       "t": "ndarray",
+       "items": [
+        "bream",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "bream",
+        "perch",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "perch",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 600×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "33.5",
+          "595.6"
+         ],
+         [
+          "31.2",
+          "593.4"
+         ],
+         [
+          "26.6",
+          "496.7"
+         ],
+         [
+          "22.5",
+          "281.5"
+         ],
+         [
+          "23.0",
+          "238.2"
+         ],
+         [
+          "25.1",
+          "440.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "order": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "train": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "test": {
+       "r": "array([567, 183, 82, 369, 50, 138, 187, 569, 511, 179, 35, …",
+       "t": "ndarray",
+       "items": [
+        "567",
+        "183",
+        "82",
+        "369",
+        "50",
+        "138",
+        "187",
+        "569",
+        "511",
+        "179",
+        "35",
+        "378",
+        "…"
+       ]
+      },
+      "fit_gaussian": {
+       "r": "fit_gaussian",
+       "t": "function"
+      },
+      "params": {
+       "r": "{'perch': (array([ 24.06979592, 304.42734694]), array([[ 15…",
+       "t": "dict",
+       "items": [
+        "'perch': (array([ 24.06979592, 304.42734694]), array([[ 15.48547742,…"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'perch'",
+       "t": "str"
+      },
+      "part": {
+       "r": "array 245×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "22.8",
+          "312.0"
+         ],
+         [
+          "26.8",
+          "302.3"
+         ],
+         [
+          "13.2",
+          "177.1"
+         ],
+         [
+          "17.7",
+          "275.5"
+         ],
+         [
+          "27.8",
+          "336.0"
+         ],
+         [
+          "28.5",
+          "456.3"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([ 24.06979592, 304.42734694])",
+       "t": "ndarray",
+       "items": [
+        "24.06979591836735",
+        "304.4273469387755"
+       ]
+      },
+      "cov": {
+       "r": "array 2×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "15.485477417196394",
+          "197.01894412847105"
+         ],
+         [
+          "197.01894412847105",
+          "4453.522076948811"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "y": {
+       "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+       "t": "ndarray",
+       "items": [
+        "bream",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "bream",
+        "perch",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "perch",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 600×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "33.5",
+          "595.6"
+         ],
+         [
+          "31.2",
+          "593.4"
+         ],
+         [
+          "26.6",
+          "496.7"
+         ],
+         [
+          "22.5",
+          "281.5"
+         ],
+         [
+          "23.0",
+          "238.2"
+         ],
+         [
+          "25.1",
+          "440.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "order": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "train": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "test": {
+       "r": "array([567, 183, 82, 369, 50, 138, 187, 569, 511, 179, 35, …",
+       "t": "ndarray",
+       "items": [
+        "567",
+        "183",
+        "82",
+        "369",
+        "50",
+        "138",
+        "187",
+        "569",
+        "511",
+        "179",
+        "35",
+        "378",
+        "…"
+       ]
+      },
+      "fit_gaussian": {
+       "r": "fit_gaussian",
+       "t": "function"
+      },
+      "params": {
+       "r": "{'perch': (array([ 24.06979592, 304.42734694]), array([[ 15…",
+       "t": "dict",
+       "items": [
+        "'perch': (array([ 24.06979592, 304.42734694]), array([[ 15.48547742,…"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'perch'",
+       "t": "str"
+      },
+      "part": {
+       "r": "array 245×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "22.8",
+          "312.0"
+         ],
+         [
+          "26.8",
+          "302.3"
+         ],
+         [
+          "13.2",
+          "177.1"
+         ],
+         [
+          "17.7",
+          "275.5"
+         ],
+         [
+          "27.8",
+          "336.0"
+         ],
+         [
+          "28.5",
+          "456.3"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([ 24.06979592, 304.42734694])",
+       "t": "ndarray",
+       "items": [
+        "24.06979591836735",
+        "304.4273469387755"
+       ]
+      },
+      "cov": {
+       "r": "array 2×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "15.485477417196394",
+          "197.01894412847105"
+         ],
+         [
+          "197.01894412847105",
+          "4453.522076948811"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    }
+   ],
+   "out": "perch [ 24.1 304.4] [[15.5, 197.0], [197.0, 4453.5]]\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "y": {
+       "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+       "t": "ndarray",
+       "items": [
+        "bream",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "bream",
+        "perch",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "perch",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 600×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "33.5",
+          "595.6"
+         ],
+         [
+          "31.2",
+          "593.4"
+         ],
+         [
+          "26.6",
+          "496.7"
+         ],
+         [
+          "22.5",
+          "281.5"
+         ],
+         [
+          "23.0",
+          "238.2"
+         ],
+         [
+          "25.1",
+          "440.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "order": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "train": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "test": {
+       "r": "array([567, 183, 82, 369, 50, 138, 187, 569, 511, 179, 35, …",
+       "t": "ndarray",
+       "items": [
+        "567",
+        "183",
+        "82",
+        "369",
+        "50",
+        "138",
+        "187",
+        "569",
+        "511",
+        "179",
+        "35",
+        "378",
+        "…"
+       ]
+      },
+      "fit_gaussian": {
+       "r": "fit_gaussian",
+       "t": "function"
+      },
+      "params": {
+       "r": "{'perch': (array([ 24.06979592, 304.42734694]), array([[ 15…",
+       "t": "dict",
+       "items": [
+        "'perch': (array([ 24.06979592, 304.42734694]), array([[ 15.48547742,…"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'bream'",
+       "t": "str"
+      },
+      "part": {
+       "r": "array 245×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "22.8",
+          "312.0"
+         ],
+         [
+          "26.8",
+          "302.3"
+         ],
+         [
+          "13.2",
+          "177.1"
+         ],
+         [
+          "17.7",
+          "275.5"
+         ],
+         [
+          "27.8",
+          "336.0"
+         ],
+         [
+          "28.5",
+          "456.3"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([ 24.06979592, 304.42734694])",
+       "t": "ndarray",
+       "items": [
+        "24.06979591836735",
+        "304.4273469387755"
+       ]
+      },
+      "cov": {
+       "r": "array 2×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "15.485477417196394",
+          "197.01894412847105"
+         ],
+         [
+          "197.01894412847105",
+          "4453.522076948811"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    }
+   ],
+   "out": "perch [ 24.1 304.4] [[15.5, 197.0], [197.0, 4453.5]]\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "y": {
+       "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+       "t": "ndarray",
+       "items": [
+        "bream",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "bream",
+        "perch",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "perch",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 600×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "33.5",
+          "595.6"
+         ],
+         [
+          "31.2",
+          "593.4"
+         ],
+         [
+          "26.6",
+          "496.7"
+         ],
+         [
+          "22.5",
+          "281.5"
+         ],
+         [
+          "23.0",
+          "238.2"
+         ],
+         [
+          "25.1",
+          "440.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "order": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "train": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "test": {
+       "r": "array([567, 183, 82, 369, 50, 138, 187, 569, 511, 179, 35, …",
+       "t": "ndarray",
+       "items": [
+        "567",
+        "183",
+        "82",
+        "369",
+        "50",
+        "138",
+        "187",
+        "569",
+        "511",
+        "179",
+        "35",
+        "378",
+        "…"
+       ]
+      },
+      "fit_gaussian": {
+       "r": "fit_gaussian",
+       "t": "function"
+      },
+      "params": {
+       "r": "{'perch': (array([ 24.06979592, 304.42734694]), array([[ 15…",
+       "t": "dict",
+       "items": [
+        "'perch': (array([ 24.06979592, 304.42734694]), array([[ 15.48547742,…"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'bream'",
+       "t": "str"
+      },
+      "part": {
+       "r": "array 205×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "29.9",
+          "462.8"
+         ],
+         [
+          "31.8",
+          "653.4"
+         ],
+         [
+          "29.4",
+          "526.8"
+         ],
+         [
+          "32.9",
+          "473.6"
+         ],
+         [
+          "27.9",
+          "546.8"
+         ],
+         [
+          "33.5",
+          "503.3"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([ 24.06979592, 304.42734694])",
+       "t": "ndarray",
+       "items": [
+        "24.06979591836735",
+        "304.4273469387755"
+       ]
+      },
+      "cov": {
+       "r": "array 2×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "15.485477417196394",
+          "197.01894412847105"
+         ],
+         [
+          "197.01894412847105",
+          "4453.522076948811"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    }
+   ],
+   "out": "perch [ 24.1 304.4] [[15.5, 197.0], [197.0, 4453.5]]\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "y": {
+       "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+       "t": "ndarray",
+       "items": [
+        "bream",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "bream",
+        "perch",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "perch",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 600×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "33.5",
+          "595.6"
+         ],
+         [
+          "31.2",
+          "593.4"
+         ],
+         [
+          "26.6",
+          "496.7"
+         ],
+         [
+          "22.5",
+          "281.5"
+         ],
+         [
+          "23.0",
+          "238.2"
+         ],
+         [
+          "25.1",
+          "440.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "order": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "train": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "test": {
+       "r": "array([567, 183, 82, 369, 50, 138, 187, 569, 511, 179, 35, …",
+       "t": "ndarray",
+       "items": [
+        "567",
+        "183",
+        "82",
+        "369",
+        "50",
+        "138",
+        "187",
+        "569",
+        "511",
+        "179",
+        "35",
+        "378",
+        "…"
+       ]
+      },
+      "fit_gaussian": {
+       "r": "fit_gaussian",
+       "t": "function"
+      },
+      "params": {
+       "r": "{'perch': (array([ 24.06979592, 304.42734694]), array([[ 15…",
+       "t": "dict",
+       "items": [
+        "'perch': (array([ 24.06979592, 304.42734694]), array([[ 15.48547742,…"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'bream'",
+       "t": "str"
+      },
+      "part": {
+       "r": "array 205×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "29.9",
+          "462.8"
+         ],
+         [
+          "31.8",
+          "653.4"
+         ],
+         [
+          "29.4",
+          "526.8"
+         ],
+         [
+          "32.9",
+          "473.6"
+         ],
+         [
+          "27.9",
+          "546.8"
+         ],
+         [
+          "33.5",
+          "503.3"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([ 24.06979592, 304.42734694])",
+       "t": "ndarray",
+       "items": [
+        "24.06979591836735",
+        "304.4273469387755"
+       ]
+      },
+      "cov": {
+       "r": "array 2×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "15.485477417196394",
+          "197.01894412847105"
+         ],
+         [
+          "197.01894412847105",
+          "4453.522076948811"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    },
+    {
+     "func": "fit_gaussian",
+     "vars": {
+      "points": {
+       "r": "array 205×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "29.9",
+          "462.8"
+         ],
+         [
+          "31.8",
+          "653.4"
+         ],
+         [
+          "29.4",
+          "526.8"
+         ],
+         [
+          "32.9",
+          "473.6"
+         ],
+         [
+          "27.9",
+          "546.8"
+         ],
+         [
+          "33.5",
+          "503.3"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "perch [ 24.1 304.4] [[15.5, 197.0], [197.0, 4453.5]]\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "y": {
+       "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+       "t": "ndarray",
+       "items": [
+        "bream",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "bream",
+        "perch",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "perch",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 600×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "33.5",
+          "595.6"
+         ],
+         [
+          "31.2",
+          "593.4"
+         ],
+         [
+          "26.6",
+          "496.7"
+         ],
+         [
+          "22.5",
+          "281.5"
+         ],
+         [
+          "23.0",
+          "238.2"
+         ],
+         [
+          "25.1",
+          "440.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "order": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "train": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "test": {
+       "r": "array([567, 183, 82, 369, 50, 138, 187, 569, 511, 179, 35, …",
+       "t": "ndarray",
+       "items": [
+        "567",
+        "183",
+        "82",
+        "369",
+        "50",
+        "138",
+        "187",
+        "569",
+        "511",
+        "179",
+        "35",
+        "378",
+        "…"
+       ]
+      },
+      "fit_gaussian": {
+       "r": "fit_gaussian",
+       "t": "function"
+      },
+      "params": {
+       "r": "{'perch': (array([ 24.06979592, 304.42734694]), array([[ 15…",
+       "t": "dict",
+       "items": [
+        "'perch': (array([ 24.06979592, 304.42734694]), array([[ 15.48547742,…"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'bream'",
+       "t": "str"
+      },
+      "part": {
+       "r": "array 205×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "29.9",
+          "462.8"
+         ],
+         [
+          "31.8",
+          "653.4"
+         ],
+         [
+          "29.4",
+          "526.8"
+         ],
+         [
+          "32.9",
+          "473.6"
+         ],
+         [
+          "27.9",
+          "546.8"
+         ],
+         [
+          "33.5",
+          "503.3"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([ 24.06979592, 304.42734694])",
+       "t": "ndarray",
+       "items": [
+        "24.06979591836735",
+        "304.4273469387755"
+       ]
+      },
+      "cov": {
+       "r": "array 2×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "15.485477417196394",
+          "197.01894412847105"
+         ],
+         [
+          "197.01894412847105",
+          "4453.522076948811"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    },
+    {
+     "func": "fit_gaussian",
+     "vars": {
+      "points": {
+       "r": "array 205×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "29.9",
+          "462.8"
+         ],
+         [
+          "31.8",
+          "653.4"
+         ],
+         [
+          "29.4",
+          "526.8"
+         ],
+         [
+          "32.9",
+          "473.6"
+         ],
+         [
+          "27.9",
+          "546.8"
+         ],
+         [
+          "33.5",
+          "503.3"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "perch [ 24.1 304.4] [[15.5, 197.0], [197.0, 4453.5]]\n"
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "value": "(array([ 30.83268293, 559.0702439 ]), array([[ 13.05034816,…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "y": {
+       "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+       "t": "ndarray",
+       "items": [
+        "bream",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "bream",
+        "perch",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "perch",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 600×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "33.5",
+          "595.6"
+         ],
+         [
+          "31.2",
+          "593.4"
+         ],
+         [
+          "26.6",
+          "496.7"
+         ],
+         [
+          "22.5",
+          "281.5"
+         ],
+         [
+          "23.0",
+          "238.2"
+         ],
+         [
+          "25.1",
+          "440.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "order": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "train": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "test": {
+       "r": "array([567, 183, 82, 369, 50, 138, 187, 569, 511, 179, 35, …",
+       "t": "ndarray",
+       "items": [
+        "567",
+        "183",
+        "82",
+        "369",
+        "50",
+        "138",
+        "187",
+        "569",
+        "511",
+        "179",
+        "35",
+        "378",
+        "…"
+       ]
+      },
+      "fit_gaussian": {
+       "r": "fit_gaussian",
+       "t": "function"
+      },
+      "params": {
+       "r": "{'perch': (array([ 24.06979592, 304.42734694]), array([[ 15…",
+       "t": "dict",
+       "items": [
+        "'perch': (array([ 24.06979592, 304.42734694]), array([[ 15.48547742,…",
+        "'bream': (array([ 30.83268293, 559.0702439 ]), array([[ 13.05034816,…"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'bream'",
+       "t": "str"
+      },
+      "part": {
+       "r": "array 205×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "29.9",
+          "462.8"
+         ],
+         [
+          "31.8",
+          "653.4"
+         ],
+         [
+          "29.4",
+          "526.8"
+         ],
+         [
+          "32.9",
+          "473.6"
+         ],
+         [
+          "27.9",
+          "546.8"
+         ],
+         [
+          "33.5",
+          "503.3"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([ 24.06979592, 304.42734694])",
+       "t": "ndarray",
+       "items": [
+        "24.06979591836735",
+        "304.4273469387755"
+       ]
+      },
+      "cov": {
+       "r": "array 2×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "15.485477417196394",
+          "197.01894412847105"
+         ],
+         [
+          "197.01894412847105",
+          "4453.522076948811"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    }
+   ],
+   "out": "perch [ 24.1 304.4] [[15.5, 197.0], [197.0, 4453.5]]\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "y": {
+       "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+       "t": "ndarray",
+       "items": [
+        "bream",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "bream",
+        "perch",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "perch",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 600×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "33.5",
+          "595.6"
+         ],
+         [
+          "31.2",
+          "593.4"
+         ],
+         [
+          "26.6",
+          "496.7"
+         ],
+         [
+          "22.5",
+          "281.5"
+         ],
+         [
+          "23.0",
+          "238.2"
+         ],
+         [
+          "25.1",
+          "440.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "order": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "train": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "test": {
+       "r": "array([567, 183, 82, 369, 50, 138, 187, 569, 511, 179, 35, …",
+       "t": "ndarray",
+       "items": [
+        "567",
+        "183",
+        "82",
+        "369",
+        "50",
+        "138",
+        "187",
+        "569",
+        "511",
+        "179",
+        "35",
+        "378",
+        "…"
+       ]
+      },
+      "fit_gaussian": {
+       "r": "fit_gaussian",
+       "t": "function"
+      },
+      "params": {
+       "r": "{'perch': (array([ 24.06979592, 304.42734694]), array([[ 15…",
+       "t": "dict",
+       "items": [
+        "'perch': (array([ 24.06979592, 304.42734694]), array([[ 15.48547742,…",
+        "'bream': (array([ 30.83268293, 559.0702439 ]), array([[ 13.05034816,…"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'bream'",
+       "t": "str"
+      },
+      "part": {
+       "r": "array 205×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "29.9",
+          "462.8"
+         ],
+         [
+          "31.8",
+          "653.4"
+         ],
+         [
+          "29.4",
+          "526.8"
+         ],
+         [
+          "32.9",
+          "473.6"
+         ],
+         [
+          "27.9",
+          "546.8"
+         ],
+         [
+          "33.5",
+          "503.3"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([ 30.83268293, 559.0702439 ])",
+       "t": "ndarray",
+       "items": [
+        "30.832682926829282",
+        "559.0702439024392"
+       ]
+      },
+      "cov": {
+       "r": "array 2×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "13.050348158775705",
+          "280.21529100908657"
+         ],
+         [
+          "280.21529100908657",
+          "10012.193571018654"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    }
+   ],
+   "out": "perch [ 24.1 304.4] [[15.5, 197.0], [197.0, 4453.5]]\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "y": {
+       "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+       "t": "ndarray",
+       "items": [
+        "bream",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "bream",
+        "perch",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "perch",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 600×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "33.5",
+          "595.6"
+         ],
+         [
+          "31.2",
+          "593.4"
+         ],
+         [
+          "26.6",
+          "496.7"
+         ],
+         [
+          "22.5",
+          "281.5"
+         ],
+         [
+          "23.0",
+          "238.2"
+         ],
+         [
+          "25.1",
+          "440.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "order": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "train": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "test": {
+       "r": "array([567, 183, 82, 369, 50, 138, 187, 569, 511, 179, 35, …",
+       "t": "ndarray",
+       "items": [
+        "567",
+        "183",
+        "82",
+        "369",
+        "50",
+        "138",
+        "187",
+        "569",
+        "511",
+        "179",
+        "35",
+        "378",
+        "…"
+       ]
+      },
+      "fit_gaussian": {
+       "r": "fit_gaussian",
+       "t": "function"
+      },
+      "params": {
+       "r": "{'perch': (array([ 24.06979592, 304.42734694]), array([[ 15…",
+       "t": "dict",
+       "items": [
+        "'perch': (array([ 24.06979592, 304.42734694]), array([[ 15.48547742,…",
+        "'bream': (array([ 30.83268293, 559.0702439 ]), array([[ 13.05034816,…"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'bream'",
+       "t": "str"
+      },
+      "part": {
+       "r": "array 205×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "29.9",
+          "462.8"
+         ],
+         [
+          "31.8",
+          "653.4"
+         ],
+         [
+          "29.4",
+          "526.8"
+         ],
+         [
+          "32.9",
+          "473.6"
+         ],
+         [
+          "27.9",
+          "546.8"
+         ],
+         [
+          "33.5",
+          "503.3"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([ 30.83268293, 559.0702439 ])",
+       "t": "ndarray",
+       "items": [
+        "30.832682926829282",
+        "559.0702439024392"
+       ]
+      },
+      "cov": {
+       "r": "array 2×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "13.050348158775705",
+          "280.21529100908657"
+         ],
+         [
+          "280.21529100908657",
+          "10012.193571018654"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    }
+   ],
+   "out": "perch [ 24.1 304.4] [[15.5, 197.0], [197.0, 4453.5]]\nbream [ 30.8 559.1] [[13.1, 280.2], [280.2, 10012.2]]\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "y": {
+       "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+       "t": "ndarray",
+       "items": [
+        "bream",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "bream",
+        "perch",
+        "bream",
+        "bream",
+        "perch",
+        "perch",
+        "perch",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "array 600×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "33.5",
+          "595.6"
+         ],
+         [
+          "31.2",
+          "593.4"
+         ],
+         [
+          "26.6",
+          "496.7"
+         ],
+         [
+          "22.5",
+          "281.5"
+         ],
+         [
+          "23.0",
+          "238.2"
+         ],
+         [
+          "25.1",
+          "440.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "order": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "train": {
+       "r": "array([576, 229, 363, 153, 212, 142, 541, 459, 89, 109, 506…",
+       "t": "ndarray",
+       "items": [
+        "576",
+        "229",
+        "363",
+        "153",
+        "212",
+        "142",
+        "541",
+        "459",
+        "89",
+        "109",
+        "506",
+        "36",
+        "…"
+       ]
+      },
+      "test": {
+       "r": "array([567, 183, 82, 369, 50, 138, 187, 569, 511, 179, 35, …",
+       "t": "ndarray",
+       "items": [
+        "567",
+        "183",
+        "82",
+        "369",
+        "50",
+        "138",
+        "187",
+        "569",
+        "511",
+        "179",
+        "35",
+        "378",
+        "…"
+       ]
+      },
+      "fit_gaussian": {
+       "r": "fit_gaussian",
+       "t": "function"
+      },
+      "params": {
+       "r": "{'perch': (array([ 24.06979592, 304.42734694]), array([[ 15…",
+       "t": "dict",
+       "items": [
+        "'perch': (array([ 24.06979592, 304.42734694]), array([[ 15.48547742,…",
+        "'bream': (array([ 30.83268293, 559.0702439 ]), array([[ 13.05034816,…"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'bream'",
+       "t": "str"
+      },
+      "part": {
+       "r": "array 205×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "29.9",
+          "462.8"
+         ],
+         [
+          "31.8",
+          "653.4"
+         ],
+         [
+          "29.4",
+          "526.8"
+         ],
+         [
+          "32.9",
+          "473.6"
+         ],
+         [
+          "27.9",
+          "546.8"
+         ],
+         [
+          "33.5",
+          "503.3"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mean": {
+       "r": "array([ 30.83268293, 559.0702439 ])",
+       "t": "ndarray",
+       "items": [
+        "30.832682926829282",
+        "559.0702439024392"
+       ]
+      },
+      "cov": {
+       "r": "array 2×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "13.050348158775705",
+          "280.21529100908657"
+         ],
+         [
+          "280.21529100908657",
+          "10012.193571018654"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    }
+   ],
+   "out": "perch [ 24.1 304.4] [[15.5, 197.0], [197.0, 4453.5]]\nbream [ 30.8 559.1] [[13.1, 280.2], [280.2, 10012.2]]\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "y": {
+     "r": "array(['bream', 'bream', 'bream', 'perch', 'perch', 'bream'…",
+     "t": "ndarray",
+     "items": [
+      "bream",
+      "bream",
+      "bream",
+      "perch",
+      "perch",
+      "bream",
+      "perch",
+      "bream",
+      "bream",
+      "perch",
+      "perch",
+      "perch",
+      "…"
+     ]
+    },
+    "X": {
+     "r": "array 600×2",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "33.5",
+        "595.6"
+       ],
+       [
+        "31.2",
+        "593.4"
+       ],
+       [
+        "26.6",
+        "496.7"
+       ],
+       [
+        "22.5",
+        "281.5"
+       ],
+       [
+        "23.0",
+        "238.2"
+       ],
+       [
+        "25.1",
+        "440.0"
+       ]
+      ],
+      "more": true
+     }
+    }
+   }
+  }
+ ]
+}

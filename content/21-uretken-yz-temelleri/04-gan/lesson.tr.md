@@ -91,6 +91,10 @@ p = 0.01
 print("logit gradient", -p, "vs", p - 1)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kayip-fonksiyonlari -->
+
 ```text
 0.211 2.303
 1.386 0.693

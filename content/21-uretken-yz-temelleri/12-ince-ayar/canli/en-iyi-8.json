@@ -1,0 +1,538 @@
+{
+ "setup": [
+  "import numpy as np",
+  "",
+  "def features(rng, n):",
+  "    return np.column_stack([rng.integers(0, 2, n), rng.integers(0, 2, n),",
+  "                            rng.uniform(0.2, 2.0, n)])",
+  "",
+  "def preferences(F, weights, rng, n_pairs=400):",
+  "    pairs = rng.integers(0, len(F), (n_pairs, 2))",
+  "    pairs = pairs[pairs[:, 0] != pairs[:, 1]]",
+  "    diff = F[pairs[:, 0]] - F[pairs[:, 1]]",
+  "    first = rng.random(len(pairs)) < 1 / (1 + np.exp(-diff @ weights))",
+  "    return np.where(first[:, None], diff, -diff)",
+  "",
+  "def fit_reward(D, steps=2000, lr=0.5):",
+  "    w = np.zeros(D.shape[1])",
+  "    for _ in range(steps):",
+  "        p = 1 / (1 + np.exp(-D @ w))",
+  "        w += lr * D.T @ (1 - p) / len(D)",
+  "    return w",
+  "",
+  "rng = np.random.default_rng(0)",
+  "TRUE_W = np.array([3.0, 1.0, -0.5])",
+  "answers = features(rng, 300)",
+  "w = fit_reward(preferences(answers, TRUE_W, rng))"
+ ],
+ "code": [
+  "candidates = features(rng, 8000).reshape(1000, 8, 3)",
+  "best = candidates[np.arange(1000), (candidates @ w).argmax(axis=1)]",
+  "print(\"correct: first answer\", candidates[:, 0, 0].mean().round(3),",
+  "      \"best of 8\", best[:, 0].mean().round(3))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`candidates` 1000 soru için 8'er aday cevap tutar; her cevap üç sayıyla anlatılır: doğru mu, kaynak gösteriyor mu, uzunluk.",
+    "en": "`candidates` holds 8 candidate answers for each of 1000 questions; each answer is described by three numbers: correct or not, cites a source or not, length."
+   },
+   "why": {
+    "tr": "`features` 8000 cevap üretir, `reshape(1000, 8, 3)` onları \"1000 soru × 8 cevap × 3 özellik\" biçimine koyar. Ödül modelinin ağırlıkları (`w`), önceki kodda tercihlerden öğrenilmişti; hazır duruyor.",
+    "en": "`features` makes 8000 answers and `reshape(1000, 8, 3)` arranges them as \"1000 questions × 8 answers × 3 features\". The weights of the reward model (`w`) were learned from preferences in the earlier code and are ready."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`best` her soru için ödülü en yüksek cevabın özelliklerini tutar: 1000 satır, 3 sütun.",
+    "en": "`best` holds, for each question, the features of the answer with the highest reward: 1000 rows, 3 columns."
+   },
+   "why": {
+    "tr": "`candidates @ w` her cevaba bir puan (ödül) verir; `argmax` her sorunun 8 cevabı arasından en yüksek puanlının sırasını bulur; ilk köşeli parantez de o cevabı seçer. Buna en iyi n (best-of-n) denir.",
+    "en": "`candidates @ w` gives each answer a score (the reward); `argmax` finds, among the 8 answers of each question, the position of the highest score; the first square bracket then picks that answer. This is called best-of-n."
+   },
+   "ask": {
+    "type": "value",
+    "var": "best",
+    "choices": [
+     "array 1000×3",
+     "array 8000×3",
+     "array 1000×8"
+    ],
+    "q": {
+     "tr": "Bu adımdan sonra `best`'in şekli ne olur?",
+     "en": "What is the shape of `best` after this step?"
+    },
+    "explain": {
+     "tr": "Her 1000 soru için tek bir cevap seçildi: 1000 satır; her cevabın 3 özelliği var: 3 sütun. 8000×3 seçmeden önceki bütün cevaplar olurdu.",
+     "en": "One answer was picked for each of the 1000 questions: 1000 rows; each answer has 3 features: 3 columns. 8000×3 would be all the answers before picking."
+    }
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Ekrana doğruluk payları yazılır: ilk cevapta `0.497`, 8 cevaptan en iyisini seçince `0.993`.",
+    "en": "The shares of correct answers are printed: `0.497` for the first answer and `0.993` when the best of 8 is picked."
+   },
+   "why": {
+    "tr": "İlk cevap rastgele olduğu için yarı yarıya doğru. Ödül modeli doğruluğa yüksek puan verdiğinden, seçerek neredeyse hepsi doğru oluyor. Model değişmedi, yalnızca seçti; bedeli 8 kat üretim.",
+    "en": "The first answer is random, so it is correct about half of the time. Because the reward model gives a high score to correctness, picking makes almost all of them correct. The model did not change, it only picked; the price is 8 times the generation."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "correct: first answer 0.497 best of 8 0.993",
+     "correct: first answer 0.497 best of 8 0.497",
+     "correct: first answer 0.993 best of 8 0.497"
+    ],
+    "q": {
+     "tr": "`print` ekrana ne yazar?",
+     "en": "What does `print` show?"
+    },
+    "explain": {
+     "tr": "İlk cevap rastgele olduğu için yaklaşık yarı yarıya doğru (`0.497`). Ödül modeli doğru cevaplara yüksek puan verdiği için seçilenler neredeyse hep doğru (`0.993`). Seçmek payı azaltmaz; artırır.",
+     "en": "The first answer is random, so it is correct about half of the time (`0.497`). Because the reward model gives correct answers a high score, the picked ones are almost always correct (`0.993`). Picking does not lower the share; it raises it."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "features": {
+       "r": "features",
+       "t": "function"
+      },
+      "preferences": {
+       "r": "preferences",
+       "t": "function"
+      },
+      "fit_reward": {
+       "r": "fit_reward",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "TRUE_W": {
+       "r": "array([ 3. , 1. , -0.5])",
+       "t": "ndarray",
+       "items": [
+        "3.0",
+        "1.0",
+        "-0.5"
+       ]
+      },
+      "answers": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "1.8142422180747677"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "1.2499760844622567"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.2723927976282813"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.4806762834119644"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.2242465376740448"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.6867229999067186"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "w": {
+       "r": "array([ 2.62966778, 1.3091257 , -0.72107444])",
+       "t": "ndarray",
+       "items": [
+        "2.6296677752062734",
+        "1.3091257035486035",
+        "-0.7210744377957782"
+       ]
+      },
+      "candidates": {
+       "r": "array([[[1. , 1. , 1.67738051], [1. , 0. , 0.494017 ], [1. …",
+       "t": "ndarray"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "features": {
+       "r": "features",
+       "t": "function"
+      },
+      "preferences": {
+       "r": "preferences",
+       "t": "function"
+      },
+      "fit_reward": {
+       "r": "fit_reward",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "TRUE_W": {
+       "r": "array([ 3. , 1. , -0.5])",
+       "t": "ndarray",
+       "items": [
+        "3.0",
+        "1.0",
+        "-0.5"
+       ]
+      },
+      "answers": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "1.8142422180747677"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "1.2499760844622567"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.2723927976282813"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.4806762834119644"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.2242465376740448"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.6867229999067186"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "w": {
+       "r": "array([ 2.62966778, 1.3091257 , -0.72107444])",
+       "t": "ndarray",
+       "items": [
+        "2.6296677752062734",
+        "1.3091257035486035",
+        "-0.7210744377957782"
+       ]
+      },
+      "candidates": {
+       "r": "array([[[1. , 1. , 1.67738051], [1. , 0. , 0.494017 ], [1. …",
+       "t": "ndarray"
+      },
+      "best": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "1.0",
+          "1.677380509264255"
+         ],
+         [
+          "1.0",
+          "1.0",
+          "0.21800216402956157"
+         ],
+         [
+          "1.0",
+          "1.0",
+          "0.2005967901467124"
+         ],
+         [
+          "1.0",
+          "1.0",
+          "0.9901831094348543"
+         ],
+         [
+          "1.0",
+          "1.0",
+          "0.4726836806913799"
+         ],
+         [
+          "1.0",
+          "1.0",
+          "0.4613174120381128"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "features": {
+       "r": "features",
+       "t": "function"
+      },
+      "preferences": {
+       "r": "preferences",
+       "t": "function"
+      },
+      "fit_reward": {
+       "r": "fit_reward",
+       "t": "function"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "TRUE_W": {
+       "r": "array([ 3. , 1. , -0.5])",
+       "t": "ndarray",
+       "items": [
+        "3.0",
+        "1.0",
+        "-0.5"
+       ]
+      },
+      "answers": {
+       "r": "array 300×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "0.0",
+          "1.8142422180747677"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "1.2499760844622567"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.2723927976282813"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.4806762834119644"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.2242465376740448"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "1.6867229999067186"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "w": {
+       "r": "array([ 2.62966778, 1.3091257 , -0.72107444])",
+       "t": "ndarray",
+       "items": [
+        "2.6296677752062734",
+        "1.3091257035486035",
+        "-0.7210744377957782"
+       ]
+      },
+      "candidates": {
+       "r": "array([[[1. , 1. , 1.67738051], [1. , 0. , 0.494017 ], [1. …",
+       "t": "ndarray"
+      },
+      "best": {
+       "r": "array 1000×3",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.0",
+          "1.0",
+          "1.677380509264255"
+         ],
+         [
+          "1.0",
+          "1.0",
+          "0.21800216402956157"
+         ],
+         [
+          "1.0",
+          "1.0",
+          "0.2005967901467124"
+         ],
+         [
+          "1.0",
+          "1.0",
+          "0.9901831094348543"
+         ],
+         [
+          "1.0",
+          "1.0",
+          "0.4726836806913799"
+         ],
+         [
+          "1.0",
+          "1.0",
+          "0.4613174120381128"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "correct: first answer 0.497 best of 8 0.993\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "features": {
+     "r": "features",
+     "t": "function"
+    },
+    "preferences": {
+     "r": "preferences",
+     "t": "function"
+    },
+    "fit_reward": {
+     "r": "fit_reward",
+     "t": "function"
+    },
+    "rng": {
+     "r": "Generator(PCG64)",
+     "t": "Generator"
+    },
+    "TRUE_W": {
+     "r": "array([ 3. , 1. , -0.5])",
+     "t": "ndarray",
+     "items": [
+      "3.0",
+      "1.0",
+      "-0.5"
+     ]
+    },
+    "answers": {
+     "r": "array 300×3",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "1.0",
+        "0.0",
+        "1.8142422180747677"
+       ],
+       [
+        "1.0",
+        "0.0",
+        "1.2499760844622567"
+       ],
+       [
+        "1.0",
+        "0.0",
+        "0.2723927976282813"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "1.4806762834119644"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "1.2242465376740448"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "1.6867229999067186"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "w": {
+     "r": "array([ 2.62966778, 1.3091257 , -0.72107444])",
+     "t": "ndarray",
+     "items": [
+      "2.6296677752062734",
+      "1.3091257035486035",
+      "-0.7210744377957782"
+     ]
+    }
+   }
+  }
+ ]
+}

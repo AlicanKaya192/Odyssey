@@ -223,6 +223,10 @@ print("correct: first answer", candidates[:, 0, 0].mean().round(3),
       "best of 8", best[:, 0].mean().round(3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: en-iyi-8 -->
+
 ```text
 correct: first answer 0.497 best of 8 0.993
 ```

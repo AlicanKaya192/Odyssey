@@ -43,6 +43,10 @@ for n in [20, 1000, 100000]:
     print(n, (np.bincount(picks, minlength=5) / n).round(3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kumulatif-ornekleme -->
+
 ```text
 [0.45 0.7  0.85 0.95 1.  ]
 20 [0.5  0.3  0.15 0.   0.05]

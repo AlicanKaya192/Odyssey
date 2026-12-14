@@ -79,6 +79,10 @@ z = mu + std * rng.normal(size=(10000, 2))
 print(z.mean(axis=0).round(2), z.std(axis=0).round(2))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yeniden-parametrelendirme -->
+
 ```text
 [ 1.5 -0.5] [0.37 1.  ]
 ```

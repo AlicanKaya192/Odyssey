@@ -79,6 +79,10 @@ for k in [2, 8, 16, 32]:
     print(k, ((X_test - rebuilt) ** 2).mean().round(4))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: pca-yeniden-kurma -->
+
 ```text
 2 0.0539
 8 0.0245

@@ -145,6 +145,10 @@ for answer, faithful in EXAMPLES[:3] + EXAMPLES[8:10]:
     print(faithful, unsupported(answer, POLICY))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: dayanaksiz-ayrinti -->
+
 ```text
 True []
 True []
