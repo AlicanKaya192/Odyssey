@@ -218,7 +218,7 @@ PLAYER_SCRIPT = """
         var tb = v.table, head = '';
         if (tb.cols.length) {
           head = '<tr>' + (tb.index.length ? '<th></th>' : '') +
-                 tb.cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') +
+                 tb.cols.map(function (c) { return '<th>' + esc(c).replace(/_/g, '_<wbr>') + '</th>'; }).join('') +
                  (tb.wide ? '<th>…</th>' : '') + '</tr>';
         }
         var body = tb.rows.map(function (r, j) {

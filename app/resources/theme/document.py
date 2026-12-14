@@ -729,14 +729,14 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
 .canli .hucre {{ display: inline-flex; flex-direction: column; align-items: center; line-height: 1.35; padding-top: 2px; }}
 .canli .hucre i {{ order: 2; font-style: normal; font-size: 10px; color: {p['text_subtle']}; line-height: 1.2; }}
 .canli .tablo-ad {{ font-family: {FONTS['ui']}; font-size: 11.5px; color: {p['text_subtle']}; }}
-.canli table.tablo {{ border-collapse: collapse; font-size: 12px; margin: 2px 0; width: auto;
+.canli table.tablo {{ border-collapse: collapse; font-size: 11.5px; margin: 2px 0; width: auto;
     display: block; max-width: 100%; overflow-x: auto; }}
 .canli table.tablo th, .canli table.tablo td {{
-    border: 1px solid {p['border']}; padding: 1px 5px; text-align: right; background: {p['surface_alt']};
+    border: 1px solid {p['border']}; padding: 1px 4px; text-align: right; background: {p['surface_alt']};
     white-space: nowrap;
 }}
 .canli table.tablo th {{ color: {p['text_muted']}; font-weight: 600; background: {p['surface']};
-    white-space: normal; word-break: break-all; font-size: 11px; }}
+    white-space: normal; font-size: 11px; }}
 .canli table.tablo td.fazla {{ color: {p['text_subtle']}; text-align: center; }}
 .canli .tur {{ font-family: {FONTS['ui']}; font-size: 11.5px; color: {p['text_subtle']}; }}
 .canli table.tablo tr.odak td {{ background: {p['accent_soft']}; font-weight: 700; }}
