@@ -86,6 +86,10 @@ print(round(start, 1), round(math.log(10), 1))
 2.3 2.3
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: model -->
+
 - Model 4938 parametreli: 64 → 64 → 10, arada BatchNorm ve dropout.
 - Çıkışta softmax yok; `CrossEntropyLoss` logits istiyor.
 - Başlangıç kaybı `log 10`'la aynı: başlatma ve kayıp sağlıklı.

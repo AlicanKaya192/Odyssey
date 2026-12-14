@@ -87,6 +87,10 @@ torch.Size([64, 64]) torch.Size([64]) 29
 [64, 64, 64] 5 1797
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yukleyici -->
+
 - `batch_size=64`: her küme 64 örnek. 1797 örnek 29 kümeye bölünüyor;
   sonuncusu artanlar, yalnızca 5 örnek. İstersen
   `drop_last=True` onu atar.

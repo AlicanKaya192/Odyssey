@@ -62,6 +62,10 @@ print(round(loss.item()), round(w.grad.item()), round(b.grad.item()))
 124 -70 -20
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: gradyan -->
+
 - Model her noktaya 0 diyor; kayıp büyük (124).
 - İki gradyan da **negatif**: `w` ya da `b` artarsa kayıp azalır. Gradyan
   inişi bu yüzden parametreyi gradyanın **tersine** kaydırır:

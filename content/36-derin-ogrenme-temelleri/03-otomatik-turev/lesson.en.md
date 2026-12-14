@@ -114,6 +114,10 @@ print(x.grad.item())
 0.0
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: birikim -->
+
 The derivative is 4 every time, but `x.grad` grows 4, 8, 12. The
 `optimizer.zero_grad()` at the start of the training loop prevents exactly
 this: each round's gradient should come only from that round's loss.

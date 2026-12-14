@@ -1,0 +1,588 @@
+{
+ "code": [
+  "x = torch.tensor(2.0, requires_grad=True)",
+  "for step in range(3):",
+  "    y = x ** 2",
+  "    y.backward()",
+  "    print(step, x.grad.item())",
+  "x.grad.zero_()",
+  "print(x.grad.item())"
+ ],
+ "setup": [
+  "import torch"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`x` sayısı 2.0 olarak kurulur ve izlenmeye başlar (`requires_grad=True`).",
+    "en": "`x` is created as 2.0 and starts being tracked (`requires_grad=True`)."
+   },
+   "why": {
+    "tr": "Bu sayıyla yapılan işlemlerin türevi sonradan hesaplanabilsin diye PyTorch hepsini kaydeder. Gradyan (türevin sonucu) `x.grad` içinde tutulacak; şu an boş.",
+    "en": "PyTorch records every operation done with this number so its derivative can be computed later. The gradient (the result of the derivative) will be kept in `x.grad`; for now it is empty."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Döngü başlar: `step` 0 olur.",
+    "en": "The loop starts: `step` is 0."
+   },
+   "why": {
+    "tr": "`range(3)` 0, 1, 2 sayılarını verir; döngü üç tur döner.",
+    "en": "`range(3)` gives 0, 1, 2; the loop runs three times."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`y` 4.0 olur: 2.0 ** 2.",
+    "en": "`y` becomes 4.0: 2.0 ** 2."
+   },
+   "why": {
+    "tr": "`y`'nin yanındaki `grad_fn` notu, bu değerin `x`'ten nasıl çıktığını PyTorch'un bildiğini gösterir.",
+    "en": "The `grad_fn` note next to `y` shows that PyTorch knows how this value came from `x`."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`backward()` türevi hesaplar ve `x.grad`'a yazar: `x ** 2` için 2 * x = 4.0.",
+    "en": "`backward()` computes the derivative and writes it into `x.grad`: for `x ** 2` it is 2 * x = 4.0."
+   },
+   "why": {
+    "tr": "`x.grad` yan paneldeki değişkenlerde görünmez; değerini bir sonraki satırdaki çıktıdan okuyoruz.",
+    "en": "`x.grad` is not shown in the variables panel; we read its value from the output on the next line."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Ekrana `0 4.0` yazılır: ilk turda `x.grad` 4.0.",
+    "en": "`0 4.0` is printed: in the first pass `x.grad` is 4.0."
+   },
+   "why": {
+    "tr": "`x.grad` daha önce boştu, bu yüzden şimdilik yalnızca bu turun türevi var.",
+    "en": "`x.grad` was empty before, so for now it holds only this pass's derivative."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "İkinci tur: `step` 1 olur.",
+    "en": "Second pass: `step` is 1."
+   },
+   "why": {
+    "tr": "`x` ve `x.grad` döngü başında sıfırlanmaz; ilk turdan kalan 4.0 yerinde duruyor.",
+    "en": "`x` and `x.grad` are not reset at the start of the loop; the 4.0 left from the first pass is still there."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`y` yine 4.0 olur, çünkü `x` değişmedi.",
+    "en": "`y` is 4.0 again, because `x` did not change."
+   },
+   "why": {
+    "tr": "Aynı `x` ve aynı işlem aynı sonucu verir. Yeni bir hesap grafiği kurulur, ama `x.grad` eski değerini korur.",
+    "en": "The same `x` and the same operation give the same result. A new computation graph is built, but `x.grad` keeps its old value."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`backward()` yine türevi hesaplar: 4.0. Bu değer `x.grad`'ın üzerine yazılmaz, eklenir: 4.0 + 4.0.",
+    "en": "`backward()` computes the derivative again: 4.0. This value is not written over `x.grad`, it is added: 4.0 + 4.0."
+   },
+   "why": {
+    "tr": "PyTorch gradyanları bilerek biriktirir. Her turu ayrı saymak istiyorsan sıfırlamak sana kalır.",
+    "en": "PyTorch accumulates gradients on purpose. If you want each pass counted separately, resetting is up to you."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Ekrana `1 8.0` yazılır.",
+    "en": "`1 8.0` is printed."
+   },
+   "why": {
+    "tr": "Türev yine 4.0, ama `x.grad` 8.0 çıktı: iki turun toplamı.",
+    "en": "The derivative is 4.0 again, but `x.grad` is 8.0: the sum of two passes."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "1 8.0",
+     "1 4.0",
+     "1 2.0"
+    ],
+    "q": {
+     "tr": "Türev bu turda da 4.0. Ekrana ne yazılır?",
+     "en": "The derivative is 4.0 in this pass too. What is printed?"
+    },
+    "explain": {
+     "tr": "`backward()` eski gradyanın üzerine ekler: 4.0 + 4.0 = 8.0. Yeni değer eskisini silmez.",
+     "en": "`backward()` adds to the old gradient: 4.0 + 4.0 = 8.0. The new value does not erase the old one."
+    }
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Üçüncü tur: `step` 2 olur.",
+    "en": "Third pass: `step` is 2."
+   },
+   "why": {
+    "tr": "Son tur. Bu turdan sonra `range(3)` biter.",
+    "en": "The last pass. After it, `range(3)` runs out."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`y` yine 4.0 olur.",
+    "en": "`y` is 4.0 again."
+   },
+   "why": {
+    "tr": "Hesap değişmedi; değişen tek şey `x.grad`'ın içinde birikenler.",
+    "en": "The calculation did not change; the only thing changing is what has piled up in `x.grad`."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`backward()` bir 4.0 daha ekler: 8.0 + 4.0.",
+    "en": "`backward()` adds another 4.0: 8.0 + 4.0."
+   },
+   "why": {
+    "tr": "Her `backward()` çağrısı bir ekleme yapar.",
+    "en": "Every `backward()` call adds once."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Ekrana `2 12.0` yazılır.",
+    "en": "`2 12.0` is printed."
+   },
+   "why": {
+    "tr": "Gradyan 4, 8, 12 diye büyüdü. Eğitimde bunun anlamı: gradyanı sıfırlamayı unutursan model eski turların gradyanıyla da yön değiştirir.",
+    "en": "The gradient grew as 4, 8, 12. In training this means: if you forget to reset the gradient, the model also changes direction using the gradients of the old passes."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`step` son değeri 2'de kaldı; `range(3)` bitti, döngüden çıkılır.",
+    "en": "`step` stays at its last value, 2; `range(3)` is finished, so the loop ends."
+   },
+   "why": {
+    "tr": "Döngü satırı bir kez daha kontrol edilir ve alınacak eleman kalmadığı için içeri girilmez.",
+    "en": "The loop line is checked once more, and since no item is left, the body is not entered."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`x.grad.zero_()` biriken 12.0'yi 0.0 yapar.",
+    "en": "`x.grad.zero_()` sets the piled-up 12.0 back to 0.0."
+   },
+   "why": {
+    "tr": "Sonunda `_` olan PyTorch işlevleri değeri yerinde değiştirir. Eğitim döngüsündeki `optimizer.zero_grad()` her parametre için bunu yapar.",
+    "en": "PyTorch functions ending in `_` change the value in place. `optimizer.zero_grad()` in a training loop does this for every parameter."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Ekrana `0.0` yazılır.",
+    "en": "`0.0` is printed."
+   },
+   "why": {
+    "tr": "Gradyan sıfırlandı; bir sonraki `backward()` temiz bir sayfadan başlar.",
+    "en": "The gradient was reset; the next `backward()` starts from a clean page."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "0.0",
+     "12.0",
+     "4.0"
+    ],
+    "q": {
+     "tr": "`x.grad.zero_()` çalıştı. Ekrana ne yazılır?",
+     "en": "`x.grad.zero_()` has run. What is printed?"
+    },
+    "explain": {
+     "tr": "`zero_()` birikmiş 12.0'yi siler. `x` ise (2.0) değişmez; sıfırlanan yalnızca gradyandır.",
+     "en": "`zero_()` wipes the accumulated 12.0. `x` (2.0) does not change; only the gradient is reset."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "x": {
+       "r": "tensor(2., requires_grad=True)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "x": {
+       "r": "tensor(2., requires_grad=True)",
+       "t": "Tensor"
+      },
+      "step": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "x": {
+       "r": "tensor(2., requires_grad=True)",
+       "t": "Tensor"
+      },
+      "step": {
+       "r": "0",
+       "t": "int"
+      },
+      "y": {
+       "r": "tensor(4., grad_fn=<PowBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "x": {
+       "r": "tensor(2., requires_grad=True)",
+       "t": "Tensor"
+      },
+      "step": {
+       "r": "0",
+       "t": "int"
+      },
+      "y": {
+       "r": "tensor(4., grad_fn=<PowBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "x": {
+       "r": "tensor(2., requires_grad=True)",
+       "t": "Tensor"
+      },
+      "step": {
+       "r": "0",
+       "t": "int"
+      },
+      "y": {
+       "r": "tensor(4., grad_fn=<PowBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0 4.0\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "x": {
+       "r": "tensor(2., requires_grad=True)",
+       "t": "Tensor"
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "y": {
+       "r": "tensor(4., grad_fn=<PowBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0 4.0\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "x": {
+       "r": "tensor(2., requires_grad=True)",
+       "t": "Tensor"
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "y": {
+       "r": "tensor(4., grad_fn=<PowBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0 4.0\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "x": {
+       "r": "tensor(2., requires_grad=True)",
+       "t": "Tensor"
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "y": {
+       "r": "tensor(4., grad_fn=<PowBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0 4.0\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "x": {
+       "r": "tensor(2., requires_grad=True)",
+       "t": "Tensor"
+      },
+      "step": {
+       "r": "1",
+       "t": "int"
+      },
+      "y": {
+       "r": "tensor(4., grad_fn=<PowBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0 4.0\n1 8.0\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "x": {
+       "r": "tensor(2., requires_grad=True)",
+       "t": "Tensor"
+      },
+      "step": {
+       "r": "2",
+       "t": "int"
+      },
+      "y": {
+       "r": "tensor(4., grad_fn=<PowBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0 4.0\n1 8.0\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "x": {
+       "r": "tensor(2., requires_grad=True)",
+       "t": "Tensor"
+      },
+      "step": {
+       "r": "2",
+       "t": "int"
+      },
+      "y": {
+       "r": "tensor(4., grad_fn=<PowBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0 4.0\n1 8.0\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "x": {
+       "r": "tensor(2., requires_grad=True)",
+       "t": "Tensor"
+      },
+      "step": {
+       "r": "2",
+       "t": "int"
+      },
+      "y": {
+       "r": "tensor(4., grad_fn=<PowBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0 4.0\n1 8.0\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "x": {
+       "r": "tensor(2., requires_grad=True)",
+       "t": "Tensor"
+      },
+      "step": {
+       "r": "2",
+       "t": "int"
+      },
+      "y": {
+       "r": "tensor(4., grad_fn=<PowBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0 4.0\n1 8.0\n2 12.0\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "x": {
+       "r": "tensor(2., requires_grad=True)",
+       "t": "Tensor"
+      },
+      "step": {
+       "r": "2",
+       "t": "int"
+      },
+      "y": {
+       "r": "tensor(4., grad_fn=<PowBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0 4.0\n1 8.0\n2 12.0\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "x": {
+       "r": "tensor(2., requires_grad=True)",
+       "t": "Tensor"
+      },
+      "step": {
+       "r": "2",
+       "t": "int"
+      },
+      "y": {
+       "r": "tensor(4., grad_fn=<PowBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0 4.0\n1 8.0\n2 12.0\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "x": {
+       "r": "tensor(2., requires_grad=True)",
+       "t": "Tensor"
+      },
+      "step": {
+       "r": "2",
+       "t": "int"
+      },
+      "y": {
+       "r": "tensor(4., grad_fn=<PowBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0 4.0\n1 8.0\n2 12.0\n0.0\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {}
+  }
+ ]
+}

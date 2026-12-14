@@ -90,6 +90,10 @@ torch.Size([64, 64]) torch.Size([64]) 29
 [64, 64, 64] 5 1797
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yukleyici -->
+
 - `batch_size=64`: each batch has 64 examples. 1797 examples are split into
   29 batches; the last one is the leftovers, only 5
   examples. `drop_last=True` drops it if you like.

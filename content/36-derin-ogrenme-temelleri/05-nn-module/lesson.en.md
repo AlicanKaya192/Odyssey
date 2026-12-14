@@ -40,6 +40,10 @@ print(x.shape, y.shape, model(x).shape)
 torch.Size([600, 6]) torch.Size([600]) torch.Size([600, 3])
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tablo-agi -->
+
 <figure class="fig">
   <div class="anat">
     <div class="anat-row"><span><code>class TableNet(nn.Module)</code></span><span>The model inherits from PyTorch's <code>nn.Module</code> class.</span></div>

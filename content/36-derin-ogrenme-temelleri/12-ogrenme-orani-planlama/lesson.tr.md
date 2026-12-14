@@ -37,6 +37,10 @@ print(rates)
 [0.1, 0.1, 0.1, 0.05, 0.05, 0.05, 0.025, 0.025]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: step-lr -->
+
 - İlk üç tur 0,1, sonraki üç tur 0,05, sonra 0,025: oran basamak basamak
   iniyor.
 - Sıra önemli: önce `optimizer.step()` (bu turun adımı), sonra

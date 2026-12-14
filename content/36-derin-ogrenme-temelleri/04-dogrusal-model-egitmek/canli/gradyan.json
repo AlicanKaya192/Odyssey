@@ -1,0 +1,1128 @@
+{
+ "code": [
+  "w = torch.zeros(1, requires_grad=True)",
+  "b = torch.zeros(1, requires_grad=True)",
+  "",
+  "",
+  "def predict(x):",
+  "    return w * x + b",
+  "",
+  "",
+  "def mse(pred, target):",
+  "    return ((pred - target) ** 2).mean()",
+  "",
+  "",
+  "loss = mse(predict(x), y)",
+  "loss.backward()",
+  "print(round(loss.item()), round(w.grad.item()), round(b.grad.item()))"
+ ],
+ "setup": [
+  "import numpy as np",
+  "import torch",
+  "",
+  "rng = np.random.default_rng(0)",
+  "x_np = rng.uniform(0, 5, 100)",
+  "y_np = 3 * x_np + 2 + rng.normal(0, 0.5, 100)",
+  "x = torch.tensor(x_np, dtype=torch.float32)",
+  "y = torch.tensor(y_np, dtype=torch.float32)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "Eğim `w` bir sayılık bir tensör olarak 0 ile kurulur.",
+    "en": "The slope `w` is created as a one-number tensor, set to 0."
+   },
+   "why": {
+    "tr": "`requires_grad=True`, PyTorch'a bu sayının gradyanını (kaybın bu sayıya göre türevini) hesaplamasını söyler. Model öğrenirken `w`'yi değiştirecek.",
+    "en": "`requires_grad=True` tells PyTorch to compute this number's gradient (the derivative of the loss with respect to it). The model will change `w` as it learns."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Sabit `b` de 0 ile kurulur.",
+    "en": "The constant `b` is also created, set to 0."
+   },
+   "why": {
+    "tr": "Model iki sayıdan ibaret: `w` ve `b`. İkisi de 0 olduğundan model her `x` için 0 der.",
+    "en": "The model is just two numbers: `w` and `b`. Both are 0, so the model says 0 for every `x`."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`predict` işlevi tanımlanır; henüz çağrılmaz.",
+    "en": "The function `predict` is defined; it is not called yet."
+   },
+   "why": {
+    "tr": "`def` yalnızca işlevi hazırlar. İçindeki `w * x + b` ancak çağrılınca çalışır.",
+    "en": "`def` only prepares the function. Its `w * x + b` runs only when it is called."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`mse` işlevi tanımlanır; o da henüz çağrılmaz.",
+    "en": "The function `mse` is defined; it is not called yet either."
+   },
+   "why": {
+    "tr": "MSE, tahmin ile gerçek değer arasındaki farkların karelerinin ortalamasıdır. Kare almak eksi farkları da artıya çevirir.",
+    "en": "MSE is the average of the squared differences between prediction and truth. Squaring turns negative differences into positive ones."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Satır başlar: `mse(predict(x), y)` içten dışa çalışır, önce `predict(x)` çağrılır.",
+    "en": "The line starts: `mse(predict(x), y)` runs from the inside out, so `predict(x)` is called first."
+   },
+   "why": {
+    "tr": "`x` burada yüz sayılık tensör. İçteki çağrının sonucu dıştakine girdi olur.",
+    "en": "Here `x` is the 100-number tensor. The result of the inner call becomes the input of the outer one."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`w * x + b` hesaplanır: `w` ve `b` 0 olduğu için her yüz noktanın tahmini 0 çıkar.",
+    "en": "`w * x + b` is computed: since `w` and `b` are 0, the prediction for each of the hundred points is 0."
+   },
+   "why": {
+    "tr": "`w` tek sayı, `x` yüz sayı; PyTorch `w`'yi her elemana uygular. Buna yayınlama (broadcasting) demiştik.",
+    "en": "`w` is one number and `x` is a hundred; PyTorch applies `w` to every item. This is the broadcasting we met earlier."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     6,
+     10,
+     14
+    ],
+    "q": {
+     "tr": "`predict(x)` çağrıldı. Şimdi hangi satır çalışır?",
+     "en": "`predict(x)` was called. Which line runs now?"
+    },
+    "explain": {
+     "tr": "Çağrılan işlevin gövdesi çalışır: 6. satır. 10. satır `mse`'nin gövdesi; ona sıra daha gelmedi. 14. satır ise `backward()`.",
+     "en": "The body of the called function runs: line 6. Line 10 is the body of `mse`, whose turn has not come yet. Line 14 is `backward()`."
+    }
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "`predict` yüz tane 0 döndürür.",
+    "en": "`predict` returns a hundred 0s."
+   },
+   "why": {
+    "tr": "Dönen tensör, dıştaki `mse` çağrısına `pred` olarak girer.",
+    "en": "The returned tensor goes into the outer `mse` call as `pred`."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`mse` içinde tahminlerle gerçek değerlerin farkı alınır, kare alınır, ortalaması bulunur.",
+    "en": "Inside `mse`, the differences between predictions and true values are taken, squared, and averaged."
+   },
+   "why": {
+    "tr": "`pred` hepsi 0, `target` ise gerçek `y` değerleri; fark `y`'nin kendisi, yani büyük.",
+    "en": "`pred` is all 0s and `target` holds the real `y` values; the difference is `y` itself, which is large."
+   }
+  },
+  {
+   "line": 10,
+   "kind": "return",
+   "what": {
+    "tr": "`mse` 124.4559 döndürür; bu değer `loss` olur.",
+    "en": "`mse` returns 124.4559; this value becomes `loss`."
+   },
+   "why": {
+    "tr": "Kayıp büyük, çünkü model her noktaya 0 diyor ama gerçek `y` değerleri 10.8838, 5.3460, 2.8659 gibi 0'dan uzak.",
+    "en": "The loss is large because the model says 0 for every point while the real `y` values, such as 10.8838, 5.3460 and 2.8659, are far from 0."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`loss.backward()` gradyanları hesaplar ve `w.grad` ile `b.grad`'a yazar.",
+    "en": "`loss.backward()` computes the gradients and writes them into `w.grad` and `b.grad`."
+   },
+   "why": {
+    "tr": "`w.grad` bu panelde görünmez; değerlerini sonraki satırın çıktısında okuyoruz.",
+    "en": "`w.grad` is not shown in this panel; we read its values from the output of the next line."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Ekrana `124 -70 -20` yazılır: kayıp, `w.grad` ve `b.grad` (tam sayıya yuvarlanmış).",
+    "en": "`124 -70 -20` is printed: the loss, `w.grad` and `b.grad` (rounded to whole numbers)."
+   },
+   "why": {
+    "tr": "İki gradyan da negatif: `w` ya da `b` biraz artarsa kayıp azalır. Bu yüzden öğrenirken değerleri artırılır.",
+    "en": "Both gradients are negative: if `w` or `b` goes up a little, the loss goes down. That is why they are increased during learning."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "124 -70 -20",
+     "124 70 20",
+     "0 0 0"
+    ],
+    "q": {
+     "tr": "Kayıp 124. `w` ve `b` arttıkça kayıp azalıyor. Gradyanların işareti ne olur?",
+     "en": "The loss is 124. As `w` and `b` increase, the loss decreases. What sign do the gradients have?"
+    },
+    "explain": {
+     "tr": "Gradyan, değer artınca kaybın nasıl değiştiğini söyler. Kayıp azaldığı için ikisi de negatif: -70 ve -20.",
+     "en": "The gradient says how the loss changes when the value goes up. Since the loss decreases, both are negative: -70 and -20."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "x_np": {
+       "r": "array([3.18480844, 1.34893357, 0.20486762, 0.08263818, 4.06…",
+       "t": "ndarray",
+       "items": [
+        "3.1848084366072715",
+        "1.3489335688193516",
+        "0.20486761968097345",
+        "0.08263817764264547",
+        "4.066351196001362",
+        "4.563777886388609",
+        "3.0331788788358995",
+        "3.647482804919992",
+        "2.7181249573271145",
+        "4.675362118938841",
+        "4.079267770607661",
+        "0.013692500850740474",
+        "…"
+       ]
+      },
+      "y_np": {
+       "r": "array([10.88381545, 5.3460406 , 2.86594428, 2.74277105, 14.…",
+       "t": "ndarray",
+       "items": [
+        "10.88381545278348",
+        "5.346040598999341",
+        "2.8659442839803533",
+        "2.742771049570839",
+        "14.116906291691441",
+        "15.154151230051609",
+        "11.536057712818552",
+        "12.30225144240269",
+        "9.797840824451708",
+        "16.33659528358657",
+        "13.112732725035688",
+        "2.2342623013353746",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "tensor([3.1848, 1.3489, 0.2049, 0.0826, 4.0664, 4.5638, 3.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([10.8838, 5.3460, 2.8659, 2.7428, 14.1169, 15.1542, …",
+       "t": "Tensor"
+      },
+      "w": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "x_np": {
+       "r": "array([3.18480844, 1.34893357, 0.20486762, 0.08263818, 4.06…",
+       "t": "ndarray",
+       "items": [
+        "3.1848084366072715",
+        "1.3489335688193516",
+        "0.20486761968097345",
+        "0.08263817764264547",
+        "4.066351196001362",
+        "4.563777886388609",
+        "3.0331788788358995",
+        "3.647482804919992",
+        "2.7181249573271145",
+        "4.675362118938841",
+        "4.079267770607661",
+        "0.013692500850740474",
+        "…"
+       ]
+      },
+      "y_np": {
+       "r": "array([10.88381545, 5.3460406 , 2.86594428, 2.74277105, 14.…",
+       "t": "ndarray",
+       "items": [
+        "10.88381545278348",
+        "5.346040598999341",
+        "2.8659442839803533",
+        "2.742771049570839",
+        "14.116906291691441",
+        "15.154151230051609",
+        "11.536057712818552",
+        "12.30225144240269",
+        "9.797840824451708",
+        "16.33659528358657",
+        "13.112732725035688",
+        "2.2342623013353746",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "tensor([3.1848, 1.3489, 0.2049, 0.0826, 4.0664, 4.5638, 3.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([10.8838, 5.3460, 2.8659, 2.7428, 14.1169, 15.1542, …",
+       "t": "Tensor"
+      },
+      "w": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      },
+      "b": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "x_np": {
+       "r": "array([3.18480844, 1.34893357, 0.20486762, 0.08263818, 4.06…",
+       "t": "ndarray",
+       "items": [
+        "3.1848084366072715",
+        "1.3489335688193516",
+        "0.20486761968097345",
+        "0.08263817764264547",
+        "4.066351196001362",
+        "4.563777886388609",
+        "3.0331788788358995",
+        "3.647482804919992",
+        "2.7181249573271145",
+        "4.675362118938841",
+        "4.079267770607661",
+        "0.013692500850740474",
+        "…"
+       ]
+      },
+      "y_np": {
+       "r": "array([10.88381545, 5.3460406 , 2.86594428, 2.74277105, 14.…",
+       "t": "ndarray",
+       "items": [
+        "10.88381545278348",
+        "5.346040598999341",
+        "2.8659442839803533",
+        "2.742771049570839",
+        "14.116906291691441",
+        "15.154151230051609",
+        "11.536057712818552",
+        "12.30225144240269",
+        "9.797840824451708",
+        "16.33659528358657",
+        "13.112732725035688",
+        "2.2342623013353746",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "tensor([3.1848, 1.3489, 0.2049, 0.0826, 4.0664, 4.5638, 3.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([10.8838, 5.3460, 2.8659, 2.7428, 14.1169, 15.1542, …",
+       "t": "Tensor"
+      },
+      "w": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      },
+      "b": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "x_np": {
+       "r": "array([3.18480844, 1.34893357, 0.20486762, 0.08263818, 4.06…",
+       "t": "ndarray",
+       "items": [
+        "3.1848084366072715",
+        "1.3489335688193516",
+        "0.20486761968097345",
+        "0.08263817764264547",
+        "4.066351196001362",
+        "4.563777886388609",
+        "3.0331788788358995",
+        "3.647482804919992",
+        "2.7181249573271145",
+        "4.675362118938841",
+        "4.079267770607661",
+        "0.013692500850740474",
+        "…"
+       ]
+      },
+      "y_np": {
+       "r": "array([10.88381545, 5.3460406 , 2.86594428, 2.74277105, 14.…",
+       "t": "ndarray",
+       "items": [
+        "10.88381545278348",
+        "5.346040598999341",
+        "2.8659442839803533",
+        "2.742771049570839",
+        "14.116906291691441",
+        "15.154151230051609",
+        "11.536057712818552",
+        "12.30225144240269",
+        "9.797840824451708",
+        "16.33659528358657",
+        "13.112732725035688",
+        "2.2342623013353746",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "tensor([3.1848, 1.3489, 0.2049, 0.0826, 4.0664, 4.5638, 3.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([10.8838, 5.3460, 2.8659, 2.7428, 14.1169, 15.1542, …",
+       "t": "Tensor"
+      },
+      "w": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      },
+      "b": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "mse": {
+       "r": "mse",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "x_np": {
+       "r": "array([3.18480844, 1.34893357, 0.20486762, 0.08263818, 4.06…",
+       "t": "ndarray",
+       "items": [
+        "3.1848084366072715",
+        "1.3489335688193516",
+        "0.20486761968097345",
+        "0.08263817764264547",
+        "4.066351196001362",
+        "4.563777886388609",
+        "3.0331788788358995",
+        "3.647482804919992",
+        "2.7181249573271145",
+        "4.675362118938841",
+        "4.079267770607661",
+        "0.013692500850740474",
+        "…"
+       ]
+      },
+      "y_np": {
+       "r": "array([10.88381545, 5.3460406 , 2.86594428, 2.74277105, 14.…",
+       "t": "ndarray",
+       "items": [
+        "10.88381545278348",
+        "5.346040598999341",
+        "2.8659442839803533",
+        "2.742771049570839",
+        "14.116906291691441",
+        "15.154151230051609",
+        "11.536057712818552",
+        "12.30225144240269",
+        "9.797840824451708",
+        "16.33659528358657",
+        "13.112732725035688",
+        "2.2342623013353746",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "tensor([3.1848, 1.3489, 0.2049, 0.0826, 4.0664, 4.5638, 3.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([10.8838, 5.3460, 2.8659, 2.7428, 14.1169, 15.1542, …",
+       "t": "Tensor"
+      },
+      "w": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      },
+      "b": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "mse": {
+       "r": "mse",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "predict",
+     "vars": {
+      "x": {
+       "r": "tensor([3.1848, 1.3489, 0.2049, 0.0826, 4.0664, 4.5638, 3.0…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "x_np": {
+       "r": "array([3.18480844, 1.34893357, 0.20486762, 0.08263818, 4.06…",
+       "t": "ndarray",
+       "items": [
+        "3.1848084366072715",
+        "1.3489335688193516",
+        "0.20486761968097345",
+        "0.08263817764264547",
+        "4.066351196001362",
+        "4.563777886388609",
+        "3.0331788788358995",
+        "3.647482804919992",
+        "2.7181249573271145",
+        "4.675362118938841",
+        "4.079267770607661",
+        "0.013692500850740474",
+        "…"
+       ]
+      },
+      "y_np": {
+       "r": "array([10.88381545, 5.3460406 , 2.86594428, 2.74277105, 14.…",
+       "t": "ndarray",
+       "items": [
+        "10.88381545278348",
+        "5.346040598999341",
+        "2.8659442839803533",
+        "2.742771049570839",
+        "14.116906291691441",
+        "15.154151230051609",
+        "11.536057712818552",
+        "12.30225144240269",
+        "9.797840824451708",
+        "16.33659528358657",
+        "13.112732725035688",
+        "2.2342623013353746",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "tensor([3.1848, 1.3489, 0.2049, 0.0826, 4.0664, 4.5638, 3.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([10.8838, 5.3460, 2.8659, 2.7428, 14.1169, 15.1542, …",
+       "t": "Tensor"
+      },
+      "w": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      },
+      "b": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "mse": {
+       "r": "mse",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "predict",
+     "vars": {
+      "x": {
+       "r": "tensor([3.1848, 1.3489, 0.2049, 0.0826, 4.0664, 4.5638, 3.0…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "tensor([0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "x_np": {
+       "r": "array([3.18480844, 1.34893357, 0.20486762, 0.08263818, 4.06…",
+       "t": "ndarray",
+       "items": [
+        "3.1848084366072715",
+        "1.3489335688193516",
+        "0.20486761968097345",
+        "0.08263817764264547",
+        "4.066351196001362",
+        "4.563777886388609",
+        "3.0331788788358995",
+        "3.647482804919992",
+        "2.7181249573271145",
+        "4.675362118938841",
+        "4.079267770607661",
+        "0.013692500850740474",
+        "…"
+       ]
+      },
+      "y_np": {
+       "r": "array([10.88381545, 5.3460406 , 2.86594428, 2.74277105, 14.…",
+       "t": "ndarray",
+       "items": [
+        "10.88381545278348",
+        "5.346040598999341",
+        "2.8659442839803533",
+        "2.742771049570839",
+        "14.116906291691441",
+        "15.154151230051609",
+        "11.536057712818552",
+        "12.30225144240269",
+        "9.797840824451708",
+        "16.33659528358657",
+        "13.112732725035688",
+        "2.2342623013353746",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "tensor([3.1848, 1.3489, 0.2049, 0.0826, 4.0664, 4.5638, 3.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([10.8838, 5.3460, 2.8659, 2.7428, 14.1169, 15.1542, …",
+       "t": "Tensor"
+      },
+      "w": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      },
+      "b": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "mse": {
+       "r": "mse",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "mse",
+     "vars": {
+      "pred": {
+       "r": "tensor([0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,…",
+       "t": "Tensor"
+      },
+      "target": {
+       "r": "tensor([10.8838, 5.3460, 2.8659, 2.7428, 14.1169, 15.1542, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "x_np": {
+       "r": "array([3.18480844, 1.34893357, 0.20486762, 0.08263818, 4.06…",
+       "t": "ndarray",
+       "items": [
+        "3.1848084366072715",
+        "1.3489335688193516",
+        "0.20486761968097345",
+        "0.08263817764264547",
+        "4.066351196001362",
+        "4.563777886388609",
+        "3.0331788788358995",
+        "3.647482804919992",
+        "2.7181249573271145",
+        "4.675362118938841",
+        "4.079267770607661",
+        "0.013692500850740474",
+        "…"
+       ]
+      },
+      "y_np": {
+       "r": "array([10.88381545, 5.3460406 , 2.86594428, 2.74277105, 14.…",
+       "t": "ndarray",
+       "items": [
+        "10.88381545278348",
+        "5.346040598999341",
+        "2.8659442839803533",
+        "2.742771049570839",
+        "14.116906291691441",
+        "15.154151230051609",
+        "11.536057712818552",
+        "12.30225144240269",
+        "9.797840824451708",
+        "16.33659528358657",
+        "13.112732725035688",
+        "2.2342623013353746",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "tensor([3.1848, 1.3489, 0.2049, 0.0826, 4.0664, 4.5638, 3.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([10.8838, 5.3460, 2.8659, 2.7428, 14.1169, 15.1542, …",
+       "t": "Tensor"
+      },
+      "w": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      },
+      "b": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "mse": {
+       "r": "mse",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "mse",
+     "vars": {
+      "pred": {
+       "r": "tensor([0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,…",
+       "t": "Tensor"
+      },
+      "target": {
+       "r": "tensor([10.8838, 5.3460, 2.8659, 2.7428, 14.1169, 15.1542, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "kind": "return",
+   "value": "tensor(124.4559, grad_fn=<MeanBackward0>)",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "x_np": {
+       "r": "array([3.18480844, 1.34893357, 0.20486762, 0.08263818, 4.06…",
+       "t": "ndarray",
+       "items": [
+        "3.1848084366072715",
+        "1.3489335688193516",
+        "0.20486761968097345",
+        "0.08263817764264547",
+        "4.066351196001362",
+        "4.563777886388609",
+        "3.0331788788358995",
+        "3.647482804919992",
+        "2.7181249573271145",
+        "4.675362118938841",
+        "4.079267770607661",
+        "0.013692500850740474",
+        "…"
+       ]
+      },
+      "y_np": {
+       "r": "array([10.88381545, 5.3460406 , 2.86594428, 2.74277105, 14.…",
+       "t": "ndarray",
+       "items": [
+        "10.88381545278348",
+        "5.346040598999341",
+        "2.8659442839803533",
+        "2.742771049570839",
+        "14.116906291691441",
+        "15.154151230051609",
+        "11.536057712818552",
+        "12.30225144240269",
+        "9.797840824451708",
+        "16.33659528358657",
+        "13.112732725035688",
+        "2.2342623013353746",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "tensor([3.1848, 1.3489, 0.2049, 0.0826, 4.0664, 4.5638, 3.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([10.8838, 5.3460, 2.8659, 2.7428, 14.1169, 15.1542, …",
+       "t": "Tensor"
+      },
+      "w": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      },
+      "b": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "mse": {
+       "r": "mse",
+       "t": "function"
+      },
+      "loss": {
+       "r": "tensor(124.4559, grad_fn=<MeanBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "x_np": {
+       "r": "array([3.18480844, 1.34893357, 0.20486762, 0.08263818, 4.06…",
+       "t": "ndarray",
+       "items": [
+        "3.1848084366072715",
+        "1.3489335688193516",
+        "0.20486761968097345",
+        "0.08263817764264547",
+        "4.066351196001362",
+        "4.563777886388609",
+        "3.0331788788358995",
+        "3.647482804919992",
+        "2.7181249573271145",
+        "4.675362118938841",
+        "4.079267770607661",
+        "0.013692500850740474",
+        "…"
+       ]
+      },
+      "y_np": {
+       "r": "array([10.88381545, 5.3460406 , 2.86594428, 2.74277105, 14.…",
+       "t": "ndarray",
+       "items": [
+        "10.88381545278348",
+        "5.346040598999341",
+        "2.8659442839803533",
+        "2.742771049570839",
+        "14.116906291691441",
+        "15.154151230051609",
+        "11.536057712818552",
+        "12.30225144240269",
+        "9.797840824451708",
+        "16.33659528358657",
+        "13.112732725035688",
+        "2.2342623013353746",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "tensor([3.1848, 1.3489, 0.2049, 0.0826, 4.0664, 4.5638, 3.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([10.8838, 5.3460, 2.8659, 2.7428, 14.1169, 15.1542, …",
+       "t": "Tensor"
+      },
+      "w": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      },
+      "b": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "mse": {
+       "r": "mse",
+       "t": "function"
+      },
+      "loss": {
+       "r": "tensor(124.4559, grad_fn=<MeanBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "x_np": {
+       "r": "array([3.18480844, 1.34893357, 0.20486762, 0.08263818, 4.06…",
+       "t": "ndarray",
+       "items": [
+        "3.1848084366072715",
+        "1.3489335688193516",
+        "0.20486761968097345",
+        "0.08263817764264547",
+        "4.066351196001362",
+        "4.563777886388609",
+        "3.0331788788358995",
+        "3.647482804919992",
+        "2.7181249573271145",
+        "4.675362118938841",
+        "4.079267770607661",
+        "0.013692500850740474",
+        "…"
+       ]
+      },
+      "y_np": {
+       "r": "array([10.88381545, 5.3460406 , 2.86594428, 2.74277105, 14.…",
+       "t": "ndarray",
+       "items": [
+        "10.88381545278348",
+        "5.346040598999341",
+        "2.8659442839803533",
+        "2.742771049570839",
+        "14.116906291691441",
+        "15.154151230051609",
+        "11.536057712818552",
+        "12.30225144240269",
+        "9.797840824451708",
+        "16.33659528358657",
+        "13.112732725035688",
+        "2.2342623013353746",
+        "…"
+       ]
+      },
+      "x": {
+       "r": "tensor([3.1848, 1.3489, 0.2049, 0.0826, 4.0664, 4.5638, 3.0…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([10.8838, 5.3460, 2.8659, 2.7428, 14.1169, 15.1542, …",
+       "t": "Tensor"
+      },
+      "w": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      },
+      "b": {
+       "r": "tensor([0.], requires_grad=True)",
+       "t": "Tensor"
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "mse": {
+       "r": "mse",
+       "t": "function"
+      },
+      "loss": {
+       "r": "tensor(124.4559, grad_fn=<MeanBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "124 -70 -20\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "rng": {
+     "r": "Generator(PCG64)",
+     "t": "Generator"
+    },
+    "x_np": {
+     "r": "array([3.18480844, 1.34893357, 0.20486762, 0.08263818, 4.06…",
+     "t": "ndarray",
+     "items": [
+      "3.1848084366072715",
+      "1.3489335688193516",
+      "0.20486761968097345",
+      "0.08263817764264547",
+      "4.066351196001362",
+      "4.563777886388609",
+      "3.0331788788358995",
+      "3.647482804919992",
+      "2.7181249573271145",
+      "4.675362118938841",
+      "4.079267770607661",
+      "0.013692500850740474",
+      "…"
+     ]
+    },
+    "y_np": {
+     "r": "array([10.88381545, 5.3460406 , 2.86594428, 2.74277105, 14.…",
+     "t": "ndarray",
+     "items": [
+      "10.88381545278348",
+      "5.346040598999341",
+      "2.8659442839803533",
+      "2.742771049570839",
+      "14.116906291691441",
+      "15.154151230051609",
+      "11.536057712818552",
+      "12.30225144240269",
+      "9.797840824451708",
+      "16.33659528358657",
+      "13.112732725035688",
+      "2.2342623013353746",
+      "…"
+     ]
+    },
+    "x": {
+     "r": "tensor([3.1848, 1.3489, 0.2049, 0.0826, 4.0664, 4.5638, 3.0…",
+     "t": "Tensor"
+    },
+    "y": {
+     "r": "tensor([10.8838, 5.3460, 2.8659, 2.7428, 14.1169, 15.1542, …",
+     "t": "Tensor"
+    }
+   }
+  }
+ ]
+}

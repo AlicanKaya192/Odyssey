@@ -41,6 +41,10 @@ ReLU (16, 32)
 Linear (16, 10)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sekil-izleme -->
+
 16 resim `(8, 8)` geldi, `Flatten` her birini 64 sayıya açtı, iki `Linear`
 32'ye ve 10'a indirdi. Bir katman beklemediği şekil alırsa hatanın
 **hangi satırda** çıktığını bu döküm söyler.

@@ -111,6 +111,10 @@ print(x.grad.item())
 0.0
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: birikim -->
+
 Türev her seferinde 4, ama `x.grad` 4, 8, 12 diye büyüyor. Eğitim
 döngüsünün başındaki `optimizer.zero_grad()` tam olarak bunu önlüyor:
 her turun gradyanı yalnızca o turun kaybından gelsin. Birikme bazen

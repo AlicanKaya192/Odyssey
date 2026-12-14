@@ -67,6 +67,10 @@ def evaluate(model, loader, loss_fn):
     return total / count, correct / count
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bir-tur -->
+
 <figure class="fig">
   <div class="versus">
     <div><h5><code>train_one_epoch</code></h5><code>model.train()</code>, the four steps on every batch, the mean training loss.</div>

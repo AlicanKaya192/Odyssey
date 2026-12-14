@@ -1,0 +1,249 @@
+{
+ "code": [
+  "bn = nn.BatchNorm1d(3)",
+  "batch = torch.tensor([[1.0, 100.0, -5.0], [3.0, 300.0, -5.5],",
+  "                      [5.0, 200.0, -4.5], [7.0, 400.0, -5.0]])",
+  "out = bn(batch)",
+  "print([round(v, 3) + 0.0 for v in out.mean(dim=0).tolist()])",
+  "print([round(v, 3) for v in out.std(dim=0, unbiased=False).tolist()])",
+  "print([round(v, 1) for v in bn.running_mean.tolist()])"
+ ],
+ "setup": [
+  "import torch",
+  "from torch import nn"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`bn`, 3 özellik için bir BatchNorm katmanı olarak kurulur.",
+    "en": "`bn` is created as a BatchNorm layer for 3 features."
+   },
+   "why": {
+    "tr": "BatchNorm her özelliği (her sütunu) ayrı ayrı normalleştirir: ortalamasını çıkarır, standart sapmasına böler. Kurulurken ayarlar hazır, henüz hiçbir veri görmedi.",
+    "en": "BatchNorm normalizes each feature (each column) separately: it subtracts the mean and divides by the standard deviation. At creation its settings are ready, but it has seen no data yet."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`batch`, 4 örnek ve 3 özellikli bir tablo olur. Üç sütunun ölçeği çok farklı: birler, yüzler, eksi beşler.",
+    "en": "`batch` becomes a table of 4 examples and 3 features. The three columns have very different scales: ones, hundreds, minus fives."
+   },
+   "why": {
+    "tr": "Böyle farklı ölçekler öğrenmeyi zorlaştırır: büyük sayılı sütun küçüklerin sesini bastırır.",
+    "en": "Such different scales make learning harder: the column with big numbers drowns out the small ones."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`bn(batch)` her sütunu kendi ortalaması ve standart sapmasıyla normalleştirir; sonuç `out` olur.",
+    "en": "`bn(batch)` normalizes each column with its own mean and standard deviation; the result is `out`."
+   },
+   "why": {
+    "tr": "İlk sütunun ortalaması 4: 1 sayısı 4'ün altında kaldığı için `-1.3416` olur. Üç sütun artık benzer ölçekte.",
+    "en": "The mean of the first column is 4: the number 1 is below it, so it becomes `-1.3416`. The three columns are now on a similar scale."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Ekrana `[0.0, 0.0, 0.0]` yazılır: her sütunun yeni ortalaması 0.",
+    "en": "`[0.0, 0.0, 0.0]` is printed: the new mean of each column is 0."
+   },
+   "why": {
+    "tr": "Ortalama çıkarılınca sayılar 0'ın etrafında dengelenir. `+ 0.0` yalnızca `-0.0` gibi bir görüntüyü `0.0` yapar.",
+    "en": "Subtracting the mean balances the numbers around 0. The `+ 0.0` only turns a display like `-0.0` into `0.0`."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[0.0, 0.0, 0.0]",
+     "[4.0, 250.0, -5.0]",
+     "[1.0, 1.0, 1.0]"
+    ],
+    "q": {
+     "tr": "Girdi sütunlarının ortalaması 4, 250 ve -5. Çıktı sütunlarının ortalaması ne olur?",
+     "en": "The input columns have means 4, 250 and -5. What are the means of the output columns?"
+    },
+    "explain": {
+     "tr": "BatchNorm her sütunun ortalamasını çıkarır; geriye ortalaması 0 olan sayılar kalır. 1.0 değerleri standart sapmanın değeri, bir sonraki satırda.",
+     "en": "BatchNorm subtracts each column's mean, leaving numbers with mean 0. The 1.0 values belong to the standard deviation, on the next line."
+    }
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `[1.0, 1.0, 1.0]` yazılır: her sütunun standart sapması 1.",
+    "en": "`[1.0, 1.0, 1.0]` is printed: the standard deviation of each column is 1."
+   },
+   "why": {
+    "tr": "Standart sapma sayıların ortalamadan ne kadar uzağa dağıldığını gösterir. Bölünce üç sütun da aynı yayılıma gelir: yüzlük sütun artık ötekilere baskın değil.",
+    "en": "The standard deviation shows how far the numbers spread from the mean. After dividing, all three columns have the same spread: the column of hundreds no longer dominates the others."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Ekrana `[0.4, 25.0, -0.5]` yazılır: `running_mean` bu kümenin ortalamalarına doğru kaydı.",
+    "en": "`[0.4, 25.0, -0.5]` is printed: `running_mean` moved toward this batch's means."
+   },
+   "why": {
+    "tr": "`running_mean` 0'dan başladı ve her kümede ortalamaya doğru onda bir (momentum 0.1) kayar. Katman bunu tahmin sırasında kullanır, çünkü orada tek bir küme yok.",
+    "en": "`running_mean` started at 0 and moves one tenth (momentum 0.1) of the way toward the mean with each batch. The layer uses it when predicting, because there is no batch of examples there."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[0.4, 25.0, -0.5]",
+     "[4.0, 250.0, -5.0]",
+     "[0.0, 0.0, 0.0]"
+    ],
+    "q": {
+     "tr": "`running_mean` 0'dan başladı. Küme ortalamaları 4, 250 ve -5; momentum 0.1. Şimdi ne yazar?",
+     "en": "`running_mean` started at 0. The batch means are 4, 250 and -5; the momentum is 0.1. What is printed now?"
+    },
+    "explain": {
+     "tr": "Yürüyen ortalama tek seferde küme ortalamasına atlamaz; onda biri kadar kayar: 0.1 × 4 = 0.4, 0.1 × 250 = 25, 0.1 × -5 = -0.5.",
+     "en": "The running mean does not jump to the batch mean in one go; it moves a tenth of the way: 0.1 × 4 = 0.4, 0.1 × 250 = 25, 0.1 × -5 = -0.5."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "bn": {
+       "r": "BatchNorm1d(3, eps=1e-05, momentum=0.1, affine=True, bias=T…",
+       "t": "BatchNorm1d"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "bn": {
+       "r": "BatchNorm1d(3, eps=1e-05, momentum=0.1, affine=True, bias=T…",
+       "t": "BatchNorm1d"
+      },
+      "batch": {
+       "r": "tensor([[ 1.0000, 100.0000, -5.0000], [ 3.0000, 300.0000, -…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "bn": {
+       "r": "BatchNorm1d(3, eps=1e-05, momentum=0.1, affine=True, bias=T…",
+       "t": "BatchNorm1d"
+      },
+      "batch": {
+       "r": "tensor([[ 1.0000, 100.0000, -5.0000], [ 3.0000, 300.0000, -…",
+       "t": "Tensor"
+      },
+      "out": {
+       "r": "tensor([[-1.3416, -1.3416, 0.0000], [-0.4472, 0.4472, -1.41…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "bn": {
+       "r": "BatchNorm1d(3, eps=1e-05, momentum=0.1, affine=True, bias=T…",
+       "t": "BatchNorm1d"
+      },
+      "batch": {
+       "r": "tensor([[ 1.0000, 100.0000, -5.0000], [ 3.0000, 300.0000, -…",
+       "t": "Tensor"
+      },
+      "out": {
+       "r": "tensor([[-1.3416, -1.3416, 0.0000], [-0.4472, 0.4472, -1.41…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "[0.0, 0.0, 0.0]\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "bn": {
+       "r": "BatchNorm1d(3, eps=1e-05, momentum=0.1, affine=True, bias=T…",
+       "t": "BatchNorm1d"
+      },
+      "batch": {
+       "r": "tensor([[ 1.0000, 100.0000, -5.0000], [ 3.0000, 300.0000, -…",
+       "t": "Tensor"
+      },
+      "out": {
+       "r": "tensor([[-1.3416, -1.3416, 0.0000], [-0.4472, 0.4472, -1.41…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "[0.0, 0.0, 0.0]\n[1.0, 1.0, 1.0]\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "bn": {
+       "r": "BatchNorm1d(3, eps=1e-05, momentum=0.1, affine=True, bias=T…",
+       "t": "BatchNorm1d"
+      },
+      "batch": {
+       "r": "tensor([[ 1.0000, 100.0000, -5.0000], [ 3.0000, 300.0000, -…",
+       "t": "Tensor"
+      },
+      "out": {
+       "r": "tensor([[-1.3416, -1.3416, 0.0000], [-0.4472, 0.4472, -1.41…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "[0.0, 0.0, 0.0]\n[1.0, 1.0, 1.0]\n[0.4, 25.0, -0.5]\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {}
+  }
+ ]
+}

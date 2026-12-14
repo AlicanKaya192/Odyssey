@@ -91,6 +91,10 @@ print([round(v, 1) for v in bn.running_mean.tolist()])
 [0.4, 25.0, -0.5]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: batchnorm -->
+
 - The three columns were on completely different scales (ones, hundreds,
   minus fives); each column now has mean 0 and standard deviation 1. (The
   `+ 0.0` prints tiny negative numbers that round to `-0.0` as a plain `0.0`.)

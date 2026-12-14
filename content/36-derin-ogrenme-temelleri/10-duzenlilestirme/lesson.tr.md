@@ -77,6 +77,10 @@ print(drop(ones).tolist())
 [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: dropout -->
+
 - Eğitim kipinde elemanların bir kısmı 0, kalanlar **2,0**: Dropout kalan
   değerleri `1 / (1 − p)` ile büyütüyor ki çıktının ortalaması değişmesin.
 - `eval()` kipinde hiçbir şey değişmiyor. nn.Module bölümünde

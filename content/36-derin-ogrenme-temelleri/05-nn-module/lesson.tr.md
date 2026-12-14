@@ -40,6 +40,10 @@ print(x.shape, y.shape, model(x).shape)
 torch.Size([600, 6]) torch.Size([600]) torch.Size([600, 3])
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tablo-agi -->
+
 <figure class="fig">
   <div class="anat">
     <div class="anat-row"><span><code>class TableNet(nn.Module)</code></span><span>Model, PyTorch'un <code>nn.Module</code> sınıfından türüyor.</span></div>

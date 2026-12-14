@@ -67,6 +67,10 @@ momentum 0.0 0.133
 momentum 0.9 0.015
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: momentum -->
+
 Aynı küçük öğrenme oranıyla momentum yatık yönde çok daha hızlı ilerledi:
 kayıp yaklaşık 9 kat küçük. `momentum=0.9` en yaygın değer.
 

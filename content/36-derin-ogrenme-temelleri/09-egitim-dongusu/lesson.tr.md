@@ -67,6 +67,10 @@ def evaluate(model, loader, loss_fn):
     return total / count, correct / count
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bir-tur -->
+
 <figure class="fig">
   <div class="versus">
     <div><h5><code>train_one_epoch</code></h5><code>model.train()</code>, bütün kümelerde dört adım, ortalama eğitim kaybı.</div>

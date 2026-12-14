@@ -93,6 +93,10 @@ for row in digits.images[0]:
 ...##...
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: resim -->
+
 This is a 0. In the code, `X = ... / 16` brings the pixel values into the
 0–1 range; networks learn more comfortably with small numbers of similar
 scale. `torch.tensor` turns a NumPy array into PyTorch's array, a

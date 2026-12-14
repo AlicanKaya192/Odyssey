@@ -37,6 +37,10 @@ print(rates)
 [0.1, 0.1, 0.1, 0.05, 0.05, 0.05, 0.025, 0.025]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: step-lr -->
+
 - 0.1 for the first three epochs, 0.05 for the next three, then 0.025: the
   rate goes down in steps.
 - The order matters: first `optimizer.step()` (this epoch's step), then

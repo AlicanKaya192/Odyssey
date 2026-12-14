@@ -72,6 +72,10 @@ torch.Size([2, 1])
 [5.0, 6.0] [1, 2] [1, 2]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: toplam-ekseni -->
+
 <figure class="fig">
   <div class="versus">
     <div><h5><code>dim=0</code></h5>Reduces down the rows: one result for each <b>column</b>. <code>(2, 3)</code> → <code>(3,)</code></div>

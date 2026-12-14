@@ -88,6 +88,10 @@ print(round(start, 1), round(math.log(10), 1))
 2.3 2.3
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: model -->
+
 - The model has 4938 parameters: 64 → 64 → 10, with BatchNorm and
   dropout in between.
 - There is no softmax at the output; `CrossEntropyLoss` wants logits.

@@ -27,6 +27,10 @@ torch.float32 torch.Size([2, 3]) 2
 tensor(6.) 6.0
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: olusturma -->
+
 - `shape` is the number of elements in each dimension: `b` has 2 rows and
   3 columns. `ndim` is the number of dimensions.
 - A tensor built from integers is `int64`; one built from decimals is

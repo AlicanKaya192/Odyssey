@@ -91,6 +91,10 @@ for row in digits.images[0]:
 ...##...
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: resim -->
+
 Bu bir 0. Kodda `X = ... / 16` piksel değerlerini 0–1 aralığına
 getiriyor; ağlar küçük ve benzer ölçekteki sayılarla daha rahat öğrenir.
 `torch.tensor` NumPy dizisini PyTorch'un dizisine, **tensöre** (tensor)

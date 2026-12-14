@@ -79,6 +79,10 @@ print(drop(ones).tolist())
 [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: dropout -->
+
 - In training mode some elements are 0 and the rest are **2.0**: Dropout
   scales the remaining values by `1 / (1 − p)` so the mean of the output
   does not change.

@@ -82,6 +82,10 @@ print(logits.argmax(dim=1).tolist(), probs.argmax(dim=1).tolist())
 [0, 1] [0, 1]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: softmax -->
+
 - Softmax her satırı toplamı 1 olan olasılıklara çevirdi; büyük logit
   büyük olasılık.
 - Sıralamayı değiştirmiyor: logits'in `argmax`'ı ile olasılıkların

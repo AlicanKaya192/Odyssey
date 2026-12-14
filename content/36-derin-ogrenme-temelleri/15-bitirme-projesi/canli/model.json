@@ -1,0 +1,1341 @@
+{
+ "code": [
+  "class DigitNet(nn.Module):",
+  "    def __init__(self, hidden=64, p=0.2):",
+  "        super().__init__()",
+  "        self.layers = nn.Sequential(",
+  "            nn.Linear(64, hidden), nn.BatchNorm1d(hidden), nn.ReLU(),",
+  "            nn.Dropout(p), nn.Linear(hidden, 10),",
+  "        )",
+  "",
+  "    def forward(self, x):",
+  "        return self.layers(x)",
+  "",
+  "",
+  "torch.manual_seed(0)",
+  "model = DigitNet()",
+  "loss_fn = nn.CrossEntropyLoss()",
+  "print(sum(p.numel() for p in model.parameters()))",
+  "model.eval()",
+  "with torch.no_grad():",
+  "    start = loss_fn(model(X[train_idx]), Y[train_idx]).item()",
+  "print(round(start, 1), round(math.log(10), 1))"
+ ],
+ "setup": [
+  "import math",
+  "",
+  "import torch",
+  "from sklearn.datasets import load_digits",
+  "from torch import nn",
+  "",
+  "digits = load_digits()",
+  "X = torch.tensor(digits.data, dtype=torch.float32) / 16",
+  "Y = torch.tensor(digits.target)",
+  "order = torch.randperm(len(X), generator=torch.Generator().manual_seed(0))",
+  "train_idx, val_idx, test_idx = order[:1078], order[1078:1437], order[1437:]"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`DigitNet` sınıfı tanımlanır; henüz model kurulmaz.",
+    "en": "The class `DigitNet` is defined; no model is built yet."
+   },
+   "why": {
+    "tr": "Sınıf bir kalıptır. `hidden=64` ve `p=0.2` varsayılan değerleri, kalıptan model üretirken değiştirilebilir.",
+    "en": "A class is a mold. The defaults `hidden=64` and `p=0.2` can be changed when a model is made from the mold."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Rastgelelik tohumu 0 yapılır.",
+    "en": "The random seed is set to 0."
+   },
+   "why": {
+    "tr": "Başlangıç ağırlıkları rastgele; tohum her çalıştırmada aynı modeli verir. Başlangıç kaybını karşılaştırabilmek için gerekli.",
+    "en": "The starting weights are random; the seed gives the same model on every run. This is needed to compare starting losses."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`DigitNet()` çağrılır: yeni bir nesne yapılıp `__init__`'e girilir.",
+    "en": "`DigitNet()` is called: a new object is made and `__init__` is entered."
+   },
+   "why": {
+    "tr": "Hiçbir bilgi verilmediği için `hidden=64` ve `p=0.2` kullanılır.",
+    "en": "No values were given, so `hidden=64` and `p=0.2` are used."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`super().__init__()` `nn.Module`'ün kendi hazırlığını yapar.",
+    "en": "`super().__init__()` runs the own setup of `nn.Module`."
+   },
+   "why": {
+    "tr": "Bu satır olmadan katman atamak hata verir.",
+    "en": "Without this line, assigning layers raises an error."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     3,
+     10,
+     15
+    ],
+    "q": {
+     "tr": "`DigitNet()` çağrıldı. Python önce hangi satırı çalıştırır?",
+     "en": "`DigitNet()` was called. Which line does Python run first?"
+    },
+    "explain": {
+     "tr": "Nesne kurulurken `__init__` çalışır, ilk satırı 3. satır. 10. satır `forward` içinde; model veriyle çağrılınca gelinir. 15. satır sınıfın dışında ve sonra çalışır.",
+     "en": "When an object is built, `__init__` runs; its first line is line 3. Line 10 is inside `forward`, reached when the model is called with data. Line 15 is outside the class and runs later."
+    }
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Beş katmanlı bir `Sequential` kurulur: 64 → 64 doğrusal katman, BatchNorm, ReLU, Dropout, 64 → 10 doğrusal katman.",
+    "en": "A five-layer `Sequential` is built: a 64 → 64 linear layer, BatchNorm, ReLU, Dropout, and a 64 → 10 linear layer."
+   },
+   "why": {
+    "tr": "Girdi 64 piksel, çıktı 10 rakam için 10 puan. Aradaki BatchNorm eğitimi dengeler, Dropout aşırı ezberi azaltır.",
+    "en": "The input is 64 pixels and the output is 10 scores, one for each digit. BatchNorm in between steadies training and Dropout reduces overfitting."
+   }
+  },
+  {
+   "line": 4,
+   "kind": "return",
+   "what": {
+    "tr": "`__init__` biter ve model hazır olur.",
+    "en": "`__init__` ends and the model is ready."
+   },
+   "why": {
+    "tr": "`__init__` bir değer döndürmez; sonuç, kurulan nesnedir ve `model` olur.",
+    "en": "`__init__` returns no value; the result is the object that was built, and it becomes `model`."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`loss_fn` kayıp işlevi olarak kurulur.",
+    "en": "`loss_fn` is created as the loss function."
+   },
+   "why": {
+    "tr": "`CrossEntropyLoss` softmax'ı kendisi yapar; bu yüzden modelin sonuna softmax koymadık.",
+    "en": "`CrossEntropyLoss` applies softmax itself; that is why we put no softmax at the end of the model."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "Ekrana `4938` yazılır: modeldeki öğrenilebilir sayıların toplamı.",
+    "en": "`4938` is printed: the total of the learnable numbers in the model."
+   },
+   "why": {
+    "tr": "64 × 64 + 64 = 4160 (ilk katman), BatchNorm'un ölçek ve kayma sayıları 2 × 64 = 128, son katman 64 × 10 + 10 = 650. Toplam 4938.",
+    "en": "64 × 64 + 64 = 4160 (first layer), BatchNorm's scale and shift numbers 2 × 64 = 128, and the last layer 64 × 10 + 10 = 650. The total is 4938."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "4938",
+     "4810",
+     "4160"
+    ],
+    "q": {
+     "tr": "İlk katman 4160, son katman 650 parametre. BatchNorm'un 64 ölçek ve 64 kayma sayısı da öğrenilir. Toplam kaç?",
+     "en": "The first layer has 4160 parameters and the last has 650. BatchNorm's 64 scale and 64 shift numbers are also learned. What is the total?"
+    },
+    "explain": {
+     "tr": "4160 + 128 + 650 = 4938. 4810 BatchNorm'un sayılarını unutur; 4160 yalnızca ilk katmandır.",
+     "en": "4160 + 128 + 650 = 4938. 4810 forgets BatchNorm's numbers; 4160 is only the first layer."
+    }
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`model.eval()` modeli değerlendirme kipine alır.",
+    "en": "`model.eval()` puts the model in evaluation mode."
+   },
+   "why": {
+    "tr": "Dropout kapanır ve BatchNorm kayıtlı ortalamalarını kullanır. Başlangıç kaybını temiz ölçmek için.",
+    "en": "Dropout is turned off and BatchNorm uses its stored averages. This is to measure the starting loss cleanly."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`torch.no_grad()` bloğuna girilir.",
+    "en": "The `torch.no_grad()` block is entered."
+   },
+   "why": {
+    "tr": "Yalnızca ölçüyoruz, öğrenmiyoruz; gradyan tutmaya gerek yok.",
+    "en": "We are only measuring, not learning; there is no need to keep gradients."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`start = loss_fn(model(...), ...)`: önce eğitim verisi modele verilir.",
+    "en": "`start = loss_fn(model(...), ...)`: first the training data is fed to the model."
+   },
+   "why": {
+    "tr": "`model(X[train_idx])` `forward`'ı çalıştırır, ardından kayıp işlevi puanları gerçek etiketlerle karşılaştırır.",
+    "en": "`model(X[train_idx])` runs `forward`, and then the loss function compares the scores with the true labels."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`forward` `self.layers(x)` ile veriyi bütün katmanlardan geçirir.",
+    "en": "`forward` passes the data through all the layers with `self.layers(x)`."
+   },
+   "why": {
+    "tr": "Bütün sıra (doğrusal, BatchNorm, ReLU, Dropout, doğrusal) `Sequential` içinde tek çağrıda yapılır.",
+    "en": "The whole sequence (linear, BatchNorm, ReLU, Dropout, linear) is done in one call inside `Sequential`."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     10,
+     3,
+     19
+    ],
+    "q": {
+     "tr": "`model(X[train_idx])` çağrıldı. Şimdi hangi satır çalışır?",
+     "en": "`model(X[train_idx])` was called. Which line runs now?"
+    },
+    "explain": {
+     "tr": "Model veriyle çağrılınca `forward` çalışır: 10. satır. 3. satır yalnızca model kurulurken çalıştı.",
+     "en": "When the model is called with data, `forward` runs: line 10. Line 3 ran only while the model was being built."
+    }
+   }
+  },
+  {
+   "line": 10,
+   "kind": "return",
+   "what": {
+    "tr": "`forward` 10 sınıf puanını döndürür; `loss_fn` bunlardan kaybı hesaplar, `start` olur.",
+    "en": "`forward` returns 10 class scores; `loss_fn` computes the loss from them and it becomes `start`."
+   },
+   "why": {
+    "tr": "Eğitilmemiş modelin puanları rastgeleye yakın olduğu için kayıp büyük çıkar.",
+    "en": "The untrained model's scores are close to random, so the loss comes out large."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`no_grad` bloğundan çıkılır.",
+    "en": "The `no_grad` block is left."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "Ekrana `2.3 2.3` yazılır: başlangıç kaybı ile `log 10` aynı.",
+    "en": "`2.3 2.3` is printed: the starting loss matches `log 10`."
+   },
+   "why": {
+    "tr": "10 sınıfı eşit olasılıkla tahmin eden bir model tam olarak `log 10` ≈ 2.3 kayıp verir. Eğitilmemiş modelin buna yakın çıkması, başlatmanın ve kaybın sağlıklı olduğuna işaret eder; çok farklı olsaydı bir yerde hata aranırdı.",
+    "en": "A model that guesses all 10 classes with equal probability gives a loss of exactly `log 10` ≈ 2.3. An untrained model landing near it suggests initialization and loss are healthy; a very different value would send us looking for a bug."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "2.3 2.3",
+     "0.0 2.3",
+     "10.0 2.3"
+    ],
+    "q": {
+     "tr": "Model henüz hiçbir şey öğrenmedi; 10 rakamı yaklaşık eşit olasılıkla tahmin ediyor. `start` kaç çıkar? (İkinci sayı `log 10`.)",
+     "en": "The model has learned nothing yet; it guesses the 10 digits with about equal probability. What is `start`? (The second number is `log 10`.)"
+    },
+    "explain": {
+     "tr": "Eşit olasılıkla tahmin eden model `log 10` ≈ 2.3 kayıp verir. 0.0 mükemmel bir model olurdu; hiç öğrenmemiş modelde çıkmaz.",
+     "en": "A model guessing with equal probability gives a loss of `log 10` ≈ 2.3. 0.0 would be a perfect model; an untrained one does not reach it."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "Y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "order": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1504, 80, 317])",
+       "t": "Tensor"
+      },
+      "train_idx": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1056, 1789, 927])",
+       "t": "Tensor"
+      },
+      "val_idx": {
+       "r": "tensor([ 591, 262, 145, 326, 1196, 913, 57, 1741, 11, 220, …",
+       "t": "Tensor"
+      },
+      "test_idx": {
+       "r": "tensor([1084, 909, 1253, 225, 895, 1261, 1295, 1459, 403, 9…",
+       "t": "Tensor"
+      },
+      "DigitNet": {
+       "r": "DigitNet",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "Y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "order": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1504, 80, 317])",
+       "t": "Tensor"
+      },
+      "train_idx": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1056, 1789, 927])",
+       "t": "Tensor"
+      },
+      "val_idx": {
+       "r": "tensor([ 591, 262, 145, 326, 1196, 913, 57, 1741, 11, 220, …",
+       "t": "Tensor"
+      },
+      "test_idx": {
+       "r": "tensor([1084, 909, 1253, 225, 895, 1261, 1295, 1459, 403, 9…",
+       "t": "Tensor"
+      },
+      "DigitNet": {
+       "r": "DigitNet",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "Y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "order": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1504, 80, 317])",
+       "t": "Tensor"
+      },
+      "train_idx": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1056, 1789, 927])",
+       "t": "Tensor"
+      },
+      "val_idx": {
+       "r": "tensor([ 591, 262, 145, 326, 1196, 913, 57, 1741, 11, 220, …",
+       "t": "Tensor"
+      },
+      "test_idx": {
+       "r": "tensor([1084, 909, 1253, 225, 895, 1261, 1295, 1459, 403, 9…",
+       "t": "Tensor"
+      },
+      "DigitNet": {
+       "r": "DigitNet",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "DigitNet(…)",
+       "t": "DigitNet"
+      },
+      "hidden": {
+       "r": "64",
+       "t": "int"
+      },
+      "p": {
+       "r": "0.2",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "Y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "order": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1504, 80, 317])",
+       "t": "Tensor"
+      },
+      "train_idx": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1056, 1789, 927])",
+       "t": "Tensor"
+      },
+      "val_idx": {
+       "r": "tensor([ 591, 262, 145, 326, 1196, 913, 57, 1741, 11, 220, …",
+       "t": "Tensor"
+      },
+      "test_idx": {
+       "r": "tensor([1084, 909, 1253, 225, 895, 1261, 1295, 1459, 403, 9…",
+       "t": "Tensor"
+      },
+      "DigitNet": {
+       "r": "DigitNet",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "DigitNet()",
+       "t": "DigitNet"
+      },
+      "hidden": {
+       "r": "64",
+       "t": "int"
+      },
+      "p": {
+       "r": "0.2",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "Y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "order": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1504, 80, 317])",
+       "t": "Tensor"
+      },
+      "train_idx": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1056, 1789, 927])",
+       "t": "Tensor"
+      },
+      "val_idx": {
+       "r": "tensor([ 591, 262, 145, 326, 1196, 913, 57, 1741, 11, 220, …",
+       "t": "Tensor"
+      },
+      "test_idx": {
+       "r": "tensor([1084, 909, 1253, 225, 895, 1261, 1295, 1459, 403, 9…",
+       "t": "Tensor"
+      },
+      "DigitNet": {
+       "r": "DigitNet",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "DigitNet( (layers): Sequential( (0): Linear(in_features=64,…",
+       "t": "DigitNet"
+      },
+      "hidden": {
+       "r": "64",
+       "t": "int"
+      },
+      "p": {
+       "r": "0.2",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "kind": "return",
+   "value": "None",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "Y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "order": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1504, 80, 317])",
+       "t": "Tensor"
+      },
+      "train_idx": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1056, 1789, 927])",
+       "t": "Tensor"
+      },
+      "val_idx": {
+       "r": "tensor([ 591, 262, 145, 326, 1196, 913, 57, 1741, 11, 220, …",
+       "t": "Tensor"
+      },
+      "test_idx": {
+       "r": "tensor([1084, 909, 1253, 225, 895, 1261, 1295, 1459, 403, 9…",
+       "t": "Tensor"
+      },
+      "DigitNet": {
+       "r": "DigitNet",
+       "t": "class"
+      },
+      "model": {
+       "r": "DigitNet( (layers): Sequential( (0): Linear(in_features=64,…",
+       "t": "DigitNet"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "Y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "order": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1504, 80, 317])",
+       "t": "Tensor"
+      },
+      "train_idx": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1056, 1789, 927])",
+       "t": "Tensor"
+      },
+      "val_idx": {
+       "r": "tensor([ 591, 262, 145, 326, 1196, 913, 57, 1741, 11, 220, …",
+       "t": "Tensor"
+      },
+      "test_idx": {
+       "r": "tensor([1084, 909, 1253, 225, 895, 1261, 1295, 1459, 403, 9…",
+       "t": "Tensor"
+      },
+      "DigitNet": {
+       "r": "DigitNet",
+       "t": "class"
+      },
+      "model": {
+       "r": "DigitNet( (layers): Sequential( (0): Linear(in_features=64,…",
+       "t": "DigitNet"
+      },
+      "loss_fn": {
+       "r": "CrossEntropyLoss()",
+       "t": "CrossEntropyLoss"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "Y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "order": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1504, 80, 317])",
+       "t": "Tensor"
+      },
+      "train_idx": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1056, 1789, 927])",
+       "t": "Tensor"
+      },
+      "val_idx": {
+       "r": "tensor([ 591, 262, 145, 326, 1196, 913, 57, 1741, 11, 220, …",
+       "t": "Tensor"
+      },
+      "test_idx": {
+       "r": "tensor([1084, 909, 1253, 225, 895, 1261, 1295, 1459, 403, 9…",
+       "t": "Tensor"
+      },
+      "DigitNet": {
+       "r": "DigitNet",
+       "t": "class"
+      },
+      "model": {
+       "r": "DigitNet( (layers): Sequential( (0): Linear(in_features=64,…",
+       "t": "DigitNet"
+      },
+      "loss_fn": {
+       "r": "CrossEntropyLoss()",
+       "t": "CrossEntropyLoss"
+      }
+     }
+    }
+   ],
+   "out": "4938\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "Y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "order": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1504, 80, 317])",
+       "t": "Tensor"
+      },
+      "train_idx": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1056, 1789, 927])",
+       "t": "Tensor"
+      },
+      "val_idx": {
+       "r": "tensor([ 591, 262, 145, 326, 1196, 913, 57, 1741, 11, 220, …",
+       "t": "Tensor"
+      },
+      "test_idx": {
+       "r": "tensor([1084, 909, 1253, 225, 895, 1261, 1295, 1459, 403, 9…",
+       "t": "Tensor"
+      },
+      "DigitNet": {
+       "r": "DigitNet",
+       "t": "class"
+      },
+      "model": {
+       "r": "DigitNet( (layers): Sequential( (0): Linear(in_features=64,…",
+       "t": "DigitNet"
+      },
+      "loss_fn": {
+       "r": "CrossEntropyLoss()",
+       "t": "CrossEntropyLoss"
+      }
+     }
+    }
+   ],
+   "out": "4938\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "Y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "order": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1504, 80, 317])",
+       "t": "Tensor"
+      },
+      "train_idx": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1056, 1789, 927])",
+       "t": "Tensor"
+      },
+      "val_idx": {
+       "r": "tensor([ 591, 262, 145, 326, 1196, 913, 57, 1741, 11, 220, …",
+       "t": "Tensor"
+      },
+      "test_idx": {
+       "r": "tensor([1084, 909, 1253, 225, 895, 1261, 1295, 1459, 403, 9…",
+       "t": "Tensor"
+      },
+      "DigitNet": {
+       "r": "DigitNet",
+       "t": "class"
+      },
+      "model": {
+       "r": "DigitNet( (layers): Sequential( (0): Linear(in_features=64,…",
+       "t": "DigitNet"
+      },
+      "loss_fn": {
+       "r": "CrossEntropyLoss()",
+       "t": "CrossEntropyLoss"
+      }
+     }
+    }
+   ],
+   "out": "4938\n"
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "Y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "order": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1504, 80, 317])",
+       "t": "Tensor"
+      },
+      "train_idx": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1056, 1789, 927])",
+       "t": "Tensor"
+      },
+      "val_idx": {
+       "r": "tensor([ 591, 262, 145, 326, 1196, 913, 57, 1741, 11, 220, …",
+       "t": "Tensor"
+      },
+      "test_idx": {
+       "r": "tensor([1084, 909, 1253, 225, 895, 1261, 1295, 1459, 403, 9…",
+       "t": "Tensor"
+      },
+      "DigitNet": {
+       "r": "DigitNet",
+       "t": "class"
+      },
+      "model": {
+       "r": "DigitNet( (layers): Sequential( (0): Linear(in_features=64,…",
+       "t": "DigitNet"
+      },
+      "loss_fn": {
+       "r": "CrossEntropyLoss()",
+       "t": "CrossEntropyLoss"
+      }
+     }
+    },
+    {
+     "func": "forward",
+     "vars": {
+      "self": {
+       "r": "DigitNet( (layers): Sequential( (0): Linear(in_features=64,…",
+       "t": "DigitNet"
+      },
+      "x": {
+       "r": "tensor([[0.0000, 0.0000, 0.0625, ..., 0.8750, 0.5625, 0.000…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "4938\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "Y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "order": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1504, 80, 317])",
+       "t": "Tensor"
+      },
+      "train_idx": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1056, 1789, 927])",
+       "t": "Tensor"
+      },
+      "val_idx": {
+       "r": "tensor([ 591, 262, 145, 326, 1196, 913, 57, 1741, 11, 220, …",
+       "t": "Tensor"
+      },
+      "test_idx": {
+       "r": "tensor([1084, 909, 1253, 225, 895, 1261, 1295, 1459, 403, 9…",
+       "t": "Tensor"
+      },
+      "DigitNet": {
+       "r": "DigitNet",
+       "t": "class"
+      },
+      "model": {
+       "r": "DigitNet( (layers): Sequential( (0): Linear(in_features=64,…",
+       "t": "DigitNet"
+      },
+      "loss_fn": {
+       "r": "CrossEntropyLoss()",
+       "t": "CrossEntropyLoss"
+      }
+     }
+    },
+    {
+     "func": "forward",
+     "vars": {
+      "self": {
+       "r": "DigitNet( (layers): Sequential( (0): Linear(in_features=64,…",
+       "t": "DigitNet"
+      },
+      "x": {
+       "r": "tensor([[0.0000, 0.0000, 0.0625, ..., 0.8750, 0.5625, 0.000…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "4938\n"
+  },
+  {
+   "line": 10,
+   "kind": "return",
+   "value": "tensor([[ 0.0822, 0.1717, 0.2143, ..., -0.0480, -0.0346, -0…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "Y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "order": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1504, 80, 317])",
+       "t": "Tensor"
+      },
+      "train_idx": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1056, 1789, 927])",
+       "t": "Tensor"
+      },
+      "val_idx": {
+       "r": "tensor([ 591, 262, 145, 326, 1196, 913, 57, 1741, 11, 220, …",
+       "t": "Tensor"
+      },
+      "test_idx": {
+       "r": "tensor([1084, 909, 1253, 225, 895, 1261, 1295, 1459, 403, 9…",
+       "t": "Tensor"
+      },
+      "DigitNet": {
+       "r": "DigitNet",
+       "t": "class"
+      },
+      "model": {
+       "r": "DigitNet( (layers): Sequential( (0): Linear(in_features=64,…",
+       "t": "DigitNet"
+      },
+      "loss_fn": {
+       "r": "CrossEntropyLoss()",
+       "t": "CrossEntropyLoss"
+      },
+      "start": {
+       "r": "2.3098886013031006",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "4938\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "Y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "order": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1504, 80, 317])",
+       "t": "Tensor"
+      },
+      "train_idx": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1056, 1789, 927])",
+       "t": "Tensor"
+      },
+      "val_idx": {
+       "r": "tensor([ 591, 262, 145, 326, 1196, 913, 57, 1741, 11, 220, …",
+       "t": "Tensor"
+      },
+      "test_idx": {
+       "r": "tensor([1084, 909, 1253, 225, 895, 1261, 1295, 1459, 403, 9…",
+       "t": "Tensor"
+      },
+      "DigitNet": {
+       "r": "DigitNet",
+       "t": "class"
+      },
+      "model": {
+       "r": "DigitNet( (layers): Sequential( (0): Linear(in_features=64,…",
+       "t": "DigitNet"
+      },
+      "loss_fn": {
+       "r": "CrossEntropyLoss()",
+       "t": "CrossEntropyLoss"
+      },
+      "start": {
+       "r": "2.3098886013031006",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "4938\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "Y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "order": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1504, 80, 317])",
+       "t": "Tensor"
+      },
+      "train_idx": {
+       "r": "tensor([ 362, 1568, 1440, ..., 1056, 1789, 927])",
+       "t": "Tensor"
+      },
+      "val_idx": {
+       "r": "tensor([ 591, 262, 145, 326, 1196, 913, 57, 1741, 11, 220, …",
+       "t": "Tensor"
+      },
+      "test_idx": {
+       "r": "tensor([1084, 909, 1253, 225, 895, 1261, 1295, 1459, 403, 9…",
+       "t": "Tensor"
+      },
+      "DigitNet": {
+       "r": "DigitNet",
+       "t": "class"
+      },
+      "model": {
+       "r": "DigitNet( (layers): Sequential( (0): Linear(in_features=64,…",
+       "t": "DigitNet"
+      },
+      "loss_fn": {
+       "r": "CrossEntropyLoss()",
+       "t": "CrossEntropyLoss"
+      },
+      "start": {
+       "r": "2.3098886013031006",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "4938\n2.3 2.3\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "load_digits": {
+     "r": "load_digits",
+     "t": "function"
+    },
+    "digits": {
+     "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+     "t": "Bunch",
+     "items": [
+      "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+      "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+      "'frame': None",
+      "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+      "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+      "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+      "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+     ],
+     "ref": 1
+    },
+    "X": {
+     "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+     "t": "Tensor"
+    },
+    "Y": {
+     "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+     "t": "Tensor"
+    },
+    "order": {
+     "r": "tensor([ 362, 1568, 1440, ..., 1504, 80, 317])",
+     "t": "Tensor"
+    },
+    "train_idx": {
+     "r": "tensor([ 362, 1568, 1440, ..., 1056, 1789, 927])",
+     "t": "Tensor"
+    },
+    "val_idx": {
+     "r": "tensor([ 591, 262, 145, 326, 1196, 913, 57, 1741, 11, 220, …",
+     "t": "Tensor"
+    },
+    "test_idx": {
+     "r": "tensor([1084, 909, 1253, 225, 895, 1261, 1295, 1459, 403, 9…",
+     "t": "Tensor"
+    }
+   }
+  }
+ ]
+}

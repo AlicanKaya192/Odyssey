@@ -1,0 +1,592 @@
+{
+ "code": [
+  "loader = DataLoader(data, batch_size=64, shuffle=True,",
+  "                    generator=torch.Generator().manual_seed(0), num_workers=0)",
+  "xb, yb = next(iter(loader))",
+  "print(xb.shape, yb.shape, len(loader))",
+  "sizes = [len(yb) for _, yb in loader]",
+  "print(sizes[:3], sizes[-1], sum(sizes))"
+ ],
+ "setup": [
+  "import torch",
+  "from torch.utils.data import TensorDataset, DataLoader",
+  "from sklearn.datasets import load_digits",
+  "",
+  "digits = load_digits()",
+  "X = torch.tensor(digits.data, dtype=torch.float32) / 16",
+  "y = torch.tensor(digits.target)",
+  "data = TensorDataset(X, y)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`DataLoader` kurulur: `data`'yı 64'lük kümeler (mini-batch) hâlinde ve karıştırarak verecek.",
+    "en": "A `DataLoader` is created: it will hand out `data` in groups (mini-batches) of 64, shuffled."
+   },
+   "why": {
+    "tr": "Kurulurken henüz veri çekilmez; yükleyici yalnızca nasıl çekileceğini bilir. `generator`'daki tohum karıştırma sırasını sabitler, her çalıştırmada aynı sıra çıkar.",
+    "en": "Nothing is drawn while it is being created; the loader only knows how to draw. The seed in `generator` fixes the shuffle order, so the same order comes out on every run."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`next(iter(loader))` ilk kümeyi alır: `xb` 64 görüntü (64 sayılık), `yb` onların 64 etiketi.",
+    "en": "`next(iter(loader))` takes the first batch: `xb` is 64 images (64 numbers each) and `yb` is their 64 labels."
+   },
+   "why": {
+    "tr": "`iter` yükleyiciyi gezmeye başlar, `next` ilk kümeyi ister. Etiketlere bakınca `shuffle`'ın işini görürsün: ilk küme 0, 1, 2 diye gitmiyor, karışık.",
+    "en": "`iter` starts walking through the loader and `next` asks for the first batch. Looking at the labels shows `shuffle` at work: the first batch does not go 0, 1, 2, it is mixed."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Ekrana `torch.Size([64, 64]) torch.Size([64]) 29` yazılır.",
+    "en": "`torch.Size([64, 64]) torch.Size([64]) 29` is printed."
+   },
+   "why": {
+    "tr": "Küme 64 örnek, her örnek 64 sayı. `len(loader)` kaç küme olduğunu verir: 29.",
+    "en": "A batch is 64 examples with 64 numbers each. `len(loader)` gives the number of batches: 29."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "torch.Size([64, 64]) torch.Size([64]) 29",
+     "torch.Size([64, 64]) torch.Size([64]) 28",
+     "torch.Size([64, 64]) torch.Size([64]) 64"
+    ],
+    "q": {
+     "tr": "Veri setinde 1797 örnek var, küme boyutu 64 (1797 / 64 = 28.08). `len(loader)` kaç yazar?",
+     "en": "The data set has 1797 examples and the batch size is 64 (1797 / 64 = 28.08). What does `len(loader)` print?"
+    },
+    "explain": {
+     "tr": "28 küme tam dolar (28 × 64 = 1792), kalan 5 örnek de bir küme olur. Yani 29. `drop_last=True` deseydik 28 olurdu.",
+     "en": "28 batches fill up completely (28 × 64 = 1792) and the remaining 5 examples make one more batch. That is 29. With `drop_last=True` it would be 28."
+    }
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Bütün yükleyiciyi baştan gezip her kümenin boyunu bir listeye toplar: `sizes` 29 sayılık olur.",
+    "en": "The whole loader is walked through from the start and the size of each batch is collected into a list: `sizes` has 29 numbers."
+   },
+   "why": {
+    "tr": "Yükleyiciyi yeniden gezmek karıştırmayı yeniden yapar. Liste kavraması tek satırda çalışır, o yüzden bu tek adım.",
+    "en": "Walking through the loader again reshuffles. The list comprehension runs on one line, so this is one single step."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `[64, 64, 64] 5 1797` yazılır.",
+    "en": "`[64, 64, 64] 5 1797` is printed."
+   },
+   "why": {
+    "tr": "İlk üç küme 64'lük, sonuncusu yalnızca 5 örnek, hepsinin toplamı 1797: hiçbir örnek atılmadı.",
+    "en": "The first three batches have 64, the last one only 5 examples, and all together they add up to 1797: no example was dropped."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[64, 64, 64] 5 1797",
+     "[64, 64, 64] 64 1797",
+     "[64, 64, 64] 5 1792"
+    ],
+    "q": {
+     "tr": "29 kümenin boylarını topluyoruz: ilk üçü 64. Son küme ve toplam ne olur?",
+     "en": "We collect the sizes of the 29 batches; the first three are 64. What are the last batch and the total?"
+    },
+    "explain": {
+     "tr": "1797, 64'e tam bölünmez; son küme artanları alır: 1797 - 28 × 64 = 5. Hiçbir şey atılmadığı için toplam 1797 çıkar.",
+     "en": "1797 does not divide evenly by 64; the last batch takes the leftovers: 1797 - 28 × 64 = 5. Nothing is dropped, so the total is 1797."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "data": {
+       "r": "TensorDataset",
+       "t": "TensorDataset",
+       "items": [
+        "tensors: (tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.00…"
+       ],
+       "ref": 2
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 64",
+        "drop_last: False"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "data": {
+       "r": "TensorDataset",
+       "t": "TensorDataset",
+       "items": [
+        "tensors: (tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.00…"
+       ],
+       "ref": 2
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 64",
+        "drop_last: False"
+       ],
+       "ref": 3
+      },
+      "xb": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([8, 9, 3, 3, 3, 4, 9, 9, 5, 7, 8, 6, 2, 5, 9, 8, 6, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "data": {
+       "r": "TensorDataset",
+       "t": "TensorDataset",
+       "items": [
+        "tensors: (tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.00…"
+       ],
+       "ref": 2
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 64",
+        "drop_last: False"
+       ],
+       "ref": 3
+      },
+      "xb": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([8, 9, 3, 3, 3, 4, 9, 9, 5, 7, 8, 6, 2, 5, 9, 8, 6, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "torch.Size([64, 64]) torch.Size([64]) 29\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "data": {
+       "r": "TensorDataset",
+       "t": "TensorDataset",
+       "items": [
+        "tensors: (tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.00…"
+       ],
+       "ref": 2
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 64",
+        "drop_last: False"
+       ],
+       "ref": 3
+      },
+      "xb": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([8, 9, 3, 3, 3, 4, 9, 9, 5, 7, 8, 6, 2, 5, 9, 8, 6, …",
+       "t": "Tensor"
+      },
+      "sizes": {
+       "r": "[64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64…",
+       "t": "list",
+       "items": [
+        "64",
+        "64",
+        "64",
+        "64",
+        "64",
+        "64",
+        "64",
+        "64",
+        "64",
+        "64",
+        "64",
+        "64",
+        "…"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "torch.Size([64, 64]) torch.Size([64]) 29\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TensorDataset": {
+       "r": "TensorDataset",
+       "t": "class"
+      },
+      "DataLoader": {
+       "r": "DataLoader",
+       "t": "class"
+      },
+      "load_digits": {
+       "r": "load_digits",
+       "t": "function"
+      },
+      "digits": {
+       "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+       "t": "Bunch",
+       "items": [
+        "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+        "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+        "'frame': None",
+        "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+        "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+        "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+        "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+       "t": "Tensor"
+      },
+      "data": {
+       "r": "TensorDataset",
+       "t": "TensorDataset",
+       "items": [
+        "tensors: (tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.00…"
+       ],
+       "ref": 2
+      },
+      "loader": {
+       "r": "DataLoader",
+       "t": "DataLoader",
+       "items": [
+        "dataset: TensorDataset",
+        "num_workers: 0",
+        "prefetch_factor: None",
+        "pin_memory: False",
+        "pin_memory_device: ''",
+        "timeout: 0",
+        "worker_init_fn: None",
+        "_DataLoader__multiprocessing_context: None",
+        "in_order: True",
+        "_dataset_kind: 0",
+        "batch_size: 64",
+        "drop_last: False"
+       ],
+       "ref": 3
+      },
+      "xb": {
+       "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+       "t": "Tensor"
+      },
+      "yb": {
+       "r": "tensor([8, 9, 3, 3, 3, 4, 9, 9, 5, 7, 8, 6, 2, 5, 9, 8, 6, …",
+       "t": "Tensor"
+      },
+      "sizes": {
+       "r": "[64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64…",
+       "t": "list",
+       "items": [
+        "64",
+        "64",
+        "64",
+        "64",
+        "64",
+        "64",
+        "64",
+        "64",
+        "64",
+        "64",
+        "64",
+        "64",
+        "…"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "torch.Size([64, 64]) torch.Size([64]) 29\n[64, 64, 64] 5 1797\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "TensorDataset": {
+     "r": "TensorDataset",
+     "t": "class"
+    },
+    "DataLoader": {
+     "r": "DataLoader",
+     "t": "class"
+    },
+    "load_digits": {
+     "r": "load_digits",
+     "t": "function"
+    },
+    "digits": {
+     "r": "{'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0…",
+     "t": "Bunch",
+     "items": [
+      "'data': array([[ 0., 0., 5., ..., 0., 0., 0.], [ 0., 0., 0., ..., 1…",
+      "'target': array([0, 1, 2, ..., 8, 9, 8], shape=(1797,))",
+      "'frame': None",
+      "'feature_names': ['pixel_0_0', 'pixel_0_1', 'pixel_0_2', 'pixel_0_3', 'pixel…",
+      "'target_names': array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])",
+      "'images': array([[[ 0., 0., 5., ..., 1., 0., 0.], [ 0., 0., 13., ...,…",
+      "'DESCR': \".. _digits_dataset:\\n\\nOptical recognition of handwritten …"
+     ],
+     "ref": 1
+    },
+    "X": {
+     "r": "tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.000…",
+     "t": "Tensor"
+    },
+    "y": {
+     "r": "tensor([0, 1, 2, ..., 8, 9, 8])",
+     "t": "Tensor"
+    },
+    "data": {
+     "r": "TensorDataset",
+     "t": "TensorDataset",
+     "items": [
+      "tensors: (tensor([[0.0000, 0.0000, 0.3125, ..., 0.0000, 0.0000, 0.00…"
+     ],
+     "ref": 2
+    }
+   }
+  }
+ ]
+}

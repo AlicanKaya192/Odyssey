@@ -27,6 +27,10 @@ torch.float32 torch.Size([2, 3]) 2
 tensor(6.) 6.0
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: olusturma -->
+
 - `shape` her boyuttaki eleman sayısı: `b` 2 satır, 3 sütun. `ndim` boyut
   sayısı.
 - Tam sayılardan kurulan tensör `int64`, ondalıklı sayılardan kurulan

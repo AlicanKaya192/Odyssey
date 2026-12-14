@@ -1,0 +1,844 @@
+{
+ "code": [
+  "import math",
+  "",
+  "import torch",
+  "from torch import nn",
+  "",
+  "",
+  "def make_model():",
+  "    return nn.Sequential(nn.Flatten(), nn.Linear(64, 32), nn.ReLU(),",
+  "                         nn.Linear(32, 10))",
+  "",
+  "",
+  "torch.manual_seed(0)",
+  "model = make_model()",
+  "x = torch.randn(16, 8, 8)",
+  "h = x",
+  "for layer in model:",
+  "    h = layer(h)",
+  "    print(type(layer).__name__, tuple(h.shape))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`math` kütüphanesi içe aktarılır.",
+    "en": "The `math` library is imported."
+   },
+   "why": {
+    "tr": "Bu kütüphane dersin sonraki örneklerinde (`math.log`) kullanılıyor; bu bloktaki izleme için gerekmiyor.",
+    "en": "This library is used in later examples of the lesson (`math.log`); it is not needed for the tracing in this block."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`torch` içe aktarılır.",
+    "en": "`torch` is imported."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`nn` içe aktarılır.",
+    "en": "`nn` is imported."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`make_model` işlevi tanımlanır; henüz çalışmaz.",
+    "en": "The function `make_model` is defined; it does not run yet."
+   },
+   "why": {
+    "tr": "Modeli bir işlevde kuruyoruz ki aynı modeli sonra tekrar tekrar kurabilelim.",
+    "en": "We build the model inside a function so we can build the same model again and again later."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Rastgelelik tohumu 0 yapılır.",
+    "en": "The random seed is set to 0."
+   },
+   "why": {
+    "tr": "Katmanların başlangıç ağırlıkları rastgele. Tohum, her çalıştırmada aynı model ve aynı sayılar çıksın diye.",
+    "en": "The layers' starting weights are random. The seed makes the same model and the same numbers come out on every run."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`make_model()` çağrılır.",
+    "en": "`make_model()` is called."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "İşlevin içinde dört katmanlı bir `Sequential` kurulur.",
+    "en": "Inside the function a four-layer `Sequential` is built."
+   },
+   "why": {
+    "tr": "`Sequential` katmanları sırayla çalıştırır: düzleştir, 64'ten 32'ye, ReLU, 32'den 10'a.",
+    "en": "`Sequential` runs the layers in order: flatten, 64 to 32, ReLU, 32 to 10."
+   }
+  },
+  {
+   "line": 8,
+   "kind": "return",
+   "what": {
+    "tr": "Kurulan model işlevden döner ve `model` olur.",
+    "en": "The model that was built comes back from the function and becomes `model`."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`x`, 16 görüntülük bir küme olur: her görüntü 8 × 8 sayı.",
+    "en": "`x` becomes a batch of 16 images, each 8 × 8 numbers."
+   },
+   "why": {
+    "tr": "Şekil `(16, 8, 8)`: önce kaç örnek olduğu, sonra her örneğin boyutları. İlk sayı hep örnek sayısıdır.",
+    "en": "The shape is `(16, 8, 8)`: first how many examples there are, then each example's dimensions. The first number is always the number of examples."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`h`, başlangıçta `x` ile aynı tensör olur.",
+    "en": "`h` starts as the same tensor as `x`."
+   },
+   "why": {
+    "tr": "`h`, katmandan katmana geçen veriyi tutacak.",
+    "en": "`h` will hold the data as it passes from layer to layer."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`layer` Flatten olur.",
+    "en": "`layer` becomes Flatten."
+   },
+   "why": {
+    "tr": "`for` modelin katmanlarını sırayla verir.",
+    "en": "`for` hands out the model's layers one by one."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`h` bu katmandan geçer: yeni şekli (16, 64).",
+    "en": "`h` passes through this layer: its new shape is (16, 64)."
+   },
+   "why": {
+    "tr": "`Flatten` her 8 × 8 görüntüyü 64 sayılık tek bir satıra açar. Örnek sayısı (16) korunur; birleşmez.",
+    "en": "`Flatten` unrolls each 8 × 8 image into one row of 64 numbers. The number of examples (16) is kept; they are not merged."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "Ekrana `Flatten (16, 64)` yazılır.",
+    "en": "`Flatten (16, 64)` is printed."
+   },
+   "why": {
+    "tr": "Her katmandan sonra şekle bakmak, hatanın hangi katmanda başladığını bulmanın en kolay yolu.",
+    "en": "Looking at the shape after each layer is the easiest way to find which layer a bug starts in."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "Flatten (16, 64)",
+     "Flatten (16, 8, 8)",
+     "Flatten (1024,)"
+    ],
+    "q": {
+     "tr": "`h` şimdi `(16, 8, 8)`: 16 görüntü, her biri 8 × 8. `Flatten`'dan sonra şekil ne olur?",
+     "en": "`h` is now `(16, 8, 8)`: 16 images, each 8 × 8. What is the shape after `Flatten`?"
+    },
+    "explain": {
+     "tr": "Düzleşen her görüntünün kendisi: 8 × 8 = 64. Görüntülerin sayısı (16) ayrı kalır. Hepsini tek uzun satıra çevirmek (1024) ağın her örneği ayrı görmesini bozardı.",
+     "en": "Each image is flattened on its own: 8 × 8 = 64. The number of images (16) stays separate. Merging everything into one long row (1024) would break the network seeing each example separately."
+    }
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`layer` `Linear` olur.",
+    "en": "`layer` becomes `Linear`."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`h` bu katmandan geçer: yeni şekli (16, 32).",
+    "en": "`h` passes through this layer: its new shape is (16, 32)."
+   },
+   "why": {
+    "tr": "`Linear(64, 32)` her satırı 64 sayıdan 32 sayıya indirir. Örnek sayısı yine 16.",
+    "en": "`Linear(64, 32)` reduces each row from 64 numbers to 32. The number of examples is still 16."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "Ekrana `Linear (16, 32)` yazılır.",
+    "en": "`Linear (16, 32)` is printed."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`layer` ReLU olur.",
+    "en": "`layer` becomes ReLU."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`h` bu katmandan geçer: yeni şekli (16, 32).",
+    "en": "`h` passes through this layer: its new shape is (16, 32)."
+   },
+   "why": {
+    "tr": "ReLU yalnızca negatifleri 0 yapar; şekli değiştirmez.",
+    "en": "ReLU only turns negatives into 0; it does not change the shape."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "Ekrana `ReLU (16, 32)` yazılır.",
+    "en": "`ReLU (16, 32)` is printed."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`layer` `Linear` olur.",
+    "en": "`layer` becomes `Linear`."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`h` bu katmandan geçer: yeni şekli (16, 10).",
+    "en": "`h` passes through this layer: its new shape is (16, 10)."
+   },
+   "why": {
+    "tr": "`Linear(32, 10)` 32 sayıyı 10 sınıf puanına çevirir. Çıktı: her örnek için 10 puan.",
+    "en": "`Linear(32, 10)` turns 32 numbers into 10 class scores. The output: 10 scores for each example."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "Ekrana `Linear (16, 10)` yazılır.",
+    "en": "`Linear (16, 10)` is printed."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "Linear (16, 10)",
+     "Linear (32, 10)",
+     "Linear (16, 32)"
+    ],
+    "q": {
+     "tr": "Son katman `Linear(32, 10)`. Ona 16 örnek giriyor. Çıktının şekli ne olur?",
+     "en": "The last layer is `Linear(32, 10)`. 16 examples go in. What is the output's shape?"
+    },
+    "explain": {
+     "tr": "Katman her örnek için 32 sayıyı 10 sayıya çevirir; örnek sayısı korunur: (16, 10). (32, 10) yalnızca katmanın girdi ve çıktı sayısını anlatır; çıktının ilk sayısı örnek sayısı olarak kalır.",
+     "en": "The layer turns 32 numbers into 10 for each example; the number of examples is kept: (16, 10). (32, 10) only describes the layer's number of inputs and outputs; the first number of the output stays the number of examples."
+    }
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "Katman kalmadı; döngü biter.",
+    "en": "No layers are left; the loop ends."
+   },
+   "why": {
+    "tr": "Son şekil `(16, 10)`: 16 örnek, her biri için 10 sınıf puanı. Kayıp işlevi tam bunu bekliyor.",
+    "en": "The final shape is `(16, 10)`: 16 examples with 10 class scores each. This is exactly what the loss function expects."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "make_model",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "make_model",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "kind": "return",
+   "value": "Sequential( (0): Flatten(start_dim=1, end_dim=-1) (1): Line…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Flatten(start_dim=1, end_dim=-1) (1): Line…",
+       "t": "Sequential"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Flatten(start_dim=1, end_dim=-1) (1): Line…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[[ 0.4854, -0.0158, -1.1455, ..., -0.1867, -0.0642,…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Flatten(start_dim=1, end_dim=-1) (1): Line…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[[ 0.4854, -0.0158, -1.1455, ..., -0.1867, -0.0642,…",
+       "t": "Tensor"
+      },
+      "h": {
+       "r": "tensor([[[ 0.4854, -0.0158, -1.1455, ..., -0.1867, -0.0642,…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Flatten(start_dim=1, end_dim=-1) (1): Line…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[[ 0.4854, -0.0158, -1.1455, ..., -0.1867, -0.0642,…",
+       "t": "Tensor"
+      },
+      "h": {
+       "r": "tensor([[[ 0.4854, -0.0158, -1.1455, ..., -0.1867, -0.0642,…",
+       "t": "Tensor"
+      },
+      "layer": {
+       "r": "Flatten(start_dim=1, end_dim=-1)",
+       "t": "Flatten"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Flatten(start_dim=1, end_dim=-1) (1): Line…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[[ 0.4854, -0.0158, -1.1455, ..., -0.1867, -0.0642,…",
+       "t": "Tensor"
+      },
+      "h": {
+       "r": "tensor([[ 0.4854, -0.0158, -1.1455, ..., 0.4820, 0.4106, 1.…",
+       "t": "Tensor"
+      },
+      "layer": {
+       "r": "Flatten(start_dim=1, end_dim=-1)",
+       "t": "Flatten"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Flatten(start_dim=1, end_dim=-1) (1): Line…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[[ 0.4854, -0.0158, -1.1455, ..., -0.1867, -0.0642,…",
+       "t": "Tensor"
+      },
+      "h": {
+       "r": "tensor([[ 0.4854, -0.0158, -1.1455, ..., 0.4820, 0.4106, 1.…",
+       "t": "Tensor"
+      },
+      "layer": {
+       "r": "Flatten(start_dim=1, end_dim=-1)",
+       "t": "Flatten"
+      }
+     }
+    }
+   ],
+   "out": "Flatten (16, 64)\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Flatten(start_dim=1, end_dim=-1) (1): Line…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[[ 0.4854, -0.0158, -1.1455, ..., -0.1867, -0.0642,…",
+       "t": "Tensor"
+      },
+      "h": {
+       "r": "tensor([[ 0.4854, -0.0158, -1.1455, ..., 0.4820, 0.4106, 1.…",
+       "t": "Tensor"
+      },
+      "layer": {
+       "r": "Linear(in_features=64, out_features=32, bias=True)",
+       "t": "Linear"
+      }
+     }
+    }
+   ],
+   "out": "Flatten (16, 64)\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Flatten(start_dim=1, end_dim=-1) (1): Line…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[[ 0.4854, -0.0158, -1.1455, ..., -0.1867, -0.0642,…",
+       "t": "Tensor"
+      },
+      "h": {
+       "r": "tensor([[-4.9381e-01, 4.5263e-01, 5.9340e-01, -1.0217e+00, …",
+       "t": "Tensor"
+      },
+      "layer": {
+       "r": "Linear(in_features=64, out_features=32, bias=True)",
+       "t": "Linear"
+      }
+     }
+    }
+   ],
+   "out": "Flatten (16, 64)\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Flatten(start_dim=1, end_dim=-1) (1): Line…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[[ 0.4854, -0.0158, -1.1455, ..., -0.1867, -0.0642,…",
+       "t": "Tensor"
+      },
+      "h": {
+       "r": "tensor([[-4.9381e-01, 4.5263e-01, 5.9340e-01, -1.0217e+00, …",
+       "t": "Tensor"
+      },
+      "layer": {
+       "r": "Linear(in_features=64, out_features=32, bias=True)",
+       "t": "Linear"
+      }
+     }
+    }
+   ],
+   "out": "Flatten (16, 64)\nLinear (16, 32)\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Flatten(start_dim=1, end_dim=-1) (1): Line…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[[ 0.4854, -0.0158, -1.1455, ..., -0.1867, -0.0642,…",
+       "t": "Tensor"
+      },
+      "h": {
+       "r": "tensor([[-4.9381e-01, 4.5263e-01, 5.9340e-01, -1.0217e+00, …",
+       "t": "Tensor"
+      },
+      "layer": {
+       "r": "ReLU()",
+       "t": "ReLU"
+      }
+     }
+    }
+   ],
+   "out": "Flatten (16, 64)\nLinear (16, 32)\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Flatten(start_dim=1, end_dim=-1) (1): Line…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[[ 0.4854, -0.0158, -1.1455, ..., -0.1867, -0.0642,…",
+       "t": "Tensor"
+      },
+      "h": {
+       "r": "tensor([[0.0000, 0.4526, 0.5934, 0.0000, 0.1259, 0.5682, 0.…",
+       "t": "Tensor"
+      },
+      "layer": {
+       "r": "ReLU()",
+       "t": "ReLU"
+      }
+     }
+    }
+   ],
+   "out": "Flatten (16, 64)\nLinear (16, 32)\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Flatten(start_dim=1, end_dim=-1) (1): Line…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[[ 0.4854, -0.0158, -1.1455, ..., -0.1867, -0.0642,…",
+       "t": "Tensor"
+      },
+      "h": {
+       "r": "tensor([[0.0000, 0.4526, 0.5934, 0.0000, 0.1259, 0.5682, 0.…",
+       "t": "Tensor"
+      },
+      "layer": {
+       "r": "ReLU()",
+       "t": "ReLU"
+      }
+     }
+    }
+   ],
+   "out": "Flatten (16, 64)\nLinear (16, 32)\nReLU (16, 32)\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Flatten(start_dim=1, end_dim=-1) (1): Line…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[[ 0.4854, -0.0158, -1.1455, ..., -0.1867, -0.0642,…",
+       "t": "Tensor"
+      },
+      "h": {
+       "r": "tensor([[0.0000, 0.4526, 0.5934, 0.0000, 0.1259, 0.5682, 0.…",
+       "t": "Tensor"
+      },
+      "layer": {
+       "r": "Linear(in_features=32, out_features=10, bias=True)",
+       "t": "Linear"
+      }
+     }
+    }
+   ],
+   "out": "Flatten (16, 64)\nLinear (16, 32)\nReLU (16, 32)\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Flatten(start_dim=1, end_dim=-1) (1): Line…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[[ 0.4854, -0.0158, -1.1455, ..., -0.1867, -0.0642,…",
+       "t": "Tensor"
+      },
+      "h": {
+       "r": "tensor([[ 0.0166, 0.1717, -0.1159, 0.1257, -0.0501, 0.2588,…",
+       "t": "Tensor"
+      },
+      "layer": {
+       "r": "Linear(in_features=32, out_features=10, bias=True)",
+       "t": "Linear"
+      }
+     }
+    }
+   ],
+   "out": "Flatten (16, 64)\nLinear (16, 32)\nReLU (16, 32)\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Flatten(start_dim=1, end_dim=-1) (1): Line…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[[ 0.4854, -0.0158, -1.1455, ..., -0.1867, -0.0642,…",
+       "t": "Tensor"
+      },
+      "h": {
+       "r": "tensor([[ 0.0166, 0.1717, -0.1159, 0.1257, -0.0501, 0.2588,…",
+       "t": "Tensor"
+      },
+      "layer": {
+       "r": "Linear(in_features=32, out_features=10, bias=True)",
+       "t": "Linear"
+      }
+     }
+    }
+   ],
+   "out": "Flatten (16, 64)\nLinear (16, 32)\nReLU (16, 32)\nLinear (16, 10)\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_model": {
+       "r": "make_model",
+       "t": "function"
+      },
+      "model": {
+       "r": "Sequential( (0): Flatten(start_dim=1, end_dim=-1) (1): Line…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[[ 0.4854, -0.0158, -1.1455, ..., -0.1867, -0.0642,…",
+       "t": "Tensor"
+      },
+      "h": {
+       "r": "tensor([[ 0.0166, 0.1717, -0.1159, 0.1257, -0.0501, 0.2588,…",
+       "t": "Tensor"
+      },
+      "layer": {
+       "r": "Linear(in_features=32, out_features=10, bias=True)",
+       "t": "Linear"
+      }
+     }
+    }
+   ],
+   "out": "Flatten (16, 64)\nLinear (16, 32)\nReLU (16, 32)\nLinear (16, 10)\n"
+  }
+ ]
+}

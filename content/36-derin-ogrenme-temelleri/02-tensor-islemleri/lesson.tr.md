@@ -72,6 +72,10 @@ torch.Size([2, 1])
 [5.0, 6.0] [1, 2] [1, 2]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: toplam-ekseni -->
+
 <figure class="fig">
   <div class="versus">
     <div><h5><code>dim=0</code></h5>Satırlar boyunca indirger: her <b>sütun</b> için bir sonuç. <code>(2, 3)</code> → <code>(3,)</code></div>

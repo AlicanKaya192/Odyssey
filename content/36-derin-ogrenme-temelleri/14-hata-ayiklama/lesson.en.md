@@ -41,6 +41,10 @@ ReLU (16, 32)
 Linear (16, 10)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sekil-izleme -->
+
 16 images of `(8, 8)` came in, `Flatten` opened each into 64 numbers, and the
 two `Linear` layers brought them down to 32 and 10. If a layer receives a
 shape it does not expect, this printout tells you **on which line** the error

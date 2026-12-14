@@ -71,6 +71,10 @@ momentum 0.0 0.133
 momentum 0.9 0.015
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: momentum -->
+
 With the same small learning rate, momentum moved much faster in the flat
 direction: the loss is about 9 times smaller. `momentum=0.9`
 is the most common value.

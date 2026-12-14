@@ -1,0 +1,232 @@
+{
+ "code": [
+  "drop = nn.Dropout(p=0.5)",
+  "ones = torch.ones(10)",
+  "torch.manual_seed(0)",
+  "print(drop(ones).tolist())",
+  "drop.eval()",
+  "print(drop(ones).tolist())"
+ ],
+ "setup": [
+  "import torch",
+  "from torch import nn"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`drop` bir Dropout katmanı olarak kurulur: her sayıyı 0.5 olasılıkla sıfırlayacak.",
+    "en": "`drop` is created as a Dropout layer: it will zero out each number with probability 0.5."
+   },
+   "why": {
+    "tr": "Dropout aşırı ezberlemeyi azaltmak içindir: eğitimde nöronların bir kısmı rastgele kapatılır, model tek bir nörona fazla güvenemez.",
+    "en": "Dropout is meant to reduce overfitting: during training a share of the neurons is switched off at random, so the model cannot lean too much on a single neuron."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`ones` içinde on tane 1.0 olan bir tensör olur.",
+    "en": "`ones` becomes a tensor holding ten 1.0 values."
+   },
+   "why": {
+    "tr": "Hepsi 1 olduğu için Dropout'un sayılara ne yaptığı kolayca okunur.",
+    "en": "Since all are 1, it is easy to read what Dropout does to the numbers."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Rastgelelik tohumu 0 yapılır.",
+    "en": "The random seed is set to 0."
+   },
+   "why": {
+    "tr": "Hangi sayıların sıfırlanacağı rastgele seçilir; tohum her çalıştırmada aynı seçimi sağlar.",
+    "en": "Which numbers are zeroed is chosen at random; the seed gives the same choice on every run."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Ekrana `[0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 2.0, 2.0, 0.0, 2.0]` yazılır: on sayıdan altısı sıfırlandı, dördü 2.0 oldu.",
+    "en": "`[0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 2.0, 2.0, 0.0, 2.0]` is printed: six of the ten numbers were zeroed and four became 2.0."
+   },
+   "why": {
+    "tr": "Hayatta kalanlar 1 / (1 - 0.5) = 2 ile çarpılır. Böylece toplam yaklaşık aynı kalır; sonraki katman ortalama olarak aynı büyüklükte girdi görür.",
+    "en": "The survivors are multiplied by 1 / (1 - 0.5) = 2. This keeps the total about the same, so the next layer sees inputs of the same average size."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 2.0, 2.0, 0.0, 2.0]",
+     "[0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0]",
+     "[0.0, 0.0, 4.0, 0.0, 0.0, 0.0, 4.0, 4.0, 0.0, 4.0]"
+    ],
+    "q": {
+     "tr": "Dropout rastgele sayıları sıfırladı; yerleri sabit tohumdan dolayı belli. Sıfırlanmayanlar ne olur?",
+     "en": "Dropout zeroed some numbers at random; their places are fixed by the seed. What happens to the ones that were not zeroed?"
+    },
+    "explain": {
+     "tr": "Sıfırlanmayanlar 1 / (1 - p) ile çarpılır; p = 0.5 olduğu için 2. 1 olarak kalsalardı toplam yarıya düşerdi.",
+     "en": "The ones not zeroed are multiplied by 1 / (1 - p); with p = 0.5 that is 2. If they stayed 1 the total would drop by half."
+    }
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`drop.eval()` katmanı değerlendirme kipine alır.",
+    "en": "`drop.eval()` puts the layer in evaluation mode."
+   },
+   "why": {
+    "tr": "Modelin `eval()` dediğimiz kipi, Dropout'u ve benzer katmanları tahmin için hazırlar.",
+    "en": "The `eval()` mode of a model prepares Dropout and similar layers for making predictions."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana on tane `1.0` yazılır: hiçbir sayı değişmedi.",
+    "en": "Ten `1.0` values are printed: no number changed."
+   },
+   "why": {
+    "tr": "Tahmin yaparken sayıları rastgele kapatmak sonucu bozardı. Bu yüzden Dropout yalnızca eğitim kipinde çalışır; `eval()` unutulursa tahminler her seferinde başka çıkar.",
+    "en": "Switching numbers off at random while predicting would spoil the result. That is why Dropout works only in training mode; if `eval()` is forgotten, the predictions come out different every time."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]",
+     "[0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 2.0, 2.0, 0.0, 2.0]",
+     "[2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0]"
+    ],
+    "q": {
+     "tr": "Katman artık değerlendirme kipinde. `drop(ones)` ne verir?",
+     "en": "The layer is now in evaluation mode. What does `drop(ones)` give?"
+    },
+    "explain": {
+     "tr": "Değerlendirme kipinde Dropout hiçbir şeyi sıfırlamaz ve çarpmaz; girdiyi olduğu gibi geçirir.",
+     "en": "In evaluation mode Dropout zeroes nothing and multiplies nothing; it passes the input through unchanged."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "drop": {
+       "r": "Dropout(p=0.5, inplace=False)",
+       "t": "Dropout"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "drop": {
+       "r": "Dropout(p=0.5, inplace=False)",
+       "t": "Dropout"
+      },
+      "ones": {
+       "r": "tensor([1., 1., 1., 1., 1., 1., 1., 1., 1., 1.])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "drop": {
+       "r": "Dropout(p=0.5, inplace=False)",
+       "t": "Dropout"
+      },
+      "ones": {
+       "r": "tensor([1., 1., 1., 1., 1., 1., 1., 1., 1., 1.])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "drop": {
+       "r": "Dropout(p=0.5, inplace=False)",
+       "t": "Dropout"
+      },
+      "ones": {
+       "r": "tensor([1., 1., 1., 1., 1., 1., 1., 1., 1., 1.])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "[0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 2.0, 2.0, 0.0, 2.0]\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "drop": {
+       "r": "Dropout(p=0.5, inplace=False)",
+       "t": "Dropout"
+      },
+      "ones": {
+       "r": "tensor([1., 1., 1., 1., 1., 1., 1., 1., 1., 1.])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "[0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 2.0, 2.0, 0.0, 2.0]\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "drop": {
+       "r": "Dropout(p=0.5, inplace=False)",
+       "t": "Dropout"
+      },
+      "ones": {
+       "r": "tensor([1., 1., 1., 1., 1., 1., 1., 1., 1., 1.])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "[0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 2.0, 2.0, 0.0, 2.0]\n[1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {}
+  }
+ ]
+}

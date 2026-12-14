@@ -85,6 +85,10 @@ print(logits.argmax(dim=1).tolist(), probs.argmax(dim=1).tolist())
 [0, 1] [0, 1]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: softmax -->
+
 - Softmax turned each row into probabilities that sum to 1; a large logit
   gives a large probability.
 - It does not change the order: the `argmax` of the logits equals the

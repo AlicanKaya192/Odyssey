@@ -89,6 +89,10 @@ print([round(v, 1) for v in bn.running_mean.tolist()])
 [0.4, 25.0, -0.5]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: batchnorm -->
+
 - Üç sütun bambaşka ölçeklerdeydi (birler, yüzler, eksi beşler); her
   sütunun ortalaması 0, standart sapması 1 oldu.
 - `running_mean` eğitim boyunca görülen ortalamaların yürüyen ortalaması;

@@ -61,6 +61,10 @@ print(round(loss.item()), round(w.grad.item()), round(b.grad.item()))
 124 -70 -20
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gradyan -->
+
 - The model says 0 for every point; the loss is large (124).
 - Both gradients are **negative**: if `w` or `b` grows, the loss falls. So
   gradient descent moves the parameter **against** the gradient:

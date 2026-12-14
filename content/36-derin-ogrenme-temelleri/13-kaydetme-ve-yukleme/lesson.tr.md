@@ -54,6 +54,10 @@ True
 <All keys matched successfully>
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kaydet-yukle -->
+
 - Yeni model başka bir tohumla kuruldu; tahminleri farklıydı (`False`).
   Sayıları yükleyince birebir aynı oldu (`True`).
 - `load_state_dict` her anahtarın eşleştiğini söylüyor. Eşleşmeyen bir

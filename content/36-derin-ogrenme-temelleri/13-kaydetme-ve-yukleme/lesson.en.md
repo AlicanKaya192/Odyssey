@@ -55,6 +55,10 @@ True
 <All keys matched successfully>
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kaydet-yukle -->
+
 - The new model was built with another seed; its predictions were different
   (`False`). After loading the numbers they were exactly the same (`True`).
 - `load_state_dict` reports that every key matched. If a key does not match,
