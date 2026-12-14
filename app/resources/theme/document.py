@@ -729,9 +729,11 @@ a.spot:hover {{ background: {p['accent_soft']}; }}
 .canli .hucre {{ display: inline-flex; flex-direction: column; align-items: center; line-height: 1.35; padding-top: 2px; }}
 .canli .hucre i {{ order: 2; font-style: normal; font-size: 10px; color: {p['text_subtle']}; line-height: 1.2; }}
 .canli .tablo-ad {{ font-family: {FONTS['ui']}; font-size: 11.5px; color: {p['text_subtle']}; }}
-.canli table.tablo {{ border-collapse: collapse; font-size: 12px; margin: 2px 0; width: auto; }}
+.canli table.tablo {{ border-collapse: collapse; font-size: 12px; margin: 2px 0; width: auto;
+    display: block; max-width: 100%; overflow-x: auto; }}
 .canli table.tablo th, .canli table.tablo td {{
     border: 1px solid {p['border']}; padding: 1px 7px; text-align: right; background: {p['surface_alt']};
+    white-space: nowrap;
 }}
 .canli table.tablo th {{ color: {p['text_muted']}; font-weight: 600; background: {p['surface']}; }}
 .canli .tur {{ font-family: {FONTS['ui']}; font-size: 11.5px; color: {p['text_subtle']}; }}
