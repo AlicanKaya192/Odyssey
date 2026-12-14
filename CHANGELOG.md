@@ -24,7 +24,7 @@ düzeltildiğinde uygulamanın tamamı yeniden indirilmiyor.
 ## [2.1.0] — Yayınlanmadı
 
 ### Eklendi
-- **Derslerde canlı şema.** Python kodu olan 30 patikanın 441 dersinde
+- **Derslerde canlı şema.** Python kodu olan 31 patikanın 495 dersinde
   dersin kodu satır satır oynatılabiliyor: hangi satırın çalıştığı,
   değişkenlerin nasıl değiştiği ve ekrana ne yazıldığı adım adım görünüyor;
   her adımda ne olduğu ve nedeni yazıyor, arada tahmin soruları var. Listeler,

@@ -26,7 +26,7 @@ lecture note does not mean downloading the whole application again.
 ## [2.1.0] — Unreleased
 
 ### Added
-- **Live diagrams in lessons.** In 441 lessons across the 30 paths that
+- **Live diagrams in lessons.** In 495 lessons across the 31 paths that
   use Python you can play the lesson's code line by line: which line runs,
   how the variables change and what is printed, step by step; each step says
   what happened and why, with questions that ask you to predict what comes
