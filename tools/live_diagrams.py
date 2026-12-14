@@ -349,7 +349,8 @@ def statement_lines(code: str) -> dict[int, int]:
     return {satir: ilk for satir, (_, ilk) in harita.items()}
 
 
-def trace(code: str, setup: str = "", paths: list[Path] | None = None) -> tuple[list[dict], list[dict]]:
+def trace(code: str, setup: str = "", paths: list[Path] | None = None,
+          fold: int | None = None) -> tuple[list[dict], list[dict]]:
     """Kodu çalıştırıp (başlangıç çerçeveleri, adımlar) döndürür.
 
     Python bir satırı çalıştırmadan **önce** haber veriyor. Şemada ise bir
@@ -392,7 +393,7 @@ def trace(code: str, setup: str = "", paths: list[Path] | None = None) -> tuple[
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as klasor:
         os.chdir(klasor)
         try:
-            return _trace_in(derlenmis, code, setup, namespace)
+            return _trace_in(derlenmis, code, setup, namespace, fold)
         finally:
             os.chdir(asil_klasor)
             os.environ.clear()
@@ -420,10 +421,16 @@ def _guard(asil, host_of):
     return kapi
 
 
-def _trace_in(derlenmis, code: str, setup: str, namespace: dict) -> tuple[list[dict], list[dict]]:
+def _trace_in(derlenmis, code: str, setup: str, namespace: dict,
+              fold: int | None = None) -> tuple[list[dict], list[dict]]:
     out = io.StringIO()
     olaylar: list[dict] = []
-    durumlar: list[dict] = []
+    sonralar: list[dict] = []          # her adımın sonundaki durum
+    # Katlama (`fold`): aynı satır N kez gösterildikten sonra kalan turlar
+    # atlanır; 2000 turluk döngü ya da 2000 kez çağrılan fonksiyon şemaya
+    # sığar. Atlanan adım sayısı bir sonraki gösterilen adıma yazılır.
+    gorulen: dict = {}
+    atla = {"n": 0, "acik": False}
     if setup:
         with contextlib.redirect_stdout(io.StringIO()):
             exec(compile(setup, "<hazirlik>", "exec", dont_inherit=True), namespace)
@@ -466,13 +473,27 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict) -> tuple[list[d
             if (onceki is not None and "kind" not in onceki
                     and onceki["line"] == satir and onceki["_f"] == id(frame)):
                 return yerel
-            durumlar.append(anlik(frame))
-            olaylar.append({"line": satir, "_f": id(frame)})
+            kaydet(frame, {"line": satir, "_f": id(frame)}, (frame.f_code, satir))
         elif olay == "return" and frame.f_code.co_name != "<module>":
-            durumlar.append(anlik(frame))
-            olaylar.append({"line": komut.get(frame.f_lineno, frame.f_lineno), "kind": "return",
-                            "value": _value(arg, {})["r"]})
+            kaydet(frame, {"line": komut.get(frame.f_lineno, frame.f_lineno), "kind": "return",
+                           "value": _value(arg, {})["r"]}, (frame.f_code, "return"))
         return yerel
+
+    def kaydet(frame, olay: dict, anahtar) -> None:
+        # Bir önceki adım sonucunu bu olaydan alır (Python satırı çalıştırmadan
+        # önce haber veriyor); atlanan ilk olay da öncekinin sonucunu kapatır.
+        if atla["acik"]:
+            sonralar.append(anlik(frame))
+            atla["acik"] = False
+        if fold:
+            gorulen[anahtar] = gorulen.get(anahtar, 0) + 1
+            if gorulen[anahtar] > fold:
+                atla["n"] += 1
+                return
+        if atla["n"]:
+            olay["skipped"], atla["n"] = atla["n"], 0
+        olaylar.append(olay)
+        atla["acik"] = True
 
     def genel(frame, olay, arg):
         return None if _skipped(frame.f_code) else yerel
@@ -488,9 +509,10 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict) -> tuple[list[d
 
     bitis = {"stack": [{"func": "", "vars": _frame_vars(namespace, {})}],
              "out": out.getvalue()}
-    sonraki = durumlar[1:] + [bitis]
+    if atla["acik"]:
+        sonralar.append(bitis)
     adimlar = [{**{k: v for k, v in olay.items() if k != "_f"}, **durum}
-               for olay, durum in zip(olaylar, sonraki)]
+               for olay, durum in zip(olaylar, sonralar)]
     return baslangic, adimlar
 
 
@@ -568,7 +590,8 @@ def module_paths(data: dict) -> list[Path]:
 
 
 def run(data: dict, language: str) -> tuple[list[dict], list[dict]]:
-    return trace("\n".join(played_code(data, language)), setup_for(data), module_paths(data))
+    return trace("\n".join(played_code(data, language)), setup_for(data), module_paths(data),
+                 data.get("fold"))
 
 
 def problems(data: dict, steps: list[dict]) -> list[str]:
@@ -582,6 +605,9 @@ def problems(data: dict, steps: list[dict]) -> list[str]:
     if len(data.get("extra", [])) > MAX_EXTRA_LINES:
         sorunlar.append(f"deneme satırı {len(data['extra'])}; en çok {MAX_EXTRA_LINES}")
     notes = data.get("notes", [])
+    katla = data.get("fold")
+    if katla is not None and not (isinstance(katla, int) and 1 <= katla <= 10):
+        sorunlar.append("`fold` 1 ile 10 arasında bir tam sayı olmalı")
     if len(steps) > MAX_STEPS:
         sorunlar.append(f"{len(steps)} adım; en çok {MAX_STEPS} olmalı, örneği kısalt")
     if len(notes) != len(steps):
@@ -689,6 +715,8 @@ def _show(path: Path) -> None:
         print("hazırlıktan: " + ", ".join(f"{ad}={d['r']}" for ad, d in base[0]["vars"].items()))
     for index, step in enumerate(steps, start=1):
         tur = " (return " + step["value"] + ")" if step.get("kind") == "return" else ""
+        if step.get("skipped"):
+            print(f"      … {step['skipped']} adım atlandı (fold)")
         degiskenler = ", ".join(f"{ad}={deger['r']}" for ad, deger in _vars_after(step).items())
         print(f"{index:>2}. satır {step['line']}: {kod[step['line'] - 1].strip()}{tur}")
         print(f"      sonra: {degiskenler}")

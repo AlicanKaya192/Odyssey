@@ -361,7 +361,8 @@ PLAYER_SCRIPT = """
 
     function show(i) {
       index = Math.max(-1, Math.min(steps.length - 1, i));
-      sayac.textContent = index < 0 ? '' : fill(T.step, {n: index + 1, total: steps.length});
+      sayac.textContent = index < 0 ? '' : fill(T.step, {n: index + 1, total: steps.length}) +
+        (steps[index].skipped ? ' · ' + fill(T.skipped, {n: steps[index].skipped}) : '');
       soruEl.hidden = true;
       if (index < 0) {
         drawLine(0); drawVars(-1, -1); drawOut(-1);
@@ -475,7 +476,7 @@ PLAYER_SCRIPT = """
 """
 
 TEXT_KEYS = (
-    "title", "vars", "output", "restart", "prev", "play", "pause", "next", "step",
+    "title", "vars", "output", "restart", "prev", "play", "pause", "next", "step", "skipped",
     "start", "show", "right", "wrong", "line", "inside", "same", "same_obj", "func", "cls", "extra",
     "no_vars", "no_output",
 )
