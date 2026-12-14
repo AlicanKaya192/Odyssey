@@ -71,6 +71,10 @@ print(numbers[:2])      # [10, 20]     from the start
 print(numbers[2:])      # [30, 40, 50] to the end
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: dilim -->
+
 The rule here is: **the start is included, the end is not.** `numbers[1:3]`
 gives you items 1 and 2, but not item 3. The same logic as `range()`.
 

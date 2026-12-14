@@ -20,7 +20,7 @@ import markdown
 from PySide6.QtCore import QTimer, Signal
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
-from ..core import math_text
+from ..core import live_diagram, math_text
 from ..core.glossary import REVIEW_TERM
 from ..core.language import LanguageManager
 from ..core.lesson_markdown import MARKDOWN_EXTENSIONS
@@ -474,6 +474,17 @@ class LessonView(QWidget):
             body, headings = render_markdown(self._source)
             self._md_cache = (self._source, (body, headings))
 
+        # Canlı şemalar dile göre çiziliyor, önbellekteki gövdeye her
+        # seferinde ekleniyor (`core/live_diagram.py`).
+        canli = live_diagram.has_marker(body)
+        if canli:
+            body = live_diagram.expand(
+                body,
+                self._document._base_override,  # noqa: SLF001
+                self._language.language,
+                live_diagram.texts(self._language.t),
+            )
+
         parts = ["".join(self._banner_html(tone, text) for tone, text in self._banners)]
         parts.append(self._meta_html(body))
         parts.append(f'<div id="{EXTRA_ID}">{self._extra}</div>')
@@ -496,6 +507,8 @@ class LessonView(QWidget):
 
         spy = aside and self._side_list is None
         scripts = (SCROLL_SPY if spy else "") + COPY_BUTTONS + FLOW_FIT
+        if canli:
+            scripts += live_diagram.PLAYER_SCRIPT
         if self._glossary:
             from ..core import glossary
 

@@ -673,6 +673,108 @@ a.spot {{
     border: 1px solid {p['accent']}; color: {p['accent_text']}; font-size: 13.5px; font-weight: 650;
 }}
 a.spot:hover {{ background: {p['accent_soft']}; }}
+/* Canlı şema: kodu satır satır oynatan kutu (`core/live_diagram.py`,
+ * prototip `.canli`). Solda kod, sağda değişkenler ve ekran; altta o
+ * adımın açıklaması. Kutunun yüksekliği adımdan adıma oynamasın diye
+ * alanların en küçük boyu sabit (okundu sayımı sayfanın sonuna bakıyor). */
+.canli {{
+    border: 1px solid {p['border']}; border-radius: 14px; background: {p['surface']};
+    margin: 8px 0 24px; overflow: hidden; outline: none;
+}}
+.canli:focus-visible {{ border-color: {p['accent']}; box-shadow: 0 0 0 3px {p['accent_soft']}; }}
+.canli-ic {{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }}
+.canli-kod {{
+    background: {p['code_panel']}; color: {p['code_text']};
+    font-family: {FONTS['mono']}; font-size: 13.5px; line-height: 1.9; padding: 12px 0;
+    overflow-x: auto;
+}}
+.canli-kod .ln {{ position: relative; padding: 0 14px 0 8px; white-space: pre; transition: background .18s; }}
+.canli-kod .ln .no {{ display: inline-block; width: 22px; margin-right: 8px; text-align: right; opacity: .38; user-select: none; }}
+.canli-kod .ln.su-an {{ background: {mix(p['code_panel'], p['accent'], 0.18)}; }}
+.canli-kod .ln.su-an::before {{
+    content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px;
+    border-radius: 2px; background: {p['accent']};
+}}
+.canli-kod .ln.su-an .no {{ opacity: 1; color: {p['accent']}; }}
+.canli-durum {{ padding: 12px 16px; min-height: 100%; }}
+.canli-etiket {{
+    font-size: 11.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+    color: {p['text_subtle']}; margin: 2px 0 6px;
+}}
+.canli-degiskenler {{ min-height: 96px; margin-bottom: 10px; }}
+.canli .satir {{
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+    font-family: {FONTS['mono']}; font-size: 13px; padding: 3px 6px; margin: 0 -6px 2px;
+    border-radius: 8px;
+}}
+.canli .satir .ad {{ font-weight: 650; color: {p['text']}; }}
+.canli .satir .esit, .canli .satir .ok, .canli .liste .ayrac {{ color: {p['text_subtle']}; }}
+.canli .satir .eski {{ color: {p['text_subtle']}; text-decoration: line-through; }}
+.canli .kutu {{
+    padding: 1px 9px; border-radius: 6px; background: {p['surface_alt']};
+    border: 1px solid {p['border']}; color: {p['text']};
+}}
+.canli .kutu.fn {{ font-style: italic; color: {p['text_muted']}; }}
+.canli .liste {{ display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; }}
+.canli .hucre {{
+    min-width: 26px; padding: 1px 6px; text-align: center; border-radius: 6px;
+    background: {p['surface_alt']}; border: 1px solid {p['border']}; color: {p['text']};
+}}
+.canli .hucre {{ display: inline-flex; flex-direction: column; align-items: center; line-height: 1.35; padding-top: 2px; }}
+.canli .hucre i {{ order: 2; font-style: normal; font-size: 10px; color: {p['text_subtle']}; line-height: 1.2; }}
+.canli .tur {{ font-family: {FONTS['ui']}; font-size: 11.5px; color: {p['text_subtle']}; }}
+.canli .hucre.odak {{ border-color: {p['accent']}; background: {p['accent_soft']}; font-weight: 700; }}
+.canli .satir.degisti {{ background: {p['accent_soft']}; }}
+.canli .satir.parla, .canli-cikti .yeni.parla {{ animation: canli-parla .9s ease-out; }}
+@keyframes canli-parla {{ from {{ box-shadow: 0 0 0 2px {p['accent']}; }} to {{ box-shadow: 0 0 0 2px transparent; }} }}
+.canli .ayni {{
+    font-family: {FONTS['ui']}; font-size: 11.5px; color: {p['accent_text']};
+    border: 1px solid {p['accent']}; border-radius: 999px; padding: 0 8px;
+}}
+.canli .cerceve {{ border-left: 2px solid {p['border_strong']}; padding: 2px 0 2px 10px; margin: 6px 0; }}
+.canli .cerceve-ad {{ font-size: 12px; color: {p['text_muted']}; margin-bottom: 2px; }}
+.canli-cikti {{
+    font-family: {FONTS['mono']}; font-size: 13px; line-height: 1.6; min-height: 44px;
+    background: {p['code_bg']}; border-radius: 8px; padding: 6px 10px; white-space: pre-wrap;
+}}
+.canli-cikti .yeni {{ color: {p['text']}; font-weight: 650; }}
+.canli .bos {{ color: {p['text_subtle']}; font-size: 12.5px; font-family: {FONTS['ui']}; }}
+.canli-anlatim {{
+    border-top: 1px solid {p['border']}; padding: 12px 16px; min-height: 92px;
+    font-size: 14.5px; line-height: 1.6;
+}}
+.canli-anlatim .ne {{ font-weight: 650; color: {p['text']}; }}
+.canli-anlatim .neden {{ color: {p['text_muted']}; margin-top: 3px; }}
+.canli-anlatim .soru {{
+    margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+    background: {p['surface_alt']}; border: 1px solid {p['border']};
+}}
+.canli-anlatim .soru .q {{ font-weight: 650; margin-bottom: 8px; }}
+.canli-anlatim .secenek {{ display: flex; flex-wrap: wrap; gap: 8px; }}
+.canli button {{
+    font: inherit; font-size: 13.5px; cursor: pointer; color: {p['text']};
+    background: {p['surface']}; border: 1px solid {p['border_strong']};
+    border-radius: 8px; padding: 4px 14px; min-height: 32px;
+}}
+.canli button:hover:not(:disabled) {{ background: {p['surface_hover']}; }}
+.canli button:disabled {{ cursor: default; opacity: .75; }}
+.canli .secenek button.goster {{ border-style: dashed; color: {p['text_muted']}; }}
+.canli .secenek button.dogru {{ border-color: {p['result_pass']}; color: {p['result_pass']}; font-weight: 700; opacity: 1; }}
+.canli .secenek button.yanlis {{ border-color: {p['result_fail']}; color: {p['result_fail']}; opacity: 1; }}
+.canli-anlatim .sonuc {{ margin-top: 8px; color: {p['text_muted']}; }}
+.canli-anlatim .sonuc b {{ color: {p['text']}; }}
+.canli-denetim {{
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+    border-top: 1px solid {p['border']}; background: {p['surface_alt']};
+}}
+.canli-denetim button {{ padding: 2px 10px; min-width: 38px; }}
+.canli-denetim .oynat {{ background: {p['accent']}; color: {p['on_accent']}; border-color: {p['accent']}; }}
+.canli-denetim .oynat:hover {{ background: {p['accent_hover']}; }}
+.canli-denetim .sayac {{ margin-left: auto; font-size: 12.5px; color: {p['text_subtle']}; font-variant-numeric: tabular-nums; }}
+@media (max-width: 640px) {{
+    .canli-ic {{ grid-template-columns: minmax(0, 1fr); }}
+}}
+
 .hintbox {{
     margin-top: 26px; border: 1px solid {p['border']};
     border-radius: 18px; overflow: hidden;

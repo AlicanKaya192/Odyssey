@@ -70,6 +70,10 @@ print(numbers[:2])      # [10, 20]     bastan itibaren
 print(numbers[2:])      # [30, 40, 50] sonuna kadar
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: dilim -->
+
 Buradaki kural şu: **başlangıç dâhil, bitiş hariç.** `numbers[1:3]` 1. ve 2.
 elemanı verir, 3. elemanı vermez. `range()` fonksiyonundaki mantığın aynısı.
 

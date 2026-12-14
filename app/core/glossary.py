@@ -134,7 +134,8 @@ _SCRIPT = """<script>
       var c = el.classList;
       if (c && (c.contains('math') || c.contains('katex') || c.contains('term') ||
                 c.contains('banner') || c.contains('meta') || c.contains('foot') ||
-                c.contains('hintbox') || c.contains('cmp') || c.contains('chips'))) return true;
+                c.contains('hintbox') || c.contains('cmp') || c.contains('chips') ||
+                c.contains('canli'))) return true;
     }
     return false;
   }

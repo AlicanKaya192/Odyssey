@@ -118,6 +118,10 @@ y = add_return(2, 3)     # ekrana hiçbir şey yazmaz
 print(y)                 # 5     <- ama y'nin içinde sonuç var
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: return-print -->
+
 Ölçüt basit: sonucu **başka bir hesapta kullanacaksan** `return` gerekir.
 `add_print(2, 3) * 10` yazamazsın, çünkü elinde `None` var.
 

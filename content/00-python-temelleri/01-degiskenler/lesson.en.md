@@ -108,6 +108,10 @@ age_number = int(age) # now it is a whole number
 print(age_number + 5) # 30
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tip -->
+
 `int()`, `str()`, `float()` and `bool()` are the converters you will use most. Trying to convert something that cannot be converted raises an error — for example `int("hello")` will not work.
 
 ## Formatting with f-strings

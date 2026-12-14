@@ -1,0 +1,391 @@
+"""Ders metnindeki canlı şemalar: kodu satır satır oynatan kutu.
+
+Ders dosyasında tek satırlık bir işaret durur: `<!-- canli: toplam -->`.
+Markdown bu yorumu olduğu gibi bırakıyor; ders HTML'e çevrildikten sonra
+işaret, bölüm klasöründeki `canli/toplam.json` dosyasından üretilen kutuyla
+değiştiriliyor. Adımlar (`steps`) o dosyaya `tools/live_diagrams.py`
+tarafından kod gerçekten çalıştırılarak yazılmış; burada hiçbir kod
+çalıştırılmıyor, yalnızca kayıtlı adımlar gösteriliyor.
+
+Oynatıcının kendisi `PLAYER_SCRIPT`: sayfadaki her `.canli` kutusunu ayrı
+çalıştırır, durumu kutunun içinde tutar (bir derste birden fazla şema
+olabilir). Ok tuşları yalnızca kutu seçiliyken çalışır; sayfa kaydırmasıyla
+çakışmasın.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import re
+from pathlib import Path
+
+from .highlight import TOKENIZERS, highlight_code_classes
+
+MARKER = re.compile(r"<!--\s*canli:\s*([\w-]+)\s*-->")
+_CODE = re.compile(r"`([^`]+)`")
+
+
+def has_marker(body_html: str) -> bool:
+    return MARKER.search(body_html) is not None
+
+
+def _inline(text: str) -> str:
+    """Not metni: HTML kaçışlı, ters tırnaklı parçalar `<code>`."""
+    return _CODE.sub(r"<code>\1</code>", html.escape(text, quote=False))
+
+
+def _pick(value: dict | None, language: str) -> str:
+    if not value:
+        return ""
+    return _inline(value.get(language) or value.get("tr", ""))
+
+
+def _payload(data: dict, language: str, texts: dict) -> dict:
+    """Sayfaya giden veri: adımlar ve seçili dildeki notlar."""
+    notlar = []
+    for note in data.get("notes", []):
+        kayit = {"what": _pick(note.get("what"), language), "why": _pick(note.get("why"), language)}
+        if note.get("focus"):
+            kayit["focus"] = note["focus"]
+        soru = note.get("ask")
+        if soru:
+            kayit["ask"] = {
+                "type": soru.get("type", "value"),
+                "var": soru.get("var", ""),
+                "choices": soru["choices"],
+                "q": _pick(soru.get("q"), language),
+                "explain": _pick(soru.get("explain"), language),
+            }
+        notlar.append(kayit)
+    return {"steps": data.get("steps", []), "notes": notlar, "t": texts, "types": bool(data.get("types")),
+            "indexes": bool(data.get("indexes"))}
+
+
+def _code(data: dict, language: str) -> list[str]:
+    """Kod tek liste ya da dile göre (`tools/live_diagrams.py` `code_for`)."""
+    kod = data["code"]
+    return (kod.get(language) or kod["tr"]) if isinstance(kod, dict) else kod
+
+
+def _without_comment(line: str) -> str:
+    """Satırın sonundaki yorum olmadan.
+
+    Dersteki kod bloğunda yorumlar sonucu söylüyor (`print(total)  # 15`);
+    şemada kalsalar tahmin sorusunun cevabını verirlerdi, üstelik dar
+    panelde taşıyorlardı.
+    """
+    parcalar = [metin for tur, metin in TOKENIZERS["python"](line) if tur != "comment"]
+    return "".join(parcalar).rstrip()
+
+
+def _code_lines(code: list[str]) -> str:
+    satirlar = []
+    for numara, satir in enumerate(code, start=1):
+        boyali = highlight_code_classes(_without_comment(satir), "python") or "&#8203;"
+        satirlar.append(
+            f'<div class="ln" data-line="{numara}"><span class="no">{numara}</span>'
+            f'<span class="tx">{boyali}</span></div>'
+        )
+    return "".join(satirlar)
+
+
+def render(name: str, data: dict, language: str, texts: dict) -> str:
+    """Bir şemanın kutusu (HTML)."""
+    veri = json.dumps(_payload(data, language, texts), ensure_ascii=False)
+    # `</script>` metnin içinde geçerse betik erken kapanmasın.
+    veri = veri.replace("</", "<\\/")
+    t = texts
+    return (
+        f'<div class="canli" tabindex="0" data-name="{html.escape(name)}" '
+        f'aria-label="{html.escape(t["title"])}">'
+        '<div class="canli-ic">'
+        f'<div class="canli-kod">{_code_lines(_code(data, language))}</div>'
+        '<div class="canli-durum">'
+        f'<div class="canli-etiket">{html.escape(t["vars"])}</div>'
+        '<div class="canli-degiskenler"></div>'
+        f'<div class="canli-etiket">{html.escape(t["output"])}</div>'
+        '<div class="canli-cikti"></div>'
+        "</div></div>"
+        '<div class="canli-anlatim" aria-live="polite">'
+        '<div class="ne"></div><div class="neden"></div>'
+        '<div class="soru" hidden><div class="q"></div><div class="secenek"></div>'
+        '<div class="sonuc"></div></div>'
+        "</div>"
+        '<div class="canli-denetim">'
+        f'<button class="bas" type="button" title="{html.escape(t["restart"])}">⏮</button>'
+        f'<button class="geri" type="button" title="{html.escape(t["prev"])}">◀</button>'
+        f'<button class="oynat" type="button" title="{html.escape(t["play"])}">▶</button>'
+        f'<button class="ileri" type="button" title="{html.escape(t["next"])}">▶|</button>'
+        '<span class="sayac"></span>'
+        "</div>"
+        f'<script type="application/json" class="canli-veri">{veri}</script>'
+        "</div>"
+    )
+
+
+def expand(body_html: str, base_dir: Path | None, language: str, texts: dict) -> str:
+    """İşaretleri şema kutularıyla değiştirir.
+
+    Dosya bulunamazsa ya da okunamazsa işaret sessizce kalkar; ders
+    metninin geri kalanı yine gösterilir (denetim bunu yayından önce yakalar).
+    """
+    def degistir(match: re.Match) -> str:
+        if base_dir is None:
+            return ""
+        yol = base_dir / "canli" / f"{match.group(1)}.json"
+        try:
+            data = json.loads(yol.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return ""
+        if not data.get("steps"):
+            return ""
+        return render(match.group(1), data, language, texts)
+
+    return MARKER.sub(degistir, body_html)
+
+
+# Oynatıcı. Her `.canli` kutusu kendi verisini (`.canli-veri`) okur.
+#
+# Bir adım "bu satır çalıştı, sonuç bu" demek. Tahmin sorusu olan adıma
+# gelince sonuç önce gizlenir: değer sorusunda bir önceki adımın değerleri
+# görünür, satır sorusunda çalışan satır işaretlenmez. Cevap verilince (ya
+# da "Göster"e basılınca) adım açılır; açılan soru bir daha sorulmaz.
+PLAYER_SCRIPT = """
+<script>
+(function () {
+  var reduced = !!(window.OdysseyMotion && window.OdysseyMotion.reduced);
+  function esc(s) {
+    return String(s).replace(/[&<>]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]; });
+  }
+  function fill(s, vals) {
+    return s.replace(/\\{(\\w+)\\}/g, function (_, k) { return vals[k] !== undefined ? vals[k] : ''; });
+  }
+
+  function Player(box) {
+    var data = JSON.parse(box.querySelector('.canli-veri').textContent);
+    var T = data.t, steps = data.steps, notes = data.notes;
+    var lines = box.querySelectorAll('.canli-kod .ln');
+    var varsEl = box.querySelector('.canli-degiskenler');
+    var outEl = box.querySelector('.canli-cikti');
+    var neEl = box.querySelector('.ne'), nedenEl = box.querySelector('.neden');
+    var soruEl = box.querySelector('.soru');
+    var sayac = box.querySelector('.sayac');
+    var oynatBtn = box.querySelector('.oynat');
+    var index = -1, timer = null, answered = {};
+
+    // Adımdan sonra görünen çerçeveler: en dıştaki program, içteki
+    // çağrılar sırayla. Her çerçevede aynı listeyi gösteren adlar birlikte.
+    function frames(i) {
+      return i < 0 ? [] : steps[i].stack;
+    }
+    function valueOf(i, name) {
+      var fs = frames(i);
+      for (var k = fs.length - 1; k >= 0; k--) if (name in fs[k].vars) return fs[k].vars[name];
+      return null;
+    }
+
+    function valueHtml(v, focus) {
+      if (v.t === 'function') return '<span class="kutu fn">' + esc(T.func) + ' ' + esc(v.r) + '</span>';
+      if (v.items) {
+        var cells = v.items.map(function (it, j) {
+          var on = focus && (focus.index === j || (focus.index === undefined && j >= focus.from && j < focus.to));
+          return '<span class="hucre' + (on ? ' odak' : '') + '">' + (data.indexes ? '<i>' + j + '</i>' : '') + esc(it) + '</span>';
+        });
+        var open = v.t === 'tuple' ? '(' : v.t === 'dict' ? '{' : '[';
+        var close = v.t === 'tuple' ? ')' : v.t === 'dict' ? '}' : ']';
+        return '<span class="liste"><span class="ayrac">' + open + '</span>' + cells.join('') +
+               '<span class="ayrac">' + close + '</span></span>';
+      }
+      return '<span class="kutu">' + esc(v.r) + '</span>' +
+             (data.types ? '<span class="tur">' + esc(v.t) + '</span>' : '');
+    }
+
+    function drawVars(i, shownStep) {
+      var fs = frames(shownStep);
+      var focus = i >= 0 && shownStep === i && notes[i] ? notes[i].focus : null;
+      var html = '';
+      fs.forEach(function (f, depth) {
+        var rows = [], byRef = {};
+        Object.keys(f.vars).forEach(function (name) {
+          var v = f.vars[name];
+          if (v.ref && byRef[v.ref]) { byRef[v.ref].names.push(name); return; }
+          var row = {names: [name], v: v};
+          if (v.ref) byRef[v.ref] = row;
+          rows.push(row);
+        });
+        if (depth > 0) html += '<div class="cerceve"><div class="cerceve-ad">' + esc(fill(T.inside, {name: f.func})) + '</div>';
+        rows.forEach(function (row) {
+          var prev = shownStep > 0 ? valueOf(shownStep - 1, row.names[0]) : null;
+          var changed = !prev || prev.r !== row.v.r;
+          var cls = 'satir' + (changed && shownStep >= 0 ? ' degisti' : '');
+          var old = prev && changed && !row.v.items && row.v.t !== 'function'
+            ? '<span class="eski">' + esc(prev.r) + '</span><span class="ok">→</span>' : '';
+          var f2 = focus && row.names.indexOf(focus.var) >= 0 ? focus : null;
+          var same = row.names.length > 1 ? '<span class="ayni">' + esc(T.same) + '</span>' : '';
+          html += '<div class="' + cls + '"><span class="ad">' + row.names.map(esc).join(', ') + '</span>' +
+                  '<span class="esit">=</span>' + old + valueHtml(row.v, f2) + same + '</div>';
+        });
+        if (depth > 0) html += '</div>';
+      });
+      varsEl.innerHTML = html || '<div class="bos">' + esc(T.no_vars) + '</div>';
+    }
+
+    function drawOut(shownStep) {
+      var text = shownStep >= 0 ? steps[shownStep].out : '';
+      var prev = shownStep > 0 ? steps[shownStep - 1].out : '';
+      if (!text) { outEl.innerHTML = '<div class="bos">' + esc(T.no_output) + '</div>'; return; }
+      var rows = text.replace(/\\n$/, '').split('\\n');
+      var oldCount = prev ? prev.replace(/\\n$/, '').split('\\n').length : 0;
+      outEl.innerHTML = rows.map(function (r, j) {
+        return '<div' + (j >= oldCount ? ' class="yeni"' : '') + '>' + esc(r) + '</div>';
+      }).join('');
+    }
+
+    function drawLine(line) {
+      lines.forEach(function (el) {
+        el.classList.toggle('su-an', +el.dataset.line === line);
+      });
+    }
+
+    function pending(i) {
+      return !!(i >= 0 && notes[i] && notes[i].ask && !answered[i]);
+    }
+
+    function showAsk(i) {
+      var a = notes[i].ask;
+      soruEl.hidden = false;
+      soruEl.querySelector('.q').innerHTML = a.q;
+      var sonuc = soruEl.querySelector('.sonuc');
+      sonuc.innerHTML = '';
+      var secenek = soruEl.querySelector('.secenek');
+      secenek.innerHTML = '';
+      a.choices.forEach(function (c) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = a.type === 'line' ? fill(T.line, {n: c}) : c;
+        b.addEventListener('click', function () { choose(i, c, b); });
+        secenek.appendChild(b);
+      });
+      var g = document.createElement('button');
+      g.type = 'button';
+      g.className = 'goster';
+      g.textContent = T.show;
+      g.addEventListener('click', function () { choose(i, null, g); });
+      secenek.appendChild(g);
+    }
+
+    function choose(i, c, btn) {
+      var a = notes[i].ask, step = steps[i];
+      var right = a.type === 'line' ? step.line
+        : a.type === 'out' ? step.out.replace(/\\n$/, '').split('\\n').pop()
+        : valueOf(i, a.var).r;
+      answered[i] = c === null ? 'shown' : (String(c) === String(right) ? 'right' : 'wrong');
+      soruEl.querySelectorAll('.secenek button').forEach(function (b) {
+        b.disabled = true;
+        if (b.textContent === (a.type === 'line' ? fill(T.line, {n: right}) : String(right))) b.classList.add('dogru');
+      });
+      if (answered[i] === 'wrong') btn.classList.add('yanlis');
+      var head = answered[i] === 'right' ? T.right : answered[i] === 'wrong' ? T.wrong : '';
+      soruEl.querySelector('.sonuc').innerHTML =
+        (head ? '<b>' + esc(head) + '</b> ' : '') + a.explain;
+      reveal(i);
+    }
+
+    function reveal(i) {
+      drawLine(steps[i].line);
+      drawVars(i, i);
+      drawOut(i);
+      neEl.innerHTML = notes[i] ? notes[i].what : '';
+      nedenEl.innerHTML = notes[i] ? notes[i].why : '';
+      if (!reduced) {
+        box.querySelectorAll('.satir.degisti, .canli-cikti .yeni').forEach(function (el) {
+          el.classList.remove('parla'); void el.offsetWidth; el.classList.add('parla');
+        });
+      }
+    }
+
+    function go(i) {
+      index = Math.max(-1, Math.min(steps.length - 1, i));
+      sayac.textContent = index < 0 ? '' : fill(T.step, {n: index + 1, total: steps.length});
+      soruEl.hidden = true;
+      if (index < 0) {
+        drawLine(0); drawVars(-1, -1); drawOut(-1);
+        neEl.innerHTML = esc(T.start); nedenEl.innerHTML = '';
+        return;
+      }
+      if (pending(index)) {
+        // Sonuç gizli: bir önceki adımın görüntüsü, soru açık.
+        stop();
+        var a = notes[index].ask;
+        drawLine(a.type === 'line' ? 0 : steps[index].line);
+        drawVars(index - 1, index - 1);
+        drawOut(index - 1);
+        neEl.innerHTML = a.type === 'value' ? notes[index].what.split(':')[0] + '…' : '';
+        nedenEl.innerHTML = '';
+        showAsk(index);
+        return;
+      }
+      if (notes[index] && notes[index].ask) {
+        showAsk(index);
+        soruEl.querySelectorAll('.secenek button').forEach(function (b) { b.disabled = true; });
+        soruEl.hidden = true;
+      }
+      reveal(index);
+    }
+
+    function stop() {
+      if (timer) { clearInterval(timer); timer = null; }
+      oynatBtn.textContent = '▶';
+      oynatBtn.title = T.play;
+    }
+    function play() {
+      if (index >= steps.length - 1) go(-1);
+      oynatBtn.textContent = '❚❚';
+      oynatBtn.title = T.pause;
+      timer = setInterval(function () {
+        if (pending(index) || index >= steps.length - 1) { stop(); return; }
+        go(index + 1);
+      }, 1400);
+      if (!pending(index)) go(index + 1);
+    }
+
+    box.querySelector('.bas').addEventListener('click', function () { stop(); go(-1); });
+    box.querySelector('.geri').addEventListener('click', function () { stop(); go(index - 1); });
+    box.querySelector('.ileri').addEventListener('click', function () {
+      stop(); if (!pending(index)) go(index + 1);
+    });
+    oynatBtn.addEventListener('click', function () { timer ? stop() : play(); });
+    box.addEventListener('keydown', function (e) {
+      if (e.target.closest('.soru')) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); stop(); if (!pending(index)) go(index + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); stop(); go(index - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); stop(); go(-1); }
+      else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+    });
+    box._canli = {go: go, choose: function (c) {
+      var b = [].filter.call(soruEl.querySelectorAll('.secenek button'), function (x) {
+        return x.textContent === String(c) || x.textContent === fill(T.line, {n: c});
+      })[0];
+      if (b) b.click();
+    }, state: function () { return {index: index, pending: pending(index), answered: answered}; }};
+    go(-1);
+  }
+
+  document.querySelectorAll('.canli').forEach(function (box) {
+    try { Player(box); } catch (err) { box.classList.add('bozuk'); }
+  });
+})();
+</script>
+"""
+
+TEXT_KEYS = (
+    "title", "vars", "output", "restart", "prev", "play", "pause", "next", "step",
+    "start", "show", "right", "wrong", "line", "inside", "same", "func",
+    "no_vars", "no_output",
+)
+
+
+def texts(t) -> dict:
+    """Oynatıcının dil metinleri (`live.*`)."""
+    return {key: t(f"live.{key}") for key in TEXT_KEYS}

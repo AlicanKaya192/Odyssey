@@ -29,6 +29,7 @@ from app.core.problem_check import parse_number  # noqa: E402
 from app.core.subtitles import load as load_subtitles  # noqa: E402
 from app.core.workspace_files import safe_name  # noqa: E402
 from app.paths import content_dir  # noqa: E402
+from tools import live_diagrams  # noqa: E402
 
 LANGUAGES = ("tr", "en")
 
@@ -216,6 +217,8 @@ def collect(catalog: Catalog) -> tuple[list[Coverage], list[str]]:
         problems.extend(_check_level_order(chapter))
 
     problems.extend(_check_interview(catalog))
+    # Derslerdeki canlı şemalar: adımlar güncel, notlar ve sorular tutuyor.
+    problems.extend(live_diagrams.check_all())
     return coverage, problems
 
 

@@ -31,6 +31,10 @@ for number in numbers:
 print(total)   # 15
 ```
 
+Aşağıdaki kutuda aynı kodu adım adım oynatabilirsin. ▶'ye ya da sağ oka bas; her adımda hangi satırın çalıştığını ve değişkenlerin nasıl değiştiğini gör. Arada senden tahmin isteyecek.
+
+<!-- canli: toplam -->
+
 Sıralama önemli: `total = 0` satırı döngüden **önce** olmalı. Döngünün içine koyarsan her turda sıfırlanır ve sonuç yanlış çıkar.
 
 > Bir önceki bölümde öğrendiğin `+=` burada işini görüyor. `total += number` ile `total = total + number` aynı şey, ama kısası niyeti daha net anlatıyor.

@@ -23,6 +23,17 @@ lecture note does not mean downloading the whole application again.
 
 ---
 
+## [2.1.0] — Unreleased
+
+### Added
+- **Live diagrams in lessons.** In five Python Fundamentals lessons
+  (Variables, Conditions, Loops, Functions, Lists) you can play the lesson's
+  code line by line: which line runs, how the variables change and what is
+  printed, step by step; each step says what happened and why, with
+  guessing questions along the way.
+
+---
+
 ## [2.0.1] — 13 December 2026
 
 ### Fixed

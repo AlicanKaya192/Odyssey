@@ -49,6 +49,10 @@ else:
 print(grade)   # B
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: not -->
+
 Burada dikkat edilmesi gereken şey **sıra**. Python koşulları yukarıdan aşağıya dener ve **ilk doğru olanı çalıştırıp geri kalanına hiç bakmaz.**
 
 Bu yüzden `score = 95` olsaydı sadece ilk satır çalışır, `score >= 80` hiç denenmezdi. Koşulları yanlış sırayla yazarsan sorun çıkar:

@@ -49,6 +49,10 @@ else:
 print(grade)   # B
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: not -->
+
 The thing to watch here is the **order**. Python tries the conditions from top to bottom and **runs the first true one, then ignores the rest**.
 
 So if `score = 95`, only the first line runs; `score >= 80` is never even tried. Write the conditions in the wrong order and you get a problem:

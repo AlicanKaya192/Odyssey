@@ -21,6 +21,17 @@ düzeltildiğinde uygulamanın tamamı yeniden indirilmiyor.
 
 ---
 
+## [2.1.0] — Yayınlanmadı
+
+### Eklendi
+- **Derslerde canlı şema.** Python Temelleri'nin beş dersinde (Değişkenler,
+  Koşullar, Döngüler, Fonksiyonlar, Listeler) dersin kodu satır satır
+  oynatılabiliyor: hangi satırın çalıştığı, değişkenlerin nasıl değiştiği ve
+  ekrana ne yazıldığı adım adım görünüyor; her adımda ne olduğu ve nedeni
+  yazıyor, arada tahmin soruları var.
+
+---
+
 ## [2.0.1] — 13 Aralık 2026
 
 ### Düzeltildi

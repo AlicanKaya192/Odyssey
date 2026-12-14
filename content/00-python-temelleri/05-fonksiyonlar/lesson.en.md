@@ -119,6 +119,10 @@ y = add_return(2, 3)     # writes nothing on screen
 print(y)                 # 5     <- but y holds the result
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: return-print -->
+
 The test is simple: if you are going to **use the result in another calculation**,
 you need `return`. You cannot write `add_print(2, 3) * 10`, because what you have
 is `None`.

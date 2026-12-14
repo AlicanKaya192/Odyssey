@@ -108,6 +108,10 @@ age_number = int(age) # artık bir tam sayı
 print(age_number + 5) # 30
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tip -->
+
 `int()`, `str()`, `float()` ve `bool()` en çok kullanacağın dönüştürücülerdir. Çevrilemeyen bir şeyi çevirmeye kalkarsan hata alırsın — örneğin `int("merhaba")` çalışmaz.
 
 ## f-string ile biçimlendirme

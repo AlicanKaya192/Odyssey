@@ -31,6 +31,10 @@ for number in numbers:
 print(total)   # 15
 ```
 
+You can play the same code step by step in the box below. Press ▶ or the right arrow; at each step see which line runs and how the variables change. Now and then it will ask you to guess.
+
+<!-- canli: toplam -->
+
 The order matters: `total = 0` must come **before** the loop. Put it inside and it resets on every turn, giving you the wrong answer.
 
 > The `+=` you learned in the previous section is doing the work here. `total += number` and `total = total + number` are the same thing, but the short form states the intent more clearly.
