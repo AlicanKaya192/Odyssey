@@ -83,6 +83,10 @@ def check(text, rules):
 print(render_rules(RULES))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kural-denetimi -->
+
 ```text
 Words: at most 20.
 Sentences: at most 1.

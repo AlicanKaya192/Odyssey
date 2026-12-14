@@ -115,6 +115,10 @@ for reply in EXAMPLE_REPLIES:
     print(output_problems(reply) or "ok")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: cikti-denetimi -->
+
 ```text
 ok
 ['leaks the system message']

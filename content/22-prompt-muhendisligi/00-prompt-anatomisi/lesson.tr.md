@@ -166,6 +166,10 @@ for text in EXAMPLE_REPLIES:
     print(f"{text!r:27} {strict(text):13} {lenient(text)}")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: etiket-ayiklama -->
+
 ```text
 'shipping'                  shipping      shipping
 'Shipping.'                 shipping      shipping

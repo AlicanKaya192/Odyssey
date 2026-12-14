@@ -103,6 +103,10 @@ except ValueError as error:
     print("ValueError:", error)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bosluk-doldurma -->
+
 ```text
 Customer Ada wrote: Is ORD-48213 shipped?
 Order: ORD-48213

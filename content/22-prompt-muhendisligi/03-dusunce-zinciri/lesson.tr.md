@@ -64,6 +64,10 @@ for reply in REPLIES:
     print(final_answer(reply))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: son-cevap -->
+
 ```text
 193.41
 182.16

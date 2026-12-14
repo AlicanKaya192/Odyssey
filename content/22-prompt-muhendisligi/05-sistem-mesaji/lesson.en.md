@@ -136,6 +136,10 @@ for number, reply in enumerate(EXAMPLE_REPLIES, 1):
     print(number, review(reply) or "ok")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: cevap-denetimi -->
+
 ```text
 1 ok
 2 ['promise']

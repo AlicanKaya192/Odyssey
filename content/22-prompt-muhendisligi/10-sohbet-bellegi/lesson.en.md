@@ -154,6 +154,10 @@ for text in ["My name is Ada.",
 print(memory)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gizli-bilgi -->
+
 ```text
 stored | My name is Ada.
 not stored | My password is hunter2, can you reset it?

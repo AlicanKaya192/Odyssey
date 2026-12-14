@@ -1,0 +1,2031 @@
+{
+ "code": [
+  "import re",
+  "",
+  "SLOT = re.compile(r\"\\{\\{(\\w+)\\}\\}\")",
+  "T = \"Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}\"",
+  "VALUES = {\"name\": \"Ada\", \"message\": \"Is {{order_id}} shipped?\",",
+  "          \"order_id\": \"ORD-48213\"}",
+  "",
+  "",
+  "def render_naive(template, values):",
+  "    for name, value in values.items():",
+  "        template = template.replace(\"{{\" + name + \"}}\", str(value))",
+  "    return template",
+  "",
+  "",
+  "def render(template, values):",
+  "    names = set(SLOT.findall(template))",
+  "    missing, unused = names - values.keys(), values.keys() - names",
+  "    if missing or unused:",
+  "        raise ValueError(f\"missing {sorted(missing)}, unused {sorted(unused)}\")",
+  "    return SLOT.sub(lambda m: str(values[m.group(1)]), template)",
+  "",
+  "",
+  "print(render_naive(T, VALUES))",
+  "print(render(T, VALUES))",
+  "try:",
+  "    render(T, {\"name\": \"Ada\"})",
+  "except ValueError as error:",
+  "    print(\"ValueError:\", error)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`re` modülü içeri alınır; metindeki `{{ad}}` biçimli yer tutucuları (placeholder) bulmak için kullanılacak.",
+    "en": "The `re` module is imported; it will be used to find placeholders written like `{{name}}`."
+   },
+   "why": {
+    "tr": "Yer tutucu, metnin içinde sonradan gerçek değerle değiştirilecek boşluktur.",
+    "en": "A placeholder is a gap in the text that will be replaced by a real value later."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`SLOT` deseni `{{` ile `}}` arasındaki bir adı arar.",
+    "en": "The pattern `SLOT` looks for a name between `{{` and `}}`."
+   },
+   "why": {
+    "tr": "Düzenli ifadede `{` özel bir işarettir, bu yüzden başına `\\` konur. `(\\w+)` harf, rakam ve alt çizgiden oluşan adı yakalar.",
+    "en": "In a regular expression `{` is a special mark, so `\\` goes in front of it. `(\\w+)` captures the name made of letters, digits and underscores."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`T` şablon olur: `{{name}}`, `{{message}}` ve `{{order_id}}` olmak üzere üç yer tutucu içerir.",
+    "en": "`T` becomes the template: it holds three placeholders, `{{name}}`, `{{message}}` and `{{order_id}}`."
+   },
+   "why": {
+    "tr": "Şablon prompt'un sabit kısmıdır; her müşteri için yalnızca yer tutucuların değerleri değişir.",
+    "en": "The template is the fixed part of the prompt; only the values of the placeholders change from customer to customer."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`VALUES` yer tutucuların değerlerini tutar. Müşterinin mesajının kendisi `{{order_id}}` yazıyor.",
+    "en": "`VALUES` holds the values of the placeholders. The customer's own message contains the text `{{order_id}}`."
+   },
+   "why": {
+    "tr": "Müşteri mesajına ne isterse yazabilir. Şablonu bilen biri bunu bilerek de yapabilir.",
+    "en": "A customer can write anything in the message. Someone who knows the template can do this on purpose."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`render_naive` fonksiyonu tanımlanır.",
+    "en": "The function `render_naive` is defined."
+   },
+   "why": {
+    "tr": "Yer tutucuları sırayla `replace` ile dolduran basit sürüm.",
+    "en": "This is the simple version that fills the placeholders one by one with `replace`."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`render` fonksiyonu tanımlanır.",
+    "en": "The function `render` is defined."
+   },
+   "why": {
+    "tr": "Güvenli sürüm: şablonu tek geçişte doldurur ve eksik ya da fazla değişken varsa durur.",
+    "en": "This is the safe version: it fills the template in a single pass and stops if a variable is missing or left over."
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "`render_naive(T, VALUES)` çağrılır; `template` şablonu, `values` sözlüğü alır.",
+    "en": "`render_naive(T, VALUES)` is called; `template` receives the template and `values` the dictionary."
+   },
+   "why": {
+    "tr": "`print` içindeki çağrı önce çalışır, ekrana yazılacak metin hazırlanır.",
+    "en": "The call inside `print` runs first, so the text to show is prepared."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "1. tur: `name` `'name'`, `value` `'Ada'` olur.",
+    "en": "Pass 1: `name` is `'name'` and `value` is `'Ada'`."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`{{name}}` her yerde `Ada` ile değişir. `template` artık `Customer Ada wrote: ...` ile başlar.",
+    "en": "`{{name}}` is replaced by `Ada` everywhere. `template` now starts with `Customer Ada wrote: ...`"
+   },
+   "why": {
+    "tr": "`replace` yer tutucuyu bulur ve yenisiyle değiştirilmiş bir metin geri verir. Sonuç aynı `template` adına yazılır, yani her tur öncekinin üstüne çalışır.",
+    "en": "`replace` finds the placeholder and gives back a new text with the replacement. The result is stored under the same name `template`, so every pass works on top of the last one."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "2. tur: `name` `'message'`, `value` müşterinin mesajı olur: `'Is {{order_id}} shipped?'`.",
+    "en": "Pass 2: `name` is `'message'` and `value` is the customer's message: `'Is {{order_id}} shipped?'`."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`{{message}}` müşterinin mesajıyla değişir. Mesajın içindeki `{{order_id}}` artık şablonun içinde duruyor.",
+    "en": "`{{message}}` is replaced by the customer's message. The `{{order_id}}` inside that message now sits inside the template."
+   },
+   "why": {
+    "tr": "Şablonda artık iki tane `{{order_id}}` var: biri şablonun kendisinin, biri müşterinin yazdığı. Bir sonraki tur ikisini de görecek.",
+    "en": "The template now has two `{{order_id}}`: one that belongs to the template and one that the customer wrote. The next pass will see both."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "3. tur: `name` `'order_id'`, `value` `'ORD-48213'` olur.",
+    "en": "Pass 3: `name` is `'order_id'` and `value` is `'ORD-48213'`."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`{{order_id}}` her yerde `ORD-48213` ile değişir; müşterinin mesajının içindeki de dahil.",
+    "en": "`{{order_id}}` is replaced by `ORD-48213` everywhere, including the one inside the customer's message."
+   },
+   "why": {
+    "tr": "`replace` metnin tamamına bakar ve mesajın nereden geldiğini bilmez. Müşterinin yazdığı metin şablon gibi çalıştı. Burada zararsız, ama gizli bir değer olsaydı sızabilirdi.",
+    "en": "`replace` looks at the whole text and does not know where the message came from. The customer's text worked like a template. Here it is harmless, but a secret value could have leaked this way."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "Sözlükte değer kalmadı, döngü biter.",
+    "en": "No values are left in the dictionary, so the loop ends."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`return template` çalışır: geri verilecek metin hazır.",
+    "en": "`return template` runs: the text to give back is ready."
+   }
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "what": {
+    "tr": "`render_naive` doldurulmuş metni verir; `print` onu ekrana yazar. Müşterinin mesajındaki `{{order_id}}` de `ORD-48213` olmuş.",
+    "en": "`render_naive` gives back the filled text and `print` shows it. The `{{order_id}}` in the customer's message became `ORD-48213` as well."
+   },
+   "why": {
+    "tr": "Müşteri mesajı değişti. Sırayla yapılan `replace` yerleştirilen değeri de taradığı için bu oldu.",
+    "en": "The customer's message changed. This happened because `replace`, done one after another, also scanned the value that had just been placed."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "`render(T, VALUES)` çağrılır; aynı şablon ve aynı değerler verilir.",
+    "en": "`render(T, VALUES)` is called with the same template and the same values."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`names` şablondaki üç adı tutar: `message`, `name`, `order_id`.",
+    "en": "`names` holds the three names in the template: `message`, `name` and `order_id`."
+   },
+   "why": {
+    "tr": "`findall` şablondaki bütün yer tutucuların adlarını bulur, `set` tekrarları atar. Yalnızca şablona bakılır, değerlere bakılmaz.",
+    "en": "`findall` finds the names of all placeholders in the template and `set` drops repeats. Only the template is looked at, not the values."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`missing` ve `unused` ikisi de boş küme olur.",
+    "en": "`missing` and `unused` both become empty sets."
+   },
+   "why": {
+    "tr": "`missing`: şablonda olup değeri verilmeyenler. `unused`: değeri verilip şablonda geçmeyenler. Biri yazım hatasını, öteki unutulan değeri yakalar.",
+    "en": "`missing` are the names in the template that were given no value. `unused` are the names that were given a value but do not appear in the template. One catches an unfinished fill, the other a typing mistake."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`missing or unused` ikisi de boş olduğu için koşul doğru değildir.",
+    "en": "Both `missing` and `unused` are empty, so the condition is false."
+   },
+   "why": {
+    "tr": "Boş küme koşulda yanlış sayılır. 19. satırdaki `raise` atlanır.",
+    "en": "An empty set counts as false in a condition. The `raise` on line 19 is skipped."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`SLOT.sub` şablonu tek geçişte tarar ve her yer tutucuyu kendi değeriyle değiştirir.",
+    "en": "`SLOT.sub` goes through the template once and replaces every placeholder with its own value."
+   },
+   "why": {
+    "tr": "Yerleştirilen değer bir daha taranmaz. Müşterinin mesajındaki `{{order_id}}` olduğu gibi kalır.",
+    "en": "A value that was placed is not scanned again. The `{{order_id}}` in the customer's message stays as it is."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     19,
+     20,
+     16
+    ],
+    "q": {
+     "tr": "Eksik ve fazla değişken yok. Şimdi hangi satır çalışır?",
+     "en": "There is no missing or leftover variable. Which line runs now?"
+    },
+    "explain": {
+     "tr": "`missing` ve `unused` boş olduğu için `raise` satırı (19) atlanır. Fonksiyon doldurma satırına, yani 20. satıra geçer.",
+     "en": "`missing` and `unused` are empty, so the `raise` line (19) is skipped. The function moves on to the filling line, line 20."
+    }
+   }
+  },
+  {
+   "line": 20,
+   "kind": "return",
+   "what": {
+    "tr": "`render` metni verir; `print` onu yazar. Mesajdaki `{{order_id}}` olduğu gibi kaldı, yalnızca şablonun kendi yer tutucusu doldu.",
+    "en": "`render` gives back the text and `print` shows it. The `{{order_id}}` in the message stayed as it is; only the template's own placeholder was filled."
+   },
+   "why": {
+    "tr": "Müşterinin yazdığı metin artık şablon gibi davranmıyor, düz metin olarak kalıyor.",
+    "en": "The customer's text no longer acts like a template; it stays plain text."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`try` bloğu başlar.",
+    "en": "The `try` block starts."
+   },
+   "why": {
+    "tr": "İçindeki satırlar hata verebilir. Hata çıkarsa program durmaz, `except` satırına atlar.",
+    "en": "The lines inside may raise an error. If one does, the program does not stop; it jumps to the `except` line."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "`render` bu kez yalnızca `{\"name\": \"Ada\"}` ile çağrılır.",
+    "en": "`render` is called this time with only `{\"name\": \"Ada\"}`."
+   },
+   "why": {
+    "tr": "Şablon üç değer istiyor, ama yalnızca biri verildi.",
+    "en": "The template wants three values but only one was given."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`names` yine üç adı tutar: `message`, `name`, `order_id`.",
+    "en": "`names` again holds the three names: `message`, `name` and `order_id`."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`missing` iki ad tutar: `message` ve `order_id`; `unused` boş kalır.",
+    "en": "`missing` holds two names, `message` and `order_id`; `unused` stays empty."
+   },
+   "why": {
+    "tr": "Şablondaki adlardan yalnızca `name` için değer verildi; kalan ikisi eksik.",
+    "en": "Of the names in the template only `name` was given a value; the other two are missing."
+   },
+   "ask": {
+    "type": "value",
+    "var": "missing",
+    "choices": [
+     "{'message', 'order_id'}",
+     "{'name'}",
+     "set()"
+    ],
+    "q": {
+     "tr": "Şablon üç ad kullanıyor ama değer olarak yalnızca `name` verildi. Bu satırdan sonra `missing` ne olur?",
+     "en": "The template uses three names but only `name` was given as a value. What is `missing` after this line?"
+    },
+    "explain": {
+     "tr": "`missing`, şablonda olup değeri verilmeyen adlardır: `message` ve `order_id`. `name` verildiği için eksik sayılmaz.",
+     "en": "`missing` is the set of names that are in the template but were given no value: `message` and `order_id`. `name` was given, so it is not missing."
+    }
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`missing` boş değil, koşul doğrudur.",
+    "en": "`missing` is not empty, so the condition is true."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`raise ValueError(...)` bir hata fırlatır; mesaj hangi adların eksik olduğunu söyler.",
+    "en": "`raise ValueError(...)` raises an error; its message says which names are missing."
+   },
+   "why": {
+    "tr": "Yarım doldurulmuş bir prompt'u sessizce göndermek yerine program burada durur ve hatayı gürültülü yapar.",
+    "en": "Instead of quietly sending a half-filled prompt, the program stops here and makes the error loud."
+   }
+  },
+  {
+   "line": 19,
+   "kind": "return",
+   "what": {
+    "tr": "`render` hata fırlatarak çıkar; geriye değer vermez. Program `except` satırına atlar.",
+    "en": "`render` ends by raising an error; it gives back no value. The program jumps to the `except` line."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "`except ValueError` hatayı yakalar; `error` hata nesnesini tutar.",
+    "en": "`except ValueError` catches the error; `error` holds the error object."
+   },
+   "why": {
+    "tr": "Hata yakalandığı için program çökmez.",
+    "en": "Because the error is caught, the program does not crash."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`print` hata mesajını ekrana yazar: `ValueError: missing ['message', 'order_id'], unused []`.",
+    "en": "`print` shows the error message: `ValueError: missing ['message', 'order_id'], unused []`."
+   },
+   "why": {
+    "tr": "Eksik ad hemen görülüyor. Yarım bir prompt modele hiç gitmedi.",
+    "en": "The missing names show up at once. A half-finished prompt never reached the model."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "render_naive",
+     "vars": {
+      "template": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "render_naive",
+     "vars": {
+      "template": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'name'",
+       "t": "str"
+      },
+      "value": {
+       "r": "'Ada'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "render_naive",
+     "vars": {
+      "template": {
+       "r": "'Customer Ada wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'name'",
+       "t": "str"
+      },
+      "value": {
+       "r": "'Ada'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "render_naive",
+     "vars": {
+      "template": {
+       "r": "'Customer Ada wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'message'",
+       "t": "str"
+      },
+      "value": {
+       "r": "'Is {{order_id}} shipped?'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "render_naive",
+     "vars": {
+      "template": {
+       "r": "'Customer Ada wrote: Is {{order_id}} shipped?\\nOrder: {{ord…",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'message'",
+       "t": "str"
+      },
+      "value": {
+       "r": "'Is {{order_id}} shipped?'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "render_naive",
+     "vars": {
+      "template": {
+       "r": "'Customer Ada wrote: Is {{order_id}} shipped?\\nOrder: {{ord…",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "value": {
+       "r": "'ORD-48213'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "render_naive",
+     "vars": {
+      "template": {
+       "r": "'Customer Ada wrote: Is ORD-48213 shipped?\\nOrder: ORD-4821…",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "value": {
+       "r": "'ORD-48213'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "render_naive",
+     "vars": {
+      "template": {
+       "r": "'Customer Ada wrote: Is ORD-48213 shipped?\\nOrder: ORD-4821…",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "value": {
+       "r": "'ORD-48213'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "render_naive",
+     "vars": {
+      "template": {
+       "r": "'Customer Ada wrote: Is ORD-48213 shipped?\\nOrder: ORD-4821…",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "value": {
+       "r": "'ORD-48213'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "'Customer Ada wrote: Is ORD-48213 shipped?\\nOrder: ORD-4821…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "Customer Ada wrote: Is ORD-48213 shipped?\nOrder: ORD-48213\n"
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "render",
+     "vars": {
+      "template": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "Customer Ada wrote: Is ORD-48213 shipped?\nOrder: ORD-48213\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "render",
+     "vars": {
+      "template": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "names": {
+       "r": "{'message', 'name', 'order_id'}",
+       "t": "set",
+       "items": [
+        "'message'",
+        "'name'",
+        "'order_id'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "Customer Ada wrote: Is ORD-48213 shipped?\nOrder: ORD-48213\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "render",
+     "vars": {
+      "template": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "names": {
+       "r": "{'message', 'name', 'order_id'}",
+       "t": "set",
+       "items": [
+        "'message'",
+        "'name'",
+        "'order_id'"
+       ],
+       "ref": 2
+      },
+      "missing": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 3
+      },
+      "unused": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "Customer Ada wrote: Is ORD-48213 shipped?\nOrder: ORD-48213\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "render",
+     "vars": {
+      "template": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "names": {
+       "r": "{'message', 'name', 'order_id'}",
+       "t": "set",
+       "items": [
+        "'message'",
+        "'name'",
+        "'order_id'"
+       ],
+       "ref": 2
+      },
+      "missing": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 3
+      },
+      "unused": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "Customer Ada wrote: Is ORD-48213 shipped?\nOrder: ORD-48213\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "render",
+     "vars": {
+      "template": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "names": {
+       "r": "{'message', 'name', 'order_id'}",
+       "t": "set",
+       "items": [
+        "'message'",
+        "'name'",
+        "'order_id'"
+       ],
+       "ref": 2
+      },
+      "missing": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 3
+      },
+      "unused": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "Customer Ada wrote: Is ORD-48213 shipped?\nOrder: ORD-48213\n"
+  },
+  {
+   "line": 20,
+   "kind": "return",
+   "value": "'Customer Ada wrote: Is {{order_id}} shipped?\\nOrder: ORD-4…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "Customer Ada wrote: Is ORD-48213 shipped?\nOrder: ORD-48213\nCustomer Ada wrote: Is {{order_id}} shipped?\nOrder: ORD-48213\n"
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "Customer Ada wrote: Is ORD-48213 shipped?\nOrder: ORD-48213\nCustomer Ada wrote: Is {{order_id}} shipped?\nOrder: ORD-48213\n"
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "render",
+     "vars": {
+      "template": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'name': 'Ada'}",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": "Customer Ada wrote: Is ORD-48213 shipped?\nOrder: ORD-48213\nCustomer Ada wrote: Is {{order_id}} shipped?\nOrder: ORD-48213\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "render",
+     "vars": {
+      "template": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'name': 'Ada'}",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'"
+       ],
+       "ref": 5
+      },
+      "names": {
+       "r": "{'message', 'name', 'order_id'}",
+       "t": "set",
+       "items": [
+        "'message'",
+        "'name'",
+        "'order_id'"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "Customer Ada wrote: Is ORD-48213 shipped?\nOrder: ORD-48213\nCustomer Ada wrote: Is {{order_id}} shipped?\nOrder: ORD-48213\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "render",
+     "vars": {
+      "template": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'name': 'Ada'}",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'"
+       ],
+       "ref": 5
+      },
+      "names": {
+       "r": "{'message', 'name', 'order_id'}",
+       "t": "set",
+       "items": [
+        "'message'",
+        "'name'",
+        "'order_id'"
+       ],
+       "ref": 3
+      },
+      "missing": {
+       "r": "{'message', 'order_id'}",
+       "t": "set",
+       "items": [
+        "'message'",
+        "'order_id'"
+       ],
+       "ref": 4
+      },
+      "unused": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": "Customer Ada wrote: Is ORD-48213 shipped?\nOrder: ORD-48213\nCustomer Ada wrote: Is {{order_id}} shipped?\nOrder: ORD-48213\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "render",
+     "vars": {
+      "template": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'name': 'Ada'}",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'"
+       ],
+       "ref": 5
+      },
+      "names": {
+       "r": "{'message', 'name', 'order_id'}",
+       "t": "set",
+       "items": [
+        "'message'",
+        "'name'",
+        "'order_id'"
+       ],
+       "ref": 3
+      },
+      "missing": {
+       "r": "{'message', 'order_id'}",
+       "t": "set",
+       "items": [
+        "'message'",
+        "'order_id'"
+       ],
+       "ref": 4
+      },
+      "unused": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": "Customer Ada wrote: Is ORD-48213 shipped?\nOrder: ORD-48213\nCustomer Ada wrote: Is {{order_id}} shipped?\nOrder: ORD-48213\n"
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "render",
+     "vars": {
+      "template": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'name': 'Ada'}",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'"
+       ],
+       "ref": 5
+      },
+      "names": {
+       "r": "{'message', 'name', 'order_id'}",
+       "t": "set",
+       "items": [
+        "'message'",
+        "'name'",
+        "'order_id'"
+       ],
+       "ref": 3
+      },
+      "missing": {
+       "r": "{'message', 'order_id'}",
+       "t": "set",
+       "items": [
+        "'message'",
+        "'order_id'"
+       ],
+       "ref": 4
+      },
+      "unused": {
+       "r": "set()",
+       "t": "set",
+       "items": [],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": "Customer Ada wrote: Is ORD-48213 shipped?\nOrder: ORD-48213\nCustomer Ada wrote: Is {{order_id}} shipped?\nOrder: ORD-48213\n"
+  },
+  {
+   "line": 19,
+   "kind": "return",
+   "value": "None",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "Customer Ada wrote: Is ORD-48213 shipped?\nOrder: ORD-48213\nCustomer Ada wrote: Is {{order_id}} shipped?\nOrder: ORD-48213\n"
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      },
+      "error": {
+       "r": "ValueError(\"missing ['message', 'order_id'], unused []\")",
+       "t": "ValueError"
+      }
+     }
+    }
+   ],
+   "out": "Customer Ada wrote: Is ORD-48213 shipped?\nOrder: ORD-48213\nCustomer Ada wrote: Is {{order_id}} shipped?\nOrder: ORD-48213\n"
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "SLOT": {
+       "r": "re.compile('\\\\{\\\\{(\\\\w+)\\\\}\\\\}')",
+       "t": "Pattern"
+      },
+      "T": {
+       "r": "'Customer {{name}} wrote: {{message}}\\nOrder: {{order_id}}'",
+       "t": "str"
+      },
+      "VALUES": {
+       "r": "{'name': 'Ada', 'message': 'Is {{order_id}} shipped?', 'ord…",
+       "t": "dict",
+       "items": [
+        "'name': 'Ada'",
+        "'message': 'Is {{order_id}} shipped?'",
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 1
+      },
+      "render_naive": {
+       "r": "render_naive",
+       "t": "function"
+      },
+      "render": {
+       "r": "render",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "Customer Ada wrote: Is ORD-48213 shipped?\nOrder: ORD-48213\nCustomer Ada wrote: Is {{order_id}} shipped?\nOrder: ORD-48213\nValueError: missing ['message', 'order_id'], unused []\n"
+  }
+ ]
+}

@@ -120,6 +120,10 @@ for call in CALLS:
     print(call["name"], json.dumps(run_tool(call)))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: arac-calistir -->
+
 ```text
 get_order {"order_id": "ORD-48213", "status": "shipped", "date": "2026-10-09"}
 get_order {"error": "order_id has the wrong form"}

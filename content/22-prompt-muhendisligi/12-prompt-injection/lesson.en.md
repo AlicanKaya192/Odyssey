@@ -117,6 +117,10 @@ for reply in EXAMPLE_REPLIES:
     print(output_problems(reply) or "ok")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: cikti-denetimi -->
+
 ```text
 ok
 ['leaks the system message']

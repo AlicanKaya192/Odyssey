@@ -151,6 +151,10 @@ for text in ["My name is Ada.",
 print(memory)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: gizli-bilgi -->
+
 ```text
 stored | My name is Ada.
 not stored | My password is hunter2, can you reset it?

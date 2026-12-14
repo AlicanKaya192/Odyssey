@@ -106,6 +106,10 @@ except ValueError as error:
     print("ValueError:", error)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bosluk-doldurma -->
+
 ```text
 Customer Ada wrote: Is ORD-48213 shipped?
 Order: ORD-48213

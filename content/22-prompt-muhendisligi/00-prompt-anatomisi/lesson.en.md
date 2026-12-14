@@ -171,6 +171,10 @@ for text in EXAMPLE_REPLIES:
     print(f"{text!r:27} {strict(text):13} {lenient(text)}")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: etiket-ayiklama -->
+
 ```text
 'shipping'                  shipping      shipping
 'Shipping.'                 shipping      shipping

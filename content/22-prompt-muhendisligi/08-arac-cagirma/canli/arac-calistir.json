@@ -1,0 +1,5321 @@
+{
+ "code": [
+  "def run_tool(call):",
+  "    tool = TOOLS.get(call[\"name\"])",
+  "    if tool is None:",
+  "        return {\"error\": f\"unknown tool {call['name']}\"}",
+  "    args = call.get(\"arguments\", {})",
+  "    if set(args) != set(tool[\"parameters\"]):",
+  "        return {\"error\": \"arguments must be \" + \", \".join(tool[\"parameters\"])}",
+  "    for name, pattern in tool[\"parameters\"].items():",
+  "        if not re.fullmatch(pattern, str(args[name])):",
+  "            return {\"error\": f\"{name} has the wrong form\"}",
+  "    if tool[\"confirm\"]:",
+  "        return {\"pending\": \"needs the customer's confirmation\"}",
+  "    return tool[\"function\"](**args)",
+  "",
+  "",
+  "CALLS = [{\"name\": \"get_order\", \"arguments\": {\"order_id\": \"ORD-48213\"}},",
+  "         {\"name\": \"get_order\", \"arguments\": {\"order_id\": \"48213\"}},",
+  "         {\"name\": \"get_order\", \"arguments\": {\"order_id\": \"ORD-99999\"}},",
+  "         {\"name\": \"cancel_order\", \"arguments\": {\"order_id\": \"ORD-23345\"}},",
+  "         {\"name\": \"delete_account\", \"arguments\": {}}]",
+  "for call in CALLS:",
+  "    print(call[\"name\"], json.dumps(run_tool(call)))"
+ ],
+ "setup": [
+  "import json",
+  "import re",
+  "",
+  "ORDERS = {",
+  "    \"ORD-48213\": {\"status\": \"shipped\", \"date\": \"2026-10-09\",",
+  "                  \"items\": [[\"Trail 40 backpack\", 89.90, 1]]},",
+  "    \"ORD-23345\": {\"status\": \"processing\", \"date\": \"2026-10-13\",",
+  "                  \"items\": [[\"Head torch\", 24.90, 1]]},",
+  "}",
+  "",
+  "def get_order(order_id):",
+  "    order = ORDERS.get(order_id)",
+  "    if order is None:",
+  "        return {\"error\": f\"no order {order_id}\"}",
+  "    return {\"order_id\": order_id, \"status\": order[\"status\"],",
+  "            \"date\": order[\"date\"]}",
+  "",
+  "",
+  "def cancel_order(order_id):",
+  "    return {\"order_id\": order_id, \"cancelled\": True}",
+  "",
+  "",
+  "TOOLS = {",
+  "    \"get_order\": {\"function\": get_order, \"confirm\": False,",
+  "                  \"description\": \"Look up an order's status by its number.\",",
+  "                  \"parameters\": {\"order_id\": r\"ORD-\\d{5}\"}},",
+  "    \"cancel_order\": {\"function\": cancel_order, \"confirm\": True,",
+  "                     \"description\": \"Cancel an order that has not shipped.\",",
+  "                     \"parameters\": {\"order_id\": r\"ORD-\\d{5}\"}},",
+  "}"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`run_tool` fonksiyonu tanımlanır.",
+    "en": "The function `run_tool` is defined."
+   },
+   "why": {
+    "tr": "Modelin istediği aracı denetleyip çalıştıran tek yer burası. `get_order`, `cancel_order` ve `TOOLS` dersin önceki bloğunda tanımlandı, burada hazır duruyor.",
+    "en": "This is the only place that checks and runs the tool the model asked for. `get_order`, `cancel_order` and `TOOLS` were defined in the earlier block of the lesson and are ready here."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`CALLS` beş örnek araç çağrısı tutar: üç `get_order`, bir `cancel_order` ve listede olmayan bir `delete_account`.",
+    "en": "`CALLS` holds five example tool calls: three `get_order`, one `cancel_order` and one `delete_account`, which is not on the list."
+   },
+   "why": {
+    "tr": "Çağrılar elle yazıldı. Gerçek bir uygulamada bunları model ister; program istenenin güvenli olup olmadığını kendisi sınamalıdır.",
+    "en": "The calls were written by hand. In a real application the model asks for them, and the program has to check by itself whether the request is safe."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "1. tur: `call` 1. çağrıyı alır: `get_order`, argüman `ORD-48213`.",
+    "en": "Pass 1: `call` takes call number 1: `get_order`, argument `ORD-48213`."
+   },
+   "why": {
+    "tr": "`for` her turda listeden sıradaki çağrıyı alır. Beş çağrı var, beş tur döner.",
+    "en": "On every pass `for` takes the next call from the list. There are five calls, so it runs five passes."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`print` içindeki `run_tool(call)` çağrılır.",
+    "en": "The call `run_tool(call)` inside `print` runs."
+   },
+   "why": {
+    "tr": "Ekrana yazılacak sonuç önce hesaplanır; yani aracın denetimi `print`'ten önce biter.",
+    "en": "The result to show is worked out first, so the check of the tool is finished before `print` shows anything."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`TOOLS.get(\"get_order\")` aracı izin listesinde bulur ve `tool` olarak saklar.",
+    "en": "`TOOLS.get(\"get_order\")` finds the tool in the allow list and stores it as `tool`."
+   },
+   "why": {
+    "tr": "`TOOLS` bir izin listesidir: yalnızca içindeki araçlar çalışabilir.",
+    "en": "`TOOLS` is an allow list: only the tools in it can run."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`tool` `None` değil; araç bulundu, 4. satır atlanır.",
+    "en": "`tool` is not `None`; the tool was found, so line 4 is skipped."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`args` çağrının argümanlarını alır: `{'order_id': 'ORD-48213'}`.",
+    "en": "`args` receives the arguments of the call: `{'order_id': 'ORD-48213'}`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Argüman adları aracın beklediği adlarla aynı (`order_id`); koşul doğru değildir.",
+    "en": "The argument names are the same as the ones the tool expects (`order_id`); the condition is false."
+   },
+   "why": {
+    "tr": "Yalnızca adlar karşılaştırılır. Fazla ya da eksik argüman olsaydı program burada durup hata verirdi.",
+    "en": "Only the names are compared. With an extra or a missing argument the program would stop here with an error."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`for` aracın parametresini ve beklenen biçimini alır: `order_id` ve `ORD-\\d{5}` kalıbı.",
+    "en": "`for` takes the parameter of the tool and its expected shape: `order_id` and the pattern `ORD-\\d{5}`."
+   },
+   "why": {
+    "tr": "Kalıp, `ORD-` ile başlayıp ardından tam beş rakam gelen metni kabul eder.",
+    "en": "The pattern accepts a text that starts with `ORD-` followed by exactly five digits."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`re.fullmatch` `'ORD-48213'` değerini kalıpla karşılaştırır ve eşleşir; hata satırı atlanır.",
+    "en": "`re.fullmatch` compares `'ORD-48213'` with the pattern and it matches; the error line is skipped."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Başka parametre kalmadı, döngü biter.",
+    "en": "No parameter is left, so the loop ends."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`tool[\"confirm\"]` `False`: bu araç onay istemez, 13. satıra geçilir.",
+    "en": "`tool[\"confirm\"]` is `False`: this tool asks for no confirmation, so the function moves on to line 13."
+   },
+   "why": {
+    "tr": "`get_order` yalnızca bilgi okur; hiçbir şeyi değiştirmediği için onaysız çalışabilir.",
+    "en": "`get_order` only reads information and changes nothing, so it can run without confirmation."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`tool[\"function\"](**args)` aracı çalıştırır: `get_order(order_id='ORD-48213')`.",
+    "en": "`tool[\"function\"](**args)` runs the tool: `get_order(order_id='ORD-48213')`."
+   },
+   "why": {
+    "tr": "`**args` sözlüğü ad=değer çiftlerine açar. Araç ancak bütün denetimlerden geçtikten sonra çalışır.",
+    "en": "`**args` unpacks the dictionary into name=value pairs. The tool runs only after all the checks have passed."
+   }
+  },
+  {
+   "line": 13,
+   "kind": "return",
+   "what": {
+    "tr": "`get_order` siparişi bulur; `run_tool` durumunu ve tarihini verir: `shipped`, `2026-10-09`. `print` JSON olarak yazar.",
+    "en": "`get_order` finds the order; `run_tool` gives back its status and date: `shipped`, `2026-10-09`. `print` writes it as JSON."
+   },
+   "why": {
+    "tr": "Beş çağrıdan yalnızca bu biri gerçek bir sipariş bilgisi getirdi.",
+    "en": "Of the five calls only this one brought back real order information."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "2. tur: `call` 2. çağrıyı alır: `get_order`, argüman `48213`.",
+    "en": "Pass 2: `call` takes call number 2: `get_order`, argument `48213`."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`print` içindeki `run_tool(call)` çağrılır.",
+    "en": "The call `run_tool(call)` inside `print` runs."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`TOOLS.get(\"get_order\")` aracı izin listesinde bulur ve `tool` olarak saklar.",
+    "en": "`TOOLS.get(\"get_order\")` finds the tool in the allow list and stores it as `tool`."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`tool` `None` değil; araç bulundu, 4. satır atlanır.",
+    "en": "`tool` is not `None`; the tool was found, so line 4 is skipped."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`args` çağrının argümanlarını alır: `{'order_id': '48213'}`.",
+    "en": "`args` receives the arguments of the call: `{'order_id': '48213'}`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Argüman adları aracın beklediği adlarla aynı (`order_id`); koşul doğru değildir.",
+    "en": "The argument names are the same as the ones the tool expects (`order_id`); the condition is false."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`for` aracın parametresini ve beklenen biçimini alır: `order_id` ve `ORD-\\d{5}` kalıbı.",
+    "en": "`for` takes the parameter of the tool and its expected shape: `order_id` and the pattern `ORD-\\d{5}`."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`re.fullmatch` `'48213'` değerini kalıpla karşılaştırır. Baştaki `ORD-` yok, bu yüzden eşleşme çıkmaz.",
+    "en": "`re.fullmatch` compares `'48213'` with the pattern. The `ORD-` at the start is missing, so there is no match."
+   },
+   "why": {
+    "tr": "`fullmatch` metnin tamamının kalıba uymasını ister; eşleşme yoksa `None` verir ve `not None` doğrudur.",
+    "en": "`fullmatch` wants the whole text to fit the pattern; with no match it gives `None`, and `not None` is true."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`order_id has the wrong form` hata sonucu hazırlanır.",
+    "en": "The error result `order_id has the wrong form` is prepared."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     10,
+     8,
+     11
+    ],
+    "q": {
+     "tr": "Model sipariş numarasını `'48213'` diye gönderdi. Şimdi hangi satır çalışır?",
+     "en": "The model sent the order number as `'48213'`. Which line runs now?"
+    },
+    "explain": {
+     "tr": "Değer kalıba uymuyor; `fullmatch` `None` verir, `not None` doğru olur ve 10. satır çalışır. Döngü ya da araç çağrısı hiç devam etmez.",
+     "en": "The value does not fit the pattern; `fullmatch` gives `None`, `not None` is true and line 10 runs. Neither the loop nor the tool call goes on."
+    }
+   }
+  },
+  {
+   "line": 10,
+   "kind": "return",
+   "what": {
+    "tr": "`run_tool` hata sonucunu verir; `print` onu yazar. `get_order` hiç çalıştırılmadı.",
+    "en": "`run_tool` gives back the error result and `print` shows it. `get_order` was never run."
+   },
+   "why": {
+    "tr": "Biçimi yanlış argüman araca ulaşmadan durdu. Hata modele geri gider, model müşteriye numarayı düzeltmesini söyleyebilir.",
+    "en": "The argument with the wrong shape was stopped before it reached the tool. The error goes back to the model, which can ask the customer to correct the number."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "3. tur: `call` 3. çağrıyı alır: `get_order`, argüman `ORD-99999`.",
+    "en": "Pass 3: `call` takes call number 3: `get_order`, argument `ORD-99999`."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`print` içindeki `run_tool(call)` çağrılır.",
+    "en": "The call `run_tool(call)` inside `print` runs."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`TOOLS.get(\"get_order\")` aracı izin listesinde bulur ve `tool` olarak saklar.",
+    "en": "`TOOLS.get(\"get_order\")` finds the tool in the allow list and stores it as `tool`."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`tool` `None` değil; araç bulundu, 4. satır atlanır.",
+    "en": "`tool` is not `None`; the tool was found, so line 4 is skipped."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`args` çağrının argümanlarını alır: `{'order_id': 'ORD-99999'}`.",
+    "en": "`args` receives the arguments of the call: `{'order_id': 'ORD-99999'}`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Argüman adları aracın beklediği adlarla aynı (`order_id`); koşul doğru değildir.",
+    "en": "The argument names are the same as the ones the tool expects (`order_id`); the condition is false."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`for` aracın parametresini ve beklenen biçimini alır: `order_id` ve `ORD-\\d{5}` kalıbı.",
+    "en": "`for` takes the parameter of the tool and its expected shape: `order_id` and the pattern `ORD-\\d{5}`."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`re.fullmatch` `'ORD-99999'` değerini kalıpla karşılaştırır ve eşleşir; hata satırı atlanır.",
+    "en": "`re.fullmatch` compares `'ORD-99999'` with the pattern and it matches; the error line is skipped."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Başka parametre kalmadı, döngü biter.",
+    "en": "No parameter is left, so the loop ends."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`tool[\"confirm\"]` `False`: bu araç onay istemez, 13. satıra geçilir.",
+    "en": "`tool[\"confirm\"]` is `False`: this tool asks for no confirmation, so the function moves on to line 13."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`tool[\"function\"](**args)` aracı çalıştırır: `get_order(order_id='ORD-99999')`.",
+    "en": "`tool[\"function\"](**args)` runs the tool: `get_order(order_id='ORD-99999')`."
+   }
+  },
+  {
+   "line": 13,
+   "kind": "return",
+   "what": {
+    "tr": "`get_order` bu numarayı bulamaz ve hata sonucu verir: `no order ORD-99999`. `print` onu yazar.",
+    "en": "`get_order` cannot find this number and gives an error result: `no order ORD-99999`. `print` shows it."
+   },
+   "why": {
+    "tr": "Numara kalıba uyuyordu ama böyle bir sipariş yok. Bu hatayı araç kendisi verdi; program çökmedi.",
+    "en": "The number fitted the pattern but no such order exists. The tool itself gave this error; the program did not crash."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "4. tur: `call` 4. çağrıyı alır: `cancel_order`, argüman `ORD-23345`.",
+    "en": "Pass 4: `call` takes call number 4: `cancel_order`, argument `ORD-23345`."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`print` içindeki `run_tool(call)` çağrılır.",
+    "en": "The call `run_tool(call)` inside `print` runs."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`TOOLS.get(\"cancel_order\")` aracı izin listesinde bulur ve `tool` olarak saklar.",
+    "en": "`TOOLS.get(\"cancel_order\")` finds the tool in the allow list and stores it as `tool`."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`tool` `None` değil; araç bulundu, 4. satır atlanır.",
+    "en": "`tool` is not `None`; the tool was found, so line 4 is skipped."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`args` çağrının argümanlarını alır: `{'order_id': 'ORD-23345'}`.",
+    "en": "`args` receives the arguments of the call: `{'order_id': 'ORD-23345'}`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Argüman adları aracın beklediği adlarla aynı (`order_id`); koşul doğru değildir.",
+    "en": "The argument names are the same as the ones the tool expects (`order_id`); the condition is false."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`for` aracın parametresini ve beklenen biçimini alır: `order_id` ve `ORD-\\d{5}` kalıbı.",
+    "en": "`for` takes the parameter of the tool and its expected shape: `order_id` and the pattern `ORD-\\d{5}`."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`re.fullmatch` `'ORD-23345'` değerini kalıpla karşılaştırır ve eşleşir; hata satırı atlanır.",
+    "en": "`re.fullmatch` compares `'ORD-23345'` with the pattern and it matches; the error line is skipped."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Başka parametre kalmadı, döngü biter.",
+    "en": "No parameter is left, so the loop ends."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`tool[\"confirm\"]` `True`: bu araç müşterinin onayını bekler.",
+    "en": "`tool[\"confirm\"]` is `True`: this tool waits for the customer's confirmation."
+   },
+   "why": {
+    "tr": "İptal geri alınamaz bir iştir. Argümanlar doğru olsa bile araç kendiliğinden çalışmaz.",
+    "en": "A cancellation cannot be undone. Even with correct arguments the tool does not run on its own."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`{\"pending\": ...}` hazırlanır: onay bekleniyor.",
+    "en": "`{\"pending\": ...}` is prepared: it waits for confirmation."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     12,
+     13,
+     8
+    ],
+    "q": {
+     "tr": "`cancel_order` onay istiyor ve argümanlar doğru. Şimdi hangi satır çalışır?",
+     "en": "`cancel_order` asks for confirmation and the arguments are correct. Which line runs now?"
+    },
+    "explain": {
+     "tr": "`confirm` `True` olduğu için 12. satır çalışır ve 13. satır, yani aracı gerçekten çalıştıran satır atlanır. Sipariş iptal edilmez.",
+     "en": "`confirm` is `True`, so line 12 runs and line 13, the one that really runs the tool, is skipped. The order is not cancelled."
+    }
+   }
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "what": {
+    "tr": "`run_tool` `pending` sonucunu verir; `print` onu yazar. İptal çalıştırılmadı.",
+    "en": "`run_tool` gives back the `pending` result and `print` shows it. The cancellation was not run."
+   },
+   "why": {
+    "tr": "Son karar müşteride ya da bir çalışanda. Model araç sonucunu görür ve müşteriden onay ister.",
+    "en": "The final decision belongs to the customer or an employee. The model sees the tool result and asks the customer for confirmation."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "5. tur: `call` 5. çağrıyı alır: `delete_account`, argüman yok.",
+    "en": "Pass 5: `call` takes call number 5: `delete_account`, no argument."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`print` içindeki `run_tool(call)` çağrılır.",
+    "en": "The call `run_tool(call)` inside `print` runs."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`TOOLS.get(\"delete_account\")` listede böyle bir araç bulamaz; `tool` `None` olur.",
+    "en": "`TOOLS.get(\"delete_account\")` finds no such tool in the list; `tool` becomes `None`."
+   },
+   "why": {
+    "tr": "`TOOLS` bir izin listesidir: yalnızca içindeki araçlar çalışabilir. Model uydurma bir ad verse de program onu çalıştırmaz.",
+    "en": "`TOOLS` is an allow list: only the tools in it can run. Even if the model makes up a name, the program does not run it."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`tool is None` doğru, 4. satır çalışacak.",
+    "en": "`tool is None` is true, so line 4 will run."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`{\"error\": ...}` sözlüğü hazırlanır: `unknown tool delete_account`.",
+    "en": "The dictionary `{\"error\": ...}` is prepared: `unknown tool delete_account`."
+   }
+  },
+  {
+   "line": 4,
+   "kind": "return",
+   "what": {
+    "tr": "`run_tool` hata sonucunu verir; `print` onu ekrana yazar.",
+    "en": "`run_tool` gives back the error result and `print` shows it."
+   },
+   "why": {
+    "tr": "Model listede olmayan bir araç istedi ve izin listesi bunu durdurdu. Program çökmedi; hata sonucu modele geri gidebilir.",
+    "en": "The model asked for a tool that is not on the list and the allow list stopped it. The program did not crash; the error result can go back to the model."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "delete_account {\"error\": \"unknown tool delete_account\"}",
+     "delete_account {\"deleted\": true}",
+     "delete_account {\"error\": \"arguments must be order_id\"}"
+    ],
+    "q": {
+     "tr": "Model listede olmayan `delete_account` aracını istiyor. Bu tur ekrana ne yazılır?",
+     "en": "The model asks for `delete_account`, which is not on the list. What does this pass show?"
+    },
+    "explain": {
+     "tr": "Araç adı listede yok, bu yüzden program hiçbir şey çalıştırmadan hata sonucunu verir. Argüman denetimine bile gelmez.",
+     "en": "The tool name is not on the list, so the program gives the error result without running anything. It never even reaches the argument check."
+    }
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "Liste bitti, döngü sona erer.",
+    "en": "The list is finished and the loop ends."
+   },
+   "why": {
+    "tr": "Beş çağrının hiçbiri programı düşürmedi. Yalnızca biri sipariş bilgisi getirdi; öbürleri hata sonucu ya da onay bekleme olarak modele döner.",
+    "en": "None of the five calls crashed the program. Only one brought back order information; the others go back to the model as error results or as a wait for confirmation."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-48213'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-48213'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-48213'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 6
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'ORD-\\\\d{5}'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-48213'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 6
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'ORD-\\\\d{5}'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-48213'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 6
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'ORD-\\\\d{5}'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-48213'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 6
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'ORD-\\\\d{5}'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-48213'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-48213'"
+       ],
+       "ref": 6
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'ORD-\\\\d{5}'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "kind": "return",
+   "value": "{'order_id': 'ORD-48213', 'status': 'shipped', 'date': '202…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-48213'}"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': '48213'}"
+       ],
+       "ref": 8
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\n"
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': '48213'}"
+       ],
+       "ref": 8
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': '48213'}"
+       ],
+       "ref": 8
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': '48213'}"
+       ],
+       "ref": 8
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': '48213'}"
+       ],
+       "ref": 8
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': '48213'}"
+       ],
+       "ref": 8
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': '48213'}"
+       ],
+       "ref": 8
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': '48213'}"
+       ],
+       "ref": 8
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': '48213'}"
+       ],
+       "ref": 8
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      },
+      "args": {
+       "r": "{'order_id': '48213'}",
+       "t": "dict",
+       "items": [
+        "'order_id': '48213'"
+       ],
+       "ref": 9
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': '48213'}"
+       ],
+       "ref": 8
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': '48213'}"
+       ],
+       "ref": 8
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      },
+      "args": {
+       "r": "{'order_id': '48213'}",
+       "t": "dict",
+       "items": [
+        "'order_id': '48213'"
+       ],
+       "ref": 9
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': '48213'}"
+       ],
+       "ref": 8
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': '48213'}"
+       ],
+       "ref": 8
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      },
+      "args": {
+       "r": "{'order_id': '48213'}",
+       "t": "dict",
+       "items": [
+        "'order_id': '48213'"
+       ],
+       "ref": 9
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'ORD-\\\\d{5}'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': '48213'}"
+       ],
+       "ref": 8
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': '48213'}"
+       ],
+       "ref": 8
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      },
+      "args": {
+       "r": "{'order_id': '48213'}",
+       "t": "dict",
+       "items": [
+        "'order_id': '48213'"
+       ],
+       "ref": 9
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'ORD-\\\\d{5}'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': '48213'}"
+       ],
+       "ref": 8
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': '48213'}"
+       ],
+       "ref": 8
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      },
+      "args": {
+       "r": "{'order_id': '48213'}",
+       "t": "dict",
+       "items": [
+        "'order_id': '48213'"
+       ],
+       "ref": 9
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'ORD-\\\\d{5}'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\n"
+  },
+  {
+   "line": 10,
+   "kind": "return",
+   "value": "{'error': 'order_id has the wrong form'}",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': '48213'}"
+       ],
+       "ref": 8
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\n"
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-99999'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-99999'"
+       ],
+       "ref": 12
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-99999'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-99999'"
+       ],
+       "ref": 12
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-99999'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-99999'"
+       ],
+       "ref": 12
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'ORD-\\\\d{5}'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-99999'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-99999'"
+       ],
+       "ref": 12
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'ORD-\\\\d{5}'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-99999'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-99999'"
+       ],
+       "ref": 12
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'ORD-\\\\d{5}'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-99999'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-99999'"
+       ],
+       "ref": 12
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'ORD-\\\\d{5}'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      },
+      "tool": {
+       "r": "{'function': <function get_order>, 'confirm': False, 'descr…",
+       "t": "dict",
+       "items": [
+        "'function': <function get_order>",
+        "'confirm': False",
+        "'description': \"Look up an order's status by its number.\"",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 5
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-99999'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-99999'"
+       ],
+       "ref": 12
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'ORD-\\\\d{5}'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\n"
+  },
+  {
+   "line": 13,
+   "kind": "return",
+   "value": "{'error': 'no order ORD-99999'}",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+       "t": "dict",
+       "items": [
+        "'name': 'get_order'",
+        "'arguments': {'order_id': 'ORD-99999'}"
+       ],
+       "ref": 11
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\nget_order {\"error\": \"no order ORD-99999\"}\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\nget_order {\"error\": \"no order ORD-99999\"}\n"
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\nget_order {\"error\": \"no order ORD-99999\"}\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      },
+      "tool": {
+       "r": "{'function': <function cancel_order>, 'confirm': True, 'des…",
+       "t": "dict",
+       "items": [
+        "'function': <function cancel_order>",
+        "'confirm': True",
+        "'description': 'Cancel an order that has not shipped.'",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 15
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\nget_order {\"error\": \"no order ORD-99999\"}\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      },
+      "tool": {
+       "r": "{'function': <function cancel_order>, 'confirm': True, 'des…",
+       "t": "dict",
+       "items": [
+        "'function': <function cancel_order>",
+        "'confirm': True",
+        "'description': 'Cancel an order that has not shipped.'",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 15
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\nget_order {\"error\": \"no order ORD-99999\"}\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      },
+      "tool": {
+       "r": "{'function': <function cancel_order>, 'confirm': True, 'des…",
+       "t": "dict",
+       "items": [
+        "'function': <function cancel_order>",
+        "'confirm': True",
+        "'description': 'Cancel an order that has not shipped.'",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 15
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-23345'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-23345'"
+       ],
+       "ref": 16
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\nget_order {\"error\": \"no order ORD-99999\"}\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      },
+      "tool": {
+       "r": "{'function': <function cancel_order>, 'confirm': True, 'des…",
+       "t": "dict",
+       "items": [
+        "'function': <function cancel_order>",
+        "'confirm': True",
+        "'description': 'Cancel an order that has not shipped.'",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 15
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-23345'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-23345'"
+       ],
+       "ref": 16
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\nget_order {\"error\": \"no order ORD-99999\"}\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      },
+      "tool": {
+       "r": "{'function': <function cancel_order>, 'confirm': True, 'des…",
+       "t": "dict",
+       "items": [
+        "'function': <function cancel_order>",
+        "'confirm': True",
+        "'description': 'Cancel an order that has not shipped.'",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 15
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-23345'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-23345'"
+       ],
+       "ref": 16
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'ORD-\\\\d{5}'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\nget_order {\"error\": \"no order ORD-99999\"}\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      },
+      "tool": {
+       "r": "{'function': <function cancel_order>, 'confirm': True, 'des…",
+       "t": "dict",
+       "items": [
+        "'function': <function cancel_order>",
+        "'confirm': True",
+        "'description': 'Cancel an order that has not shipped.'",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 15
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-23345'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-23345'"
+       ],
+       "ref": 16
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'ORD-\\\\d{5}'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\nget_order {\"error\": \"no order ORD-99999\"}\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      },
+      "tool": {
+       "r": "{'function': <function cancel_order>, 'confirm': True, 'des…",
+       "t": "dict",
+       "items": [
+        "'function': <function cancel_order>",
+        "'confirm': True",
+        "'description': 'Cancel an order that has not shipped.'",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 15
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-23345'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-23345'"
+       ],
+       "ref": 16
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'ORD-\\\\d{5}'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\nget_order {\"error\": \"no order ORD-99999\"}\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      },
+      "tool": {
+       "r": "{'function': <function cancel_order>, 'confirm': True, 'des…",
+       "t": "dict",
+       "items": [
+        "'function': <function cancel_order>",
+        "'confirm': True",
+        "'description': 'Cancel an order that has not shipped.'",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 15
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-23345'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-23345'"
+       ],
+       "ref": 16
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'ORD-\\\\d{5}'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\nget_order {\"error\": \"no order ORD-99999\"}\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      },
+      "tool": {
+       "r": "{'function': <function cancel_order>, 'confirm': True, 'des…",
+       "t": "dict",
+       "items": [
+        "'function': <function cancel_order>",
+        "'confirm': True",
+        "'description': 'Cancel an order that has not shipped.'",
+        "'parameters': {'order_id': 'ORD-\\\\d{5}'}"
+       ],
+       "ref": 15
+      },
+      "args": {
+       "r": "{'order_id': 'ORD-23345'}",
+       "t": "dict",
+       "items": [
+        "'order_id': 'ORD-23345'"
+       ],
+       "ref": 16
+      },
+      "name": {
+       "r": "'order_id'",
+       "t": "str"
+      },
+      "pattern": {
+       "r": "'ORD-\\\\d{5}'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\nget_order {\"error\": \"no order ORD-99999\"}\n"
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "{'pending': \"needs the customer's confirmation\"}",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+       "t": "dict",
+       "items": [
+        "'name': 'cancel_order'",
+        "'arguments': {'order_id': 'ORD-23345'}"
+       ],
+       "ref": 14
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\nget_order {\"error\": \"no order ORD-99999\"}\ncancel_order {\"pending\": \"needs the customer's confirmation\"}\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'delete_account', 'arguments': {}}",
+       "t": "dict",
+       "items": [
+        "'name': 'delete_account'",
+        "'arguments': {}"
+       ],
+       "ref": 18
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\nget_order {\"error\": \"no order ORD-99999\"}\ncancel_order {\"pending\": \"needs the customer's confirmation\"}\n"
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'delete_account', 'arguments': {}}",
+       "t": "dict",
+       "items": [
+        "'name': 'delete_account'",
+        "'arguments': {}"
+       ],
+       "ref": 18
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'delete_account', 'arguments': {}}",
+       "t": "dict",
+       "items": [
+        "'name': 'delete_account'",
+        "'arguments': {}"
+       ],
+       "ref": 18
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\nget_order {\"error\": \"no order ORD-99999\"}\ncancel_order {\"pending\": \"needs the customer's confirmation\"}\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'delete_account', 'arguments': {}}",
+       "t": "dict",
+       "items": [
+        "'name': 'delete_account'",
+        "'arguments': {}"
+       ],
+       "ref": 18
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'delete_account', 'arguments': {}}",
+       "t": "dict",
+       "items": [
+        "'name': 'delete_account'",
+        "'arguments': {}"
+       ],
+       "ref": 18
+      },
+      "tool": {
+       "r": "None",
+       "t": "NoneType"
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\nget_order {\"error\": \"no order ORD-99999\"}\ncancel_order {\"pending\": \"needs the customer's confirmation\"}\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'delete_account', 'arguments': {}}",
+       "t": "dict",
+       "items": [
+        "'name': 'delete_account'",
+        "'arguments': {}"
+       ],
+       "ref": 18
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'delete_account', 'arguments': {}}",
+       "t": "dict",
+       "items": [
+        "'name': 'delete_account'",
+        "'arguments': {}"
+       ],
+       "ref": 18
+      },
+      "tool": {
+       "r": "None",
+       "t": "NoneType"
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\nget_order {\"error\": \"no order ORD-99999\"}\ncancel_order {\"pending\": \"needs the customer's confirmation\"}\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'delete_account', 'arguments': {}}",
+       "t": "dict",
+       "items": [
+        "'name': 'delete_account'",
+        "'arguments': {}"
+       ],
+       "ref": 18
+      }
+     }
+    },
+    {
+     "func": "run_tool",
+     "vars": {
+      "call": {
+       "r": "{'name': 'delete_account', 'arguments': {}}",
+       "t": "dict",
+       "items": [
+        "'name': 'delete_account'",
+        "'arguments': {}"
+       ],
+       "ref": 18
+      },
+      "tool": {
+       "r": "None",
+       "t": "NoneType"
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\nget_order {\"error\": \"no order ORD-99999\"}\ncancel_order {\"pending\": \"needs the customer's confirmation\"}\n"
+  },
+  {
+   "line": 4,
+   "kind": "return",
+   "value": "{'error': 'unknown tool delete_account'}",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'delete_account', 'arguments': {}}",
+       "t": "dict",
+       "items": [
+        "'name': 'delete_account'",
+        "'arguments': {}"
+       ],
+       "ref": 18
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\nget_order {\"error\": \"no order ORD-99999\"}\ncancel_order {\"pending\": \"needs the customer's confirmation\"}\ndelete_account {\"error\": \"unknown tool delete_account\"}\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "ORDERS": {
+       "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+       "t": "dict",
+       "items": [
+        "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+        "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+       ],
+       "ref": 1
+      },
+      "get_order": {
+       "r": "get_order",
+       "t": "function"
+      },
+      "cancel_order": {
+       "r": "cancel_order",
+       "t": "function"
+      },
+      "TOOLS": {
+       "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+       "t": "dict",
+       "items": [
+        "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+        "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+       ],
+       "ref": 2
+      },
+      "run_tool": {
+       "r": "run_tool",
+       "t": "function"
+      },
+      "CALLS": {
+       "r": "[{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213…",
+       "t": "list",
+       "items": [
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-48213'…",
+        "{'name': 'get_order', 'arguments': {'order_id': '48213'}}",
+        "{'name': 'get_order', 'arguments': {'order_id': 'ORD-99999'…",
+        "{'name': 'cancel_order', 'arguments': {'order_id': 'ORD-233…",
+        "{'name': 'delete_account', 'arguments': {}}"
+       ],
+       "ref": 3
+      },
+      "call": {
+       "r": "{'name': 'delete_account', 'arguments': {}}",
+       "t": "dict",
+       "items": [
+        "'name': 'delete_account'",
+        "'arguments': {}"
+       ],
+       "ref": 18
+      }
+     }
+    }
+   ],
+   "out": "get_order {\"order_id\": \"ORD-48213\", \"status\": \"shipped\", \"date\": \"2026-10-09\"}\nget_order {\"error\": \"order_id has the wrong form\"}\nget_order {\"error\": \"no order ORD-99999\"}\ncancel_order {\"pending\": \"needs the customer's confirmation\"}\ndelete_account {\"error\": \"unknown tool delete_account\"}\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "ORDERS": {
+     "r": "{'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', '…",
+     "t": "dict",
+     "items": [
+      "'ORD-48213': {'status': 'shipped', 'date': '2026-10-09', 'items': [['Tra…",
+      "'ORD-23345': {'status': 'processing', 'date': '2026-10-13', 'items': [['…"
+     ],
+     "ref": 1
+    },
+    "get_order": {
+     "r": "get_order",
+     "t": "function"
+    },
+    "cancel_order": {
+     "r": "cancel_order",
+     "t": "function"
+    },
+    "TOOLS": {
+     "r": "{'get_order': {'function': <function get_order>, 'confirm':…",
+     "t": "dict",
+     "items": [
+      "'get_order': {'function': <function get_order>, 'confirm': False, 'descr…",
+      "'cancel_order': {'function': <function cancel_order>, 'confirm': True, 'des…"
+     ],
+     "ref": 2
+    }
+   }
+  }
+ ]
+}

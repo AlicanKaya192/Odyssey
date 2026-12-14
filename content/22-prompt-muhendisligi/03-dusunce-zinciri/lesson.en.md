@@ -65,6 +65,10 @@ for reply in REPLIES:
     print(final_answer(reply))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: son-cevap -->
+
 ```text
 193.41
 182.16
