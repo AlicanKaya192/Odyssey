@@ -31,6 +31,10 @@ result = stats.chisquare(observed)
 print(round(result.statistic, 2), round(result.pvalue, 4))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ki-kare -->
+
 ```text
 [182, 174, 195, 172, 217, 216, 244]
 21.45

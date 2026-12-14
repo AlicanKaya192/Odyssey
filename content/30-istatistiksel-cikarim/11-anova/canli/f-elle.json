@@ -1,0 +1,1437 @@
+{
+ "paths": [
+  "30-istatistiksel-cikarim/11-anova/exercises/layout-anova"
+ ],
+ "code": [
+  "from scipy import stats",
+  "from ab_data import make_layout_test",
+  "",
+  "test = make_layout_test()",
+  "groups = [g[\"minutes\"].to_numpy() for _, g in test.groupby(\"layout\")]",
+  "values = test[\"minutes\"].to_numpy()",
+  "grand = values.mean()",
+  "between = sum(len(g) * (g.mean() - grand) ** 2 for g in groups)",
+  "within = sum(((g - g.mean()) ** 2).sum() for g in groups)",
+  "k, n = len(groups), len(values)",
+  "f = (between / (k - 1)) / (within / (n - k))",
+  "print(round(between, 1), round(within, 1), round(f, 3))",
+  "print(f\"{stats.f.sf(f, k - 1, n - k):.1e}\")",
+  "result = stats.f_oneway(*groups)",
+  "print(round(result.statistic, 3), f\"{result.pvalue:.1e}\")"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`scipy` kütüphanesinden `stats` bölümü içe aktarılır.",
+    "en": "The `stats` part of the `scipy` library is imported."
+   },
+   "why": {
+    "tr": "F dağılımı ve ANOVA işlevi bu bölümde.",
+    "en": "The F distribution and the ANOVA function live in this part."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`ab_data` dosyasından `make_layout_test` işlevi içe aktarılır.",
+    "en": "The `make_layout_test` function is imported from the `ab_data` file."
+   },
+   "why": {
+    "tr": "Bu işlev, sayfanın dört farklı düzenini deneyen uydurma bir testin verisini üretir.",
+    "en": "This function builds the data of a made-up test of four different page layouts."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`test` kurulur: 600 satır, 2 sütun. Her satır bir kullanıcı: gördüğü düzen (`layout`) ve oturum süresi (`minutes`).",
+    "en": "`test` is created: 600 rows and 2 columns. Each row is one user: the layout they saw (`layout`) and their session time (`minutes`)."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`groups` kurulur: düzen başına bir dizi tutan bir liste. Her dizi, o düzeni gören kullanıcıların oturum sürelerini içerir.",
+    "en": "`groups` is created: a list with one array per layout. Each array holds the session times of the users who saw that layout."
+   },
+   "why": {
+    "tr": "`test.groupby(\"layout\")` kullanıcıları düzene göre ayırır. Sonraki hesaplar her grubu ayrı ele alacak.",
+    "en": "`test.groupby(\"layout\")` splits the users by layout. The next calculations treat each group separately."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`values` kurulur: 600 kullanıcının hepsinin oturum süresi tek bir dizide.",
+    "en": "`values` is created: the session times of all 600 users in one array."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`grand` genel ortalama olur: yaklaşık 8.34 dakika.",
+    "en": "`grand` becomes the overall mean: about 8.34 minutes."
+   },
+   "why": {
+    "tr": "Genel ortalama, grupları ayırmadan herkesin ortalamasıdır. Grup ortalamalarının ne kadar uzaklaştığını bununla ölçeceğiz.",
+    "en": "The overall mean is everyone's average without splitting into groups. We will measure how far the group means move away from it."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`between` gruplar arası kareler toplamı olur: yaklaşık 208.2.",
+    "en": "`between` becomes the between-groups sum of squares: about 208.2."
+   },
+   "why": {
+    "tr": "Her grubun ortalamasının genel ortalamadan uzaklığı kare alınır, grup büyüklüğüyle çarpılır ve toplanır. Düzenler gerçekten farklıysa bu sayı büyür.",
+    "en": "Each group mean's distance from the overall mean is squared, multiplied by the group size and summed. If the layouts really differ, this number grows."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`within` grup içi kareler toplamı olur: yaklaşık 5378.4.",
+    "en": "`within` becomes the within-groups sum of squares: about 5378.4."
+   },
+   "why": {
+    "tr": "Her kullanıcının kendi grubunun ortalamasından uzaklığı kare alınıp toplanır. Bu, kullanıcıların birbirinden doğal farkını, yani şansı ölçer.",
+    "en": "Each user's distance from their own group's mean is squared and summed. It measures the natural differences between users, that is, chance."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`k` 4, `n` 600 olur: grup sayısı ve toplam kullanıcı sayısı.",
+    "en": "`k` becomes 4 and `n` becomes 600: the number of groups and the total number of users."
+   },
+   "why": {
+    "tr": "`len(groups)` listede kaç dizi olduğunu, yani kaç düzen denendiğini sayar.",
+    "en": "`len(groups)` counts how many arrays the list holds, that is, how many layouts were tried."
+   },
+   "ask": {
+    "type": "value",
+    "var": "k",
+    "choices": [
+     "4",
+     "3",
+     "600"
+    ],
+    "q": {
+     "tr": "`k` kaç olur? (`k, n = len(groups), len(values)`; dört düzen denendi.)",
+     "en": "What is `k`? (`k, n = len(groups), len(values)`; four layouts were tried.)"
+    },
+    "explain": {
+     "tr": "`k` grup sayısıdır: 4. 3, serbestlik derecesidir (k - 1). 600 ise kullanıcı sayısı, yani `n`.",
+     "en": "`k` is the number of groups: 4. 3 is the degrees of freedom (k - 1). 600 is the number of users, that is `n`."
+    }
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`f` yaklaşık 7.692 olur: gruplar arası oynamanın grup içi oynamaya oranı.",
+    "en": "`f` becomes about 7.692: the ratio of the between-groups wobble to the within-groups wobble."
+   },
+   "why": {
+    "tr": "Pay ve payda, kareler toplamının serbestlik derecesine bölünmüş hâlidir (ortalama kare). Gruplar gerçekten aynı olsaydı iki oynama birbirine yakın olur, F 1'e yakın çıkardı; 7.7 ise gruplar arası oynama çok büyük demek.",
+    "en": "The numerator and denominator are the sums of squares divided by their degrees of freedom (mean squares). If the groups were really the same, the two wobbles would be close and F would be near 1; 7.7 means the between-groups wobble is much larger."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Gruplar arası 208.2, grup içi 5378.4, F değeri 7.692 yazılır.",
+    "en": "The between-groups sum, 208.2, the within-groups sum, 5378.4, and the F value, 7.692, are printed."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "F dağılımından p değeri hesaplanıp yazılır: 4.8e-05.",
+    "en": "The p-value is worked out from the F distribution and printed: 4.8e-05."
+   },
+   "why": {
+    "tr": "`e-05`, ondalık virgülü 5 basamak sola kaydır demek: 0.000048. Düzenlerin ortalaması gerçekten aynı olsaydı F'nin 7.7 çıkması neredeyse imkânsız.",
+    "en": "`e-05` means move the decimal point 5 places to the left: 0.000048. If the layouts really had the same mean, an F of 7.7 would almost never happen."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "4.8e-05",
+     "0.31",
+     "0.95"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar? (F = 7.692 büyük bir değer.)",
+     "en": "What does it show? (F = 7.692 is a large value.)"
+    },
+    "explain": {
+     "tr": "F büyükse gruplar arası fark şansla açıklanamaz; p küçük çıkar.",
+     "en": "A large F means the difference between groups cannot be explained by chance, so the p-value is small."
+    }
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`stats.f_oneway` aynı testi tek satırda yapar. `*groups`, listedeki dizileri tek tek işleve verir.",
+    "en": "`stats.f_oneway` runs the same test in one line. `*groups` hands the arrays in the list to the function one by one."
+   },
+   "why": {
+    "tr": "Elle yazdığımız hesap, işlevin yaptığının açılmış hâli.",
+    "en": "The calculation we wrote by hand is the unrolled version of what the function does."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "F değeri 7.692, p değeri 4.8e-05 yazılır.",
+    "en": "The F value, 7.692, and the p-value, 4.8e-05, are printed."
+   },
+   "why": {
+    "tr": "Elle hesapla işlev aynı sonucu verdi. p çok küçük: düzenlerin hepsi aynı değil. ANOVA hangilerinin farklı olduğunu söylemez; bunun için ayrı bir test gerekir.",
+    "en": "The hand calculation and the function gave the same result. The p-value is very small: the layouts are not all the same. ANOVA does not say which ones differ; that needs a separate test."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_layout_test": {
+       "r": "make_layout_test",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_layout_test": {
+       "r": "make_layout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 600×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "layout",
+         "minutes"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "6.28"
+         ],
+         [
+          "'A'",
+          "8.06"
+         ],
+         [
+          "'A'",
+          "7.66"
+         ],
+         [
+          "'A'",
+          "6.87"
+         ],
+         [
+          "'A'",
+          "12.31"
+         ],
+         [
+          "'A'",
+          "10.53"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_layout_test": {
+       "r": "make_layout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 600×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "layout",
+         "minutes"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "6.28"
+         ],
+         [
+          "'A'",
+          "8.06"
+         ],
+         [
+          "'A'",
+          "7.66"
+         ],
+         [
+          "'A'",
+          "6.87"
+         ],
+         [
+          "'A'",
+          "12.31"
+         ],
+         [
+          "'A'",
+          "10.53"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "groups": {
+       "r": "[array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, …",
+       "t": "list",
+       "items": [
+        "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+        "array([ 8.38, 8.97, 14.27, 8.61, 8.94, 11.68, 7.66, 7.24, 1…",
+        "array([11.11, 9.02, 6.26, 13.4 , 8.94, 3.69, 7.95, 6.04, 11…",
+        "array([ 7.6 , 12.11, 5.42, 5.4 , 15.85, 13.2 , 3.91, 7.08, …"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_layout_test": {
+       "r": "make_layout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 600×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "layout",
+         "minutes"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "6.28"
+         ],
+         [
+          "'A'",
+          "8.06"
+         ],
+         [
+          "'A'",
+          "7.66"
+         ],
+         [
+          "'A'",
+          "6.87"
+         ],
+         [
+          "'A'",
+          "12.31"
+         ],
+         [
+          "'A'",
+          "10.53"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "groups": {
+       "r": "[array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, …",
+       "t": "list",
+       "items": [
+        "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+        "array([ 8.38, 8.97, 14.27, 8.61, 8.94, 11.68, 7.66, 7.24, 1…",
+        "array([11.11, 9.02, 6.26, 13.4 , 8.94, 3.69, 7.95, 6.04, 11…",
+        "array([ 7.6 , 12.11, 5.42, 5.4 , 15.85, 13.2 , 3.91, 7.08, …"
+       ],
+       "ref": 1
+      },
+      "values": {
+       "r": "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+       "t": "ndarray",
+       "items": [
+        "6.28",
+        "8.06",
+        "7.66",
+        "6.87",
+        "12.31",
+        "10.53",
+        "9.54",
+        "9.95",
+        "4.68",
+        "10.81",
+        "6.1",
+        "7.38",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_layout_test": {
+       "r": "make_layout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 600×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "layout",
+         "minutes"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "6.28"
+         ],
+         [
+          "'A'",
+          "8.06"
+         ],
+         [
+          "'A'",
+          "7.66"
+         ],
+         [
+          "'A'",
+          "6.87"
+         ],
+         [
+          "'A'",
+          "12.31"
+         ],
+         [
+          "'A'",
+          "10.53"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "groups": {
+       "r": "[array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, …",
+       "t": "list",
+       "items": [
+        "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+        "array([ 8.38, 8.97, 14.27, 8.61, 8.94, 11.68, 7.66, 7.24, 1…",
+        "array([11.11, 9.02, 6.26, 13.4 , 8.94, 3.69, 7.95, 6.04, 11…",
+        "array([ 7.6 , 12.11, 5.42, 5.4 , 15.85, 13.2 , 3.91, 7.08, …"
+       ],
+       "ref": 1
+      },
+      "values": {
+       "r": "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+       "t": "ndarray",
+       "items": [
+        "6.28",
+        "8.06",
+        "7.66",
+        "6.87",
+        "12.31",
+        "10.53",
+        "9.54",
+        "9.95",
+        "4.68",
+        "10.81",
+        "6.1",
+        "7.38",
+        "…"
+       ]
+      },
+      "grand": {
+       "r": "8.335766666666666",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_layout_test": {
+       "r": "make_layout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 600×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "layout",
+         "minutes"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "6.28"
+         ],
+         [
+          "'A'",
+          "8.06"
+         ],
+         [
+          "'A'",
+          "7.66"
+         ],
+         [
+          "'A'",
+          "6.87"
+         ],
+         [
+          "'A'",
+          "12.31"
+         ],
+         [
+          "'A'",
+          "10.53"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "groups": {
+       "r": "[array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, …",
+       "t": "list",
+       "items": [
+        "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+        "array([ 8.38, 8.97, 14.27, 8.61, 8.94, 11.68, 7.66, 7.24, 1…",
+        "array([11.11, 9.02, 6.26, 13.4 , 8.94, 3.69, 7.95, 6.04, 11…",
+        "array([ 7.6 , 12.11, 5.42, 5.4 , 15.85, 13.2 , 3.91, 7.08, …"
+       ],
+       "ref": 1
+      },
+      "values": {
+       "r": "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+       "t": "ndarray",
+       "items": [
+        "6.28",
+        "8.06",
+        "7.66",
+        "6.87",
+        "12.31",
+        "10.53",
+        "9.54",
+        "9.95",
+        "4.68",
+        "10.81",
+        "6.1",
+        "7.38",
+        "…"
+       ]
+      },
+      "grand": {
+       "r": "8.335766666666666",
+       "t": "float64"
+      },
+      "between": {
+       "r": "208.229842",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_layout_test": {
+       "r": "make_layout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 600×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "layout",
+         "minutes"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "6.28"
+         ],
+         [
+          "'A'",
+          "8.06"
+         ],
+         [
+          "'A'",
+          "7.66"
+         ],
+         [
+          "'A'",
+          "6.87"
+         ],
+         [
+          "'A'",
+          "12.31"
+         ],
+         [
+          "'A'",
+          "10.53"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "groups": {
+       "r": "[array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, …",
+       "t": "list",
+       "items": [
+        "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+        "array([ 8.38, 8.97, 14.27, 8.61, 8.94, 11.68, 7.66, 7.24, 1…",
+        "array([11.11, 9.02, 6.26, 13.4 , 8.94, 3.69, 7.95, 6.04, 11…",
+        "array([ 7.6 , 12.11, 5.42, 5.4 , 15.85, 13.2 , 3.91, 7.08, …"
+       ],
+       "ref": 1
+      },
+      "values": {
+       "r": "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+       "t": "ndarray",
+       "items": [
+        "6.28",
+        "8.06",
+        "7.66",
+        "6.87",
+        "12.31",
+        "10.53",
+        "9.54",
+        "9.95",
+        "4.68",
+        "10.81",
+        "6.1",
+        "7.38",
+        "…"
+       ]
+      },
+      "grand": {
+       "r": "8.335766666666666",
+       "t": "float64"
+      },
+      "between": {
+       "r": "208.229842",
+       "t": "float64"
+      },
+      "within": {
+       "r": "5378.391405333334",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_layout_test": {
+       "r": "make_layout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 600×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "layout",
+         "minutes"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "6.28"
+         ],
+         [
+          "'A'",
+          "8.06"
+         ],
+         [
+          "'A'",
+          "7.66"
+         ],
+         [
+          "'A'",
+          "6.87"
+         ],
+         [
+          "'A'",
+          "12.31"
+         ],
+         [
+          "'A'",
+          "10.53"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "groups": {
+       "r": "[array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, …",
+       "t": "list",
+       "items": [
+        "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+        "array([ 8.38, 8.97, 14.27, 8.61, 8.94, 11.68, 7.66, 7.24, 1…",
+        "array([11.11, 9.02, 6.26, 13.4 , 8.94, 3.69, 7.95, 6.04, 11…",
+        "array([ 7.6 , 12.11, 5.42, 5.4 , 15.85, 13.2 , 3.91, 7.08, …"
+       ],
+       "ref": 1
+      },
+      "values": {
+       "r": "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+       "t": "ndarray",
+       "items": [
+        "6.28",
+        "8.06",
+        "7.66",
+        "6.87",
+        "12.31",
+        "10.53",
+        "9.54",
+        "9.95",
+        "4.68",
+        "10.81",
+        "6.1",
+        "7.38",
+        "…"
+       ]
+      },
+      "grand": {
+       "r": "8.335766666666666",
+       "t": "float64"
+      },
+      "between": {
+       "r": "208.229842",
+       "t": "float64"
+      },
+      "within": {
+       "r": "5378.391405333334",
+       "t": "float64"
+      },
+      "k": {
+       "r": "4",
+       "t": "int"
+      },
+      "n": {
+       "r": "600",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_layout_test": {
+       "r": "make_layout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 600×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "layout",
+         "minutes"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "6.28"
+         ],
+         [
+          "'A'",
+          "8.06"
+         ],
+         [
+          "'A'",
+          "7.66"
+         ],
+         [
+          "'A'",
+          "6.87"
+         ],
+         [
+          "'A'",
+          "12.31"
+         ],
+         [
+          "'A'",
+          "10.53"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "groups": {
+       "r": "[array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, …",
+       "t": "list",
+       "items": [
+        "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+        "array([ 8.38, 8.97, 14.27, 8.61, 8.94, 11.68, 7.66, 7.24, 1…",
+        "array([11.11, 9.02, 6.26, 13.4 , 8.94, 3.69, 7.95, 6.04, 11…",
+        "array([ 7.6 , 12.11, 5.42, 5.4 , 15.85, 13.2 , 3.91, 7.08, …"
+       ],
+       "ref": 1
+      },
+      "values": {
+       "r": "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+       "t": "ndarray",
+       "items": [
+        "6.28",
+        "8.06",
+        "7.66",
+        "6.87",
+        "12.31",
+        "10.53",
+        "9.54",
+        "9.95",
+        "4.68",
+        "10.81",
+        "6.1",
+        "7.38",
+        "…"
+       ]
+      },
+      "grand": {
+       "r": "8.335766666666666",
+       "t": "float64"
+      },
+      "between": {
+       "r": "208.229842",
+       "t": "float64"
+      },
+      "within": {
+       "r": "5378.391405333334",
+       "t": "float64"
+      },
+      "k": {
+       "r": "4",
+       "t": "int"
+      },
+      "n": {
+       "r": "600",
+       "t": "int"
+      },
+      "f": {
+       "r": "7.691580157153476",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_layout_test": {
+       "r": "make_layout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 600×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "layout",
+         "minutes"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "6.28"
+         ],
+         [
+          "'A'",
+          "8.06"
+         ],
+         [
+          "'A'",
+          "7.66"
+         ],
+         [
+          "'A'",
+          "6.87"
+         ],
+         [
+          "'A'",
+          "12.31"
+         ],
+         [
+          "'A'",
+          "10.53"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "groups": {
+       "r": "[array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, …",
+       "t": "list",
+       "items": [
+        "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+        "array([ 8.38, 8.97, 14.27, 8.61, 8.94, 11.68, 7.66, 7.24, 1…",
+        "array([11.11, 9.02, 6.26, 13.4 , 8.94, 3.69, 7.95, 6.04, 11…",
+        "array([ 7.6 , 12.11, 5.42, 5.4 , 15.85, 13.2 , 3.91, 7.08, …"
+       ],
+       "ref": 1
+      },
+      "values": {
+       "r": "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+       "t": "ndarray",
+       "items": [
+        "6.28",
+        "8.06",
+        "7.66",
+        "6.87",
+        "12.31",
+        "10.53",
+        "9.54",
+        "9.95",
+        "4.68",
+        "10.81",
+        "6.1",
+        "7.38",
+        "…"
+       ]
+      },
+      "grand": {
+       "r": "8.335766666666666",
+       "t": "float64"
+      },
+      "between": {
+       "r": "208.229842",
+       "t": "float64"
+      },
+      "within": {
+       "r": "5378.391405333334",
+       "t": "float64"
+      },
+      "k": {
+       "r": "4",
+       "t": "int"
+      },
+      "n": {
+       "r": "600",
+       "t": "int"
+      },
+      "f": {
+       "r": "7.691580157153476",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "208.2 5378.4 7.692\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_layout_test": {
+       "r": "make_layout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 600×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "layout",
+         "minutes"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "6.28"
+         ],
+         [
+          "'A'",
+          "8.06"
+         ],
+         [
+          "'A'",
+          "7.66"
+         ],
+         [
+          "'A'",
+          "6.87"
+         ],
+         [
+          "'A'",
+          "12.31"
+         ],
+         [
+          "'A'",
+          "10.53"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "groups": {
+       "r": "[array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, …",
+       "t": "list",
+       "items": [
+        "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+        "array([ 8.38, 8.97, 14.27, 8.61, 8.94, 11.68, 7.66, 7.24, 1…",
+        "array([11.11, 9.02, 6.26, 13.4 , 8.94, 3.69, 7.95, 6.04, 11…",
+        "array([ 7.6 , 12.11, 5.42, 5.4 , 15.85, 13.2 , 3.91, 7.08, …"
+       ],
+       "ref": 1
+      },
+      "values": {
+       "r": "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+       "t": "ndarray",
+       "items": [
+        "6.28",
+        "8.06",
+        "7.66",
+        "6.87",
+        "12.31",
+        "10.53",
+        "9.54",
+        "9.95",
+        "4.68",
+        "10.81",
+        "6.1",
+        "7.38",
+        "…"
+       ]
+      },
+      "grand": {
+       "r": "8.335766666666666",
+       "t": "float64"
+      },
+      "between": {
+       "r": "208.229842",
+       "t": "float64"
+      },
+      "within": {
+       "r": "5378.391405333334",
+       "t": "float64"
+      },
+      "k": {
+       "r": "4",
+       "t": "int"
+      },
+      "n": {
+       "r": "600",
+       "t": "int"
+      },
+      "f": {
+       "r": "7.691580157153476",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "208.2 5378.4 7.692\n4.8e-05\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_layout_test": {
+       "r": "make_layout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 600×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "layout",
+         "minutes"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "6.28"
+         ],
+         [
+          "'A'",
+          "8.06"
+         ],
+         [
+          "'A'",
+          "7.66"
+         ],
+         [
+          "'A'",
+          "6.87"
+         ],
+         [
+          "'A'",
+          "12.31"
+         ],
+         [
+          "'A'",
+          "10.53"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "groups": {
+       "r": "[array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, …",
+       "t": "list",
+       "items": [
+        "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+        "array([ 8.38, 8.97, 14.27, 8.61, 8.94, 11.68, 7.66, 7.24, 1…",
+        "array([11.11, 9.02, 6.26, 13.4 , 8.94, 3.69, 7.95, 6.04, 11…",
+        "array([ 7.6 , 12.11, 5.42, 5.4 , 15.85, 13.2 , 3.91, 7.08, …"
+       ],
+       "ref": 1
+      },
+      "values": {
+       "r": "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+       "t": "ndarray",
+       "items": [
+        "6.28",
+        "8.06",
+        "7.66",
+        "6.87",
+        "12.31",
+        "10.53",
+        "9.54",
+        "9.95",
+        "4.68",
+        "10.81",
+        "6.1",
+        "7.38",
+        "…"
+       ]
+      },
+      "grand": {
+       "r": "8.335766666666666",
+       "t": "float64"
+      },
+      "between": {
+       "r": "208.229842",
+       "t": "float64"
+      },
+      "within": {
+       "r": "5378.391405333334",
+       "t": "float64"
+      },
+      "k": {
+       "r": "4",
+       "t": "int"
+      },
+      "n": {
+       "r": "600",
+       "t": "int"
+      },
+      "f": {
+       "r": "7.691580157153476",
+       "t": "float64"
+      },
+      "result": {
+       "r": "F_onewayResult(statistic=np.float64(7.691580157153476), pva…",
+       "t": "F_onewayResult",
+       "items": [
+        "7.691580157153476",
+        "4.7580070274737976e-05"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "208.2 5378.4 7.692\n4.8e-05\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_layout_test": {
+       "r": "make_layout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 600×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "layout",
+         "minutes"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "6.28"
+         ],
+         [
+          "'A'",
+          "8.06"
+         ],
+         [
+          "'A'",
+          "7.66"
+         ],
+         [
+          "'A'",
+          "6.87"
+         ],
+         [
+          "'A'",
+          "12.31"
+         ],
+         [
+          "'A'",
+          "10.53"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "groups": {
+       "r": "[array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, …",
+       "t": "list",
+       "items": [
+        "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+        "array([ 8.38, 8.97, 14.27, 8.61, 8.94, 11.68, 7.66, 7.24, 1…",
+        "array([11.11, 9.02, 6.26, 13.4 , 8.94, 3.69, 7.95, 6.04, 11…",
+        "array([ 7.6 , 12.11, 5.42, 5.4 , 15.85, 13.2 , 3.91, 7.08, …"
+       ],
+       "ref": 1
+      },
+      "values": {
+       "r": "array([ 6.28, 8.06, 7.66, 6.87, 12.31, 10.53, 9.54, 9.95, 4…",
+       "t": "ndarray",
+       "items": [
+        "6.28",
+        "8.06",
+        "7.66",
+        "6.87",
+        "12.31",
+        "10.53",
+        "9.54",
+        "9.95",
+        "4.68",
+        "10.81",
+        "6.1",
+        "7.38",
+        "…"
+       ]
+      },
+      "grand": {
+       "r": "8.335766666666666",
+       "t": "float64"
+      },
+      "between": {
+       "r": "208.229842",
+       "t": "float64"
+      },
+      "within": {
+       "r": "5378.391405333334",
+       "t": "float64"
+      },
+      "k": {
+       "r": "4",
+       "t": "int"
+      },
+      "n": {
+       "r": "600",
+       "t": "int"
+      },
+      "f": {
+       "r": "7.691580157153476",
+       "t": "float64"
+      },
+      "result": {
+       "r": "F_onewayResult(statistic=np.float64(7.691580157153476), pva…",
+       "t": "F_onewayResult",
+       "items": [
+        "7.691580157153476",
+        "4.7580070274737976e-05"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "208.2 5378.4 7.692\n4.8e-05\n7.692 4.8e-05\n"
+  }
+ ]
+}

@@ -1,0 +1,1000 @@
+{
+ "paths": [
+  "30-istatistiksel-cikarim/09-oran-testi/exercises/difference-interval"
+ ],
+ "code": [
+  "import numpy as np",
+  "from scipy import stats",
+  "from ab_data import make_checkout_test",
+  "",
+  "test = make_checkout_test()",
+  "groups = test.groupby(\"group\")[\"bought\"]",
+  "k, n = groups.sum(), groups.count()",
+  "pa, pb = k[\"A\"] / n[\"A\"], k[\"B\"] / n[\"B\"]",
+  "pool = k.sum() / n.sum()",
+  "se = np.sqrt(pool * (1 - pool) * (1 / n[\"A\"] + 1 / n[\"B\"]))",
+  "z = (pb - pa) / se",
+  "print(round(pool, 4), round(se, 5), round(z, 3))",
+  "print(round(2 * stats.norm.sf(abs(z)), 4))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`numpy` kütüphanesi `np` adıyla içe aktarılır.",
+    "en": "The `numpy` library is imported under the name `np`."
+   },
+   "why": {
+    "tr": "Karekök için `np.sqrt` işlevini kullanacağız.",
+    "en": "We will use the `np.sqrt` function for the square root."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`scipy` kütüphanesinden `stats` bölümü içe aktarılır.",
+    "en": "The `stats` part of the `scipy` library is imported."
+   },
+   "why": {
+    "tr": "p değerini normal dağılımdan hesaplamak için lazım.",
+    "en": "We need it to work out the p-value from the normal distribution."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`ab_data` dosyasından `make_checkout_test` işlevi içe aktarılır.",
+    "en": "The `make_checkout_test` function is imported from the `ab_data` file."
+   },
+   "why": {
+    "tr": "Bu işlev, ödeme düğmesinin iki sürümünü deneyen uydurma bir testin verisini üretir.",
+    "en": "This function builds the data of a made-up test of two versions of a checkout button."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`test` kurulur: 8000 satır, 2 sütun. Her satır bir kullanıcı: hangi gruba düştüğü (A ya da B) ve alışveriş yapıp yapmadığı (`bought`: 1 ya da 0).",
+    "en": "`test` is created: 8000 rows and 2 columns. Each row is one user: the group they were in (A or B) and whether they bought (`bought`: 1 or 0)."
+   },
+   "why": {
+    "tr": "A eski düğmeyi, B yeni düğmeyi gören gruptur.",
+    "en": "A is the group that saw the old button, B the group that saw the new one."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`groups` kurulur: tablo gruba göre bölünür ve her grubun `bought` sütunu ayrı tutulur. Henüz hesap yapılmadı.",
+    "en": "`groups` is created: the table is split by group and each group's `bought` column is kept apart. Nothing is calculated yet."
+   },
+   "why": {
+    "tr": "`groupby` tabloyu gruplara ayırır; sonraki satır her gruba ayrı hesap yapacak.",
+    "en": "`groupby` splits the table into groups; the next line will calculate for each group separately."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`k` her gruptaki alışveriş yapanların sayısını, `n` her gruptaki kullanıcı sayısını tutar; ikisinde de A ve B için birer değer var.",
+    "en": "`k` holds the number of buyers in each group and `n` the number of users in each group; both have one value for A and one for B."
+   },
+   "why": {
+    "tr": "`bought` 1 ya da 0 olduğu için toplamı alışveriş yapanların sayısıdır; `count` kullanıcı sayısını verir.",
+    "en": "Because `bought` is 1 or 0, its sum is the number of buyers; `count` gives the number of users."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`pa` 0.118, `pb` 0.14 olur: A ve B gruplarında alışveriş yapanların oranı.",
+    "en": "`pa` becomes 0.118 and `pb` becomes 0.14: the share of buyers in groups A and B."
+   },
+   "why": {
+    "tr": "Alışveriş yapanların sayısı bölü kullanıcı sayısı oranı verir. B'nin oranı biraz yüksek ama bu şans da olabilir; test tam olarak bunu soruyor.",
+    "en": "The number of buyers divided by the number of users gives the share. B's share is a bit higher, but that could be chance; the test asks exactly this."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`pool` 0.129 olur: iki grubun birleşik oranı.",
+    "en": "`pool` becomes 0.129: the combined share of the two groups."
+   },
+   "why": {
+    "tr": "Sıfır hipotezi (iki grubun gerçek oranı aynı) doğruysa iki grup tek bir havuz gibi düşünülebilir; ortak oran o havuzun oranıdır.",
+    "en": "If the null hypothesis (the real share is the same in both groups) is true, the two groups can be treated as one pool; the pooled share is that pool's share."
+   },
+   "ask": {
+    "type": "value",
+    "var": "pool",
+    "choices": [
+     "0.129",
+     "0.258",
+     "0.14"
+    ],
+    "q": {
+     "tr": "`pa` 0.118, `pb` 0.14 ve gruplar eşit büyüklükte. `pool` kaç olur?",
+     "en": "`pa` is 0.118, `pb` is 0.14 and the groups are the same size. What is `pool`?"
+    },
+    "explain": {
+     "tr": "Ortak oran, toplam alışveriş yapan sayısının toplam kullanıcıya bölünmesidir; iki oranın arasında kalır, eşit gruplarda tam ortasındadır. İki oranı toplamak (0.258) oran vermez.",
+     "en": "The pooled share is the total number of buyers divided by the total number of users; it lies between the two shares, exactly in the middle for equal groups. Adding the two shares (0.258) does not give a share."
+    }
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`se` yaklaşık 0.0075 olur: iki oran arasındaki farkın standart hatası.",
+    "en": "`se` becomes about 0.0075: the standard error of the difference between the two shares."
+   },
+   "why": {
+    "tr": "Standart hata, farkın şans yüzünden ne kadar oynadığını gösterir. Gruplar büyüdükçe (`1 / n` küçülür) standart hata da küçülür.",
+    "en": "The standard error shows how much the difference wobbles by chance. As the groups grow (`1 / n` gets smaller), the standard error shrinks too."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`z` yaklaşık 2.935 olur: oranlar arasındaki fark, standart hatanın o kadar katıdır.",
+    "en": "`z` becomes about 2.935: the difference between the shares is that many standard errors."
+   },
+   "why": {
+    "tr": "Fark (0.022) standart hatanın yaklaşık 2.9 katı. Şansın tek başına bu kadar büyük bir fark üretmesi zor.",
+    "en": "The difference (0.022) is about 2.9 standard errors. Chance alone would rarely produce a difference this big."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "Ortak oran 0.129, standart hata 0.0075, z değeri 2.935 yazılır.",
+    "en": "The pooled share, 0.129, the standard error, 0.0075, and the z value, 2.935, are printed."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "İki yönlü p değeri 0.0033 yazılır.",
+    "en": "The two-sided p-value, 0.0033, is printed."
+   },
+   "why": {
+    "tr": "`stats.norm.sf(abs(z))` yalnızca bir kuyruğun olasılığını verir. Hem \"B daha iyi\" hem \"A daha iyi\" yönüne baktığımız için 2 ile çarpılır. p küçük: oranlar gerçekten aynı olsaydı bu fark nadir görülürdü.",
+    "en": "`stats.norm.sf(abs(z))` gives the probability of one tail only. We look at both \"B is better\" and \"A is better\", so it is multiplied by 2. The p-value is small: if the shares were really the same, such a difference would be rare."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "0.0033",
+     "0.0017",
+     "0.9967"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar? (`z` yaklaşık 2.9.)",
+     "en": "What does it show? (`z` is about 2.9.)"
+    },
+    "explain": {
+     "tr": "`sf` bir kuyruğu verir (0.0017). İki yönlü p için 2 ile çarpılır: 0.0033. 0.9967 ise olasılığın tersidir, p değeri değil.",
+     "en": "`sf` gives one tail (0.0017). For a two-sided p-value it is multiplied by 2: 0.0033. 0.9967 is the complement, not the p-value."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_checkout_test": {
+       "r": "make_checkout_test",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_checkout_test": {
+       "r": "make_checkout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 8000×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "group",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "1"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_checkout_test": {
+       "r": "make_checkout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 8000×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "group",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "1"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "groups": {
+       "r": "<pandas.api.typing.SeriesGroupBy object>",
+       "t": "SeriesGroupBy"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_checkout_test": {
+       "r": "make_checkout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 8000×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "group",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "1"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "groups": {
+       "r": "<pandas.api.typing.SeriesGroupBy object>",
+       "t": "SeriesGroupBy"
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 472",
+        "B: 560"
+       ]
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 4000",
+        "B: 4000"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_checkout_test": {
+       "r": "make_checkout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 8000×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "group",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "1"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "groups": {
+       "r": "<pandas.api.typing.SeriesGroupBy object>",
+       "t": "SeriesGroupBy"
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 472",
+        "B: 560"
+       ]
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 4000",
+        "B: 4000"
+       ]
+      },
+      "pa": {
+       "r": "0.118",
+       "t": "float64"
+      },
+      "pb": {
+       "r": "0.14",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_checkout_test": {
+       "r": "make_checkout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 8000×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "group",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "1"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "groups": {
+       "r": "<pandas.api.typing.SeriesGroupBy object>",
+       "t": "SeriesGroupBy"
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 472",
+        "B: 560"
+       ]
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 4000",
+        "B: 4000"
+       ]
+      },
+      "pa": {
+       "r": "0.118",
+       "t": "float64"
+      },
+      "pb": {
+       "r": "0.14",
+       "t": "float64"
+      },
+      "pool": {
+       "r": "0.129",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_checkout_test": {
+       "r": "make_checkout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 8000×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "group",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "1"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "groups": {
+       "r": "<pandas.api.typing.SeriesGroupBy object>",
+       "t": "SeriesGroupBy"
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 472",
+        "B: 560"
+       ]
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 4000",
+        "B: 4000"
+       ]
+      },
+      "pa": {
+       "r": "0.118",
+       "t": "float64"
+      },
+      "pb": {
+       "r": "0.14",
+       "t": "float64"
+      },
+      "pool": {
+       "r": "0.129",
+       "t": "float64"
+      },
+      "se": {
+       "r": "0.007495298526409739",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_checkout_test": {
+       "r": "make_checkout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 8000×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "group",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "1"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "groups": {
+       "r": "<pandas.api.typing.SeriesGroupBy object>",
+       "t": "SeriesGroupBy"
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 472",
+        "B: 560"
+       ]
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 4000",
+        "B: 4000"
+       ]
+      },
+      "pa": {
+       "r": "0.118",
+       "t": "float64"
+      },
+      "pb": {
+       "r": "0.14",
+       "t": "float64"
+      },
+      "pool": {
+       "r": "0.129",
+       "t": "float64"
+      },
+      "se": {
+       "r": "0.007495298526409739",
+       "t": "float64"
+      },
+      "z": {
+       "r": "2.935173285291154",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_checkout_test": {
+       "r": "make_checkout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 8000×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "group",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "1"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "groups": {
+       "r": "<pandas.api.typing.SeriesGroupBy object>",
+       "t": "SeriesGroupBy"
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 472",
+        "B: 560"
+       ]
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 4000",
+        "B: 4000"
+       ]
+      },
+      "pa": {
+       "r": "0.118",
+       "t": "float64"
+      },
+      "pb": {
+       "r": "0.14",
+       "t": "float64"
+      },
+      "pool": {
+       "r": "0.129",
+       "t": "float64"
+      },
+      "se": {
+       "r": "0.007495298526409739",
+       "t": "float64"
+      },
+      "z": {
+       "r": "2.935173285291154",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "0.129 0.0075 2.935\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_checkout_test": {
+       "r": "make_checkout_test",
+       "t": "function"
+      },
+      "test": {
+       "r": "DataFrame 8000×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "group",
+         "bought"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "1"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "0"
+         ],
+         [
+          "'A'",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "groups": {
+       "r": "<pandas.api.typing.SeriesGroupBy object>",
+       "t": "SeriesGroupBy"
+      },
+      "k": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 472",
+        "B: 560"
+       ]
+      },
+      "n": {
+       "r": "Series (2)",
+       "t": "Series",
+       "items": [
+        "A: 4000",
+        "B: 4000"
+       ]
+      },
+      "pa": {
+       "r": "0.118",
+       "t": "float64"
+      },
+      "pb": {
+       "r": "0.14",
+       "t": "float64"
+      },
+      "pool": {
+       "r": "0.129",
+       "t": "float64"
+      },
+      "se": {
+       "r": "0.007495298526409739",
+       "t": "float64"
+      },
+      "z": {
+       "r": "2.935173285291154",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "0.129 0.0075 2.935\n0.0033\n"
+  }
+ ]
+}

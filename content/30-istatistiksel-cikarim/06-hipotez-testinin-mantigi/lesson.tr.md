@@ -72,6 +72,10 @@ far = np.abs(means - old.mean()) >= gap
 print(round(far.mean(), 4))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sapma -->
+
 ```text
 0.0797
 ```

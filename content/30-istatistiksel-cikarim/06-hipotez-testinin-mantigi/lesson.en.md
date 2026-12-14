@@ -72,6 +72,10 @@ far = np.abs(means - old.mean()) >= gap
 print(round(far.mean(), 4))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sapma -->
+
 ```text
 0.0797
 ```

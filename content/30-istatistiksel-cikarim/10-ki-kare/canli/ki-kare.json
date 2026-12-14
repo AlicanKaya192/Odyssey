@@ -1,0 +1,558 @@
+{
+ "paths": [
+  "30-istatistiksel-cikarim/10-ki-kare/exercises/device-test"
+ ],
+ "code": [
+  "import numpy as np",
+  "from scipy import stats",
+  "from ab_data import make_weekday_orders",
+  "",
+  "days = [\"Mon\", \"Tue\", \"Wed\", \"Thu\", \"Fri\", \"Sat\", \"Sun\"]",
+  "observed = make_weekday_orders().value_counts().reindex(days)",
+  "expected = np.full(7, observed.sum() / 7)",
+  "print(observed.tolist())",
+  "print(round(((observed - expected) ** 2 / expected).sum(), 2))",
+  "result = stats.chisquare(observed)",
+  "print(round(result.statistic, 2), round(result.pvalue, 4))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`numpy` kütüphanesi `np` adıyla içe aktarılır.",
+    "en": "The `numpy` library is imported under the name `np`."
+   },
+   "why": {
+    "tr": "Dizi kurmak ve dizilerle hesap yapmak için kullanacağız.",
+    "en": "We will use it to build arrays and calculate with them."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`scipy` kütüphanesinden `stats` bölümü içe aktarılır.",
+    "en": "The `stats` part of the `scipy` library is imported."
+   },
+   "why": {
+    "tr": "Ki-kare testi bu bölümde.",
+    "en": "The chi-square test lives in this part."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`ab_data` dosyasından `make_weekday_orders` işlevi içe aktarılır.",
+    "en": "The `make_weekday_orders` function is imported from the `ab_data` file."
+   },
+   "why": {
+    "tr": "Bu işlev, 1400 uydurma siparişin hangi gün verildiğini üretir.",
+    "en": "This function builds, for 1400 made-up orders, the weekday on which each was placed."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`days` kurulur: haftanın yedi gününün kısaltmaları, hafta sırasıyla (Mon Pazartesi, Sun Pazar).",
+    "en": "`days` is created: the abbreviations of the seven weekdays, in week order (Mon is Monday, Sun is Sunday)."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`observed` kurulur: her güne düşen sipariş sayısı, yedi değer.",
+    "en": "`observed` is created: the number of orders on each day, seven values."
+   },
+   "why": {
+    "tr": "Gözlenen sayı, gerçekte görülen sayıdır. Ki-kare testi bunu \"beklenen\" sayıyla karşılaştırır. `reindex(days)` günleri hafta sırasına dizer.",
+    "en": "The observed count is what was really seen. The chi-square test compares it with the \"expected\" count. `reindex(days)` puts the days in week order."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`expected` kurulur: yedi tane 200. Toplam sipariş 7'ye bölünür, her güne 200 düşer.",
+    "en": "`expected` is created: seven 200s. The total number of orders is divided by 7, giving 200 per day."
+   },
+   "why": {
+    "tr": "Sıfır hipotezi \"her gün eşit olası\" diyor. O doğruysa her güne eşit sayıda sipariş beklenir. `np.full(7, 200)` yedi tane 200'lük bir dizi yapar.",
+    "en": "The null hypothesis says \"every day is equally likely\". If it is true, each day should get the same number of orders. `np.full(7, 200)` makes an array of seven 200s."
+   },
+   "ask": {
+    "type": "value",
+    "var": "expected",
+    "choices": [
+     "array([200., 200., 200., 200., 200., 200., 200.])",
+     "array([1400., 1400., 1400., 1400., 1400., 1400., 1400.])",
+     "array([200.])"
+    ],
+    "q": {
+     "tr": "1400 sipariş 7 güne eşit bölünür. `expected` nasıl bir dizi olur?",
+     "en": "1400 orders are shared equally over 7 days. What does the array `expected` look like?"
+    },
+    "explain": {
+     "tr": "Her güne 1400 / 7 = 200 düşer ve yedi gün için yedi değer gerekir. 1400 toplamdır, günlük beklenen değil.",
+     "en": "Each day gets 1400 / 7 = 200, and seven days need seven values. 1400 is the total, not the daily expectation."
+    }
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Gözlenen sayılar yazılır: [182, 174, 195, 172, 217, 216, 244].",
+    "en": "The observed counts are printed: [182, 174, 195, 172, 217, 216, 244]."
+   },
+   "why": {
+    "tr": "Hafta sonu sayıları (216 ve 244) 200'ün belirgin üstünde; bazı hafta içi günleri altında.",
+    "en": "The weekend counts (216 and 244) are clearly above 200; some weekdays are below it."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Ki-kare istatistiği elle hesaplanıp yazılır: 21.45.",
+    "en": "The chi-square statistic is worked out by hand and printed: 21.45."
+   },
+   "why": {
+    "tr": "Her günün sapması (gözlenen eksi beklenen) kare alınır, beklenene bölünür ve hepsi toplanır. Kare, artı ve eksi sapmaların birbirini götürmesini önler. Fark büyüdükçe ki-kare büyür.",
+    "en": "Each day's deviation (observed minus expected) is squared, divided by the expected count and summed. Squaring stops plus and minus deviations from cancelling out. The bigger the differences, the bigger the chi-square."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`stats.chisquare` aynı testi tek satırda yapar; `result` ki-kare istatistiğini ve p değerini tutar.",
+    "en": "`stats.chisquare` runs the same test in one line; `result` holds the chi-square statistic and the p-value."
+   },
+   "why": {
+    "tr": "Varsayılan olarak her kategoride eşit sayı bekler; bizim `expected` dizimizle aynı varsayım.",
+    "en": "By default it expects the same count in every category, which is the same assumption as our `expected` array."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Ki-kare 21.45, p değeri 0.0015 yazılır.",
+    "en": "The chi-square, 21.45, and the p-value, 0.0015, are printed."
+   },
+   "why": {
+    "tr": "İstatistik elle bulduğumuzla aynı. p küçük: günler gerçekten eşit olsaydı bu kadar dengesiz bir tablo çok nadir görülürdü.",
+    "en": "The statistic equals the one we found by hand. The p-value is small: if the days were really equal, such an uneven table would be very rare."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "21.45 0.0015",
+     "21.45 0.85",
+     "2.145 0.0015"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar? (Ki-kare ve p değeri.)",
+     "en": "What does it show? (The chi-square and the p-value.)"
+    },
+    "explain": {
+     "tr": "İşlev, elle hesapladığımız ki-kareyi (21.45) verir. Gözlenen sayılar beklenenden çok uzak olduğu için p değeri küçüktür.",
+     "en": "The function gives the chi-square we calculated by hand (21.45). The observed counts are far from the expected ones, so the p-value is small."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_weekday_orders": {
+       "r": "make_weekday_orders",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_weekday_orders": {
+       "r": "make_weekday_orders",
+       "t": "function"
+      },
+      "days": {
+       "r": "['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']",
+       "t": "list",
+       "items": [
+        "'Mon'",
+        "'Tue'",
+        "'Wed'",
+        "'Thu'",
+        "'Fri'",
+        "'Sat'",
+        "'Sun'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_weekday_orders": {
+       "r": "make_weekday_orders",
+       "t": "function"
+      },
+      "days": {
+       "r": "['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']",
+       "t": "list",
+       "items": [
+        "'Mon'",
+        "'Tue'",
+        "'Wed'",
+        "'Thu'",
+        "'Fri'",
+        "'Sat'",
+        "'Sun'"
+       ],
+       "ref": 1
+      },
+      "observed": {
+       "r": "Series (7)",
+       "t": "Series",
+       "items": [
+        "Mon: 182",
+        "Tue: 174",
+        "Wed: 195",
+        "Thu: 172",
+        "Fri: 217",
+        "Sat: 216",
+        "Sun: 244"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_weekday_orders": {
+       "r": "make_weekday_orders",
+       "t": "function"
+      },
+      "days": {
+       "r": "['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']",
+       "t": "list",
+       "items": [
+        "'Mon'",
+        "'Tue'",
+        "'Wed'",
+        "'Thu'",
+        "'Fri'",
+        "'Sat'",
+        "'Sun'"
+       ],
+       "ref": 1
+      },
+      "observed": {
+       "r": "Series (7)",
+       "t": "Series",
+       "items": [
+        "Mon: 182",
+        "Tue: 174",
+        "Wed: 195",
+        "Thu: 172",
+        "Fri: 217",
+        "Sat: 216",
+        "Sun: 244"
+       ]
+      },
+      "expected": {
+       "r": "array([200., 200., 200., 200., 200., 200., 200.])",
+       "t": "ndarray",
+       "items": [
+        "200.0",
+        "200.0",
+        "200.0",
+        "200.0",
+        "200.0",
+        "200.0",
+        "200.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_weekday_orders": {
+       "r": "make_weekday_orders",
+       "t": "function"
+      },
+      "days": {
+       "r": "['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']",
+       "t": "list",
+       "items": [
+        "'Mon'",
+        "'Tue'",
+        "'Wed'",
+        "'Thu'",
+        "'Fri'",
+        "'Sat'",
+        "'Sun'"
+       ],
+       "ref": 1
+      },
+      "observed": {
+       "r": "Series (7)",
+       "t": "Series",
+       "items": [
+        "Mon: 182",
+        "Tue: 174",
+        "Wed: 195",
+        "Thu: 172",
+        "Fri: 217",
+        "Sat: 216",
+        "Sun: 244"
+       ]
+      },
+      "expected": {
+       "r": "array([200., 200., 200., 200., 200., 200., 200.])",
+       "t": "ndarray",
+       "items": [
+        "200.0",
+        "200.0",
+        "200.0",
+        "200.0",
+        "200.0",
+        "200.0",
+        "200.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "[182, 174, 195, 172, 217, 216, 244]\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_weekday_orders": {
+       "r": "make_weekday_orders",
+       "t": "function"
+      },
+      "days": {
+       "r": "['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']",
+       "t": "list",
+       "items": [
+        "'Mon'",
+        "'Tue'",
+        "'Wed'",
+        "'Thu'",
+        "'Fri'",
+        "'Sat'",
+        "'Sun'"
+       ],
+       "ref": 1
+      },
+      "observed": {
+       "r": "Series (7)",
+       "t": "Series",
+       "items": [
+        "Mon: 182",
+        "Tue: 174",
+        "Wed: 195",
+        "Thu: 172",
+        "Fri: 217",
+        "Sat: 216",
+        "Sun: 244"
+       ]
+      },
+      "expected": {
+       "r": "array([200., 200., 200., 200., 200., 200., 200.])",
+       "t": "ndarray",
+       "items": [
+        "200.0",
+        "200.0",
+        "200.0",
+        "200.0",
+        "200.0",
+        "200.0",
+        "200.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "[182, 174, 195, 172, 217, 216, 244]\n21.45\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_weekday_orders": {
+       "r": "make_weekday_orders",
+       "t": "function"
+      },
+      "days": {
+       "r": "['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']",
+       "t": "list",
+       "items": [
+        "'Mon'",
+        "'Tue'",
+        "'Wed'",
+        "'Thu'",
+        "'Fri'",
+        "'Sat'",
+        "'Sun'"
+       ],
+       "ref": 1
+      },
+      "observed": {
+       "r": "Series (7)",
+       "t": "Series",
+       "items": [
+        "Mon: 182",
+        "Tue: 174",
+        "Wed: 195",
+        "Thu: 172",
+        "Fri: 217",
+        "Sat: 216",
+        "Sun: 244"
+       ]
+      },
+      "expected": {
+       "r": "array([200., 200., 200., 200., 200., 200., 200.])",
+       "t": "ndarray",
+       "items": [
+        "200.0",
+        "200.0",
+        "200.0",
+        "200.0",
+        "200.0",
+        "200.0",
+        "200.0"
+       ]
+      },
+      "result": {
+       "r": "Power_divergenceResult(statistic=np.float64(21.45), pvalue=…",
+       "t": "Power_divergenceResult",
+       "items": [
+        "21.45",
+        "0.0015224218904142627"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "[182, 174, 195, 172, 217, 216, 244]\n21.45\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_weekday_orders": {
+       "r": "make_weekday_orders",
+       "t": "function"
+      },
+      "days": {
+       "r": "['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']",
+       "t": "list",
+       "items": [
+        "'Mon'",
+        "'Tue'",
+        "'Wed'",
+        "'Thu'",
+        "'Fri'",
+        "'Sat'",
+        "'Sun'"
+       ],
+       "ref": 1
+      },
+      "observed": {
+       "r": "Series (7)",
+       "t": "Series",
+       "items": [
+        "Mon: 182",
+        "Tue: 174",
+        "Wed: 195",
+        "Thu: 172",
+        "Fri: 217",
+        "Sat: 216",
+        "Sun: 244"
+       ]
+      },
+      "expected": {
+       "r": "array([200., 200., 200., 200., 200., 200., 200.])",
+       "t": "ndarray",
+       "items": [
+        "200.0",
+        "200.0",
+        "200.0",
+        "200.0",
+        "200.0",
+        "200.0",
+        "200.0"
+       ]
+      },
+      "result": {
+       "r": "Power_divergenceResult(statistic=np.float64(21.45), pvalue=…",
+       "t": "Power_divergenceResult",
+       "items": [
+        "21.45",
+        "0.0015224218904142627"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "[182, 174, 195, 172, 217, 216, 244]\n21.45\n21.45 0.0015\n"
+  }
+ ]
+}

@@ -33,6 +33,10 @@ for prior in [0.1, 0.5]:
         print(prior, power, round(real_given_significant(prior, power), 3))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bayes -->
+
 ```text
 0.1 0.2 0.308
 0.1 0.8 0.64

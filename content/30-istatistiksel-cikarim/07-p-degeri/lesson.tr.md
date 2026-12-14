@@ -31,6 +31,10 @@ print(round((p < 0.05).mean(), 3), round((p < 0.5).mean(), 3))
 print(np.histogram(p, bins=5, range=(0, 1))[0])
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bos-p -->
+
 ```text
 0.055 0.507
 [2090 2007 2006 1980 1917]

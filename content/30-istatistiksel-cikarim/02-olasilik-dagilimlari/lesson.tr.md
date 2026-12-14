@@ -43,6 +43,10 @@ for k in range(6):
 print(round(float(buyers.mean()), 2), round(float(buyers.std()), 2))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: iki-terimli -->
+
 ```text
 0 0.089
 1 0.229

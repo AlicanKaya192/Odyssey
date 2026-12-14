@@ -82,6 +82,10 @@ for seed in range(1, 6):
     print(seed, round(sample["minutes"].mean(), 2))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ornekler -->
+
 ```text
 1 9.58
 2 9.65

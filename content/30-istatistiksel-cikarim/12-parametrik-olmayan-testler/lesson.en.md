@@ -44,6 +44,10 @@ print(round(stats.ttest_ind(b_big, a, equal_var=False).pvalue, 3),
       f"{stats.mannwhitneyu(b_big, a).pvalue:.1e}")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: siralama -->
+
 ```text
 1.4e-04 3.1e-04
 0.251 1.6e-04

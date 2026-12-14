@@ -27,6 +27,10 @@ for d in [0.8, 0.5, 0.2, 0.1]:
     print(d, int(np.ceil(n)))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ornek-sayisi -->
+
 ```text
 0.8 26
 0.5 64

@@ -27,6 +27,10 @@ for d in [0.8, 0.5, 0.2, 0.1]:
     print(d, int(np.ceil(n)))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ornek-sayisi -->
+
 ```text
 0.8 26
 0.5 64

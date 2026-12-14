@@ -101,6 +101,10 @@ result = stats.f_oneway(*groups)
 print(round(result.statistic, 3), f"{result.pvalue:.1e}")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: f-elle -->
+
 ```text
 208.2 5378.4 7.692
 4.8e-05

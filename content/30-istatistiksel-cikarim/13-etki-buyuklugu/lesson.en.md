@@ -38,6 +38,10 @@ print(round(cohens_d(a, b), 3))
 print(f"{stats.ttest_ind(b, a, equal_var=False).pvalue:.1e}")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: cohen-d -->
+
 ```text
 8.47 9.79
 0.23

@@ -57,6 +57,10 @@ print(round(pool, 4), round(se, 5), round(z, 3))
 print(round(2 * stats.norm.sf(abs(z)), 4))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: iki-oran -->
+
 ```text
 0.129 0.0075 2.935
 0.0033

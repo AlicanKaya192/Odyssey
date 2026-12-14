@@ -43,6 +43,10 @@ se = x.std() / np.sqrt(len(x))
 print(round(x.mean(), 2), round(x.std(), 2), round(se, 3))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: standart-hata -->
+
 ```text
 8.38 4.86 0.486
 ```

@@ -952,6 +952,10 @@ with_outlier = np.append(minutes, 240.0)   # the app was left open
 print(round(with_outlier.mean(), 2), np.median(with_outlier))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: aykiri -->
+
 ```text
 7.62 7.15
 28.75 7.4

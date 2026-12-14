@@ -1,0 +1,693 @@
+{
+ "paths": [
+  "30-istatistiksel-cikarim/06-hipotez-testinin-mantigi/exercises/null-world"
+ ],
+ "code": [
+  "import numpy as np",
+  "from ab_data import make_population, make_speed_test",
+  "",
+  "old = make_population()[\"load_ms\"].to_numpy()",
+  "loads = make_speed_test()",
+  "gap = abs(loads.mean() - 850)",
+  "rng = np.random.default_rng(71)",
+  "means = rng.choice(old, size=(20000, 40)).mean(axis=1)",
+  "far = np.abs(means - old.mean()) >= gap",
+  "print(round(far.mean(), 4))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`numpy` kütüphanesi `np` adıyla içe aktarılır.",
+    "en": "The `numpy` library is imported under the name `np`."
+   },
+   "why": {
+    "tr": "Rastgele örneklem çekmek ve ortalama almak için kullanacağız.",
+    "en": "We will use it to draw random samples and take means."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`make_population` ve `make_speed_test` işlevleri `ab_data` dosyasından içe aktarılır.",
+    "en": "The `make_population` and `make_speed_test` functions are imported from the `ab_data` file."
+   },
+   "why": {
+    "tr": "İlki, değişiklikten önceki bütün açılış sürelerini üretir. İkincisi, değişiklikten sonra ölçülen 40 açılışı üretir.",
+    "en": "The first builds all the load times from before the change. The second builds the 40 loads measured after the change."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`old` kurulur: değişiklikten önceki 100000 açılış süresi (ms). İlk değerler 813, 708, 767.",
+    "en": "`old` is created: the 100000 load times (ms) from before the change. The first values are 813, 708, 767."
+   },
+   "why": {
+    "tr": "Bu, \"hiçbir şey değişmedi\" dünyasının kendisi: sıfır hipotezi (H₀) doğru olsaydı ölçümler buradan gelirdi.",
+    "en": "This is the \"nothing changed\" world itself: if the null hypothesis (H₀) were true, the measurements would come from here."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`loads` kurulur: değişiklikten sonra ölçülen 40 açılış süresi. İlk değerler 822, 763, 1017.",
+    "en": "`loads` is created: the 40 load times measured after the change. The first values are 822, 763, 1017."
+   },
+   "why": {
+    "tr": "Elimizdeki gerçek veri bu 40 ölçümdür.",
+    "en": "These 40 measurements are the real data we have."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`gap` yaklaşık 33.2 olur: 40 ölçümün ortalamasının 850 ms'den uzaklığı.",
+    "en": "`gap` becomes about 33.2: the distance of the 40 measurements' mean from 850 ms."
+   },
+   "why": {
+    "tr": "`abs` işareti atar. Daha hızlı ya da daha yavaş çıkması fark etmez, yalnızca uzaklık önemli.",
+    "en": "`abs` drops the sign. It does not matter whether it came out faster or slower; only the distance counts."
+   },
+   "ask": {
+    "type": "value",
+    "var": "gap",
+    "choices": [
+     "33.22500000000002",
+     "-33.22500000000002",
+     "883.225"
+    ],
+    "q": {
+     "tr": "Ortalama 883.225, eski ortalama 850. `gap` kaç olur?",
+     "en": "The mean is 883.225 and the old mean is 850. What is `gap`?"
+    },
+    "explain": {
+     "tr": "`abs` negatif işareti kaldırır, fark pozitif kalır. Sondaki küçük artık (…02), bilgisayarın ondalık sayıları tutma biçiminden gelir.",
+     "en": "`abs` removes a negative sign, so the gap stays positive. The tiny tail (…02) comes from the way computers store decimal numbers."
+    }
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Tohumu 71 olan rastgele sayı üreteci `rng` kurulur.",
+    "en": "A random number generator `rng` with seed 71 is created."
+   },
+   "why": {
+    "tr": "Tohum (seed) sabit olduğu için kod her çalışmada aynı örneklemleri çeker.",
+    "en": "Because the seed is fixed, the code draws the same samples on every run."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Eski evrenden 40'ar ölçümlük 20000 örneklem çekilir ve her birinin ortalaması alınır; `means` 20000 ortalama tutar (ilk üçü 837.575, 840.55, 845.025).",
+    "en": "20000 samples of 40 measurements each are drawn from the old population and each one's mean is taken; `means` holds 20000 means (the first three are 837.575, 840.55, 845.025)."
+   },
+   "why": {
+    "tr": "Bu, hiçbir şey değişmeseydi 40 ölçümün ortalamasının nasıl oynayacağını gösterir. Hipotez testi bu \"H₀ dünyası\"na bakar.",
+    "en": "This shows how the mean of 40 measurements would wobble if nothing had changed. A hypothesis test looks at this \"H₀ world\"."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`far` kurulur: her ortalama için, evren ortalamasından uzaklığı `gap`'e eşit ya da ondan büyükse `True`, değilse `False`.",
+    "en": "`far` is created: for each mean, `True` if its distance from the population mean is at least `gap`, otherwise `False`."
+   },
+   "why": {
+    "tr": "`True`, \"bizimki kadar ya da daha uzak\" demektir. `np.abs` sayesinde hem yavaş hem hızlı yöne bakılır.",
+    "en": "`True` means \"as far as ours or farther\". Thanks to `np.abs`, both the slower and the faster direction are counted."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`far.mean()` `True` olanların oranıdır: 0.0797 yazılır, yani yaklaşık yüzde 8.",
+    "en": "`far.mean()` is the share of `True` values: 0.0797 is printed, about 8 percent."
+   },
+   "why": {
+    "tr": "Hiçbir şey değişmemiş bir dünyada bile 40'lık örneklemlerin yaklaşık yüzde 8'i bizimki kadar uzak bir ortalama veriyor. Bu oran p değeridir (p-value).",
+    "en": "Even in a world where nothing changed, about 8 percent of the samples of 40 give a mean as far away as ours. This share is the p-value."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "0.0797",
+     "0.0",
+     "0.95"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar? (Hiçbir şey değişmemiş dünyada, bizimki kadar uzak ortalamaların oranı.)",
+     "en": "What does it show? (The share of means as far away as ours in a world where nothing changed.)"
+    },
+    "explain": {
+     "tr": "Oran 0 değil: hiçbir şey değişmese de şans yüzünden uzak ortalamalar çıkar. Ama %95 de değil: uzak ortalamalar azınlıkta.",
+     "en": "The share is not 0: even if nothing changed, chance produces far-off means. But it is not 95% either: far-off means are the minority."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_population": {
+       "r": "make_population",
+       "t": "function"
+      },
+      "make_speed_test": {
+       "r": "make_speed_test",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_population": {
+       "r": "make_population",
+       "t": "function"
+      },
+      "make_speed_test": {
+       "r": "make_speed_test",
+       "t": "function"
+      },
+      "old": {
+       "r": "array([813, 708, 767, ..., 692, 821, 999], shape=(100000,))",
+       "t": "ndarray",
+       "items": [
+        "813",
+        "708",
+        "767",
+        "801",
+        "507",
+        "797",
+        "782",
+        "694",
+        "827",
+        "779",
+        "974",
+        "868",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_population": {
+       "r": "make_population",
+       "t": "function"
+      },
+      "make_speed_test": {
+       "r": "make_speed_test",
+       "t": "function"
+      },
+      "old": {
+       "r": "array([813, 708, 767, ..., 692, 821, 999], shape=(100000,))",
+       "t": "ndarray",
+       "items": [
+        "813",
+        "708",
+        "767",
+        "801",
+        "507",
+        "797",
+        "782",
+        "694",
+        "827",
+        "779",
+        "974",
+        "868",
+        "…"
+       ]
+      },
+      "loads": {
+       "r": "array([ 822, 763, 1017, 754, 676, 969, 991, 776, 822, 1224,…",
+       "t": "ndarray",
+       "items": [
+        "822",
+        "763",
+        "1017",
+        "754",
+        "676",
+        "969",
+        "991",
+        "776",
+        "822",
+        "1224",
+        "768",
+        "829",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_population": {
+       "r": "make_population",
+       "t": "function"
+      },
+      "make_speed_test": {
+       "r": "make_speed_test",
+       "t": "function"
+      },
+      "old": {
+       "r": "array([813, 708, 767, ..., 692, 821, 999], shape=(100000,))",
+       "t": "ndarray",
+       "items": [
+        "813",
+        "708",
+        "767",
+        "801",
+        "507",
+        "797",
+        "782",
+        "694",
+        "827",
+        "779",
+        "974",
+        "868",
+        "…"
+       ]
+      },
+      "loads": {
+       "r": "array([ 822, 763, 1017, 754, 676, 969, 991, 776, 822, 1224,…",
+       "t": "ndarray",
+       "items": [
+        "822",
+        "763",
+        "1017",
+        "754",
+        "676",
+        "969",
+        "991",
+        "776",
+        "822",
+        "1224",
+        "768",
+        "829",
+        "…"
+       ]
+      },
+      "gap": {
+       "r": "33.22500000000002",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_population": {
+       "r": "make_population",
+       "t": "function"
+      },
+      "make_speed_test": {
+       "r": "make_speed_test",
+       "t": "function"
+      },
+      "old": {
+       "r": "array([813, 708, 767, ..., 692, 821, 999], shape=(100000,))",
+       "t": "ndarray",
+       "items": [
+        "813",
+        "708",
+        "767",
+        "801",
+        "507",
+        "797",
+        "782",
+        "694",
+        "827",
+        "779",
+        "974",
+        "868",
+        "…"
+       ]
+      },
+      "loads": {
+       "r": "array([ 822, 763, 1017, 754, 676, 969, 991, 776, 822, 1224,…",
+       "t": "ndarray",
+       "items": [
+        "822",
+        "763",
+        "1017",
+        "754",
+        "676",
+        "969",
+        "991",
+        "776",
+        "822",
+        "1224",
+        "768",
+        "829",
+        "…"
+       ]
+      },
+      "gap": {
+       "r": "33.22500000000002",
+       "t": "float64"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_population": {
+       "r": "make_population",
+       "t": "function"
+      },
+      "make_speed_test": {
+       "r": "make_speed_test",
+       "t": "function"
+      },
+      "old": {
+       "r": "array([813, 708, 767, ..., 692, 821, 999], shape=(100000,))",
+       "t": "ndarray",
+       "items": [
+        "813",
+        "708",
+        "767",
+        "801",
+        "507",
+        "797",
+        "782",
+        "694",
+        "827",
+        "779",
+        "974",
+        "868",
+        "…"
+       ]
+      },
+      "loads": {
+       "r": "array([ 822, 763, 1017, 754, 676, 969, 991, 776, 822, 1224,…",
+       "t": "ndarray",
+       "items": [
+        "822",
+        "763",
+        "1017",
+        "754",
+        "676",
+        "969",
+        "991",
+        "776",
+        "822",
+        "1224",
+        "768",
+        "829",
+        "…"
+       ]
+      },
+      "gap": {
+       "r": "33.22500000000002",
+       "t": "float64"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "means": {
+       "r": "array([837.575, 840.55 , 845.025, ..., 863.175, 904.4 , 872…",
+       "t": "ndarray",
+       "items": [
+        "837.575",
+        "840.55",
+        "845.025",
+        "843.85",
+        "838.075",
+        "854.525",
+        "860.575",
+        "846.7",
+        "822.525",
+        "828.125",
+        "864.8",
+        "828.55",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_population": {
+       "r": "make_population",
+       "t": "function"
+      },
+      "make_speed_test": {
+       "r": "make_speed_test",
+       "t": "function"
+      },
+      "old": {
+       "r": "array([813, 708, 767, ..., 692, 821, 999], shape=(100000,))",
+       "t": "ndarray",
+       "items": [
+        "813",
+        "708",
+        "767",
+        "801",
+        "507",
+        "797",
+        "782",
+        "694",
+        "827",
+        "779",
+        "974",
+        "868",
+        "…"
+       ]
+      },
+      "loads": {
+       "r": "array([ 822, 763, 1017, 754, 676, 969, 991, 776, 822, 1224,…",
+       "t": "ndarray",
+       "items": [
+        "822",
+        "763",
+        "1017",
+        "754",
+        "676",
+        "969",
+        "991",
+        "776",
+        "822",
+        "1224",
+        "768",
+        "829",
+        "…"
+       ]
+      },
+      "gap": {
+       "r": "33.22500000000002",
+       "t": "float64"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "means": {
+       "r": "array([837.575, 840.55 , 845.025, ..., 863.175, 904.4 , 872…",
+       "t": "ndarray",
+       "items": [
+        "837.575",
+        "840.55",
+        "845.025",
+        "843.85",
+        "838.075",
+        "854.525",
+        "860.575",
+        "846.7",
+        "822.525",
+        "828.125",
+        "864.8",
+        "828.55",
+        "…"
+       ]
+      },
+      "far": {
+       "r": "array([False, False, False, ..., False, True, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_population": {
+       "r": "make_population",
+       "t": "function"
+      },
+      "make_speed_test": {
+       "r": "make_speed_test",
+       "t": "function"
+      },
+      "old": {
+       "r": "array([813, 708, 767, ..., 692, 821, 999], shape=(100000,))",
+       "t": "ndarray",
+       "items": [
+        "813",
+        "708",
+        "767",
+        "801",
+        "507",
+        "797",
+        "782",
+        "694",
+        "827",
+        "779",
+        "974",
+        "868",
+        "…"
+       ]
+      },
+      "loads": {
+       "r": "array([ 822, 763, 1017, 754, 676, 969, 991, 776, 822, 1224,…",
+       "t": "ndarray",
+       "items": [
+        "822",
+        "763",
+        "1017",
+        "754",
+        "676",
+        "969",
+        "991",
+        "776",
+        "822",
+        "1224",
+        "768",
+        "829",
+        "…"
+       ]
+      },
+      "gap": {
+       "r": "33.22500000000002",
+       "t": "float64"
+      },
+      "rng": {
+       "r": "Generator(PCG64)",
+       "t": "Generator"
+      },
+      "means": {
+       "r": "array([837.575, 840.55 , 845.025, ..., 863.175, 904.4 , 872…",
+       "t": "ndarray",
+       "items": [
+        "837.575",
+        "840.55",
+        "845.025",
+        "843.85",
+        "838.075",
+        "854.525",
+        "860.575",
+        "846.7",
+        "822.525",
+        "828.125",
+        "864.8",
+        "828.55",
+        "…"
+       ]
+      },
+      "far": {
+       "r": "array([False, False, False, ..., False, True, False], shape…",
+       "t": "ndarray",
+       "items": [
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "False",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "0.0797\n"
+  }
+ ]
+}

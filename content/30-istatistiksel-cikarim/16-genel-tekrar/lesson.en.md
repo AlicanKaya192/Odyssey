@@ -109,6 +109,10 @@ print(f"{p:.1e}")
 print(round(low, 4), round(high, 4))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: analiz -->
+
 ```text
 0.1106 0.1315
 2.3e-04

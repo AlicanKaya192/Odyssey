@@ -952,6 +952,10 @@ with_outlier = np.append(minutes, 240.0)   # uygulama açık unutulmuş
 print(round(with_outlier.mean(), 2), np.median(with_outlier))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: aykiri -->
+
 ```text
 7.62 7.15
 28.75 7.4
