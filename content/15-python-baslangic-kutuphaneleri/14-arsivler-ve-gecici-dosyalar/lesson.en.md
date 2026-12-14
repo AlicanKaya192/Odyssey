@@ -67,6 +67,10 @@ print(sorted(p.as_posix() for p in Path("all").rglob("*") if p.is_file()))
 ['all/docs/notes.txt', 'all/readme.txt']
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: zip-cikarma -->
+
 `extract(name, folder)` extracts one file, `extractall(folder)` all of them;
 the folder structure in the archive (`docs/`) is kept.
 

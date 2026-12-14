@@ -169,6 +169,10 @@ FileExistsError
 True
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kopyalama -->
+
 - With no `archive` folder, `copy("report.txt", "archive")` raised no error:
   it created **a file called `archive`**. If the target is a folder, create
   it first.

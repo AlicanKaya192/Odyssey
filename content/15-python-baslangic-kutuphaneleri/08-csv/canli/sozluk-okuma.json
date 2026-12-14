@@ -1,0 +1,641 @@
+{
+ "code": [
+  "with open(\"people.csv\", newline=\"\", encoding=\"utf-8\") as f:",
+  "    people = list(csv.DictReader(f))",
+  "print(people[0])",
+  "print(sum(int(p[\"age\"]) for p in people) / len(people))",
+  "with open(\"seniors.csv\", \"w\", newline=\"\", encoding=\"utf-8\") as f:",
+  "    writer = csv.DictWriter(f, fieldnames=[\"name\", \"age\"], extrasaction=\"ignore\")",
+  "    writer.writeheader()",
+  "    writer.writerows(p for p in people if int(p[\"age\"]) > 40)",
+  "with open(\"seniors.csv\", encoding=\"utf-8\") as f:",
+  "    print(f.read())"
+ ],
+ "setup": [
+  "import csv",
+  "from pathlib import Path",
+  "Path(\"people.csv\").write_bytes(b'name,city,age\\r\\nAda,\"London, UK\",36\\r\\nAlan,Wilmslow,41\\r\\n\"Grace \"\"Amazing\"\"\",New York,85\\r\\n')"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`people.csv` okuma için açılır; `f` dosyayı gösterir.",
+    "en": "`people.csv` is opened for reading; `f` stands for the file."
+   },
+   "why": {
+    "tr": "Dosya önceden hazırlandı: başlık satırı `name,city,age` ve üç kişi. `newline=\"\"` csv modülünün satır sonlarını kendisinin işlemesi için gerekli.",
+    "en": "The file was prepared beforehand: a header line `name,city,age` and three people. `newline=\"\"` lets the csv module handle line endings itself."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`DictReader` her satırı bir sözlük yapar, `list` hepsini toplar: `people` üç sözlük tutar.",
+    "en": "`DictReader` turns every row into a dictionary and `list` collects them all: `people` holds three dictionaries."
+   },
+   "why": {
+    "tr": "Sözlüklerin anahtarları ilk satırdaki başlıklar: `name`, `city`, `age`.",
+    "en": "The keys of the dictionaries are the headers from the first line: `name`, `city`, `age`."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "`with` bloğu biter ve `f` kapanır.",
+    "en": "The `with` block ends and `f` is closed."
+   },
+   "why": {
+    "tr": "`people` listesi bellekte kaldı; dosya kapansa da satırlar elimizde.",
+    "en": "The list `people` stays in memory; the rows are still ours even though the file is closed."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "İlk kişi sözlük olarak yazılır: `{'name': 'Ada', 'city': 'London, UK', 'age': '36'}`.",
+    "en": "The first person is printed as a dictionary: `{'name': 'Ada', 'city': 'London, UK', 'age': '36'}`."
+   },
+   "why": {
+    "tr": "`age` tırnaklı, yani hâlâ metin. csv dosyasındaki her değer metin olarak gelir. `London, UK` içindeki virgül değeri bölmedi: tırnak içindeydi.",
+    "en": "`age` is in quotes, so it is still text. Every value from a csv file comes as text. The comma inside `London, UK` did not split the value: it was in quotes."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}",
+     "{'name': 'Ada', 'city': 'London, UK', 'age': 36}",
+     "['Ada', 'London, UK', '36']"
+    ],
+    "q": {
+     "tr": "`people[0]` ilk kişiyi tutuyor. Ekrana ne yazar?",
+     "en": "`people[0]` holds the first person. What does it show?"
+    },
+    "explain": {
+     "tr": "`DictReader` sözlük verir ve değerler metin kalır: `'36'`. Liste vermek `csv.reader`'ın işidir.",
+     "en": "`DictReader` gives a dictionary and the values stay text: `'36'`. Giving a list is the job of `csv.reader`."
+    }
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Yaşların ortalaması yazılır: 54.0.",
+    "en": "The average age is printed: 54.0."
+   },
+   "why": {
+    "tr": "`p[\"age\"]` metin olduğu için önce `int(...)` ile sayıya çevrilir: (36 + 41 + 85) / 3. `/` tam sayılar tam bölünse bile ondalıklı sonuç verir.",
+    "en": "`p[\"age\"]` is text, so it is first turned into a number with `int(...)`: (36 + 41 + 85) / 3. `/` gives a decimal result even when whole numbers divide evenly."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "54.0",
+     "54",
+     "162"
+    ],
+    "q": {
+     "tr": "Yaşlar 36, 41 ve 85. Ekrana ne yazar?",
+     "en": "The ages are 36, 41 and 85. What does it show?"
+    },
+    "explain": {
+     "tr": "`/` her zaman ondalıklı sonuç verir: 162 / 3 = 54.0. 162 toplamdır, ortalama değil.",
+     "en": "`/` always gives a decimal result: 162 / 3 = 54.0. 162 is the total, not the average."
+    }
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`seniors.csv` yazma kipinde açılır; `f` artık bu dosyayı gösterir.",
+    "en": "`seniors.csv` is opened for writing; `f` now stands for this file."
+   },
+   "why": {
+    "tr": "`\"w\"` dosya yoksa oluşturur, varsa içini boşaltır.",
+    "en": "`\"w\"` creates the file if it is missing and empties it if it exists."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`DictWriter` yazıcısı kurulur: yalnızca `name` ve `age` sütunları yazılacak.",
+    "en": "The `DictWriter` is created: only the columns `name` and `age` will be written."
+   },
+   "why": {
+    "tr": "`extrasaction=\"ignore\"` yazılmayacak sütunları (`city`) hata vermeden atlar. Yoksa fazla anahtar hata verirdi.",
+    "en": "`extrasaction=\"ignore\"` skips the columns that are not written (`city`) without an error. Without it, the extra key would cause an error."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Başlık satırı yazılır: `name,age`.",
+    "en": "The header line is written: `name,age`."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Yaşı 40'tan büyük olanlar yazılır: Alan (41) ve Grace (85).",
+    "en": "The people older than 40 are written: Alan (41) and Grace (85)."
+   },
+   "why": {
+    "tr": "Ada (36) süzgeçten geçemez. `city` değerleri yazılmaz.",
+    "en": "Ada (36) does not pass the filter. The `city` values are not written."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`with` biter ve `f` kapanır; yazılanlar diske iner.",
+    "en": "The `with` ends and `f` is closed; what was written reaches the disk."
+   },
+   "why": {
+    "tr": "Yazılanın diske eksiksiz geçmesi için dosyanın kapanması gerekir; `with` bunu garanti eder.",
+    "en": "The file must be closed for everything written to reach the disk; `with` makes sure of it."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`seniors.csv` bu kez okuma için açılır.",
+    "en": "`seniors.csv` is opened for reading this time."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "Dosyanın içi yazılır: başlık satırı ve iki kişi.",
+    "en": "The content of the file is printed: the header line and two people."
+   },
+   "why": {
+    "tr": "Grace'in adındaki tırnaklar iki katına çıkmış ve ad tırnak içine alınmış: `\"Grace \"\"Amazing\"\"\"`. csv'de içindeki tırnağı böyle korur.",
+    "en": "The quotes in Grace's name are doubled and the name is wrapped in quotes: `\"Grace \"\"Amazing\"\"\"`. This is how csv protects a quote inside a value."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`with` biter ve `f` kapanır.",
+    "en": "The `with` ends and `f` is closed."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "f": {
+       "r": "TextIOWrapper('people.csv')",
+       "t": "TextIOWrapper"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "f": {
+       "r": "TextIOWrapper('people.csv')",
+       "t": "TextIOWrapper"
+      },
+      "people": {
+       "r": "[{'name': 'Ada', 'city': 'London, UK', 'age': '36'}, {'name…",
+       "t": "list",
+       "items": [
+        "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}",
+        "{'name': 'Alan', 'city': 'Wilmslow', 'age': '41'}",
+        "{'name': 'Grace \"Amazing\"', 'city': 'New York', 'age': '85'}"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "f": {
+       "r": "TextIOWrapper('people.csv')",
+       "t": "TextIOWrapper"
+      },
+      "people": {
+       "r": "[{'name': 'Ada', 'city': 'London, UK', 'age': '36'}, {'name…",
+       "t": "list",
+       "items": [
+        "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}",
+        "{'name': 'Alan', 'city': 'Wilmslow', 'age': '41'}",
+        "{'name': 'Grace \"Amazing\"', 'city': 'New York', 'age': '85'}"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "f": {
+       "r": "TextIOWrapper('people.csv')",
+       "t": "TextIOWrapper"
+      },
+      "people": {
+       "r": "[{'name': 'Ada', 'city': 'London, UK', 'age': '36'}, {'name…",
+       "t": "list",
+       "items": [
+        "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}",
+        "{'name': 'Alan', 'city': 'Wilmslow', 'age': '41'}",
+        "{'name': 'Grace \"Amazing\"', 'city': 'New York', 'age': '85'}"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "f": {
+       "r": "TextIOWrapper('people.csv')",
+       "t": "TextIOWrapper"
+      },
+      "people": {
+       "r": "[{'name': 'Ada', 'city': 'London, UK', 'age': '36'}, {'name…",
+       "t": "list",
+       "items": [
+        "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}",
+        "{'name': 'Alan', 'city': 'Wilmslow', 'age': '41'}",
+        "{'name': 'Grace \"Amazing\"', 'city': 'New York', 'age': '85'}"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}\n54.0\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "f": {
+       "r": "TextIOWrapper('seniors.csv')",
+       "t": "TextIOWrapper"
+      },
+      "people": {
+       "r": "[{'name': 'Ada', 'city': 'London, UK', 'age': '36'}, {'name…",
+       "t": "list",
+       "items": [
+        "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}",
+        "{'name': 'Alan', 'city': 'Wilmslow', 'age': '41'}",
+        "{'name': 'Grace \"Amazing\"', 'city': 'New York', 'age': '85'}"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}\n54.0\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "f": {
+       "r": "TextIOWrapper('seniors.csv')",
+       "t": "TextIOWrapper"
+      },
+      "people": {
+       "r": "[{'name': 'Ada', 'city': 'London, UK', 'age': '36'}, {'name…",
+       "t": "list",
+       "items": [
+        "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}",
+        "{'name': 'Alan', 'city': 'Wilmslow', 'age': '41'}",
+        "{'name': 'Grace \"Amazing\"', 'city': 'New York', 'age': '85'}"
+       ],
+       "ref": 1
+      },
+      "writer": {
+       "r": "DictWriter",
+       "t": "DictWriter",
+       "items": [
+        "fieldnames: ['name', 'age']",
+        "restval: ''",
+        "extrasaction: 'ignore'",
+        "writer: writer"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}\n54.0\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "f": {
+       "r": "TextIOWrapper('seniors.csv')",
+       "t": "TextIOWrapper"
+      },
+      "people": {
+       "r": "[{'name': 'Ada', 'city': 'London, UK', 'age': '36'}, {'name…",
+       "t": "list",
+       "items": [
+        "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}",
+        "{'name': 'Alan', 'city': 'Wilmslow', 'age': '41'}",
+        "{'name': 'Grace \"Amazing\"', 'city': 'New York', 'age': '85'}"
+       ],
+       "ref": 1
+      },
+      "writer": {
+       "r": "DictWriter",
+       "t": "DictWriter",
+       "items": [
+        "fieldnames: ['name', 'age']",
+        "restval: ''",
+        "extrasaction: 'ignore'",
+        "writer: writer"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}\n54.0\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "f": {
+       "r": "TextIOWrapper('seniors.csv')",
+       "t": "TextIOWrapper"
+      },
+      "people": {
+       "r": "[{'name': 'Ada', 'city': 'London, UK', 'age': '36'}, {'name…",
+       "t": "list",
+       "items": [
+        "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}",
+        "{'name': 'Alan', 'city': 'Wilmslow', 'age': '41'}",
+        "{'name': 'Grace \"Amazing\"', 'city': 'New York', 'age': '85'}"
+       ],
+       "ref": 1
+      },
+      "writer": {
+       "r": "DictWriter",
+       "t": "DictWriter",
+       "items": [
+        "fieldnames: ['name', 'age']",
+        "restval: ''",
+        "extrasaction: 'ignore'",
+        "writer: writer"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}\n54.0\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "f": {
+       "r": "TextIOWrapper('seniors.csv')",
+       "t": "TextIOWrapper"
+      },
+      "people": {
+       "r": "[{'name': 'Ada', 'city': 'London, UK', 'age': '36'}, {'name…",
+       "t": "list",
+       "items": [
+        "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}",
+        "{'name': 'Alan', 'city': 'Wilmslow', 'age': '41'}",
+        "{'name': 'Grace \"Amazing\"', 'city': 'New York', 'age': '85'}"
+       ],
+       "ref": 1
+      },
+      "writer": {
+       "r": "DictWriter",
+       "t": "DictWriter",
+       "items": [
+        "fieldnames: ['name', 'age']",
+        "restval: ''",
+        "extrasaction: 'ignore'",
+        "writer: writer"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}\n54.0\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "f": {
+       "r": "TextIOWrapper('seniors.csv')",
+       "t": "TextIOWrapper"
+      },
+      "people": {
+       "r": "[{'name': 'Ada', 'city': 'London, UK', 'age': '36'}, {'name…",
+       "t": "list",
+       "items": [
+        "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}",
+        "{'name': 'Alan', 'city': 'Wilmslow', 'age': '41'}",
+        "{'name': 'Grace \"Amazing\"', 'city': 'New York', 'age': '85'}"
+       ],
+       "ref": 1
+      },
+      "writer": {
+       "r": "DictWriter",
+       "t": "DictWriter",
+       "items": [
+        "fieldnames: ['name', 'age']",
+        "restval: ''",
+        "extrasaction: 'ignore'",
+        "writer: writer"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}\n54.0\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "f": {
+       "r": "TextIOWrapper('seniors.csv')",
+       "t": "TextIOWrapper"
+      },
+      "people": {
+       "r": "[{'name': 'Ada', 'city': 'London, UK', 'age': '36'}, {'name…",
+       "t": "list",
+       "items": [
+        "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}",
+        "{'name': 'Alan', 'city': 'Wilmslow', 'age': '41'}",
+        "{'name': 'Grace \"Amazing\"', 'city': 'New York', 'age': '85'}"
+       ],
+       "ref": 1
+      },
+      "writer": {
+       "r": "DictWriter",
+       "t": "DictWriter",
+       "items": [
+        "fieldnames: ['name', 'age']",
+        "restval: ''",
+        "extrasaction: 'ignore'",
+        "writer: writer"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}\n54.0\nname,age\nAlan,41\n\"Grace \"\"Amazing\"\"\",85\n\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "f": {
+       "r": "TextIOWrapper('seniors.csv')",
+       "t": "TextIOWrapper"
+      },
+      "people": {
+       "r": "[{'name': 'Ada', 'city': 'London, UK', 'age': '36'}, {'name…",
+       "t": "list",
+       "items": [
+        "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}",
+        "{'name': 'Alan', 'city': 'Wilmslow', 'age': '41'}",
+        "{'name': 'Grace \"Amazing\"', 'city': 'New York', 'age': '85'}"
+       ],
+       "ref": 1
+      },
+      "writer": {
+       "r": "DictWriter",
+       "t": "DictWriter",
+       "items": [
+        "fieldnames: ['name', 'age']",
+        "restval: ''",
+        "extrasaction: 'ignore'",
+        "writer: writer"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "{'name': 'Ada', 'city': 'London, UK', 'age': '36'}\n54.0\nname,age\nAlan,41\n\"Grace \"\"Amazing\"\"\",85\n\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "Path": {
+     "r": "Path",
+     "t": "class"
+    }
+   }
+  }
+ ]
+}

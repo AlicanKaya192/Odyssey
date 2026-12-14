@@ -68,6 +68,10 @@ print(sorted(p.as_posix() for p in Path("all").rglob("*") if p.is_file()))
 ['all/docs/notes.txt', 'all/readme.txt']
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: zip-cikarma -->
+
 `extract(ad, klasör)` tek bir dosyayı, `extractall(klasör)` hepsini çıkarır;
 arşivdeki klasör yapısı (`docs/`) korunur.
 

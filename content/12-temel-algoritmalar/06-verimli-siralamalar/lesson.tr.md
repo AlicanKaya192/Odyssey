@@ -30,6 +30,10 @@ def merge(left, right):
     return result
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: birlestirme -->
+
 Her karşılaştırmada sonuca bir eleman giriyor; iki listenin toplam boyu `n`
 ise birleştirme `O(n)`.
 

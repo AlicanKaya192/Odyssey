@@ -119,6 +119,10 @@ Alan,41
 "Grace ""Amazing""",85
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sozluk-okuma -->
+
 - `p["age"]` sütunun yeri değişse de çalışır; kod da daha okunaklı.
 - **`DictWriter`** sözlükleri yazar: `fieldnames` hangi sütunların hangi
   sırayla yazılacağını söyler, `writeheader()` başlık satırını yazar.

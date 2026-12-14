@@ -35,6 +35,10 @@ def pair_two_pointers(items, target):
     return None
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: iki-isaretci -->
+
 **Why is it correct?** When the sum is too small, skipping `left` is safe:
 `items[left]` cannot reach the target even with the largest number
 (`items[right]`), so it is useless in any pair. The same logic applies to

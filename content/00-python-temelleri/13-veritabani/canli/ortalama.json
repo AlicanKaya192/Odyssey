@@ -1,0 +1,297 @@
+{
+ "code": [
+  "cursor.execute(\"SELECT COUNT(*) FROM students\")",
+  "print(cursor.fetchone()[0])",
+  "",
+  "cursor.execute(\"SELECT AVG(grade) FROM students\")",
+  "print(cursor.fetchone()[0])",
+  "",
+  "cursor.execute(\"\"\"",
+  "    SELECT city, AVG(grade) FROM students",
+  "    GROUP BY city",
+  "\"\"\")",
+  "print(cursor.fetchall())"
+ ],
+ "setup": [
+  "import sqlite3",
+  "connection = sqlite3.connect(\":memory:\")",
+  "cursor = connection.cursor()",
+  "cursor.execute(\"CREATE TABLE students (name TEXT, grade INTEGER, city TEXT)\")",
+  "cursor.executemany(\"INSERT INTO students VALUES (?, ?, ?)\", [(\"Ada\", 90, \"London\"), (\"Brian\", 40, \"Paris\"), (\"Grace\", 75, \"London\")])"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`COUNT(*)` komutu veritabanına gönderilir: tablodaki satırlar sayılsın.",
+    "en": "The `COUNT(*)` command is sent to the database: count the rows of the table."
+   },
+   "why": {
+    "tr": "`students` tablosu (ad, not, şehir) ve üç öğrenci hazırlıkta kuruldu. `execute` yalnızca komutu çalıştırır; sonucu sonra kendin alırsın.",
+    "en": "The `students` table (name, grade, city) and three students were set up beforehand. `execute` only runs the command; you fetch the result afterwards."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`fetchone()` sonucu `(3,)` demeti olarak verir, `[0]` içinden 3'ü alır ve yazılır.",
+    "en": "`fetchone()` gives the result as the tuple `(3,)`, `[0]` takes the 3 out of it and it is printed."
+   },
+   "why": {
+    "tr": "Veritabanı her satırı demet olarak döndürür, tek sütun olsa bile. `[0]` demetten sayıyı çıkarır.",
+    "en": "The database returns every row as a tuple, even when it has a single column. `[0]` takes the number out of the tuple."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "3",
+     "(3,)",
+     "[3]"
+    ],
+    "q": {
+     "tr": "Tabloda üç öğrenci var. Ekrana ne yazar?",
+     "en": "The table has three students. What does it show?"
+    },
+    "explain": {
+     "tr": "`fetchone()` satırı `(3,)` demeti olarak verir; `[0]` demetin ilk elemanını, yani 3'ü alır.",
+     "en": "`fetchone()` gives the row as the tuple `(3,)`; `[0]` takes its first item, which is 3."
+    }
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`AVG(grade)` komutu gönderilir: notların ortalaması istenir.",
+    "en": "The `AVG(grade)` command is sent: the average of the grades is asked for."
+   },
+   "why": {
+    "tr": "Aynı `cursor` ile yeni bir `execute` çalışınca eski sonucun yerine yenisi gelir. Sonucu almadan başka komut çalıştırma.",
+    "en": "When the same `cursor` runs a new `execute`, the new result replaces the old one. Do not run another command before you fetch the result."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Üç notun (90, 40, 75) ortalaması yazılır: 68.33333333333333.",
+    "en": "The average of the three grades (90, 40, 75) is printed: 68.33333333333333."
+   },
+   "why": {
+    "tr": "`AVG` bölme yapar, bu yüzden sonuç tam sayı olmak zorunda değil.",
+    "en": "`AVG` divides, so the result does not have to be a whole number."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "68",
+     "68.33333333333333",
+     "205"
+    ],
+    "q": {
+     "tr": "Notlar 90, 40 ve 75. `AVG(grade)` ekrana ne yazar?",
+     "en": "The grades are 90, 40 and 75. What does `AVG(grade)` show?"
+    },
+    "explain": {
+     "tr": "`AVG` toplamı (205) öğrenci sayısına (3) böler ve ondalıklı sayı verir. 205 toplam olurdu.",
+     "en": "`AVG` divides the total (205) by the number of students (3) and gives a decimal number. 205 would be the total."
+    }
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`GROUP BY city` komutu gönderilir: öğrenciler şehre göre gruplanır, her grubun ortalaması istenir.",
+    "en": "The `GROUP BY city` command is sent: the students are put into groups by city and the average of each group is asked for."
+   },
+   "why": {
+    "tr": "Python'da bunun için döngü yazman gerekirdi; burada işi veritabanı yapıyor.",
+    "en": "In Python you would need a loop for this; here the database does the work."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`fetchall()` bütün satırları verir: `[('London', 82.5), ('Paris', 40.0)]`.",
+    "en": "`fetchall()` gives all the rows: `[('London', 82.5), ('Paris', 40.0)]`."
+   },
+   "why": {
+    "tr": "London'daki iki öğrencinin ortalaması (90 + 75) / 2 = 82.5; Paris'te tek öğrenci var, ortalaması kendi notu.",
+    "en": "The two students in London average (90 + 75) / 2 = 82.5; Paris has one student, so the average is that one grade."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[('London', 82.5), ('Paris', 40.0)]",
+     "[('London', 165), ('Paris', 40)]",
+     "[(68.33333333333333,)]"
+    ],
+    "q": {
+     "tr": "London'daki öğrencilerin notları 90 ve 75, Paris'tekinin 40. Ekrana ne yazar?",
+     "en": "The students in London have grades 90 and 75, the one in Paris has 40. What does it show?"
+    },
+    "explain": {
+     "tr": "`GROUP BY` her şehir için ayrı bir satır verir ve `AVG` o grubun ortalamasını alır. 165 toplam (`SUM`) olurdu; 68.33... bütün tablonun ortalaması.",
+     "en": "`GROUP BY` gives one row per city and `AVG` averages that group. 165 would be a total (`SUM`); 68.33... is the average of the whole table."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "connection": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "cursor": {
+       "r": "Cursor",
+       "t": "Cursor",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "connection": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "cursor": {
+       "r": "Cursor",
+       "t": "Cursor",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "3\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "connection": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "cursor": {
+       "r": "Cursor",
+       "t": "Cursor",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "3\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "connection": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "cursor": {
+       "r": "Cursor",
+       "t": "Cursor",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "3\n68.33333333333333\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "connection": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "cursor": {
+       "r": "Cursor",
+       "t": "Cursor",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "3\n68.33333333333333\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "connection": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "cursor": {
+       "r": "Cursor",
+       "t": "Cursor",
+       "items": [],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "3\n68.33333333333333\n[('London', 82.5), ('Paris', 40.0)]\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "connection": {
+     "r": "Connection",
+     "t": "Connection",
+     "items": [],
+     "ref": 1
+    },
+    "cursor": {
+     "r": "Cursor",
+     "t": "Cursor",
+     "items": [],
+     "ref": 2
+    }
+   }
+  }
+ ]
+}

@@ -164,6 +164,10 @@ TypeError: str expected, not int
 KeyError: 'ODYSSEY_MISSING'
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ortam-degiskeni -->
+
 - `os.environ` sözlük gibi çalışır. Olmayabilecek bir değişken
   **`get(ad, varsayılan)`** ya da `os.getenv` ile okunur; köşeli parantez
   yoksa `KeyError` verir.

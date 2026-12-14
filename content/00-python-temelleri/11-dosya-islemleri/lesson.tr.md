@@ -241,6 +241,10 @@ print(scores)
 {'Ada': 90, 'Alan': 70, 'Grace': 85}
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: skorlar -->
+
 Satır satır oku, temizle, boş satırı atla, böl, çevir, sözlüğe koy. pandas'ın
 `read_csv` fonksiyonu da özünde bunu yapıyor — yalnızca çok daha fazla
 ayrıntıyla.

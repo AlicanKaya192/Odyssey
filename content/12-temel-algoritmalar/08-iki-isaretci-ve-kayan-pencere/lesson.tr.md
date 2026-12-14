@@ -32,6 +32,10 @@ def pair_two_pointers(items, target):
     return None
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: iki-isaretci -->
+
 **Neden doğru?** Toplam küçükken `left`'i atlamak güvenli: `items[left]` en
 büyük sayıyla (`items[right]`) bile hedefe ulaşamıyor, demek ki hiçbir ikilide
 işe yaramaz. Büyükken `right` için aynı mantık. Her adımda bir aday kesin

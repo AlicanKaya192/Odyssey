@@ -65,6 +65,10 @@ todo.txt False
 []
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: dosya-yolu -->
+
 - `mkdir(parents=True, exist_ok=True)`: the counterpart of `os.makedirs`.
 - **`write_text`** opens the file, writes and closes it; **`read_text`**
   gives the whole content as text. No need to write `with open(...)`. Ideal

@@ -207,6 +207,10 @@ cursor.execute("""
 print(cursor.fetchall())
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ortalama -->
+
 `GROUP BY` groups by city and works out the average separately for each group.
 Writing that in Python would take ten lines.
 

@@ -62,6 +62,10 @@ todo.txt False
 []
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: dosya-yolu -->
+
 - `mkdir(parents=True, exist_ok=True)`: `os.makedirs`'in karşılığı.
 - **`write_text`** dosyayı açar, yazar, kapatır; **`read_text`** bütün
   içeriği metin olarak verir. `with open(...)` yazmaya gerek kalmaz. Küçük

@@ -168,6 +168,10 @@ TypeError: str expected, not int
 KeyError: 'ODYSSEY_MISSING'
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ortam-degiskeni -->
+
 - `os.environ` works like a dictionary. A variable that may be missing is
   read with **`get(name, default)`** or `os.getenv`; square brackets raise
   `KeyError` when it is missing.

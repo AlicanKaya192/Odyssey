@@ -30,6 +30,10 @@ def merge(left, right):
     return result
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: birlestirme -->
+
 Every comparison puts one element into the result; if the two lists have `n`
 elements in total, merging is `O(n)`.
 

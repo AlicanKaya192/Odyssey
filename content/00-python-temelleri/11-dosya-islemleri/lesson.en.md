@@ -244,6 +244,10 @@ print(scores)
 {'Ada': 90, 'Alan': 70, 'Grace': 85}
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: skorlar -->
+
 Read line by line, clean it, skip the empty line, split, convert, put it in
 the dictionary. That is what the `read_csv` function in pandas does at heart —
 only with a great deal more detail.

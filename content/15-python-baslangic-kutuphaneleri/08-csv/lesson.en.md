@@ -122,6 +122,10 @@ Alan,41
 "Grace ""Amazing""",85
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sozluk-okuma -->
+
 - `p["age"]` works even if the column moves; the code is more readable too.
 - **`DictWriter`** writes dictionaries: `fieldnames` says which columns are
   written and in which order, `writeheader()` writes the header line.

@@ -168,6 +168,10 @@ FileExistsError
 True
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kopyalama -->
+
 - `archive` klasörü yokken `copy("report.txt", "archive")` hata vermedi:
   **`archive` adlı bir dosya** oluşturdu. Hedef klasörse önce onu aç.
 - `copytree` hedef klasör varken `FileExistsError` verir; var olan klasörün

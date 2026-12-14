@@ -205,6 +205,10 @@ cursor.execute("""
 print(cursor.fetchall())
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ortalama -->
+
 `GROUP BY` şehirlere göre grupluyor ve her grup için ortalamayı ayrı
 hesaplıyor. Bunu Python'da yazmak on satır sürerdi.
 
