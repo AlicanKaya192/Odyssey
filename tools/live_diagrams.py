@@ -46,8 +46,22 @@ def _short(metin: str) -> str:
     return metin if len(metin) <= REPR_CHARS else metin[: REPR_CHARS - 1] + "…"
 
 
+def _plain_object(value) -> bool:
+    """Kendi sınıfımızın nesnesi mi: `repr`'i bellek adresi taşıyor (`<... at 0x...>`).
+
+    Adres her çalıştırmada değişir; şema hem tutarsız olur hem de bir şey
+    anlatmaz. Böyle nesneler sınıf adı ve alanlarıyla gösterilir.
+    """
+    return " object at 0x" in object.__repr__(value) and type(value).__repr__ is object.__repr__
+
+
+def _text(value) -> str:
+    """Bir elemanın kısa metni; kendi sınıfımızın nesnesi yalnızca sınıf adıyla."""
+    return type(value).__name__ if _plain_object(value) else _short(repr(value))
+
+
 def _items(values) -> list[str]:
-    elemanlar = [_short(repr(item)) for item in list(values)[:MAX_ITEMS]]
+    elemanlar = [_text(item) for item in list(values)[:MAX_ITEMS]]
     return elemanlar + (["…"] if len(values) > MAX_ITEMS else [])
 
 
@@ -95,11 +109,17 @@ def _value(value, refs: dict[int, int]) -> dict:
     kutuphane = _library_value(value)
     if kutuphane is not None:
         return kutuphane
+    if _plain_object(value):
+        alanlar = getattr(value, "__dict__", {})
+        sonuc = {"r": type(value).__name__, "t": type(value).__name__,
+                 "items": [f"{ad}: {_text(v)}" for ad, v in list(alanlar.items())[:MAX_ITEMS]]}
+        sonuc["ref"] = refs.setdefault(id(value), len(refs) + 1)
+        return sonuc
     sonuc = {"r": _short(repr(value)), "t": type(value).__name__}
     if isinstance(value, (list, tuple)):
         sonuc["items"] = _items(value)
     elif isinstance(value, dict):
-        sonuc["items"] = [f"{key!r}: {item!r}" for key, item in list(value.items())[:MAX_ITEMS]]
+        sonuc["items"] = [f"{key!r}: {_text(item)}" for key, item in list(value.items())[:MAX_ITEMS]]
         if len(value) > MAX_ITEMS:
             sonuc["items"].append("…")
     # Değişebilir kaplar kimlik alır: iki ad aynı listeyi gösteriyorsa
@@ -113,8 +133,41 @@ def _frame_vars(names: dict, refs: dict[int, int]) -> dict:
     return {
         ad: _value(deger, refs)
         for ad, deger in names.items()
-        if not ad.startswith("__") and type(deger).__name__ != "module"
+        if not ad.startswith(("__", ".")) and type(deger).__name__ != "module"
     }
+
+
+# İzlenmeyen iç çerçeveler: üreteç ifadesi ve `lambda` satırın bir parçası;
+# içlerine girmek aynı satır için onlarca adım ve bellek adresi taşıyan
+# (`.0=<list_iterator at 0x...>`) değişken üretiyordu.
+INNER_FRAMES = {"<genexpr>", "<lambda>", "<listcomp>", "<dictcomp>", "<setcomp>"}
+
+
+def statement_lines(code: str) -> dict[int, int]:
+    """Her satırın ait olduğu komutun ilk satırı.
+
+    Birden çok satıra yazılmış bir çağrı ya da sözlük (`Pipeline([...])`)
+    Python'da satır satır olay üretiyor; şemada bir komut bir adımdır ve
+    işaret komutun ilk satırında durur. Bileşik komutta (`for`, `if`, `def`)
+    yalnızca başlık satırları başlığa bağlanır, gövde kendi komutlarıdır.
+    """
+    import ast
+
+    harita: dict[int, tuple[int, int]] = {}   # satır -> (komutun boyu, ilk satır)
+    for node in ast.walk(ast.parse(code)):
+        if not isinstance(node, ast.stmt):
+            continue
+        govde = getattr(node, "body", None)
+        if isinstance(govde, list) and govde and isinstance(govde[0], ast.stmt):
+            son = govde[0].lineno - 1
+        else:
+            son = node.end_lineno or node.lineno
+        son = max(son, node.lineno)
+        for satir in range(node.lineno, son + 1):
+            boy = son - node.lineno
+            if satir not in harita or boy < harita[satir][0]:
+                harita[satir] = (boy, node.lineno)
+    return {satir: ilk for satir, (_, ilk) in harita.items()}
 
 
 def trace(code: str, setup: str = "") -> tuple[list[dict], list[dict]]:
@@ -139,11 +192,12 @@ def trace(code: str, setup: str = "") -> tuple[list[dict], list[dict]]:
         with contextlib.redirect_stdout(io.StringIO()):
             exec(compile(setup, "<hazirlik>", "exec"), namespace)
     baslangic = [{"func": "", "vars": _frame_vars(namespace, refs)}] if setup else []
+    komut = statement_lines(code)
 
     def anlik(frame) -> dict:
         cerceveler = []
         while frame is not None:
-            if frame.f_code.co_filename == SOURCE_NAME:
+            if frame.f_code.co_filename == SOURCE_NAME and frame.f_code.co_name not in INNER_FRAMES:
                 ad = frame.f_code.co_name
                 cerceveler.append({
                     "func": "" if ad == "<module>" else ad,
@@ -159,20 +213,25 @@ def trace(code: str, setup: str = "") -> tuple[list[dict], list[dict]]:
             # (`[a for a in areas]`) Python 3.12'den beri satır içinde
             # çalışıyor ve her tur yeni bir olay üretiyordu. Tek adım sayılır;
             # adımın sonucu kavrama bitince alınır.
+            # Çok satırlı bir komutun ara satırları da aynı adım: satır,
+            # komutun ilk satırına çevrilir.
+            satir = komut.get(frame.f_lineno, frame.f_lineno)
             onceki = olaylar[-1] if olaylar else None
             if (onceki is not None and "kind" not in onceki
-                    and onceki["line"] == frame.f_lineno and onceki["_f"] == id(frame)):
+                    and onceki["line"] == satir and onceki["_f"] == id(frame)):
                 return yerel
             durumlar.append(anlik(frame))
-            olaylar.append({"line": frame.f_lineno, "_f": id(frame)})
+            olaylar.append({"line": satir, "_f": id(frame)})
         elif olay == "return" and frame.f_code.co_name != "<module>":
             durumlar.append(anlik(frame))
-            olaylar.append({"line": frame.f_lineno, "kind": "return",
+            olaylar.append({"line": komut.get(frame.f_lineno, frame.f_lineno), "kind": "return",
                             "value": _value(arg, refs)["r"]})
         return yerel
 
     def genel(frame, olay, arg):
-        return yerel if frame.f_code.co_filename == SOURCE_NAME else None
+        if frame.f_code.co_filename != SOURCE_NAME or frame.f_code.co_name in INNER_FRAMES:
+            return None
+        return yerel
 
     with contextlib.redirect_stdout(out):
         sys.settrace(genel)

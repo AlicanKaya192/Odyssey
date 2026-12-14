@@ -228,8 +228,10 @@ PLAYER_SCRIPT = """
           var on = focus && (focus.index === j || (focus.index === undefined && j >= focus.from && j < focus.to));
           return '<span class="hucre' + (on ? ' odak' : '') + '">' + (data.indexes ? '<i>' + j + '</i>' : '') + esc(it) + '</span>';
         });
-        var open = v.t === 'tuple' ? '(' : v.t === 'dict' ? '{' : '[';
-        var close = v.t === 'tuple' ? ')' : v.t === 'dict' ? '}' : ']';
+        // Kendi sınıfımızın nesnesi `Node(value: 1, next: None)` biçiminde.
+        var kap = {list: ['[', ']'], tuple: ['(', ')'], dict: ['{', '}'], set: ['{', '}'],
+                   Series: ['[', ']'], ndarray: ['[', ']']}[v.t] || [v.r + '(', ')'];
+        var open = kap[0], close = kap[1];
         return '<span class="liste"><span class="ayrac">' + open + '</span>' + cells.join('') +
                '<span class="ayrac">' + close + '</span></span>';
       }
@@ -258,7 +260,8 @@ PLAYER_SCRIPT = """
           var old = prev && changed && !row.v.items && row.v.t !== 'function'
             ? '<span class="eski">' + esc(prev.r) + '</span><span class="ok">→</span>' : '';
           var f2 = focus && row.names.indexOf(focus.var) >= 0 ? focus : null;
-          var same = row.names.length > 1 ? '<span class="ayni">' + esc(T.same) + '</span>' : '';
+          var same = row.names.length > 1
+            ? '<span class="ayni">' + esc(row.v.t === 'list' ? T.same : T.same_obj) + '</span>' : '';
           html += '<div class="' + cls + '"><span class="ad">' + row.names.map(esc).join(', ') + '</span>' +
                   '<span class="esit">=</span>' + old + valueHtml(row.v, f2) + same + '</div>';
         });
@@ -466,7 +469,7 @@ PLAYER_SCRIPT = """
 
 TEXT_KEYS = (
     "title", "vars", "output", "restart", "prev", "play", "pause", "next", "step",
-    "start", "show", "right", "wrong", "line", "inside", "same", "func", "cls",
+    "start", "show", "right", "wrong", "line", "inside", "same", "same_obj", "func", "cls",
     "no_vars", "no_output",
 )
 
