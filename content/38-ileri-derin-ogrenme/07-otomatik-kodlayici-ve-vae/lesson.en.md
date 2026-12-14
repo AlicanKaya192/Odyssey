@@ -134,6 +134,10 @@ print(mu.grad.shape, logvar.grad is not None)
 torch.Size([2, 4]) True
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: vae-adimlari -->
+
 - The KL term (Kullback–Leibler divergence) pulls the code's distribution
   towards a standard normal. If the code already is a standard normal (`mu =
   0`, `logvar = 0`) the KL is exactly 0 (`+ 0.0` prints the minus zero the

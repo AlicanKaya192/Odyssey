@@ -1,0 +1,762 @@
+{
+ "setup": [
+  "import torch",
+  "from torch import nn",
+  "from dl_data import make_sequences",
+  "",
+  "x, y = make_sequences(1200, length=12, seed=7)",
+  "x, y = torch.from_numpy(x), torch.from_numpy(y)"
+ ],
+ "code": [
+  "class SeqClassifier(nn.Module):",
+  "    def __init__(self, vocab=10, dim=8, hidden=16):",
+  "        super().__init__()",
+  "        self.emb = nn.Embedding(vocab, dim)",
+  "        self.lstm = nn.LSTM(dim, hidden, batch_first=True)",
+  "        self.head = nn.Linear(hidden, 2)",
+  "",
+  "    def forward(self, x):",
+  "        out, (h, c) = self.lstm(self.emb(x))",
+  "        return self.head(h[-1])",
+  "",
+  "",
+  "torch.manual_seed(0)",
+  "model = SeqClassifier()",
+  "print(model(x[:4]).shape)",
+  "print(sum(p.numel() for p in model.parameters()))"
+ ],
+ "paths": [
+  "38-ileri-derin-ogrenme/02-dizi-siniflandirma/exercises/train-classifier"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`SeqClassifier` sınıfı tanımlanır.",
+    "en": "The `SeqClassifier` class is defined."
+   },
+   "why": {
+    "tr": "Sınıf bir model kalıbıdır. `__init__` ve `forward` içindeki satırlar şimdilik çalışmaz; model kurulunca ve çağrılınca çalışırlar.",
+    "en": "A class is a blueprint for a model. The lines inside `__init__` and `forward` do not run yet; they run when the model is created and called."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Rastgele sayı üreteci 0 tohumuyla başlatılır.",
+    "en": "The random number generator is started with seed 0."
+   },
+   "why": {
+    "tr": "Katmanların başlangıç ağırlıkları rastgele seçilir. Tohum, her çalıştırmada aynı ağırlıkları verir.",
+    "en": "The starting weights of the layers are picked at random. The seed gives the same weights on every run."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`SeqClassifier()` çağrılır: Python kalıptan yeni bir nesne kurar ve `__init__` içine girer. `vocab` 10, `dim` 8, `hidden` 16.",
+    "en": "`SeqClassifier()` is called: Python builds a new object from the blueprint and enters `__init__`. `vocab` is 10, `dim` is 8, `hidden` is 16."
+   },
+   "why": {
+    "tr": "Çağrıda değer verilmedi, bu yüzden parametreler varsayılan değerlerini aldı.",
+    "en": "No values were given in the call, so the parameters took their default values."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`super().__init__()` PyTorch'un temel `nn.Module` kurulumunu yapar.",
+    "en": "`super().__init__()` runs the basic `nn.Module` setup of PyTorch."
+   },
+   "why": {
+    "tr": "Bu satır olmadan modele katman atamak hata verir.",
+    "en": "Without this line, assigning a layer to the model raises an error."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`emb` eklenir: 10 farklı sayının her birine 8 sayılık bir vektör veren gömme katmanı, `Embedding(10, 8)`.",
+    "en": "`emb` is added: an embedding layer that gives each of the 10 different numbers a vector of 8 numbers, `Embedding(10, 8)`."
+   },
+   "why": {
+    "tr": "LSTM sayı kimlikleriyle değil vektörlerle çalışır. Gömme katmanı her kimliği bir vektöre çevirir.",
+    "en": "The LSTM works with vectors, not with id numbers. The embedding layer turns every id into a vector."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`lstm` eklenir: girişte 8 sayı alan, 16 sayılık gizli durum tutan bir LSTM, `LSTM(8, 16)`.",
+    "en": "`lstm` is added: an LSTM that takes 8 numbers as input and keeps a hidden state of 16 numbers, `LSTM(8, 16)`."
+   },
+   "why": {
+    "tr": "LSTM'in girdi boyu (8) gömme katmanının çıktı boyuyla aynı olmak zorunda, çünkü ikisi birbirine bağlanıyor.",
+    "en": "The input size of the LSTM (8) has to match the output size of the embedding layer, because the two are connected."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`head` eklenir: 16 sayıyı 2 sayıya çeviren doğrusal katman.",
+    "en": "`head` is added: a linear layer that turns 16 numbers into 2 numbers."
+   },
+   "why": {
+    "tr": "Bu 2 sayı iki sınıfın puanıdır (logit). Her dizi için bir puan çifti çıkacak.",
+    "en": "These 2 numbers are the scores of the two classes (logits). Every sequence will get one pair of scores."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "`__init__` biter; `model` artık gömme, LSTM ve doğrusal katmanı olan bir nesnedir.",
+    "en": "`__init__` ends; `model` is now an object with an embedding, an LSTM and a linear layer."
+   },
+   "why": {
+    "tr": "`__init__` bir değer döndürmez (`None`). Kurulan nesne `model` adına bağlanır.",
+    "en": "`__init__` returns no value (`None`). The object that was built gets bound to the name `model`."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`model(x[:4])` çağrılır: ilk 4 dizi (her biri 12 sayı) `forward` içine girer.",
+    "en": "`model(x[:4])` is called: the first 4 sequences (12 numbers each) enter `forward`."
+   },
+   "why": {
+    "tr": "Modeli bir işlev gibi çağırmak `forward`'ı çalıştırır. `x[:4]` yalnızca ilk dört diziyi alır.",
+    "en": "Calling the model like a function runs `forward`. `x[:4]` takes only the first four sequences."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Önce `self.emb(x)` her sayıyı 8'lik vektöre çevirir, sonra `self.lstm` 12 adımı sırayla okur. `out`, `h` ve `c` oluşur.",
+    "en": "First `self.emb(x)` turns every number into a vector of 8, then `self.lstm` reads the 12 steps in order. `out`, `h` and `c` are created."
+   },
+   "why": {
+    "tr": "`h`, LSTM'in son adımdaki gizli durumudur: her dizinin özeti. `c` hücre durumu, `out` her adımın durumu. Burada yalnızca `h` kullanılacak.",
+    "en": "`h` is the hidden state of the LSTM at the last step: a summary of each sequence. `c` is the cell state and `out` is the state of every step. Only `h` will be used here."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`h[-1]` her dizinin özetini alır ve `head` onu 2 puana çevirir.",
+    "en": "`h[-1]` takes the summary of each sequence and `head` turns it into 2 scores."
+   },
+   "why": {
+    "tr": "Bütün diziyi okuyan LSTM'in son durumu, sınıf kararının dayanağıdır.",
+    "en": "The last state of the LSTM, which has read the whole sequence, is the basis for the class decision."
+   }
+  },
+  {
+   "line": 10,
+   "kind": "return",
+   "what": {
+    "tr": "`forward` 4 dizi için 2'şer puan döndürür ve `print` şekli yazar: `torch.Size([4, 2])`.",
+    "en": "`forward` returns 2 scores for each of the 4 sequences and `print` shows the shape: `torch.Size([4, 2])`."
+   },
+   "why": {
+    "tr": "Çıktı dizinin her adımı için değil, bütün dizi için tek bir puan çifti verir.",
+    "en": "The output gives one pair of scores for the whole sequence, not one for every step."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "torch.Size([4, 2])",
+     "torch.Size([4, 16])",
+     "torch.Size([4, 12, 2])"
+    ],
+    "q": {
+     "tr": "`print(model(x[:4]).shape)` ne yazar?",
+     "en": "What does `print(model(x[:4]).shape)` show?"
+    },
+    "explain": {
+     "tr": "4 dizi var ve her biri için 2 sınıf puanı çıkar. 16, LSTM'in içindeki boydur; `head` onu 2'ye indirir. Adım başına puan yok, çünkü yalnızca son durum (`h`) kullanılıyor.",
+     "en": "There are 4 sequences and each gets 2 class scores. 16 is the size inside the LSTM; `head` reduces it to 2. There are no scores per step, because only the last state (`h`) is used."
+    }
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`print` 1778 yazar: modelin bütün öğrenilebilir sayılarının toplamı.",
+    "en": "`print` shows 1778: the total of all learnable numbers of the model."
+   },
+   "why": {
+    "tr": "`model.parameters()` gömme, LSTM ve doğrusal katmanın ağırlıklarını gezer; `numel()` her birinin kaç sayı olduğunu verir.",
+    "en": "`model.parameters()` goes through the weights of the embedding, the LSTM and the linear layer; `numel()` gives how many numbers each one has."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sequences": {
+       "r": "make_sequences",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[9, 6, 6, ..., 3, 2, 8], [9, 0, 4, ..., 5, 3, 2], […",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 1, ..., 1, 1, 1])",
+       "t": "Tensor"
+      },
+      "SeqClassifier": {
+       "r": "SeqClassifier",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sequences": {
+       "r": "make_sequences",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[9, 6, 6, ..., 3, 2, 8], [9, 0, 4, ..., 5, 3, 2], […",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 1, ..., 1, 1, 1])",
+       "t": "Tensor"
+      },
+      "SeqClassifier": {
+       "r": "SeqClassifier",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sequences": {
+       "r": "make_sequences",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[9, 6, 6, ..., 3, 2, 8], [9, 0, 4, ..., 5, 3, 2], […",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 1, ..., 1, 1, 1])",
+       "t": "Tensor"
+      },
+      "SeqClassifier": {
+       "r": "SeqClassifier",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SeqClassifier(…)",
+       "t": "SeqClassifier"
+      },
+      "vocab": {
+       "r": "10",
+       "t": "int"
+      },
+      "dim": {
+       "r": "8",
+       "t": "int"
+      },
+      "hidden": {
+       "r": "16",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sequences": {
+       "r": "make_sequences",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[9, 6, 6, ..., 3, 2, 8], [9, 0, 4, ..., 5, 3, 2], […",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 1, ..., 1, 1, 1])",
+       "t": "Tensor"
+      },
+      "SeqClassifier": {
+       "r": "SeqClassifier",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SeqClassifier()",
+       "t": "SeqClassifier"
+      },
+      "vocab": {
+       "r": "10",
+       "t": "int"
+      },
+      "dim": {
+       "r": "8",
+       "t": "int"
+      },
+      "hidden": {
+       "r": "16",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sequences": {
+       "r": "make_sequences",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[9, 6, 6, ..., 3, 2, 8], [9, 0, 4, ..., 5, 3, 2], […",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 1, ..., 1, 1, 1])",
+       "t": "Tensor"
+      },
+      "SeqClassifier": {
+       "r": "SeqClassifier",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SeqClassifier( (emb): Embedding(10, 8) )",
+       "t": "SeqClassifier"
+      },
+      "vocab": {
+       "r": "10",
+       "t": "int"
+      },
+      "dim": {
+       "r": "8",
+       "t": "int"
+      },
+      "hidden": {
+       "r": "16",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sequences": {
+       "r": "make_sequences",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[9, 6, 6, ..., 3, 2, 8], [9, 0, 4, ..., 5, 3, 2], […",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 1, ..., 1, 1, 1])",
+       "t": "Tensor"
+      },
+      "SeqClassifier": {
+       "r": "SeqClassifier",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SeqClassifier( (emb): Embedding(10, 8) (lstm): LSTM(8, 16, …",
+       "t": "SeqClassifier"
+      },
+      "vocab": {
+       "r": "10",
+       "t": "int"
+      },
+      "dim": {
+       "r": "8",
+       "t": "int"
+      },
+      "hidden": {
+       "r": "16",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sequences": {
+       "r": "make_sequences",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[9, 6, 6, ..., 3, 2, 8], [9, 0, 4, ..., 5, 3, 2], […",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 1, ..., 1, 1, 1])",
+       "t": "Tensor"
+      },
+      "SeqClassifier": {
+       "r": "SeqClassifier",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "SeqClassifier( (emb): Embedding(10, 8) (lstm): LSTM(8, 16, …",
+       "t": "SeqClassifier"
+      },
+      "vocab": {
+       "r": "10",
+       "t": "int"
+      },
+      "dim": {
+       "r": "8",
+       "t": "int"
+      },
+      "hidden": {
+       "r": "16",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "None",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sequences": {
+       "r": "make_sequences",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[9, 6, 6, ..., 3, 2, 8], [9, 0, 4, ..., 5, 3, 2], […",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 1, ..., 1, 1, 1])",
+       "t": "Tensor"
+      },
+      "SeqClassifier": {
+       "r": "SeqClassifier",
+       "t": "class"
+      },
+      "model": {
+       "r": "SeqClassifier( (emb): Embedding(10, 8) (lstm): LSTM(8, 16, …",
+       "t": "SeqClassifier"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sequences": {
+       "r": "make_sequences",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[9, 6, 6, ..., 3, 2, 8], [9, 0, 4, ..., 5, 3, 2], […",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 1, ..., 1, 1, 1])",
+       "t": "Tensor"
+      },
+      "SeqClassifier": {
+       "r": "SeqClassifier",
+       "t": "class"
+      },
+      "model": {
+       "r": "SeqClassifier( (emb): Embedding(10, 8) (lstm): LSTM(8, 16, …",
+       "t": "SeqClassifier"
+      }
+     }
+    },
+    {
+     "func": "forward",
+     "vars": {
+      "self": {
+       "r": "SeqClassifier( (emb): Embedding(10, 8) (lstm): LSTM(8, 16, …",
+       "t": "SeqClassifier"
+      },
+      "x": {
+       "r": "tensor([[9, 6, 6, 8, 5, 7, 8, 2, 0, 3, 2, 8], [9, 0, 4, 8, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sequences": {
+       "r": "make_sequences",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[9, 6, 6, ..., 3, 2, 8], [9, 0, 4, ..., 5, 3, 2], […",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 1, ..., 1, 1, 1])",
+       "t": "Tensor"
+      },
+      "SeqClassifier": {
+       "r": "SeqClassifier",
+       "t": "class"
+      },
+      "model": {
+       "r": "SeqClassifier( (emb): Embedding(10, 8) (lstm): LSTM(8, 16, …",
+       "t": "SeqClassifier"
+      }
+     }
+    },
+    {
+     "func": "forward",
+     "vars": {
+      "self": {
+       "r": "SeqClassifier( (emb): Embedding(10, 8) (lstm): LSTM(8, 16, …",
+       "t": "SeqClassifier"
+      },
+      "x": {
+       "r": "tensor([[9, 6, 6, 8, 5, 7, 8, 2, 0, 3, 2, 8], [9, 0, 4, 8, …",
+       "t": "Tensor"
+      },
+      "out": {
+       "r": "tensor([[[-1.7228e-01, 3.6342e-02, 1.0958e-01, 1.2894e-01, …",
+       "t": "Tensor"
+      },
+      "h": {
+       "r": "tensor([[[-9.8173e-02, 1.0714e-01, 1.5784e-01, 5.5451e-02, …",
+       "t": "Tensor"
+      },
+      "c": {
+       "r": "tensor([[[-0.2051, 0.1831, 0.2812, 0.1396, 0.2296, 0.0755, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sequences": {
+       "r": "make_sequences",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[9, 6, 6, ..., 3, 2, 8], [9, 0, 4, ..., 5, 3, 2], […",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 1, ..., 1, 1, 1])",
+       "t": "Tensor"
+      },
+      "SeqClassifier": {
+       "r": "SeqClassifier",
+       "t": "class"
+      },
+      "model": {
+       "r": "SeqClassifier( (emb): Embedding(10, 8) (lstm): LSTM(8, 16, …",
+       "t": "SeqClassifier"
+      }
+     }
+    },
+    {
+     "func": "forward",
+     "vars": {
+      "self": {
+       "r": "SeqClassifier( (emb): Embedding(10, 8) (lstm): LSTM(8, 16, …",
+       "t": "SeqClassifier"
+      },
+      "x": {
+       "r": "tensor([[9, 6, 6, 8, 5, 7, 8, 2, 0, 3, 2, 8], [9, 0, 4, 8, …",
+       "t": "Tensor"
+      },
+      "out": {
+       "r": "tensor([[[-1.7228e-01, 3.6342e-02, 1.0958e-01, 1.2894e-01, …",
+       "t": "Tensor"
+      },
+      "h": {
+       "r": "tensor([[[-9.8173e-02, 1.0714e-01, 1.5784e-01, 5.5451e-02, …",
+       "t": "Tensor"
+      },
+      "c": {
+       "r": "tensor([[[-0.2051, 0.1831, 0.2812, 0.1396, 0.2296, 0.0755, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "kind": "return",
+   "value": "tensor([[-0.2029, -0.0489], [-0.1126, -0.0369], [-0.2184, -…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sequences": {
+       "r": "make_sequences",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[9, 6, 6, ..., 3, 2, 8], [9, 0, 4, ..., 5, 3, 2], […",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 1, ..., 1, 1, 1])",
+       "t": "Tensor"
+      },
+      "SeqClassifier": {
+       "r": "SeqClassifier",
+       "t": "class"
+      },
+      "model": {
+       "r": "SeqClassifier( (emb): Embedding(10, 8) (lstm): LSTM(8, 16, …",
+       "t": "SeqClassifier"
+      }
+     }
+    }
+   ],
+   "out": "torch.Size([4, 2])\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sequences": {
+       "r": "make_sequences",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[9, 6, 6, ..., 3, 2, 8], [9, 0, 4, ..., 5, 3, 2], […",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 1, 1, ..., 1, 1, 1])",
+       "t": "Tensor"
+      },
+      "SeqClassifier": {
+       "r": "SeqClassifier",
+       "t": "class"
+      },
+      "model": {
+       "r": "SeqClassifier( (emb): Embedding(10, 8) (lstm): LSTM(8, 16, …",
+       "t": "SeqClassifier"
+      }
+     }
+    }
+   ],
+   "out": "torch.Size([4, 2])\n1778\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "make_sequences": {
+     "r": "make_sequences",
+     "t": "function"
+    },
+    "x": {
+     "r": "tensor([[9, 6, 6, ..., 3, 2, 8], [9, 0, 4, ..., 5, 3, 2], […",
+     "t": "Tensor"
+    },
+    "y": {
+     "r": "tensor([0, 1, 1, ..., 1, 1, 1])",
+     "t": "Tensor"
+    }
+   }
+  }
+ ]
+}

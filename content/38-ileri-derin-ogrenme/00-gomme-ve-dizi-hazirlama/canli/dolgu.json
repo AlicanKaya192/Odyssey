@@ -1,0 +1,887 @@
+{
+ "setup": [
+  "import torch",
+  "",
+  "from dl_data import TEXT",
+  "",
+  "sentences = [s.split() for s in TEXT.split(\".\") if s.strip()]",
+  "words = sorted({w for s in sentences for w in s})",
+  "vocab = [\"<pad>\", \"<unk>\"] + words",
+  "index = {w: i for i, w in enumerate(vocab)}",
+  "",
+  "def encode(sentence):",
+  "    return [index.get(w, 1) for w in sentence]"
+ ],
+ "code": [
+  "from torch.nn.utils.rnn import pad_sequence",
+  "",
+  "batch = [torch.tensor(encode(s)) for s in sentences[:3]]",
+  "padded = pad_sequence(batch, batch_first=True, padding_value=0)",
+  "print([len(b) for b in batch])",
+  "print(padded.shape)",
+  "print(padded[2].tolist())"
+ ],
+ "paths": [
+  "38-ileri-derin-ogrenme/02-dizi-siniflandirma/exercises/train-classifier"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`pad_sequence` işlevi içe aktarılır.",
+    "en": "The `pad_sequence` function is imported."
+   },
+   "why": {
+    "tr": "Bu işlev, kısa dizilerin sonuna dolgu (padding) ekleyip hepsini aynı uzunluğa getirir.",
+    "en": "This function adds padding to the end of short sequences so that all of them get the same length."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "İlk üç cümle kimlik sayılarına çevrilir; `batch` üç tensörlük bir liste olur. İlki `[21, 5, 17, 14, 21, 13]`.",
+    "en": "The first three sentences are turned into id numbers; `batch` becomes a list of three tensors. The first one is `[21, 5, 17, 14, 21, 13]`."
+   },
+   "why": {
+    "tr": "`encode` her kelimeyi sözlükteki kimliğine çevirir. Aynı kelime hep aynı sayıdır: `the` iki kez geçiyor ve ikisi de 21.",
+    "en": "`encode` turns every word into its id in the vocabulary. The same word is always the same number: `the` appears twice and both are 21."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`pad_sequence` üç tensörü üst üste koyup tek bir tensör yapar: `padded`. Kısa olanın sonuna `0` eklenir.",
+    "en": "`pad_sequence` stacks the three tensors into a single tensor, `padded`. Zeros are added to the end of the shorter one."
+   },
+   "why": {
+    "tr": "`padding_value=0`, sözlükte `<pad>`'in kimliğidir. `batch_first=True` her cümleyi tabloda bir satır yapar.",
+    "en": "`padding_value=0` is the id of `<pad>` in the vocabulary. `batch_first=True` makes every sentence one row of the table."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`print` her cümlenin uzunluğunu yazar: `[6, 6, 5]`.",
+    "en": "`print` shows the length of each sentence: `[6, 6, 5]`."
+   },
+   "why": {
+    "tr": "Üçüncü cümle bir kelime kısa. Uzunluklar aynı olmadığı için dolgu olmadan üçü tek bir tensöre sığmazdı.",
+    "en": "The third sentence is one word shorter. Because the lengths differ, the three could not fit into one tensor without padding."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`padded.shape` `torch.Size([3, 6])` yazar: 3 cümle, her biri 6 uzunlukta.",
+    "en": "`padded.shape` shows `torch.Size([3, 6])`: 3 sentences, each 6 long."
+   },
+   "why": {
+    "tr": "Uzunluk, en uzun cümleye göre belirlenir (6). `batch_first=True` olduğu için önce cümle sayısı, sonra uzunluk gelir.",
+    "en": "The length follows the longest sentence (6). Because of `batch_first=True`, the number of sentences comes first, then the length."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "torch.Size([3, 6])",
+     "torch.Size([3, 5])",
+     "torch.Size([6, 3])"
+    ],
+    "q": {
+     "tr": "`padded` tensörünün şekli ne yazar?",
+     "en": "What shape does `padded` print?"
+    },
+    "explain": {
+     "tr": "Üç cümle var (3) ve en uzunu 6 kelime; dolgu hepsini 6'ya çıkarır. `batch_first=True` olduğundan cümle sayısı başta durur.",
+     "en": "There are three sentences (3) and the longest has 6 words; padding brings all of them up to 6. With `batch_first=True` the number of sentences comes first."
+    }
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Üçüncü cümle `[21, 5, 18, 21, 7, 0]` olarak yazılır: sonuna bir `0` eklenmiş.",
+    "en": "The third sentence shows as `[21, 5, 18, 21, 7, 0]`: one `0` was added to its end."
+   },
+   "why": {
+    "tr": "Gerçek kelimeler yerinde kalır, dolgu sona eklenir. `0`, `<pad>`'in kimliğidir; ders ilerleyince onu bir maskeyle (mask) gerçek kelimelerden ayıracağız.",
+    "en": "The real words stay where they are and the padding goes at the end. `0` is the id of `<pad>`; further down the lesson we separate it from real words with a mask."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[21, 5, 18, 21, 7, 0]",
+     "[21, 5, 18, 21, 7]",
+     "[0, 21, 5, 18, 21, 7]"
+    ],
+    "q": {
+     "tr": "`padded[2]` ekrana ne yazar?",
+     "en": "What does `padded[2]` show?"
+    },
+    "explain": {
+     "tr": "Üçüncü cümle 5 kelime, diğerleri 6. Dolgu cümlenin sonuna eklenir ve satır 6 uzunluğa tamamlanır.",
+     "en": "The third sentence has 5 words and the others have 6. Padding is added at the end and the row is completed to length 6."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "sentences": {
+       "r": "[['the', 'cat', 'sat', 'on', 'the', 'mat'], ['the', 'dog', …",
+       "t": "list",
+       "items": [
+        "['the', 'cat', 'sat', 'on', 'the', 'mat']",
+        "['the', 'dog', 'sat', 'on', 'the', 'log']",
+        "['the', 'cat', 'saw', 'the', 'dog']",
+        "['the', 'dog', 'saw', 'the', 'cat', 'and', 'the', 'cat', 'r…",
+        "['a', 'bird', 'sat', 'on', 'the', 'tree']",
+        "['the', 'bird', 'sang']",
+        "['the', 'cat', 'and', 'the', 'dog', 'sat', 'in', 'the', 'su…",
+        "['the', 'sun', 'was', 'warm', 'and', 'the', 'day', 'was', '…",
+        "['a', 'small', 'cat', 'ran', 'to', 'the', 'tree']",
+        "['the', 'bird', 'flew', 'from', 'the', 'tree', 'to', 'the',…"
+       ],
+       "ref": 1
+      },
+      "words": {
+       "r": "['a', 'and', 'bird', 'cat', 'day', 'dog', 'flew', 'from', '…",
+       "t": "list",
+       "items": [
+        "'a'",
+        "'and'",
+        "'bird'",
+        "'cat'",
+        "'day'",
+        "'dog'",
+        "'flew'",
+        "'from'",
+        "'in'",
+        "'log'",
+        "'long'",
+        "'mat'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "vocab": {
+       "r": "['<pad>', '<unk>', 'a', 'and', 'bird', 'cat', 'day', 'dog',…",
+       "t": "list",
+       "items": [
+        "'<pad>'",
+        "'<unk>'",
+        "'a'",
+        "'and'",
+        "'bird'",
+        "'cat'",
+        "'day'",
+        "'dog'",
+        "'flew'",
+        "'from'",
+        "'in'",
+        "'log'",
+        "…"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'<pad>': 0, '<unk>': 1, 'a': 2, 'and': 3, 'bird': 4, 'cat'…",
+       "t": "dict",
+       "items": [
+        "'<pad>': 0",
+        "'<unk>': 1",
+        "'a': 2",
+        "'and': 3",
+        "'bird': 4",
+        "'cat': 5",
+        "'day': 6",
+        "'dog': 7",
+        "'flew': 8",
+        "'from': 9",
+        "'in': 10",
+        "'log': 11",
+        "…"
+       ],
+       "ref": 4
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "pad_sequence": {
+       "r": "pad_sequence",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "sentences": {
+       "r": "[['the', 'cat', 'sat', 'on', 'the', 'mat'], ['the', 'dog', …",
+       "t": "list",
+       "items": [
+        "['the', 'cat', 'sat', 'on', 'the', 'mat']",
+        "['the', 'dog', 'sat', 'on', 'the', 'log']",
+        "['the', 'cat', 'saw', 'the', 'dog']",
+        "['the', 'dog', 'saw', 'the', 'cat', 'and', 'the', 'cat', 'r…",
+        "['a', 'bird', 'sat', 'on', 'the', 'tree']",
+        "['the', 'bird', 'sang']",
+        "['the', 'cat', 'and', 'the', 'dog', 'sat', 'in', 'the', 'su…",
+        "['the', 'sun', 'was', 'warm', 'and', 'the', 'day', 'was', '…",
+        "['a', 'small', 'cat', 'ran', 'to', 'the', 'tree']",
+        "['the', 'bird', 'flew', 'from', 'the', 'tree', 'to', 'the',…"
+       ],
+       "ref": 1
+      },
+      "words": {
+       "r": "['a', 'and', 'bird', 'cat', 'day', 'dog', 'flew', 'from', '…",
+       "t": "list",
+       "items": [
+        "'a'",
+        "'and'",
+        "'bird'",
+        "'cat'",
+        "'day'",
+        "'dog'",
+        "'flew'",
+        "'from'",
+        "'in'",
+        "'log'",
+        "'long'",
+        "'mat'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "vocab": {
+       "r": "['<pad>', '<unk>', 'a', 'and', 'bird', 'cat', 'day', 'dog',…",
+       "t": "list",
+       "items": [
+        "'<pad>'",
+        "'<unk>'",
+        "'a'",
+        "'and'",
+        "'bird'",
+        "'cat'",
+        "'day'",
+        "'dog'",
+        "'flew'",
+        "'from'",
+        "'in'",
+        "'log'",
+        "…"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'<pad>': 0, '<unk>': 1, 'a': 2, 'and': 3, 'bird': 4, 'cat'…",
+       "t": "dict",
+       "items": [
+        "'<pad>': 0",
+        "'<unk>': 1",
+        "'a': 2",
+        "'and': 3",
+        "'bird': 4",
+        "'cat': 5",
+        "'day': 6",
+        "'dog': 7",
+        "'flew': 8",
+        "'from': 9",
+        "'in': 10",
+        "'log': 11",
+        "…"
+       ],
+       "ref": 4
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "pad_sequence": {
+       "r": "pad_sequence",
+       "t": "function"
+      },
+      "batch": {
+       "r": "[tensor([21, 5, 17, 14, 21, 13]), tensor([21, 7, 17, 14, 21…",
+       "t": "list",
+       "items": [
+        "tensor([21, 5, 17, 14, 21, 13])",
+        "tensor([21, 7, 17, 14, 21, 11])",
+        "tensor([21, 5, 18, 21, 7])"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "sentences": {
+       "r": "[['the', 'cat', 'sat', 'on', 'the', 'mat'], ['the', 'dog', …",
+       "t": "list",
+       "items": [
+        "['the', 'cat', 'sat', 'on', 'the', 'mat']",
+        "['the', 'dog', 'sat', 'on', 'the', 'log']",
+        "['the', 'cat', 'saw', 'the', 'dog']",
+        "['the', 'dog', 'saw', 'the', 'cat', 'and', 'the', 'cat', 'r…",
+        "['a', 'bird', 'sat', 'on', 'the', 'tree']",
+        "['the', 'bird', 'sang']",
+        "['the', 'cat', 'and', 'the', 'dog', 'sat', 'in', 'the', 'su…",
+        "['the', 'sun', 'was', 'warm', 'and', 'the', 'day', 'was', '…",
+        "['a', 'small', 'cat', 'ran', 'to', 'the', 'tree']",
+        "['the', 'bird', 'flew', 'from', 'the', 'tree', 'to', 'the',…"
+       ],
+       "ref": 1
+      },
+      "words": {
+       "r": "['a', 'and', 'bird', 'cat', 'day', 'dog', 'flew', 'from', '…",
+       "t": "list",
+       "items": [
+        "'a'",
+        "'and'",
+        "'bird'",
+        "'cat'",
+        "'day'",
+        "'dog'",
+        "'flew'",
+        "'from'",
+        "'in'",
+        "'log'",
+        "'long'",
+        "'mat'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "vocab": {
+       "r": "['<pad>', '<unk>', 'a', 'and', 'bird', 'cat', 'day', 'dog',…",
+       "t": "list",
+       "items": [
+        "'<pad>'",
+        "'<unk>'",
+        "'a'",
+        "'and'",
+        "'bird'",
+        "'cat'",
+        "'day'",
+        "'dog'",
+        "'flew'",
+        "'from'",
+        "'in'",
+        "'log'",
+        "…"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'<pad>': 0, '<unk>': 1, 'a': 2, 'and': 3, 'bird': 4, 'cat'…",
+       "t": "dict",
+       "items": [
+        "'<pad>': 0",
+        "'<unk>': 1",
+        "'a': 2",
+        "'and': 3",
+        "'bird': 4",
+        "'cat': 5",
+        "'day': 6",
+        "'dog': 7",
+        "'flew': 8",
+        "'from': 9",
+        "'in': 10",
+        "'log': 11",
+        "…"
+       ],
+       "ref": 4
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "pad_sequence": {
+       "r": "pad_sequence",
+       "t": "function"
+      },
+      "batch": {
+       "r": "[tensor([21, 5, 17, 14, 21, 13]), tensor([21, 7, 17, 14, 21…",
+       "t": "list",
+       "items": [
+        "tensor([21, 5, 17, 14, 21, 13])",
+        "tensor([21, 7, 17, 14, 21, 11])",
+        "tensor([21, 5, 18, 21, 7])"
+       ],
+       "ref": 5
+      },
+      "padded": {
+       "r": "tensor([[21, 5, 17, 14, 21, 13], [21, 7, 17, 14, 21, 11], […",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "sentences": {
+       "r": "[['the', 'cat', 'sat', 'on', 'the', 'mat'], ['the', 'dog', …",
+       "t": "list",
+       "items": [
+        "['the', 'cat', 'sat', 'on', 'the', 'mat']",
+        "['the', 'dog', 'sat', 'on', 'the', 'log']",
+        "['the', 'cat', 'saw', 'the', 'dog']",
+        "['the', 'dog', 'saw', 'the', 'cat', 'and', 'the', 'cat', 'r…",
+        "['a', 'bird', 'sat', 'on', 'the', 'tree']",
+        "['the', 'bird', 'sang']",
+        "['the', 'cat', 'and', 'the', 'dog', 'sat', 'in', 'the', 'su…",
+        "['the', 'sun', 'was', 'warm', 'and', 'the', 'day', 'was', '…",
+        "['a', 'small', 'cat', 'ran', 'to', 'the', 'tree']",
+        "['the', 'bird', 'flew', 'from', 'the', 'tree', 'to', 'the',…"
+       ],
+       "ref": 1
+      },
+      "words": {
+       "r": "['a', 'and', 'bird', 'cat', 'day', 'dog', 'flew', 'from', '…",
+       "t": "list",
+       "items": [
+        "'a'",
+        "'and'",
+        "'bird'",
+        "'cat'",
+        "'day'",
+        "'dog'",
+        "'flew'",
+        "'from'",
+        "'in'",
+        "'log'",
+        "'long'",
+        "'mat'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "vocab": {
+       "r": "['<pad>', '<unk>', 'a', 'and', 'bird', 'cat', 'day', 'dog',…",
+       "t": "list",
+       "items": [
+        "'<pad>'",
+        "'<unk>'",
+        "'a'",
+        "'and'",
+        "'bird'",
+        "'cat'",
+        "'day'",
+        "'dog'",
+        "'flew'",
+        "'from'",
+        "'in'",
+        "'log'",
+        "…"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'<pad>': 0, '<unk>': 1, 'a': 2, 'and': 3, 'bird': 4, 'cat'…",
+       "t": "dict",
+       "items": [
+        "'<pad>': 0",
+        "'<unk>': 1",
+        "'a': 2",
+        "'and': 3",
+        "'bird': 4",
+        "'cat': 5",
+        "'day': 6",
+        "'dog': 7",
+        "'flew': 8",
+        "'from': 9",
+        "'in': 10",
+        "'log': 11",
+        "…"
+       ],
+       "ref": 4
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "pad_sequence": {
+       "r": "pad_sequence",
+       "t": "function"
+      },
+      "batch": {
+       "r": "[tensor([21, 5, 17, 14, 21, 13]), tensor([21, 7, 17, 14, 21…",
+       "t": "list",
+       "items": [
+        "tensor([21, 5, 17, 14, 21, 13])",
+        "tensor([21, 7, 17, 14, 21, 11])",
+        "tensor([21, 5, 18, 21, 7])"
+       ],
+       "ref": 5
+      },
+      "padded": {
+       "r": "tensor([[21, 5, 17, 14, 21, 13], [21, 7, 17, 14, 21, 11], […",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "[6, 6, 5]\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "sentences": {
+       "r": "[['the', 'cat', 'sat', 'on', 'the', 'mat'], ['the', 'dog', …",
+       "t": "list",
+       "items": [
+        "['the', 'cat', 'sat', 'on', 'the', 'mat']",
+        "['the', 'dog', 'sat', 'on', 'the', 'log']",
+        "['the', 'cat', 'saw', 'the', 'dog']",
+        "['the', 'dog', 'saw', 'the', 'cat', 'and', 'the', 'cat', 'r…",
+        "['a', 'bird', 'sat', 'on', 'the', 'tree']",
+        "['the', 'bird', 'sang']",
+        "['the', 'cat', 'and', 'the', 'dog', 'sat', 'in', 'the', 'su…",
+        "['the', 'sun', 'was', 'warm', 'and', 'the', 'day', 'was', '…",
+        "['a', 'small', 'cat', 'ran', 'to', 'the', 'tree']",
+        "['the', 'bird', 'flew', 'from', 'the', 'tree', 'to', 'the',…"
+       ],
+       "ref": 1
+      },
+      "words": {
+       "r": "['a', 'and', 'bird', 'cat', 'day', 'dog', 'flew', 'from', '…",
+       "t": "list",
+       "items": [
+        "'a'",
+        "'and'",
+        "'bird'",
+        "'cat'",
+        "'day'",
+        "'dog'",
+        "'flew'",
+        "'from'",
+        "'in'",
+        "'log'",
+        "'long'",
+        "'mat'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "vocab": {
+       "r": "['<pad>', '<unk>', 'a', 'and', 'bird', 'cat', 'day', 'dog',…",
+       "t": "list",
+       "items": [
+        "'<pad>'",
+        "'<unk>'",
+        "'a'",
+        "'and'",
+        "'bird'",
+        "'cat'",
+        "'day'",
+        "'dog'",
+        "'flew'",
+        "'from'",
+        "'in'",
+        "'log'",
+        "…"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'<pad>': 0, '<unk>': 1, 'a': 2, 'and': 3, 'bird': 4, 'cat'…",
+       "t": "dict",
+       "items": [
+        "'<pad>': 0",
+        "'<unk>': 1",
+        "'a': 2",
+        "'and': 3",
+        "'bird': 4",
+        "'cat': 5",
+        "'day': 6",
+        "'dog': 7",
+        "'flew': 8",
+        "'from': 9",
+        "'in': 10",
+        "'log': 11",
+        "…"
+       ],
+       "ref": 4
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "pad_sequence": {
+       "r": "pad_sequence",
+       "t": "function"
+      },
+      "batch": {
+       "r": "[tensor([21, 5, 17, 14, 21, 13]), tensor([21, 7, 17, 14, 21…",
+       "t": "list",
+       "items": [
+        "tensor([21, 5, 17, 14, 21, 13])",
+        "tensor([21, 7, 17, 14, 21, 11])",
+        "tensor([21, 5, 18, 21, 7])"
+       ],
+       "ref": 5
+      },
+      "padded": {
+       "r": "tensor([[21, 5, 17, 14, 21, 13], [21, 7, 17, 14, 21, 11], […",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "[6, 6, 5]\ntorch.Size([3, 6])\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "sentences": {
+       "r": "[['the', 'cat', 'sat', 'on', 'the', 'mat'], ['the', 'dog', …",
+       "t": "list",
+       "items": [
+        "['the', 'cat', 'sat', 'on', 'the', 'mat']",
+        "['the', 'dog', 'sat', 'on', 'the', 'log']",
+        "['the', 'cat', 'saw', 'the', 'dog']",
+        "['the', 'dog', 'saw', 'the', 'cat', 'and', 'the', 'cat', 'r…",
+        "['a', 'bird', 'sat', 'on', 'the', 'tree']",
+        "['the', 'bird', 'sang']",
+        "['the', 'cat', 'and', 'the', 'dog', 'sat', 'in', 'the', 'su…",
+        "['the', 'sun', 'was', 'warm', 'and', 'the', 'day', 'was', '…",
+        "['a', 'small', 'cat', 'ran', 'to', 'the', 'tree']",
+        "['the', 'bird', 'flew', 'from', 'the', 'tree', 'to', 'the',…"
+       ],
+       "ref": 1
+      },
+      "words": {
+       "r": "['a', 'and', 'bird', 'cat', 'day', 'dog', 'flew', 'from', '…",
+       "t": "list",
+       "items": [
+        "'a'",
+        "'and'",
+        "'bird'",
+        "'cat'",
+        "'day'",
+        "'dog'",
+        "'flew'",
+        "'from'",
+        "'in'",
+        "'log'",
+        "'long'",
+        "'mat'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "vocab": {
+       "r": "['<pad>', '<unk>', 'a', 'and', 'bird', 'cat', 'day', 'dog',…",
+       "t": "list",
+       "items": [
+        "'<pad>'",
+        "'<unk>'",
+        "'a'",
+        "'and'",
+        "'bird'",
+        "'cat'",
+        "'day'",
+        "'dog'",
+        "'flew'",
+        "'from'",
+        "'in'",
+        "'log'",
+        "…"
+       ],
+       "ref": 3
+      },
+      "index": {
+       "r": "{'<pad>': 0, '<unk>': 1, 'a': 2, 'and': 3, 'bird': 4, 'cat'…",
+       "t": "dict",
+       "items": [
+        "'<pad>': 0",
+        "'<unk>': 1",
+        "'a': 2",
+        "'and': 3",
+        "'bird': 4",
+        "'cat': 5",
+        "'day': 6",
+        "'dog': 7",
+        "'flew': 8",
+        "'from': 9",
+        "'in': 10",
+        "'log': 11",
+        "…"
+       ],
+       "ref": 4
+      },
+      "encode": {
+       "r": "encode",
+       "t": "function"
+      },
+      "pad_sequence": {
+       "r": "pad_sequence",
+       "t": "function"
+      },
+      "batch": {
+       "r": "[tensor([21, 5, 17, 14, 21, 13]), tensor([21, 7, 17, 14, 21…",
+       "t": "list",
+       "items": [
+        "tensor([21, 5, 17, 14, 21, 13])",
+        "tensor([21, 7, 17, 14, 21, 11])",
+        "tensor([21, 5, 18, 21, 7])"
+       ],
+       "ref": 5
+      },
+      "padded": {
+       "r": "tensor([[21, 5, 17, 14, 21, 13], [21, 7, 17, 14, 21, 11], […",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "[6, 6, 5]\ntorch.Size([3, 6])\n[21, 5, 18, 21, 7, 0]\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "TEXT": {
+     "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+     "t": "str"
+    },
+    "sentences": {
+     "r": "[['the', 'cat', 'sat', 'on', 'the', 'mat'], ['the', 'dog', …",
+     "t": "list",
+     "items": [
+      "['the', 'cat', 'sat', 'on', 'the', 'mat']",
+      "['the', 'dog', 'sat', 'on', 'the', 'log']",
+      "['the', 'cat', 'saw', 'the', 'dog']",
+      "['the', 'dog', 'saw', 'the', 'cat', 'and', 'the', 'cat', 'r…",
+      "['a', 'bird', 'sat', 'on', 'the', 'tree']",
+      "['the', 'bird', 'sang']",
+      "['the', 'cat', 'and', 'the', 'dog', 'sat', 'in', 'the', 'su…",
+      "['the', 'sun', 'was', 'warm', 'and', 'the', 'day', 'was', '…",
+      "['a', 'small', 'cat', 'ran', 'to', 'the', 'tree']",
+      "['the', 'bird', 'flew', 'from', 'the', 'tree', 'to', 'the',…"
+     ],
+     "ref": 1
+    },
+    "words": {
+     "r": "['a', 'and', 'bird', 'cat', 'day', 'dog', 'flew', 'from', '…",
+     "t": "list",
+     "items": [
+      "'a'",
+      "'and'",
+      "'bird'",
+      "'cat'",
+      "'day'",
+      "'dog'",
+      "'flew'",
+      "'from'",
+      "'in'",
+      "'log'",
+      "'long'",
+      "'mat'",
+      "…"
+     ],
+     "ref": 2
+    },
+    "vocab": {
+     "r": "['<pad>', '<unk>', 'a', 'and', 'bird', 'cat', 'day', 'dog',…",
+     "t": "list",
+     "items": [
+      "'<pad>'",
+      "'<unk>'",
+      "'a'",
+      "'and'",
+      "'bird'",
+      "'cat'",
+      "'day'",
+      "'dog'",
+      "'flew'",
+      "'from'",
+      "'in'",
+      "'log'",
+      "…"
+     ],
+     "ref": 3
+    },
+    "index": {
+     "r": "{'<pad>': 0, '<unk>': 1, 'a': 2, 'and': 3, 'bird': 4, 'cat'…",
+     "t": "dict",
+     "items": [
+      "'<pad>': 0",
+      "'<unk>': 1",
+      "'a': 2",
+      "'and': 3",
+      "'bird': 4",
+      "'cat': 5",
+      "'day': 6",
+      "'dog': 7",
+      "'flew': 8",
+      "'from': 9",
+      "'in': 10",
+      "'log': 11",
+      "…"
+     ],
+     "ref": 4
+    },
+    "encode": {
+     "r": "encode",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

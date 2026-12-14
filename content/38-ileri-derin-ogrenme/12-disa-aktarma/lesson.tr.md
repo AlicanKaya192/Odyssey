@@ -100,6 +100,10 @@ print(type(loaded).__name__, loaded(x).shape)
 GraphModule torch.Size([4, 2])
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kaydet-yukle -->
+
 - `del Net` ile sınıfı bile sildik; yükleme yine çalıştı. Dosyayı açan
   programın elinde yalnızca PyTorch olması yetiyor.
 - `.pt2` dosyası bir zip arşivi: ağırlıklar, grafik ve şekil kuralları

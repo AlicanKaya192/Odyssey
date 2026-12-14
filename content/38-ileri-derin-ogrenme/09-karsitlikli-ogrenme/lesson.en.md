@@ -93,6 +93,10 @@ print(round(collapsed, 3), round(torch.log(torch.tensor(7.0)).item(), 3))
 1.946 1.946
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: nt-xent -->
+
 - `F.normalize` brings every vector to unit length; `z @ z.T` is now a table
   of cosine similarities.
 - `fill_diagonal_(-inf)`: a vector's similarity with itself is always the

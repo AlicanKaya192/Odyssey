@@ -1,0 +1,188 @@
+{
+ "setup": [
+  "import torch",
+  "import torch.nn.functional as F",
+  "",
+  "torch.manual_seed(0)"
+ ],
+ "code": [
+  "q, k, v = torch.randn(3, 1, 4, 6).unbind(0)",
+  "manual = torch.softmax(q @ k.transpose(-2, -1) / 6 ** 0.5, dim=-1) @ v",
+  "print(q.shape)",
+  "print(torch.allclose(F.scaled_dot_product_attention(q, k, v), manual, atol=1e-6))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`torch.randn(3, 1, 4, 6)` rastgele sayılardan bir tensör üretir; `unbind(0)` onu `q`, `k` ve `v` diye üçe böler.",
+    "en": "`torch.randn(3, 1, 4, 6)` makes a tensor of random numbers; `unbind(0)` splits it into three: `q`, `k` and `v`."
+   },
+   "why": {
+    "tr": "Her biri 1 grup, 4 kelime, kelime başına 6 sayı. `q` (sorgu) 'ne arıyorum', `k` (anahtar) 'bende ne var', `v` (değer) 'vereceğim bilgi' demek. Burada üçü de rastgele, yalnızca hesabı görmek için.",
+    "en": "Each one is 1 batch, 4 words, 6 numbers per word. `q` (query) means 'what am I looking for', `k` (key) means 'what do I have' and `v` (value) means 'the information I give'. Here all three are random, just to see the calculation."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`manual` dikkatin hesabıdır: `q @ k.T` benzerlik puanları, `6 ** 0.5`'e bölme, `softmax` ağırlıkları, `@ v` ağırlıklı toplam.",
+    "en": "`manual` is the attention calculation: `q @ k.T` gives similarity scores, dividing by `6 ** 0.5`, `softmax` gives the weights and `@ v` gives the weighted sum."
+   },
+   "why": {
+    "tr": "Her kelimenin sorgusu 4 anahtarla çarpılır. Boyun kareköküne (√6) bölmek puanların aşırı büyümesini önler. `softmax` her satırı toplamı 1 olan ağırlıklara çevirir; son adımda bu ağırlıklar `v`'yi karıştırır.",
+    "en": "Each word's query is multiplied with the 4 keys. Dividing by the square root of the size (√6) keeps the scores from growing too large. `softmax` turns each row into weights that add up to 1; in the last step these weights mix `v`."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`print` `torch.Size([1, 4, 6])` yazar: 1 grup, 4 kelime, kelime başına 6 sayı.",
+    "en": "`print` shows `torch.Size([1, 4, 6])`: 1 batch, 4 words, 6 numbers per word."
+   },
+   "why": {
+    "tr": "`unbind(0)` ilk ekseni (3) üç ayrı tensöre dağıtır; her tensör `(1, 4, 6)` kalır.",
+    "en": "`unbind(0)` spreads the first axis (3) into three separate tensors; each one stays `(1, 4, 6)`."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "torch.Size([1, 4, 6])",
+     "torch.Size([3, 1, 4, 6])",
+     "torch.Size([1, 6, 4])"
+    ],
+    "q": {
+     "tr": "`q.shape` ne yazar?",
+     "en": "What does `q.shape` show?"
+    },
+    "explain": {
+     "tr": "Üçe bölünce ilk eksen (3) kalmaz: her parça `(1, 4, 6)` olur. Sıra `(grup, kelime, boy)`, bu yüzden 6 sonda.",
+     "en": "After the split the first axis (3) is gone: each part is `(1, 4, 6)`. The order is `(batch, word, size)`, so 6 is last."
+    }
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "PyTorch'un hazır `F.scaled_dot_product_attention(q, k, v)` işlevi elle yazdığımız hesapla aynı sonucu verir: `True`.",
+    "en": "PyTorch's ready-made `F.scaled_dot_product_attention(q, k, v)` gives the same result as our hand-written calculation: `True`."
+   },
+   "why": {
+    "tr": "Demek ki tek satırlık formül dikkatin kendisi. `atol=1e-6` çok küçük yuvarlama farklarını yok sayar.",
+    "en": "So the one-line formula is attention itself. `atol=1e-6` ignores very small rounding differences."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "q": {
+       "r": "tensor([[[-1.1258, -1.1524, -0.2506, -0.4339, 0.8487, 0.692…",
+       "t": "Tensor"
+      },
+      "k": {
+       "r": "tensor([[[ 0.7502, -0.5855, -0.1734, 0.1835, 1.3894, 1.5863…",
+       "t": "Tensor"
+      },
+      "v": {
+       "r": "tensor([[[-0.6731, 0.8728, 1.0554, 0.1778, -0.2303, -0.3918…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "q": {
+       "r": "tensor([[[-1.1258, -1.1524, -0.2506, -0.4339, 0.8487, 0.692…",
+       "t": "Tensor"
+      },
+      "k": {
+       "r": "tensor([[[ 0.7502, -0.5855, -0.1734, 0.1835, 1.3894, 1.5863…",
+       "t": "Tensor"
+      },
+      "v": {
+       "r": "tensor([[[-0.6731, 0.8728, 1.0554, 0.1778, -0.2303, -0.3918…",
+       "t": "Tensor"
+      },
+      "manual": {
+       "r": "tensor([[[-0.5565, 0.3271, 0.6376, 0.5344, 0.3394, 0.1934],…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "q": {
+       "r": "tensor([[[-1.1258, -1.1524, -0.2506, -0.4339, 0.8487, 0.692…",
+       "t": "Tensor"
+      },
+      "k": {
+       "r": "tensor([[[ 0.7502, -0.5855, -0.1734, 0.1835, 1.3894, 1.5863…",
+       "t": "Tensor"
+      },
+      "v": {
+       "r": "tensor([[[-0.6731, 0.8728, 1.0554, 0.1778, -0.2303, -0.3918…",
+       "t": "Tensor"
+      },
+      "manual": {
+       "r": "tensor([[[-0.5565, 0.3271, 0.6376, 0.5344, 0.3394, 0.1934],…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "torch.Size([1, 4, 6])\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "q": {
+       "r": "tensor([[[-1.1258, -1.1524, -0.2506, -0.4339, 0.8487, 0.692…",
+       "t": "Tensor"
+      },
+      "k": {
+       "r": "tensor([[[ 0.7502, -0.5855, -0.1734, 0.1835, 1.3894, 1.5863…",
+       "t": "Tensor"
+      },
+      "v": {
+       "r": "tensor([[[-0.6731, 0.8728, 1.0554, 0.1778, -0.2303, -0.3918…",
+       "t": "Tensor"
+      },
+      "manual": {
+       "r": "tensor([[[-0.5565, 0.3271, 0.6376, 0.5344, 0.3394, 0.1934],…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "torch.Size([1, 4, 6])\nTrue\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {}
+  }
+ ]
+}

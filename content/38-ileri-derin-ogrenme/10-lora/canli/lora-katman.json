@@ -1,0 +1,910 @@
+{
+ "code": [
+  "import torch",
+  "import torch.nn.functional as F",
+  "from torch import nn",
+  "from dl_data import make_table",
+  "",
+  "",
+  "class LoRALinear(nn.Module):",
+  "    def __init__(self, base, r=4, alpha=8):",
+  "        super().__init__()",
+  "        self.base = base.requires_grad_(False)",
+  "        self.A = nn.Parameter(torch.randn(r, base.in_features) * 0.01)",
+  "        self.B = nn.Parameter(torch.zeros(base.out_features, r))",
+  "        self.scale = alpha / r",
+  "",
+  "    def forward(self, x):",
+  "        return self.base(x) + (x @ self.A.T @ self.B.T) * self.scale",
+  "",
+  "",
+  "torch.manual_seed(0)",
+  "layer = nn.Linear(64, 64)",
+  "lora = LoRALinear(layer, r=4)",
+  "x = torch.randn(5, 64)",
+  "print(torch.equal(lora(x), layer(x)))",
+  "trainable = sum(p.numel() for p in lora.parameters() if p.requires_grad)",
+  "print(trainable, layer.weight.numel() + layer.bias.numel())"
+ ],
+ "paths": [
+  "38-ileri-derin-ogrenme/02-dizi-siniflandirma/exercises/train-classifier"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`torch` içe aktarılır.",
+    "en": "`torch` is imported."
+   },
+   "why": {
+    "tr": "PyTorch tensörleri ve türev hesabı bu kütüphanede.",
+    "en": "PyTorch tensors and derivative calculation live in this library."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`F` adıyla işlev kütüphanesi içe aktarılır.",
+    "en": "The functions library is imported as `F`."
+   },
+   "why": {
+    "tr": "Bu blokta kullanılmıyor; dersin sonraki parçalarında kayıp hesaplamak için kullanılacak.",
+    "en": "It is not used in this block; later parts of the lesson use it to calculate the loss."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`nn` içe aktarılır.",
+    "en": "`nn` is imported."
+   },
+   "why": {
+    "tr": "`nn.Linear`, `nn.Module` ve `nn.Parameter` buradan gelir.",
+    "en": "`nn.Linear`, `nn.Module` and `nn.Parameter` come from here."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`make_table` işlevi dersin veri dosyasından (`dl_data`) içe aktarılır.",
+    "en": "The `make_table` function is imported from the lesson's data file (`dl_data`)."
+   },
+   "why": {
+    "tr": "Bu blokta kullanılmıyor; sonraki parçada tablo verisi üretmek için gerekecek.",
+    "en": "It is not used in this block; the next part needs it to make table data."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`LoRALinear` sınıfı tanımlanır: var olan bir doğrusal katmanı dondurur ve yanına küçük bir ek yol koyar.",
+    "en": "The `LoRALinear` class is defined: it freezes an existing linear layer and puts a small extra path next to it."
+   },
+   "why": {
+    "tr": "LoRA, büyük bir katmanın ağırlıklarını değiştirmek yerine yanına iki küçük matris (`A` ve `B`) öğretir.",
+    "en": "Instead of changing the weights of a big layer, LoRA teaches two small matrices (`A` and `B`) next to it."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "Rastgele sayı üreteci 0 tohumuyla başlatılır.",
+    "en": "The random number generator is started with seed 0."
+   },
+   "why": {
+    "tr": "Başlangıç ağırlıkları rastgele; tohum her çalıştırmada aynı olmasını sağlar.",
+    "en": "The starting weights are random; the seed makes them the same on every run."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`layer` 64 girişli, 64 çıkışlı bir doğrusal katman olur.",
+    "en": "`layer` becomes a linear layer with 64 inputs and 64 outputs."
+   },
+   "why": {
+    "tr": "Bu, 'önceden eğitilmiş' bir katmanın yerini tutuyor. LoRA bunun ağırlıklarını değiştirmeyecek.",
+    "en": "It stands in for a 'pre-trained' layer. LoRA will not change its weights."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`LoRALinear(layer, r=4)` çağrılır: `base` bu katman, `r` 4, `alpha` 8 (varsayılan). `__init__` içine girilir.",
+    "en": "`LoRALinear(layer, r=4)` is called: `base` is this layer, `r` is 4 and `alpha` is 8 (the default). We enter `__init__`."
+   },
+   "why": {
+    "tr": "`r` (rank), ek yolun darlığıdır. Küçük tutulur ki öğrenilecek sayı az olsun.",
+    "en": "`r` (the rank) is how narrow the extra path is. It is kept small so that there are few numbers to learn."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`super().__init__()` PyTorch'un temel `nn.Module` kurulumunu yapar.",
+    "en": "`super().__init__()` runs the basic `nn.Module` setup of PyTorch."
+   },
+   "why": {
+    "tr": "Bu satır olmadan modele katman atamak hata verir.",
+    "en": "Without this line, assigning a layer to the model raises an error."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`self.base` katmanı saklar ve `requires_grad_(False)` ile dondurur.",
+    "en": "`self.base` stores the layer and freezes it with `requires_grad_(False)`."
+   },
+   "why": {
+    "tr": "Dondurulan ağırlıklara eğitimde türev yazılmaz; değerleri değişmez.",
+    "en": "No derivatives are written to frozen weights during training; their values do not change."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`A` eklenir: `(4, 64)` şeklinde, çok küçük rastgele sayılarla başlayan öğrenilebilir bir matris.",
+    "en": "`A` is added: a learnable matrix of shape `(4, 64)`, starting with very small random numbers."
+   },
+   "why": {
+    "tr": "`A` girdiyi 64 sayıdan 4 sayıya sıkıştırır (`0.01` ile çarpmak başlangıç sayılarını küçültür).",
+    "en": "`A` squeezes the input from 64 numbers down to 4 (multiplying by `0.01` makes the starting numbers small)."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`B` eklenir: `(64, 4)` şeklinde, tamamı sıfır olan bir matris.",
+    "en": "`B` is added: a matrix of shape `(64, 4)`, all zeros."
+   },
+   "why": {
+    "tr": "`B` sıfırla başlar. Yani eğitimin başında ek yolun çıktısı sıfır: model başlangıçta `layer` ile birebir aynı davranır.",
+    "en": "`B` starts at zero. So at the start of training the output of the extra path is zero: at first the model behaves exactly like `layer`."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`scale` `alpha / r` olur: 8 / 4 = 2.0.",
+    "en": "`scale` becomes `alpha / r`: 8 / 4 = 2.0."
+   },
+   "why": {
+    "tr": "Ek yolun etkisi bu sayıyla çarpılır; `alpha` ek yolun gücünü ayarlar.",
+    "en": "The effect of the extra path is multiplied by this number; `alpha` sets how strong the extra path is."
+   }
+  },
+  {
+   "line": 13,
+   "kind": "return",
+   "what": {
+    "tr": "`__init__` biter; `lora` hazır.",
+    "en": "`__init__` ends; `lora` is ready."
+   },
+   "why": {
+    "tr": "`__init__` bir değer döndürmez (`None`); kurulan nesne `lora` adına bağlanır.",
+    "en": "`__init__` returns no value (`None`); the object that was built is bound to the name `lora`."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "`x` 5 örnekten oluşan rastgele bir girdi olur: her örnek 64 sayı.",
+    "en": "`x` becomes a random input of 5 examples: each example has 64 numbers."
+   },
+   "why": {
+    "tr": "`layer` ve `lora` aynı girdiyi görecek; sonuçlarını karşılaştıracağız.",
+    "en": "`layer` and `lora` will see the same input; we will compare their results."
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "`lora(x)` çağrılır: `forward` içine girilir. Karşılaştırmak için `layer(x)` de hesaplanacak.",
+    "en": "`lora(x)` is called: we enter `forward`. `layer(x)` will also be calculated for the comparison."
+   },
+   "why": {
+    "tr": "`print` içindeki iki çağrı sırayla çalışır; önce `lora(x)`.",
+    "en": "The two calls inside `print` run in order; `lora(x)` comes first."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`return` satırı hesaplanır: `self.base(x)` artı ek yol `x @ self.A.T @ self.B.T * self.scale`.",
+    "en": "The `return` line is calculated: `self.base(x)` plus the extra path `x @ self.A.T @ self.B.T * self.scale`."
+   },
+   "why": {
+    "tr": "`B` sıfır matris olduğundan ek yolun çıktısı sıfır; toplam `self.base(x)`'e eşit kalır.",
+    "en": "`B` is a zero matrix, so the output of the extra path is zero; the total stays equal to `self.base(x)`."
+   }
+  },
+  {
+   "line": 16,
+   "kind": "return",
+   "what": {
+    "tr": "`forward` sonucu döndürür; `layer(x)` ile karşılaştırılır ve `torch.equal` `True` yazar: ikisi birebir aynı.",
+    "en": "`forward` returns the result; it is compared with `layer(x)` and `torch.equal` shows `True`: the two are exactly the same."
+   },
+   "why": {
+    "tr": "LoRA katmanını ekledik ama başlangıçta hiçbir şey değişmedi. Eğitim `B`'yi sıfırdan uzaklaştırdıkça fark oluşacak.",
+    "en": "We added the LoRA layer but at first nothing changed. A difference will appear as training moves `B` away from zero."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "True",
+     "False"
+    ],
+    "q": {
+     "tr": "`torch.equal(lora(x), layer(x))` ne yazar?",
+     "en": "What does `torch.equal(lora(x), layer(x))` print?"
+    },
+    "explain": {
+     "tr": "`B` sıfır olduğundan ek yol hiçbir şey eklemez; iki çıktı aynıdır.",
+     "en": "`B` is zero, so the extra path adds nothing; the two outputs are the same."
+    }
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "`trainable` 512 olur: `requires_grad` açık olan parametrelerin eleman sayısı.",
+    "en": "`trainable` becomes 512: the number of elements in the parameters that have `requires_grad` on."
+   },
+   "why": {
+    "tr": "`A` 4 × 64 = 256, `B` 64 × 4 = 256 sayı tutar. `base` dondurulduğu için sayılmaz.",
+    "en": "`A` holds 4 × 64 = 256 numbers and `B` holds 64 × 4 = 256. `base` is frozen, so it is not counted."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`print` `512 4160` yazar: LoRA 512 sayı öğrenir, katmanın kendisi 4160 sayı tutar.",
+    "en": "`print` shows `512 4160`: LoRA learns 512 numbers while the layer itself holds 4160."
+   },
+   "why": {
+    "tr": "4160 = 64 × 64 ağırlık (4096) + 64 sapma. Eğitilecek sayı yaklaşık sekizde bire iniyor.",
+    "en": "4160 = 64 × 64 weights (4096) + 64 biases. The numbers to train drop to about one eighth."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "512 4160",
+     "512 4096",
+     "4160 4160"
+    ],
+    "q": {
+     "tr": "Bu satır ne yazar?",
+     "en": "What does this line print?"
+    },
+    "explain": {
+     "tr": "Katmanın toplamı ağırlık matrisi (4096) ile sapmayı (64) birlikte sayar: 4160. Eğitilen yalnızca `A` ve `B`: 512. `base` dondurulduğundan eğitilen sayıya girmez.",
+     "en": "The layer's total counts the weight matrix (4096) together with the bias (64): 4160. Only `A` and `B` are trained: 512. `base` is frozen, so it is not in the trained count."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "LoRALinear": {
+       "r": "LoRALinear",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "LoRALinear": {
+       "r": "LoRALinear",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "LoRALinear": {
+       "r": "LoRALinear",
+       "t": "class"
+      },
+      "layer": {
+       "r": "Linear(in_features=64, out_features=64, bias=True)",
+       "t": "Linear"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "LoRALinear": {
+       "r": "LoRALinear",
+       "t": "class"
+      },
+      "layer": {
+       "r": "Linear(in_features=64, out_features=64, bias=True)",
+       "t": "Linear"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "LoRALinear(…)",
+       "t": "LoRALinear"
+      },
+      "base": {
+       "r": "Linear(in_features=64, out_features=64, bias=True)",
+       "t": "Linear"
+      },
+      "r": {
+       "r": "4",
+       "t": "int"
+      },
+      "alpha": {
+       "r": "8",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "LoRALinear": {
+       "r": "LoRALinear",
+       "t": "class"
+      },
+      "layer": {
+       "r": "Linear(in_features=64, out_features=64, bias=True)",
+       "t": "Linear"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "LoRALinear()",
+       "t": "LoRALinear"
+      },
+      "base": {
+       "r": "Linear(in_features=64, out_features=64, bias=True)",
+       "t": "Linear"
+      },
+      "r": {
+       "r": "4",
+       "t": "int"
+      },
+      "alpha": {
+       "r": "8",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "LoRALinear": {
+       "r": "LoRALinear",
+       "t": "class"
+      },
+      "layer": {
+       "r": "Linear(in_features=64, out_features=64, bias=True)",
+       "t": "Linear"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "LoRALinear( (base): Linear(in_features=64, out_features=64,…",
+       "t": "LoRALinear"
+      },
+      "base": {
+       "r": "Linear(in_features=64, out_features=64, bias=True)",
+       "t": "Linear"
+      },
+      "r": {
+       "r": "4",
+       "t": "int"
+      },
+      "alpha": {
+       "r": "8",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "LoRALinear": {
+       "r": "LoRALinear",
+       "t": "class"
+      },
+      "layer": {
+       "r": "Linear(in_features=64, out_features=64, bias=True)",
+       "t": "Linear"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "LoRALinear( (base): Linear(in_features=64, out_features=64,…",
+       "t": "LoRALinear"
+      },
+      "base": {
+       "r": "Linear(in_features=64, out_features=64, bias=True)",
+       "t": "Linear"
+      },
+      "r": {
+       "r": "4",
+       "t": "int"
+      },
+      "alpha": {
+       "r": "8",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "LoRALinear": {
+       "r": "LoRALinear",
+       "t": "class"
+      },
+      "layer": {
+       "r": "Linear(in_features=64, out_features=64, bias=True)",
+       "t": "Linear"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "LoRALinear( (base): Linear(in_features=64, out_features=64,…",
+       "t": "LoRALinear"
+      },
+      "base": {
+       "r": "Linear(in_features=64, out_features=64, bias=True)",
+       "t": "Linear"
+      },
+      "r": {
+       "r": "4",
+       "t": "int"
+      },
+      "alpha": {
+       "r": "8",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "LoRALinear": {
+       "r": "LoRALinear",
+       "t": "class"
+      },
+      "layer": {
+       "r": "Linear(in_features=64, out_features=64, bias=True)",
+       "t": "Linear"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "LoRALinear( (base): Linear(in_features=64, out_features=64,…",
+       "t": "LoRALinear"
+      },
+      "base": {
+       "r": "Linear(in_features=64, out_features=64, bias=True)",
+       "t": "Linear"
+      },
+      "r": {
+       "r": "4",
+       "t": "int"
+      },
+      "alpha": {
+       "r": "8",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "kind": "return",
+   "value": "None",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "LoRALinear": {
+       "r": "LoRALinear",
+       "t": "class"
+      },
+      "layer": {
+       "r": "Linear(in_features=64, out_features=64, bias=True)",
+       "t": "Linear"
+      },
+      "lora": {
+       "r": "LoRALinear( (base): Linear(in_features=64, out_features=64,…",
+       "t": "LoRALinear"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "LoRALinear": {
+       "r": "LoRALinear",
+       "t": "class"
+      },
+      "layer": {
+       "r": "Linear(in_features=64, out_features=64, bias=True)",
+       "t": "Linear"
+      },
+      "lora": {
+       "r": "LoRALinear( (base): Linear(in_features=64, out_features=64,…",
+       "t": "LoRALinear"
+      },
+      "x": {
+       "r": "tensor([[ 2.2419e-01, 2.0920e+00, 3.5489e-01, 3.5115e-01, 5…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "LoRALinear": {
+       "r": "LoRALinear",
+       "t": "class"
+      },
+      "layer": {
+       "r": "Linear(in_features=64, out_features=64, bias=True)",
+       "t": "Linear"
+      },
+      "lora": {
+       "r": "LoRALinear( (base): Linear(in_features=64, out_features=64,…",
+       "t": "LoRALinear"
+      },
+      "x": {
+       "r": "tensor([[ 2.2419e-01, 2.0920e+00, 3.5489e-01, 3.5115e-01, 5…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "forward",
+     "vars": {
+      "self": {
+       "r": "LoRALinear( (base): Linear(in_features=64, out_features=64,…",
+       "t": "LoRALinear"
+      },
+      "x": {
+       "r": "tensor([[ 2.2419e-01, 2.0920e+00, 3.5489e-01, 3.5115e-01, 5…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "LoRALinear": {
+       "r": "LoRALinear",
+       "t": "class"
+      },
+      "layer": {
+       "r": "Linear(in_features=64, out_features=64, bias=True)",
+       "t": "Linear"
+      },
+      "lora": {
+       "r": "LoRALinear( (base): Linear(in_features=64, out_features=64,…",
+       "t": "LoRALinear"
+      },
+      "x": {
+       "r": "tensor([[ 2.2419e-01, 2.0920e+00, 3.5489e-01, 3.5115e-01, 5…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "forward",
+     "vars": {
+      "self": {
+       "r": "LoRALinear( (base): Linear(in_features=64, out_features=64,…",
+       "t": "LoRALinear"
+      },
+      "x": {
+       "r": "tensor([[ 2.2419e-01, 2.0920e+00, 3.5489e-01, 3.5115e-01, 5…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "kind": "return",
+   "value": "tensor([[-0.0227, 0.1931, 0.1069, -0.3179, 0.9055, -0.6694,…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "LoRALinear": {
+       "r": "LoRALinear",
+       "t": "class"
+      },
+      "layer": {
+       "r": "Linear(in_features=64, out_features=64, bias=True)",
+       "t": "Linear"
+      },
+      "lora": {
+       "r": "LoRALinear( (base): Linear(in_features=64, out_features=64,…",
+       "t": "LoRALinear"
+      },
+      "x": {
+       "r": "tensor([[ 2.2419e-01, 2.0920e+00, 3.5489e-01, 3.5115e-01, 5…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "LoRALinear": {
+       "r": "LoRALinear",
+       "t": "class"
+      },
+      "layer": {
+       "r": "Linear(in_features=64, out_features=64, bias=True)",
+       "t": "Linear"
+      },
+      "lora": {
+       "r": "LoRALinear( (base): Linear(in_features=64, out_features=64,…",
+       "t": "LoRALinear"
+      },
+      "x": {
+       "r": "tensor([[ 2.2419e-01, 2.0920e+00, 3.5489e-01, 3.5115e-01, 5…",
+       "t": "Tensor"
+      },
+      "trainable": {
+       "r": "512",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "True\n"
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "LoRALinear": {
+       "r": "LoRALinear",
+       "t": "class"
+      },
+      "layer": {
+       "r": "Linear(in_features=64, out_features=64, bias=True)",
+       "t": "Linear"
+      },
+      "lora": {
+       "r": "LoRALinear( (base): Linear(in_features=64, out_features=64,…",
+       "t": "LoRALinear"
+      },
+      "x": {
+       "r": "tensor([[ 2.2419e-01, 2.0920e+00, 3.5489e-01, 3.5115e-01, 5…",
+       "t": "Tensor"
+      },
+      "trainable": {
+       "r": "512",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "True\n512 4160\n"
+  }
+ ]
+}

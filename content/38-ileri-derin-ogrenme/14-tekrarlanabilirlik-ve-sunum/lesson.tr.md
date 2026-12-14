@@ -158,6 +158,10 @@ mid True
 expected 6 values, got 2
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tahmin -->
+
 - Model fonksiyonun **dışında**, bir kez kuruluyor; her istekte yeniden
   yüklenmiyor.
 - Girdinin uzunluğu baştan denetleniyor; yanlış girdi PyTorch'un anlaşılmaz

@@ -79,6 +79,10 @@ True True
 False
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: detach -->
+
 - `detach` ile: üreticinin ağırlığında türev yok (`None`), ayırt edicide
   var.
 - `detach` olmadan aynı kayıp üreticiye de türev yazdı.

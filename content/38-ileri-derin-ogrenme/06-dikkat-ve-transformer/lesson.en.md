@@ -65,6 +65,10 @@ torch.Size([1, 4, 6])
 True
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: dikkat-hesabi -->
+
 Dividing by `√d` (here `√6`) shrinks the similarities; otherwise in high
 dimensions the softmax sticks to a single position and the derivative
 vanishes. The real benefit of the ready-made function is speed: it picks the

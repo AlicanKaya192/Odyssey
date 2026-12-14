@@ -92,6 +92,10 @@ print(round(collapsed, 3), round(torch.log(torch.tensor(7.0)).item(), 3))
 1.946 1.946
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: nt-xent -->
+
 - `F.normalize` her vektörü birim uzunluğa getirir; `z @ z.T` artık kosinüs
   benzerliği tablosu.
 - `fill_diagonal_(-inf)`: bir vektörün kendisiyle benzerliği hep en büyük;

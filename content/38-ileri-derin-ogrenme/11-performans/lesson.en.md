@@ -65,6 +65,10 @@ True True
 False True True
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: cikarim-modu -->
+
 - In a normal call PyTorch builds the computation graph for backpropagation
   and keeps intermediate results in memory (`grad_fn`).
 - When predicting there is no need for this. `torch.no_grad()` does not build

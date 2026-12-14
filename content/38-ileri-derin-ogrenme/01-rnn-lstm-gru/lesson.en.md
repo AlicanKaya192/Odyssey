@@ -33,6 +33,10 @@ torch.Size([2, 5, 3]) torch.Size([1, 2, 3])
 True
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: rnn-ileri -->
+
 - The input is `(B, T, D)`: 2 sequences, 5 steps, 4 numbers at each step.
   Without `batch_first=True` the layer expects `(T, B, D)` and reads along
   the wrong axis but **raises no error**; that makes it one of the sneakiest

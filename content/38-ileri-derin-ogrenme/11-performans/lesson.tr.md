@@ -65,6 +65,10 @@ True True
 False True True
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: cikarim-modu -->
+
 - Normal çağrıda PyTorch geri yayılım için hesap grafiğini kurar ve ara
   sonuçları bellekte tutar (`grad_fn`).
 - Tahmin yaparken buna gerek yok. `torch.no_grad()` grafiği kurmaz;

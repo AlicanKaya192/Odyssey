@@ -144,6 +144,10 @@ torch.Size([3, 6])
 [21, 5, 18, 21, 7, 0]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: dolgu -->
+
 - `batch_first=True` makes the shape `(B, T)`. Without it the default is
   `(T, B)`: time first. We will meet this difference again with the LSTM in
   the next section.

@@ -1,0 +1,203 @@
+{
+ "setup": [
+  "import torch",
+  "from torch import nn"
+ ],
+ "code": [
+  "diff = nn.Conv1d(1, 1, kernel_size=2, bias=False)",
+  "with torch.no_grad():",
+  "    diff.weight[:] = torch.tensor([[[-1.0, 1.0]]])",
+  "signal = torch.tensor([[[0.0, 0.0, 1.0, 3.0, 3.0, 1.0, 0.0]]])",
+  "print(diff(signal).tolist())"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`diff` adında bir 1B evrişim katmanı kurulur: 1 girdi kanalı, 1 çıktı kanalı, 2 uzunluğunda çekirdek.",
+    "en": "A 1D convolution layer called `diff` is created: 1 input channel, 1 output channel, a kernel of length 2."
+   },
+   "why": {
+    "tr": "Çekirdek (kernel), sinyalin üstünde kayan küçük bir ağırlık penceresidir. Ağırlıkları şimdilik rastgele. `bias=False` sabit bir ekleme olmasın diye.",
+    "en": "The kernel is a small window of weights that slides over the signal. Its weights are random for now. `bias=False` keeps a constant offset out."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`with torch.no_grad():` bloğu açılır.",
+    "en": "The `with torch.no_grad():` block is opened."
+   },
+   "why": {
+    "tr": "Ağırlığı elle yazacağız, eğitmeyeceğiz. Türev izlemeyi kapatmazsak PyTorch öğrenilebilir bir ağırlığın yerinde değiştirilmesine hata verir.",
+    "en": "We will write the weight by hand, not train it. If we do not turn off derivative tracking, PyTorch raises an error when a learnable weight is changed in place."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Çekirdeğin ağırlıkları elle `[-1, 1]` yapılır.",
+    "en": "The kernel's weights are set by hand to `[-1, 1]`."
+   },
+   "why": {
+    "tr": "Bu çekirdek her komşu çiftte `-1 × soldaki + 1 × sağdaki` hesaplar. Yani iki ardışık değerin farkını verir.",
+    "en": "On every neighbouring pair this kernel computes `-1 × left + 1 × right`. So it gives the difference of two consecutive values."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`with` bloğu biter.",
+    "en": "The `with` block ends."
+   },
+   "why": {
+    "tr": "Türev izleme yeniden açılır.",
+    "en": "Derivative tracking is turned on again."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`signal` 7 ölçümlük bir sinyal olur: `[0, 0, 1, 3, 3, 1, 0]`.",
+    "en": "`signal` becomes a signal of 7 measurements: `[0, 0, 1, 3, 3, 1, 0]`."
+   },
+   "why": {
+    "tr": "İç içe üç köşeli parantez `(1, 1, 7)` şeklini verir: 1 örnek, 1 kanal, 7 ölçüm. 1B evrişim girdiyi `(grup, kanal, uzunluk)` ister.",
+    "en": "The three nested square brackets give the shape `(1, 1, 7)`: 1 example, 1 channel, 7 measurements. A 1D convolution wants its input as `(batch, channel, length)`."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`diff(signal)` çekirdeği sinyalde kaydırır: sonuç `[0, 1, 2, 0, -2, -1]`.",
+    "en": "`diff(signal)` slides the kernel over the signal: the result is `[0, 1, 2, 0, -2, -1]`."
+   },
+   "why": {
+    "tr": "Her sonuç ardışık iki değerin farkıdır: 0−0, 1−0, 3−1, 3−3, 1−3, 0−1. Sinyal yükselirken sonuç pozitif, alçalırken negatif.",
+    "en": "Each result is the difference of two consecutive values: 0−0, 1−0, 3−1, 3−3, 1−3, 0−1. The result is positive while the signal rises and negative while it falls."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[[[0.0, 1.0, 2.0, 0.0, -2.0, -1.0]]]",
+     "[[[0.0, 1.0, 2.0, 0.0, -2.0, -1.0, 0.0]]]",
+     "[[[0.0, -1.0, -2.0, 0.0, 2.0, 1.0]]]"
+    ],
+    "q": {
+     "tr": "Bu satır ne yazar?",
+     "en": "What does this line print?"
+    },
+    "explain": {
+     "tr": "2 uzunluğundaki çekirdek 7 sayıda 6 yere oturur, yani 6 sonuç çıkar. Hesap sağdaki eksi soldaki olduğu için yükselişte sonuç pozitiftir.",
+     "en": "A kernel of length 2 fits in 6 places on 7 numbers, so there are 6 results. The calculation is right minus left, so the result is positive on a rise."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "diff": {
+       "r": "Conv1d(1, 1, kernel_size=(2,), stride=(1,), bias=False)",
+       "t": "Conv1d"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "diff": {
+       "r": "Conv1d(1, 1, kernel_size=(2,), stride=(1,), bias=False)",
+       "t": "Conv1d"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "diff": {
+       "r": "Conv1d(1, 1, kernel_size=(2,), stride=(1,), bias=False)",
+       "t": "Conv1d"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "diff": {
+       "r": "Conv1d(1, 1, kernel_size=(2,), stride=(1,), bias=False)",
+       "t": "Conv1d"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "diff": {
+       "r": "Conv1d(1, 1, kernel_size=(2,), stride=(1,), bias=False)",
+       "t": "Conv1d"
+      },
+      "signal": {
+       "r": "tensor([[[0., 0., 1., 3., 3., 1., 0.]]])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "diff": {
+       "r": "Conv1d(1, 1, kernel_size=(2,), stride=(1,), bias=False)",
+       "t": "Conv1d"
+      },
+      "signal": {
+       "r": "tensor([[[0., 0., 1., 3., 3., 1., 0.]]])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "[[[0.0, 1.0, 2.0, 0.0, -2.0, -1.0]]]\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {}
+  }
+ ]
+}

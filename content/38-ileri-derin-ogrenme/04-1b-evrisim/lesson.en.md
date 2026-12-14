@@ -62,6 +62,10 @@ print(diff(signal).tolist())
 [[[0.0, 1.0, 2.0, 0.0, -2.0, -1.0]]]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: fark-evrisimi -->
+
 While the signal rises the output is positive, while it falls negative, and
 zero where it is flat. PyTorch's convolution slides the kernel without
 flipping it (mathematics calls this cross-correlation); for a learned kernel

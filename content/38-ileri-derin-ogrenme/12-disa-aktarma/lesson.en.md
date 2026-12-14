@@ -102,6 +102,10 @@ print(type(loaded).__name__, loaded(x).shape)
 GraphModule torch.Size([4, 2])
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kaydet-yukle -->
+
 - With `del Net` we even deleted the class; loading still worked. The program
   that opens the file needs only PyTorch.
 - The `.pt2` file is a zip archive: the weights, the graph and the shape rules

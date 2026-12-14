@@ -134,6 +134,10 @@ print(mu.grad.shape, logvar.grad is not None)
 torch.Size([2, 4]) True
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: vae-adimlari -->
+
 - KL terimi (Kullback–Leibler ıraksaması) kodun dağılımını standart
   normale çeker. Kod zaten standart normalse (`mu = 0`, `logvar = 0`) KL
   tam 0 (`+ 0.0` hesabın verdiği eksi sıfırı `0.0` yazdırır).

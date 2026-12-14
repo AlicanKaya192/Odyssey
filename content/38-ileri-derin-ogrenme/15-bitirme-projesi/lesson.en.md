@@ -79,6 +79,10 @@ print(best_t, round(rule_acc, 2))
 3.0 0.93
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kural-esigi -->
+
 The rule is not bad, but the difference in gain spoils it: the normal wave of
 a healthy sensor with a large gain can be bigger than the jump of a faulty
 sensor with a small gain. A network's job is to get past this: to recognise

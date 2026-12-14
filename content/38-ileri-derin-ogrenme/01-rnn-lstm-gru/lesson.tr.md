@@ -33,6 +33,10 @@ torch.Size([2, 5, 3]) torch.Size([1, 2, 3])
 True
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: rnn-ileri -->
+
 - Girdi `(B, T, D)`: 2 dizi, 5 adım, her adımda 4 sayı. `batch_first=True`
   yazılmazsa katman `(T, B, D)` bekler ve yanlış eksende okur ama **hata
   vermez**; bu yüzden en sinsi hatalardan biridir.

@@ -44,6 +44,10 @@ print(x_test.shape, y_test.shape)
 torch.Size([100, 28, 1]) torch.Size([100])
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: pencereler -->
+
 - **Zamana göre bölme:** ilk 630 gün eğitim, son 100 gün test. Karıştırarak
   bölmek geleceği eğitime sızdırırdı.
 - **Ölçekleme yalnızca eğitimden:** ortalama ve standart sapma ilk 630

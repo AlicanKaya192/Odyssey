@@ -1,0 +1,1825 @@
+{
+ "setup": [
+  "import random",
+  "import numpy as np",
+  "import torch",
+  "import torch.nn.functional as F",
+  "from torch import nn",
+  "from dl_data import make_table",
+  "",
+  "def set_seed(seed):",
+  "    random.seed(seed)",
+  "    np.random.seed(seed)",
+  "    torch.manual_seed(seed)",
+  "",
+  "x, y = map(torch.tensor, make_table(600, seed=7))",
+  "",
+  "def train(seed, epochs=10):",
+  "    set_seed(seed)",
+  "    model = nn.Sequential(nn.Linear(6, 32), nn.ReLU(), nn.Dropout(0.2),",
+  "                          nn.Linear(32, 3))",
+  "    loader = torch.utils.data.DataLoader(",
+  "        torch.utils.data.TensorDataset(x[:500], y[:500]), batch_size=50, shuffle=True,",
+  "        generator=torch.Generator().manual_seed(seed))",
+  "    opt = torch.optim.Adam(model.parameters(), lr=0.01)",
+  "    for _ in range(epochs):",
+  "        model.train()",
+  "        for xb, yb in loader:",
+  "            opt.zero_grad()",
+  "            F.cross_entropy(model(xb), yb).backward()",
+  "            opt.step()",
+  "    return model.eval()",
+  "",
+  "config = {\"seed\": 0, \"epochs\": 10, \"lr\": 0.01, \"hidden\": 32, \"dropout\": 0.2}",
+  "model = train(config[\"seed\"], config[\"epochs\"])"
+ ],
+ "code": [
+  "CLASSES = [\"low\", \"mid\", \"high\"]",
+  "",
+  "",
+  "def predict(values):",
+  "    if len(values) != 6:",
+  "        raise ValueError(f\"expected 6 values, got {len(values)}\")",
+  "    with torch.inference_mode():",
+  "        logits = model(torch.tensor([values], dtype=torch.float32))",
+  "        probs = torch.softmax(logits, dim=1)[0]",
+  "    best = int(probs.argmax())",
+  "    return {\"label\": CLASSES[best], \"probability\": round(probs[best].item(), 2)}",
+  "",
+  "",
+  "answer = predict([1.5, 1.0, 0.0, 0.0, 1.0, 0.0])",
+  "print(answer[\"label\"], 0.5 < answer[\"probability\"] <= 1.0)",
+  "try:",
+  "    predict([1.0, 2.0])",
+  "except ValueError as e:",
+  "    print(e)"
+ ],
+ "paths": [
+  "38-ileri-derin-ogrenme/02-dizi-siniflandirma/exercises/train-classifier"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`CLASSES` sınıf adlarının listesi olur: `['low', 'mid', 'high']`.",
+    "en": "`CLASSES` becomes the list of class names: `['low', 'mid', 'high']`."
+   },
+   "why": {
+    "tr": "Model 0, 1 ya da 2 der. Bu liste sayıyı insanın okuyacağı ada çevirir.",
+    "en": "The model says 0, 1 or 2. This list turns the number into a name a person can read."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`predict` işlevi tanımlanır.",
+    "en": "The `predict` function is defined."
+   },
+   "why": {
+    "tr": "Dışarıdan gelen 6 sayıyı alıp bir etiket ve olasılık döndürür. Sunuma açılan kapı bu işlev.",
+    "en": "It takes 6 numbers from outside and returns a label and a probability. This function is the door that opens to serving."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`predict([1.5, 1.0, 0.0, 0.0, 1.0, 0.0])` çağrılır: `values` 6 sayılık liste.",
+    "en": "`predict([1.5, 1.0, 0.0, 0.0, 1.0, 0.0])` is called: `values` is a list of 6 numbers."
+   },
+   "why": {
+    "tr": "Çağrıdaki liste `values` parametresine yerleşir.",
+    "en": "The list in the call lands in the `values` parameter."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Giriş uzunluğu denetlenir: `values` 6 sayı, hata yok.",
+    "en": "The input length is checked: `values` has 6 numbers, so there is no error."
+   },
+   "why": {
+    "tr": "Modelin tam 6 sayı beklediğini baştan denetlemek, yanlış veriyle sessizce yanlış cevap vermeyi önler.",
+    "en": "Checking at the start that the model needs exactly 6 numbers keeps it from quietly giving a wrong answer for wrong data."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`inference_mode` bloğu açılır.",
+    "en": "The `inference_mode` block is opened."
+   },
+   "why": {
+    "tr": "Yalnızca tahmin yapılacağı için türev izi tutulmaz.",
+    "en": "Because we only predict, no derivative trail is kept."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`logits` hesaplanır: model 3 sınıf için ham puan verir: -2.0267, 2.4934, -1.5618.",
+    "en": "`logits` is calculated: the model gives raw scores for the 3 classes: -2.0267, 2.4934, -1.5618."
+   },
+   "why": {
+    "tr": "Bu ham puanlara logit denir. En yüksek olan en olası sınıftır ama bunlar olasılık değil: negatif olabilirler, toplamları 1 olmaz.",
+    "en": "These raw scores are called logits. The highest one is the most likely class, but they are not probabilities: they can be negative and do not add up to 1."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`probs` hesaplanır: `softmax` puanları olasılığa çevirir: 0.0106, 0.9726, 0.0169.",
+    "en": "`probs` is calculated: `softmax` turns the scores into probabilities: 0.0106, 0.9726, 0.0169."
+   },
+   "why": {
+    "tr": "Üçünün toplamı 1. `[0]` tek örneğin satırını alır.",
+    "en": "The three add up to 1. `[0]` takes the row of the single example."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`inference_mode` bloğundan çıkılır.",
+    "en": "We leave the `inference_mode` block."
+   },
+   "why": {
+    "tr": "Kalan satırlar blok dışında çalışır.",
+    "en": "The remaining lines run outside the block."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`best` 1 olur: en yüksek olasılığın sıra numarası.",
+    "en": "`best` becomes 1: the index of the highest probability."
+   },
+   "why": {
+    "tr": "`argmax` en büyük elemanın yerini verir; `int(...)` onu düz bir sayıya çevirir. Sayma 0'dan başlar: sıra numarası 1 ikinci elemandır.",
+    "en": "`argmax` gives the position of the largest element; `int(...)` turns it into a plain number. Counting starts at 0, so index 1 is the second element."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`return` bir sözlük hazırlar: etiket `CLASSES[1]` yani `'mid'`, olasılık 2 basamağa yuvarlanır.",
+    "en": "`return` prepares a dictionary: the label is `CLASSES[1]`, that is `'mid'`, and the probability is rounded to 2 digits."
+   },
+   "why": {
+    "tr": "`probs[best].item()` seçilen sınıfın olasılığını düz bir sayı yapar.",
+    "en": "`probs[best].item()` turns the probability of the chosen class into a plain number."
+   }
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "what": {
+    "tr": "`answer` `{'label': 'mid', 'probability': 0.97}` olur.",
+    "en": "`answer` becomes `{'label': 'mid', 'probability': 0.97}`."
+   },
+   "why": {
+    "tr": "Sunucu bu sözlüğü olduğu gibi JSON olarak gönderebilir.",
+    "en": "A server can send this dictionary as JSON just as it is."
+   },
+   "ask": {
+    "type": "value",
+    "var": "answer",
+    "choices": [
+     "{'label': 'mid', 'probability': 0.97}",
+     "{'label': 'high', 'probability': 0.97}",
+     "{'label': 'mid', 'probability': 0.9726}"
+    ],
+    "q": {
+     "tr": "`answer` ne olur?",
+     "en": "What does `answer` become?"
+    },
+    "explain": {
+     "tr": "`best` 1 ve liste 0'dan saydığı için `CLASSES[1]` `'mid'`. Olasılık `round(..., 2)` ile 0.97'ye yuvarlanır.",
+     "en": "`best` is 1 and the list counts from 0, so `CLASSES[1]` is `'mid'`. The probability is rounded to 0.97 by `round(..., 2)`."
+    }
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`print` `mid True` yazar: etiket `mid`, olasılık 0.5 ile 1.0 arasında.",
+    "en": "`print` shows `mid True`: the label is `mid` and the probability is between 0.5 and 1.0."
+   },
+   "why": {
+    "tr": "`0.5 < p <= 1.0` olasılığın mantıklı bir aralıkta olduğunu denetler.",
+    "en": "`0.5 < p <= 1.0` checks that the probability is in a sensible range."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`try` bloğu başlar.",
+    "en": "The `try` block starts."
+   },
+   "why": {
+    "tr": "Hata çıkabilecek kodu burada deniyoruz; hata çıkarsa program çökmez, `except` onu yakalar.",
+    "en": "We try the code that may fail here; if it fails, the program does not crash and `except` catches the error."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`predict([1.0, 2.0])` çağrılır: bu kez yalnızca 2 sayı var.",
+    "en": "`predict([1.0, 2.0])` is called: this time there are only 2 numbers."
+   },
+   "why": {
+    "tr": "Model 6 sayı bekliyor; kullanıcı eksik veri gönderdi.",
+    "en": "The model expects 6 numbers; the user sent incomplete data."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`len(values) != 6` bu kez doğru çıkar: 2, 6'ya eşit değil.",
+    "en": "`len(values) != 6` is true this time: 2 is not equal to 6."
+   },
+   "why": {
+    "tr": "Koşul doğru olduğundan `if`'in içine girilir.",
+    "en": "The condition is true, so we go inside the `if`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`raise ValueError(...)` hata fırlatır: 'expected 6 values, got 2'.",
+    "en": "`raise ValueError(...)` raises an error: 'expected 6 values, got 2'."
+   },
+   "why": {
+    "tr": "Mesaj ne beklendiğini ve ne geldiğini söyler; hatayı bulmak kolaylaşır. Model hiç çalışmaz.",
+    "en": "The message says what was expected and what arrived, which makes the error easy to find. The model does not run at all."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "Hata işlevden çıkar ve ana programa ulaşır; `predict` bir sonuç döndürmez.",
+    "en": "The error leaves the function and reaches the main program; `predict` returns no result."
+   },
+   "why": {
+    "tr": "Hata yakalanmazsa program burada dururdu.",
+    "en": "If the error were not caught, the program would stop here."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`except ValueError as e` hatayı yakalar; `e` hata nesnesi olur.",
+    "en": "`except ValueError as e` catches the error; `e` becomes the error object."
+   },
+   "why": {
+    "tr": "Yalnızca `ValueError` yakalanır; başka türde bir hata yine programı durdururdu.",
+    "en": "Only `ValueError` is caught; an error of another type would still stop the program."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "`print(e)` hata mesajını yazar: `expected 6 values, got 2`.",
+    "en": "`print(e)` shows the error message: `expected 6 values, got 2`."
+   },
+   "why": {
+    "tr": "Bir hata nesnesi yazdırılınca yalnızca mesajı çıkar; hata türünün adı çıkmaz.",
+    "en": "When an error object is printed, only its message appears, not the name of the error type."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "expected 6 values, got 2",
+     "ValueError: expected 6 values, got 2",
+     "expected 2 values, got 6"
+    ],
+    "q": {
+     "tr": "`print(e)` ne yazar?",
+     "en": "What does `print(e)` show?"
+    },
+    "explain": {
+     "tr": "`print(e)` yalnızca mesajı yazar. Başına tür adı eklenmez; o yalnızca hata ekranında görünür. Mesajda beklenen 6, gelen 2'dir.",
+     "en": "`print(e)` shows only the message. The type name is not added; that appears only on an error screen. In the message, 6 is what was expected and 2 is what arrived."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "set_seed": {
+       "r": "set_seed",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[ 0.1939, 1.7732, -0.1832, 1.5489, 1.3606, 0.5001],…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 2, 2, 0, 1, 2, 0, …",
+       "t": "Tensor"
+      },
+      "train": {
+       "r": "train",
+       "t": "function"
+      },
+      "config": {
+       "r": "{'seed': 0, 'epochs': 10, 'lr': 0.01, 'hidden': 32, 'dropou…",
+       "t": "dict",
+       "items": [
+        "'seed': 0",
+        "'epochs': 10",
+        "'lr': 0.01",
+        "'hidden': 32",
+        "'dropout': 0.2"
+       ],
+       "ref": 1
+      },
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=32, bia…",
+       "t": "Sequential"
+      },
+      "CLASSES": {
+       "r": "['low', 'mid', 'high']",
+       "t": "list",
+       "items": [
+        "'low'",
+        "'mid'",
+        "'high'"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "set_seed": {
+       "r": "set_seed",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[ 0.1939, 1.7732, -0.1832, 1.5489, 1.3606, 0.5001],…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 2, 2, 0, 1, 2, 0, …",
+       "t": "Tensor"
+      },
+      "train": {
+       "r": "train",
+       "t": "function"
+      },
+      "config": {
+       "r": "{'seed': 0, 'epochs': 10, 'lr': 0.01, 'hidden': 32, 'dropou…",
+       "t": "dict",
+       "items": [
+        "'seed': 0",
+        "'epochs': 10",
+        "'lr': 0.01",
+        "'hidden': 32",
+        "'dropout': 0.2"
+       ],
+       "ref": 1
+      },
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=32, bia…",
+       "t": "Sequential"
+      },
+      "CLASSES": {
+       "r": "['low', 'mid', 'high']",
+       "t": "list",
+       "items": [
+        "'low'",
+        "'mid'",
+        "'high'"
+       ],
+       "ref": 2
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "set_seed": {
+       "r": "set_seed",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[ 0.1939, 1.7732, -0.1832, 1.5489, 1.3606, 0.5001],…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 2, 2, 0, 1, 2, 0, …",
+       "t": "Tensor"
+      },
+      "train": {
+       "r": "train",
+       "t": "function"
+      },
+      "config": {
+       "r": "{'seed': 0, 'epochs': 10, 'lr': 0.01, 'hidden': 32, 'dropou…",
+       "t": "dict",
+       "items": [
+        "'seed': 0",
+        "'epochs': 10",
+        "'lr': 0.01",
+        "'hidden': 32",
+        "'dropout': 0.2"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=32, bia…",
+       "t": "Sequential"
+      },
+      "CLASSES": {
+       "r": "['low', 'mid', 'high']",
+       "t": "list",
+       "items": [
+        "'low'",
+        "'mid'",
+        "'high'"
+       ],
+       "ref": 3
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "predict",
+     "vars": {
+      "values": {
+       "r": "[1.5, 1.0, 0.0, 0.0, 1.0, 0.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "1.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "set_seed": {
+       "r": "set_seed",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[ 0.1939, 1.7732, -0.1832, 1.5489, 1.3606, 0.5001],…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 2, 2, 0, 1, 2, 0, …",
+       "t": "Tensor"
+      },
+      "train": {
+       "r": "train",
+       "t": "function"
+      },
+      "config": {
+       "r": "{'seed': 0, 'epochs': 10, 'lr': 0.01, 'hidden': 32, 'dropou…",
+       "t": "dict",
+       "items": [
+        "'seed': 0",
+        "'epochs': 10",
+        "'lr': 0.01",
+        "'hidden': 32",
+        "'dropout': 0.2"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=32, bia…",
+       "t": "Sequential"
+      },
+      "CLASSES": {
+       "r": "['low', 'mid', 'high']",
+       "t": "list",
+       "items": [
+        "'low'",
+        "'mid'",
+        "'high'"
+       ],
+       "ref": 3
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "predict",
+     "vars": {
+      "values": {
+       "r": "[1.5, 1.0, 0.0, 0.0, 1.0, 0.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "1.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "set_seed": {
+       "r": "set_seed",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[ 0.1939, 1.7732, -0.1832, 1.5489, 1.3606, 0.5001],…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 2, 2, 0, 1, 2, 0, …",
+       "t": "Tensor"
+      },
+      "train": {
+       "r": "train",
+       "t": "function"
+      },
+      "config": {
+       "r": "{'seed': 0, 'epochs': 10, 'lr': 0.01, 'hidden': 32, 'dropou…",
+       "t": "dict",
+       "items": [
+        "'seed': 0",
+        "'epochs': 10",
+        "'lr': 0.01",
+        "'hidden': 32",
+        "'dropout': 0.2"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=32, bia…",
+       "t": "Sequential"
+      },
+      "CLASSES": {
+       "r": "['low', 'mid', 'high']",
+       "t": "list",
+       "items": [
+        "'low'",
+        "'mid'",
+        "'high'"
+       ],
+       "ref": 3
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "predict",
+     "vars": {
+      "values": {
+       "r": "[1.5, 1.0, 0.0, 0.0, 1.0, 0.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "1.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "set_seed": {
+       "r": "set_seed",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[ 0.1939, 1.7732, -0.1832, 1.5489, 1.3606, 0.5001],…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 2, 2, 0, 1, 2, 0, …",
+       "t": "Tensor"
+      },
+      "train": {
+       "r": "train",
+       "t": "function"
+      },
+      "config": {
+       "r": "{'seed': 0, 'epochs': 10, 'lr': 0.01, 'hidden': 32, 'dropou…",
+       "t": "dict",
+       "items": [
+        "'seed': 0",
+        "'epochs': 10",
+        "'lr': 0.01",
+        "'hidden': 32",
+        "'dropout': 0.2"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=32, bia…",
+       "t": "Sequential"
+      },
+      "CLASSES": {
+       "r": "['low', 'mid', 'high']",
+       "t": "list",
+       "items": [
+        "'low'",
+        "'mid'",
+        "'high'"
+       ],
+       "ref": 3
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "predict",
+     "vars": {
+      "values": {
+       "r": "[1.5, 1.0, 0.0, 0.0, 1.0, 0.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "1.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0"
+       ],
+       "ref": 1
+      },
+      "logits": {
+       "r": "tensor([[-2.0267, 2.4934, -1.5618]])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "set_seed": {
+       "r": "set_seed",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[ 0.1939, 1.7732, -0.1832, 1.5489, 1.3606, 0.5001],…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 2, 2, 0, 1, 2, 0, …",
+       "t": "Tensor"
+      },
+      "train": {
+       "r": "train",
+       "t": "function"
+      },
+      "config": {
+       "r": "{'seed': 0, 'epochs': 10, 'lr': 0.01, 'hidden': 32, 'dropou…",
+       "t": "dict",
+       "items": [
+        "'seed': 0",
+        "'epochs': 10",
+        "'lr': 0.01",
+        "'hidden': 32",
+        "'dropout': 0.2"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=32, bia…",
+       "t": "Sequential"
+      },
+      "CLASSES": {
+       "r": "['low', 'mid', 'high']",
+       "t": "list",
+       "items": [
+        "'low'",
+        "'mid'",
+        "'high'"
+       ],
+       "ref": 3
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "predict",
+     "vars": {
+      "values": {
+       "r": "[1.5, 1.0, 0.0, 0.0, 1.0, 0.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "1.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0"
+       ],
+       "ref": 1
+      },
+      "logits": {
+       "r": "tensor([[-2.0267, 2.4934, -1.5618]])",
+       "t": "Tensor"
+      },
+      "probs": {
+       "r": "tensor([0.0106, 0.9726, 0.0169])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "set_seed": {
+       "r": "set_seed",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[ 0.1939, 1.7732, -0.1832, 1.5489, 1.3606, 0.5001],…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 2, 2, 0, 1, 2, 0, …",
+       "t": "Tensor"
+      },
+      "train": {
+       "r": "train",
+       "t": "function"
+      },
+      "config": {
+       "r": "{'seed': 0, 'epochs': 10, 'lr': 0.01, 'hidden': 32, 'dropou…",
+       "t": "dict",
+       "items": [
+        "'seed': 0",
+        "'epochs': 10",
+        "'lr': 0.01",
+        "'hidden': 32",
+        "'dropout': 0.2"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=32, bia…",
+       "t": "Sequential"
+      },
+      "CLASSES": {
+       "r": "['low', 'mid', 'high']",
+       "t": "list",
+       "items": [
+        "'low'",
+        "'mid'",
+        "'high'"
+       ],
+       "ref": 3
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "predict",
+     "vars": {
+      "values": {
+       "r": "[1.5, 1.0, 0.0, 0.0, 1.0, 0.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "1.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0"
+       ],
+       "ref": 1
+      },
+      "logits": {
+       "r": "tensor([[-2.0267, 2.4934, -1.5618]])",
+       "t": "Tensor"
+      },
+      "probs": {
+       "r": "tensor([0.0106, 0.9726, 0.0169])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "set_seed": {
+       "r": "set_seed",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[ 0.1939, 1.7732, -0.1832, 1.5489, 1.3606, 0.5001],…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 2, 2, 0, 1, 2, 0, …",
+       "t": "Tensor"
+      },
+      "train": {
+       "r": "train",
+       "t": "function"
+      },
+      "config": {
+       "r": "{'seed': 0, 'epochs': 10, 'lr': 0.01, 'hidden': 32, 'dropou…",
+       "t": "dict",
+       "items": [
+        "'seed': 0",
+        "'epochs': 10",
+        "'lr': 0.01",
+        "'hidden': 32",
+        "'dropout': 0.2"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=32, bia…",
+       "t": "Sequential"
+      },
+      "CLASSES": {
+       "r": "['low', 'mid', 'high']",
+       "t": "list",
+       "items": [
+        "'low'",
+        "'mid'",
+        "'high'"
+       ],
+       "ref": 3
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "predict",
+     "vars": {
+      "values": {
+       "r": "[1.5, 1.0, 0.0, 0.0, 1.0, 0.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "1.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0"
+       ],
+       "ref": 1
+      },
+      "logits": {
+       "r": "tensor([[-2.0267, 2.4934, -1.5618]])",
+       "t": "Tensor"
+      },
+      "probs": {
+       "r": "tensor([0.0106, 0.9726, 0.0169])",
+       "t": "Tensor"
+      },
+      "best": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "set_seed": {
+       "r": "set_seed",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[ 0.1939, 1.7732, -0.1832, 1.5489, 1.3606, 0.5001],…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 2, 2, 0, 1, 2, 0, …",
+       "t": "Tensor"
+      },
+      "train": {
+       "r": "train",
+       "t": "function"
+      },
+      "config": {
+       "r": "{'seed': 0, 'epochs': 10, 'lr': 0.01, 'hidden': 32, 'dropou…",
+       "t": "dict",
+       "items": [
+        "'seed': 0",
+        "'epochs': 10",
+        "'lr': 0.01",
+        "'hidden': 32",
+        "'dropout': 0.2"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=32, bia…",
+       "t": "Sequential"
+      },
+      "CLASSES": {
+       "r": "['low', 'mid', 'high']",
+       "t": "list",
+       "items": [
+        "'low'",
+        "'mid'",
+        "'high'"
+       ],
+       "ref": 3
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "predict",
+     "vars": {
+      "values": {
+       "r": "[1.5, 1.0, 0.0, 0.0, 1.0, 0.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "1.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0"
+       ],
+       "ref": 1
+      },
+      "logits": {
+       "r": "tensor([[-2.0267, 2.4934, -1.5618]])",
+       "t": "Tensor"
+      },
+      "probs": {
+       "r": "tensor([0.0106, 0.9726, 0.0169])",
+       "t": "Tensor"
+      },
+      "best": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "kind": "return",
+   "value": "{'label': 'mid', 'probability': 0.97}",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "set_seed": {
+       "r": "set_seed",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[ 0.1939, 1.7732, -0.1832, 1.5489, 1.3606, 0.5001],…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 2, 2, 0, 1, 2, 0, …",
+       "t": "Tensor"
+      },
+      "train": {
+       "r": "train",
+       "t": "function"
+      },
+      "config": {
+       "r": "{'seed': 0, 'epochs': 10, 'lr': 0.01, 'hidden': 32, 'dropou…",
+       "t": "dict",
+       "items": [
+        "'seed': 0",
+        "'epochs': 10",
+        "'lr': 0.01",
+        "'hidden': 32",
+        "'dropout': 0.2"
+       ],
+       "ref": 1
+      },
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=32, bia…",
+       "t": "Sequential"
+      },
+      "CLASSES": {
+       "r": "['low', 'mid', 'high']",
+       "t": "list",
+       "items": [
+        "'low'",
+        "'mid'",
+        "'high'"
+       ],
+       "ref": 2
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "answer": {
+       "r": "{'label': 'mid', 'probability': 0.97}",
+       "t": "dict",
+       "items": [
+        "'label': 'mid'",
+        "'probability': 0.97"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "set_seed": {
+       "r": "set_seed",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[ 0.1939, 1.7732, -0.1832, 1.5489, 1.3606, 0.5001],…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 2, 2, 0, 1, 2, 0, …",
+       "t": "Tensor"
+      },
+      "train": {
+       "r": "train",
+       "t": "function"
+      },
+      "config": {
+       "r": "{'seed': 0, 'epochs': 10, 'lr': 0.01, 'hidden': 32, 'dropou…",
+       "t": "dict",
+       "items": [
+        "'seed': 0",
+        "'epochs': 10",
+        "'lr': 0.01",
+        "'hidden': 32",
+        "'dropout': 0.2"
+       ],
+       "ref": 1
+      },
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=32, bia…",
+       "t": "Sequential"
+      },
+      "CLASSES": {
+       "r": "['low', 'mid', 'high']",
+       "t": "list",
+       "items": [
+        "'low'",
+        "'mid'",
+        "'high'"
+       ],
+       "ref": 2
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "answer": {
+       "r": "{'label': 'mid', 'probability': 0.97}",
+       "t": "dict",
+       "items": [
+        "'label': 'mid'",
+        "'probability': 0.97"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "mid True\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "set_seed": {
+       "r": "set_seed",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[ 0.1939, 1.7732, -0.1832, 1.5489, 1.3606, 0.5001],…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 2, 2, 0, 1, 2, 0, …",
+       "t": "Tensor"
+      },
+      "train": {
+       "r": "train",
+       "t": "function"
+      },
+      "config": {
+       "r": "{'seed': 0, 'epochs': 10, 'lr': 0.01, 'hidden': 32, 'dropou…",
+       "t": "dict",
+       "items": [
+        "'seed': 0",
+        "'epochs': 10",
+        "'lr': 0.01",
+        "'hidden': 32",
+        "'dropout': 0.2"
+       ],
+       "ref": 1
+      },
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=32, bia…",
+       "t": "Sequential"
+      },
+      "CLASSES": {
+       "r": "['low', 'mid', 'high']",
+       "t": "list",
+       "items": [
+        "'low'",
+        "'mid'",
+        "'high'"
+       ],
+       "ref": 2
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "answer": {
+       "r": "{'label': 'mid', 'probability': 0.97}",
+       "t": "dict",
+       "items": [
+        "'label': 'mid'",
+        "'probability': 0.97"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "mid True\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "set_seed": {
+       "r": "set_seed",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[ 0.1939, 1.7732, -0.1832, 1.5489, 1.3606, 0.5001],…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 2, 2, 0, 1, 2, 0, …",
+       "t": "Tensor"
+      },
+      "train": {
+       "r": "train",
+       "t": "function"
+      },
+      "config": {
+       "r": "{'seed': 0, 'epochs': 10, 'lr': 0.01, 'hidden': 32, 'dropou…",
+       "t": "dict",
+       "items": [
+        "'seed': 0",
+        "'epochs': 10",
+        "'lr': 0.01",
+        "'hidden': 32",
+        "'dropout': 0.2"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=32, bia…",
+       "t": "Sequential"
+      },
+      "CLASSES": {
+       "r": "['low', 'mid', 'high']",
+       "t": "list",
+       "items": [
+        "'low'",
+        "'mid'",
+        "'high'"
+       ],
+       "ref": 3
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "answer": {
+       "r": "{'label': 'mid', 'probability': 0.97}",
+       "t": "dict",
+       "items": [
+        "'label': 'mid'",
+        "'probability': 0.97"
+       ],
+       "ref": 4
+      }
+     }
+    },
+    {
+     "func": "predict",
+     "vars": {
+      "values": {
+       "r": "[1.0, 2.0]",
+       "t": "list",
+       "items": [
+        "1.0",
+        "2.0"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "mid True\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "set_seed": {
+       "r": "set_seed",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[ 0.1939, 1.7732, -0.1832, 1.5489, 1.3606, 0.5001],…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 2, 2, 0, 1, 2, 0, …",
+       "t": "Tensor"
+      },
+      "train": {
+       "r": "train",
+       "t": "function"
+      },
+      "config": {
+       "r": "{'seed': 0, 'epochs': 10, 'lr': 0.01, 'hidden': 32, 'dropou…",
+       "t": "dict",
+       "items": [
+        "'seed': 0",
+        "'epochs': 10",
+        "'lr': 0.01",
+        "'hidden': 32",
+        "'dropout': 0.2"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=32, bia…",
+       "t": "Sequential"
+      },
+      "CLASSES": {
+       "r": "['low', 'mid', 'high']",
+       "t": "list",
+       "items": [
+        "'low'",
+        "'mid'",
+        "'high'"
+       ],
+       "ref": 3
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "answer": {
+       "r": "{'label': 'mid', 'probability': 0.97}",
+       "t": "dict",
+       "items": [
+        "'label': 'mid'",
+        "'probability': 0.97"
+       ],
+       "ref": 4
+      }
+     }
+    },
+    {
+     "func": "predict",
+     "vars": {
+      "values": {
+       "r": "[1.0, 2.0]",
+       "t": "list",
+       "items": [
+        "1.0",
+        "2.0"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "mid True\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "set_seed": {
+       "r": "set_seed",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[ 0.1939, 1.7732, -0.1832, 1.5489, 1.3606, 0.5001],…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 2, 2, 0, 1, 2, 0, …",
+       "t": "Tensor"
+      },
+      "train": {
+       "r": "train",
+       "t": "function"
+      },
+      "config": {
+       "r": "{'seed': 0, 'epochs': 10, 'lr': 0.01, 'hidden': 32, 'dropou…",
+       "t": "dict",
+       "items": [
+        "'seed': 0",
+        "'epochs': 10",
+        "'lr': 0.01",
+        "'hidden': 32",
+        "'dropout': 0.2"
+       ],
+       "ref": 2
+      },
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=32, bia…",
+       "t": "Sequential"
+      },
+      "CLASSES": {
+       "r": "['low', 'mid', 'high']",
+       "t": "list",
+       "items": [
+        "'low'",
+        "'mid'",
+        "'high'"
+       ],
+       "ref": 3
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "answer": {
+       "r": "{'label': 'mid', 'probability': 0.97}",
+       "t": "dict",
+       "items": [
+        "'label': 'mid'",
+        "'probability': 0.97"
+       ],
+       "ref": 4
+      }
+     }
+    },
+    {
+     "func": "predict",
+     "vars": {
+      "values": {
+       "r": "[1.0, 2.0]",
+       "t": "list",
+       "items": [
+        "1.0",
+        "2.0"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "mid True\n"
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "None",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "set_seed": {
+       "r": "set_seed",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[ 0.1939, 1.7732, -0.1832, 1.5489, 1.3606, 0.5001],…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 2, 2, 0, 1, 2, 0, …",
+       "t": "Tensor"
+      },
+      "train": {
+       "r": "train",
+       "t": "function"
+      },
+      "config": {
+       "r": "{'seed': 0, 'epochs': 10, 'lr': 0.01, 'hidden': 32, 'dropou…",
+       "t": "dict",
+       "items": [
+        "'seed': 0",
+        "'epochs': 10",
+        "'lr': 0.01",
+        "'hidden': 32",
+        "'dropout': 0.2"
+       ],
+       "ref": 1
+      },
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=32, bia…",
+       "t": "Sequential"
+      },
+      "CLASSES": {
+       "r": "['low', 'mid', 'high']",
+       "t": "list",
+       "items": [
+        "'low'",
+        "'mid'",
+        "'high'"
+       ],
+       "ref": 2
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "answer": {
+       "r": "{'label': 'mid', 'probability': 0.97}",
+       "t": "dict",
+       "items": [
+        "'label': 'mid'",
+        "'probability': 0.97"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "mid True\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "set_seed": {
+       "r": "set_seed",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[ 0.1939, 1.7732, -0.1832, 1.5489, 1.3606, 0.5001],…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 2, 2, 0, 1, 2, 0, …",
+       "t": "Tensor"
+      },
+      "train": {
+       "r": "train",
+       "t": "function"
+      },
+      "config": {
+       "r": "{'seed': 0, 'epochs': 10, 'lr': 0.01, 'hidden': 32, 'dropou…",
+       "t": "dict",
+       "items": [
+        "'seed': 0",
+        "'epochs': 10",
+        "'lr': 0.01",
+        "'hidden': 32",
+        "'dropout': 0.2"
+       ],
+       "ref": 1
+      },
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=32, bia…",
+       "t": "Sequential"
+      },
+      "CLASSES": {
+       "r": "['low', 'mid', 'high']",
+       "t": "list",
+       "items": [
+        "'low'",
+        "'mid'",
+        "'high'"
+       ],
+       "ref": 2
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "answer": {
+       "r": "{'label': 'mid', 'probability': 0.97}",
+       "t": "dict",
+       "items": [
+        "'label': 'mid'",
+        "'probability': 0.97"
+       ],
+       "ref": 3
+      },
+      "e": {
+       "r": "ValueError('expected 6 values, got 2')",
+       "t": "ValueError"
+      }
+     }
+    }
+   ],
+   "out": "mid True\n"
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_table": {
+       "r": "make_table",
+       "t": "function"
+      },
+      "set_seed": {
+       "r": "set_seed",
+       "t": "function"
+      },
+      "x": {
+       "r": "tensor([[ 0.1939, 1.7732, -0.1832, 1.5489, 1.3606, 0.5001],…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([2, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 2, 2, 0, 1, 2, 0, …",
+       "t": "Tensor"
+      },
+      "train": {
+       "r": "train",
+       "t": "function"
+      },
+      "config": {
+       "r": "{'seed': 0, 'epochs': 10, 'lr': 0.01, 'hidden': 32, 'dropou…",
+       "t": "dict",
+       "items": [
+        "'seed': 0",
+        "'epochs': 10",
+        "'lr': 0.01",
+        "'hidden': 32",
+        "'dropout': 0.2"
+       ],
+       "ref": 1
+      },
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=32, bia…",
+       "t": "Sequential"
+      },
+      "CLASSES": {
+       "r": "['low', 'mid', 'high']",
+       "t": "list",
+       "items": [
+        "'low'",
+        "'mid'",
+        "'high'"
+       ],
+       "ref": 2
+      },
+      "predict": {
+       "r": "predict",
+       "t": "function"
+      },
+      "answer": {
+       "r": "{'label': 'mid', 'probability': 0.97}",
+       "t": "dict",
+       "items": [
+        "'label': 'mid'",
+        "'probability': 0.97"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": "mid True\nexpected 6 values, got 2\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "make_table": {
+     "r": "make_table",
+     "t": "function"
+    },
+    "set_seed": {
+     "r": "set_seed",
+     "t": "function"
+    },
+    "x": {
+     "r": "tensor([[ 0.1939, 1.7732, -0.1832, 1.5489, 1.3606, 0.5001],…",
+     "t": "Tensor"
+    },
+    "y": {
+     "r": "tensor([2, 1, 2, 2, 1, 2, 2, 0, 0, 0, 0, 2, 2, 0, 1, 2, 0, …",
+     "t": "Tensor"
+    },
+    "train": {
+     "r": "train",
+     "t": "function"
+    },
+    "config": {
+     "r": "{'seed': 0, 'epochs': 10, 'lr': 0.01, 'hidden': 32, 'dropou…",
+     "t": "dict",
+     "items": [
+      "'seed': 0",
+      "'epochs': 10",
+      "'lr': 0.01",
+      "'hidden': 32",
+      "'dropout': 0.2"
+     ],
+     "ref": 1
+    },
+    "model": {
+     "r": "Sequential( (0): Linear(in_features=6, out_features=32, bia…",
+     "t": "Sequential"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,284 @@
+{
+ "setup": [
+  "import torch",
+  "from torch import nn",
+  "",
+  "torch.manual_seed(0)",
+  "model = nn.Sequential(nn.Linear(64, 128), nn.ReLU(), nn.Linear(128, 10)).eval()",
+  "x = torch.randn(512, 64)"
+ ],
+ "code": [
+  "y = model(x)",
+  "print(y.requires_grad, y.grad_fn is not None)",
+  "with torch.inference_mode():",
+  "    z = model(x)",
+  "print(z.requires_grad, z.grad_fn is None, z.is_inference())"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`y = model(x)`: model, 512 örneğin tahminini hesaplar.",
+    "en": "`y = model(x)`: the model calculates predictions for the 512 examples."
+   },
+   "why": {
+    "tr": "Normalde PyTorch her işlemi bir hesap grafiğine yazar ki sonradan `backward()` çağrılabilsin.",
+    "en": "Normally PyTorch writes every operation into a computation graph so that `backward()` can be called afterwards."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`print` `True True` yazar: `y` türev izi tutuyor ve ona bağlı bir `grad_fn` var.",
+    "en": "`print` shows `True True`: `y` keeps a derivative trail and has a `grad_fn` attached."
+   },
+   "why": {
+    "tr": "`grad_fn`, bu sonucu üreten işlemin kaydıdır. Bu kaydı tutmak zaman ve bellek harcar; yalnızca tahmin yaparken buna gerek yok.",
+    "en": "`grad_fn` is the record of the operation that produced this result. Keeping this record costs time and memory; when we only predict, we do not need it."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "True True",
+     "False False",
+     "True False"
+    ],
+    "q": {
+     "tr": "Bu satır ne yazar?",
+     "en": "What does this line print?"
+    },
+    "explain": {
+     "tr": "Normal çağrıda PyTorch iz tutar: `requires_grad` `True`, `grad_fn` dolu. Bu yüzden `grad_fn is not None` da `True`.",
+     "en": "In a normal call PyTorch keeps a trail: `requires_grad` is `True` and `grad_fn` is filled in. So `grad_fn is not None` is `True` too."
+    }
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`torch.inference_mode()` bloğu açılır.",
+    "en": "The `torch.inference_mode()` block is opened."
+   },
+   "why": {
+    "tr": "Bu bloğun içinde PyTorch iz tutmaz: yalnızca tahmin yapacağımızı söylüyoruz.",
+    "en": "Inside this block PyTorch keeps no trail: we are saying that we will only predict."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`z = model(x)`: aynı model, aynı girdi; sayılar `y` ile aynı (ilk satır 0.2165, 0.2371, 0.1185...) ama bu kez iz tutulmaz.",
+    "en": "`z = model(x)`: the same model with the same input; the numbers are the same as `y` (first row 0.2165, 0.2371, 0.1185...) but this time no trail is kept."
+   },
+   "why": {
+    "tr": "Sonuç değişmez, yalnızca arkasındaki kayıt tutma kalkar.",
+    "en": "The result does not change; only the record keeping behind it goes away."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Blok biter; iz tutma yeniden açılır.",
+    "en": "The block ends; trail keeping is turned on again."
+   },
+   "why": {
+    "tr": "`inference_mode` yalnızca `with` bloğunun içinde etkilidir.",
+    "en": "`inference_mode` is active only inside the `with` block."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`print` `False True True` yazar: `z` iz tutmuyor, `grad_fn` yok, ve `is_inference()` `True`.",
+    "en": "`print` shows `False True True`: `z` keeps no trail, there is no `grad_fn`, and `is_inference()` is `True`."
+   },
+   "why": {
+    "tr": "`y` ile `z` aynı sayıları taşıyor ama `z`'nin arkasında hesap grafiği yok. `is_inference()` bunun çıkarım modunda üretildiğini söyler.",
+    "en": "`y` and `z` carry the same numbers but `z` has no computation graph behind it. `is_inference()` says it was made in inference mode."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "False True True",
+     "True False False",
+     "False False True"
+    ],
+    "q": {
+     "tr": "Bu satır ne yazar?",
+     "en": "What does this line print?"
+    },
+    "explain": {
+     "tr": "Çıkarım modunda üretilen tensörün izi yok: `requires_grad` `False`, `grad_fn` yok (`None`, yani `grad_fn is None` `True`) ve `is_inference()` `True`.",
+     "en": "A tensor made in inference mode has no trail: `requires_grad` is `False`, there is no `grad_fn` (`None`, so `grad_fn is None` is `True`) and `is_inference()` is `True`."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=64, out_features=128, b…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[ 0.3299, 0.1440, 1.3091, ..., 1.2229, -0.9673, -0.…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 0.2165, 0.2371, 0.1185, ..., 0.1321, 0.1835, 0.13…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=64, out_features=128, b…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[ 0.3299, 0.1440, 1.3091, ..., 1.2229, -0.9673, -0.…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 0.2165, 0.2371, 0.1185, ..., 0.1321, 0.1835, 0.13…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "True True\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=64, out_features=128, b…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[ 0.3299, 0.1440, 1.3091, ..., 1.2229, -0.9673, -0.…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 0.2165, 0.2371, 0.1185, ..., 0.1321, 0.1835, 0.13…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "True True\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=64, out_features=128, b…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[ 0.3299, 0.1440, 1.3091, ..., 1.2229, -0.9673, -0.…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 0.2165, 0.2371, 0.1185, ..., 0.1321, 0.1835, 0.13…",
+       "t": "Tensor"
+      },
+      "z": {
+       "r": "tensor([[ 0.2165, 0.2371, 0.1185, ..., 0.1321, 0.1835, 0.13…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "True True\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=64, out_features=128, b…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[ 0.3299, 0.1440, 1.3091, ..., 1.2229, -0.9673, -0.…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 0.2165, 0.2371, 0.1185, ..., 0.1321, 0.1835, 0.13…",
+       "t": "Tensor"
+      },
+      "z": {
+       "r": "tensor([[ 0.2165, 0.2371, 0.1185, ..., 0.1321, 0.1835, 0.13…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "True True\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "model": {
+       "r": "Sequential( (0): Linear(in_features=64, out_features=128, b…",
+       "t": "Sequential"
+      },
+      "x": {
+       "r": "tensor([[ 0.3299, 0.1440, 1.3091, ..., 1.2229, -0.9673, -0.…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 0.2165, 0.2371, 0.1185, ..., 0.1321, 0.1835, 0.13…",
+       "t": "Tensor"
+      },
+      "z": {
+       "r": "tensor([[ 0.2165, 0.2371, 0.1185, ..., 0.1321, 0.1835, 0.13…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "True True\nFalse True True\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "model": {
+     "r": "Sequential( (0): Linear(in_features=64, out_features=128, b…",
+     "t": "Sequential"
+    },
+    "x": {
+     "r": "tensor([[ 0.3299, 0.1440, 1.3091, ..., 1.2229, -0.9673, -0.…",
+     "t": "Tensor"
+    }
+   }
+  }
+ ]
+}

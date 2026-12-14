@@ -57,6 +57,10 @@ True
 512 4160
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: lora-katman -->
+
 - `base.requires_grad_(False)`: taban katmanın ağırlığı ve sapması donar;
   optimizer'a verilse bile değişmez, türev de hesaplanmaz.
 - `B` sıfırla başlar: eğitimin başında `B · A = 0`, yani LoRA katmanı taban

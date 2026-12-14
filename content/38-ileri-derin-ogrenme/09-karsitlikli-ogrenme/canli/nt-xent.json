@@ -1,0 +1,1082 @@
+{
+ "setup": [
+  "import torch",
+  "import torch.nn.functional as F"
+ ],
+ "code": [
+  "def nt_xent(z1, z2, tau=0.1):",
+  "    z = F.normalize(torch.cat([z1, z2]), dim=1)",
+  "    sim = z @ z.T / tau",
+  "    sim.fill_diagonal_(float(\"-inf\"))",
+  "    n = len(z1)",
+  "    target = torch.cat([torch.arange(n, 2 * n), torch.arange(0, n)])",
+  "    return F.cross_entropy(sim, target)",
+  "",
+  "",
+  "eye = torch.eye(4)",
+  "print(round(nt_xent(eye, eye, tau=0.2).item(), 3))",
+  "same = torch.ones(4, 4)",
+  "collapsed = nt_xent(same, same, tau=0.2).item()",
+  "print(round(collapsed, 3), round(torch.log(torch.tensor(7.0)).item(), 3))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`nt_xent` işlevi tanımlanır.",
+    "en": "The `nt_xent` function is defined."
+   },
+   "why": {
+    "tr": "Karşıtlıklı öğrenmenin kaybı bu: aynı görüntünün iki görünümünü birbirine yaklaştırır, farklı görüntüleri uzaklaştırır. `tau` (sıcaklık) benzerlik puanlarının ne kadar keskin olacağını ayarlar.",
+    "en": "This is the loss of contrastive learning: it pulls the two views of the same image together and pushes different images apart. `tau` (temperature) sets how sharp the similarity scores are."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`eye` 4×4 birim matris olur: dört vektör, her biri başka bir eksende.",
+    "en": "`eye` becomes the 4×4 identity matrix: four vectors, each along a different axis."
+   },
+   "why": {
+    "tr": "Dört görüntünün vektörü birbirine hiç benzemiyor. Bunu hem `z1` hem `z2` yaparsak, her görüntünün iki görünümü birebir aynı olur: ideal durum.",
+    "en": "The vectors of the four images look nothing like each other. If we use it for both `z1` and `z2`, the two views of every image are exactly the same: the ideal case."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`nt_xent(eye, eye, tau=0.2)` çağrılır: `z1` ve `z2` ikisi de `eye`, `tau` 0.2.",
+    "en": "`nt_xent(eye, eye, tau=0.2)` is called: `z1` and `z2` are both `eye`, `tau` is 0.2."
+   },
+   "why": {
+    "tr": "Çağrının sonucu `print` içinde yuvarlanıp yazdırılacak.",
+    "en": "The result of the call will be rounded and printed inside `print`."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "İki matris alt alta eklenir: 8 vektör. `normalize` her vektörü uzunluğu 1'e getirir.",
+    "en": "The two matrices are stacked into 8 vectors. `normalize` brings every vector to length 1."
+   },
+   "why": {
+    "tr": "Uzunluk 1 olunca iki vektörün çarpımı kosinüs benzerliği olur: 1 aynı yön, 0 birbirine dik. Burada vektörler zaten 1 uzunluğunda, değişmez.",
+    "en": "With length 1, the product of two vectors is their cosine similarity: 1 means the same direction, 0 means perpendicular. Here the vectors already have length 1, so nothing changes."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`sim` 8×8 benzerlik tablosu olur: bir görüntünün iki görünümü `5.`, geri kalan her yer `0.`.",
+    "en": "`sim` becomes an 8×8 similarity table: the two views of an image get `5.` and everywhere else is `0.`."
+   },
+   "why": {
+    "tr": "Benzerlik 1 ise 1 / 0.2 = 5. Küçük `tau` farkları büyütür.",
+    "en": "If the similarity is 1, then 1 / 0.2 = 5. A small `tau` magnifies the differences."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`fill_diagonal_(float(\"-inf\"))` köşegeni eksi sonsuz yapar.",
+    "en": "`fill_diagonal_(float(\"-inf\"))` sets the diagonal to minus infinity."
+   },
+   "why": {
+    "tr": "Bir vektörün kendisiyle benzerliği her zaman en yüksektir. Bu 'kopya' cevabını saymamak için eksi sonsuz yapılır; `softmax`'ta olasılığı 0 olur.",
+    "en": "A vector's similarity with itself is always the highest. To leave this 'copy' answer out, it is set to minus infinity; its probability becomes 0 in `softmax`."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`n` 4 olur.",
+    "en": "`n` becomes 4."
+   },
+   "why": {
+    "tr": "Bir görünüm kümesindeki görüntü sayısı. Her biri iki görünümle gelir, toplam 2n = 8 satır.",
+    "en": "The number of images in one set of views. Each comes with two views, 2n = 8 rows in total."
+   },
+   "ask": {
+    "type": "value",
+    "var": "n",
+    "choices": [
+     "4",
+     "8",
+     "2"
+    ],
+    "q": {
+     "tr": "`n = len(z1)` satırından sonra `n` ne olur?",
+     "en": "What is `n` after the line `n = len(z1)`?"
+    },
+    "explain": {
+     "tr": "`z1` 4 satırlık; `len(z1)` 4 verir. Birleşik tablo `z` 8 satırlıdır, ama `n` yalnızca `z1`'e bakar.",
+     "en": "`z1` has 4 rows, so `len(z1)` gives 4. The stacked table `z` has 8 rows, but `n` looks only at `z1`."
+    }
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`target` `[4, 5, 6, 7, 0, 1, 2, 3]` olur: her satırın doğru eşinin satır numarası.",
+    "en": "`target` becomes `[4, 5, 6, 7, 0, 1, 2, 3]`: the row number of each row's correct partner."
+   },
+   "why": {
+    "tr": "0. satırın eşi 4. satır (aynı görüntünün öteki görünümü), 4. satırın eşi 0. satır, ve böyle devam eder.",
+    "en": "The partner of row 0 is row 4 (the other view of the same image), the partner of row 4 is row 0, and so on."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`F.cross_entropy(sim, target)` her satır için 'doğru eşi bul' kaybını hesaplar.",
+    "en": "`F.cross_entropy(sim, target)` calculates the 'find the right partner' loss for every row."
+   },
+   "why": {
+    "tr": "Her satırdaki puanlara `softmax` uygulanır; doğru eşe verilen olasılık ölçülür. Seçenek 7 tane: kendisi dışındaki 7 vektör.",
+    "en": "`softmax` is applied to the scores in each row, and the probability given to the right partner is measured. There are 7 options: the 7 vectors other than itself."
+   }
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "what": {
+    "tr": "İşlev kaybı döndürür; `print` onu 3 basamağa yuvarlayıp `0.04` yazar.",
+    "en": "The function returns the loss; `print` rounds it to 3 digits and shows `0.04`."
+   },
+   "why": {
+    "tr": "Doğru eşin puanı 5, diğer 6 adayın puanı 0. `softmax` doğru eşe 1'e yakın olasılık verir, kayıp küçük kalır.",
+    "en": "The right partner's score is 5 and the other 6 candidates have 0. `softmax` gives the right partner a probability close to 1, so the loss stays small."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`same` bütün elemanları 1 olan 4×4 tablo olur: dört vektörün hepsi aynı.",
+    "en": "`same` becomes a 4×4 table of ones: all four vectors are the same."
+   },
+   "why": {
+    "tr": "Ya ağ her görüntüye aynı vektörü verirse? Buna çöküş (collapse) denir; kayıp bunu yakalamalı.",
+    "en": "What if the network gives every image the same vector? This is called collapse; the loss should catch it."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`nt_xent(same, same, tau=0.2)` çağrılır.",
+    "en": "`nt_xent(same, same, tau=0.2)` is called."
+   },
+   "why": {
+    "tr": "Aynı işlev, bu kez çökmüş vektörlerle çalışır.",
+    "en": "The same function, now working with collapsed vectors."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Normalleştirme sonrası her vektör `[0.5, 0.5, 0.5, 0.5]` olur.",
+    "en": "After normalising, every vector becomes `[0.5, 0.5, 0.5, 0.5]`."
+   },
+   "why": {
+    "tr": "Hepsi aynı yönde olduğu için hepsi aynı vektöre dönüşür; uzunlukları 1.",
+    "en": "They all point in the same direction, so they all turn into the same vector; their length is 1."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`sim` tablosunun her hücresi `5.` olur.",
+    "en": "Every cell of the `sim` table becomes `5.`."
+   },
+   "why": {
+    "tr": "Her vektör her vektöre aynı derecede benziyor; eşini diğerlerinden ayırmanın yolu yok.",
+    "en": "Every vector is equally similar to every other vector; there is no way to tell its partner from the rest."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Köşegen yine `-inf` olur; geri kalan 7 hücre `5.` kalır.",
+    "en": "The diagonal becomes `-inf` again; the other 7 cells stay `5.`."
+   },
+   "why": {
+    "tr": "Her satırda 7 aday kaldı ve hepsi aynı puanda.",
+    "en": "Each row has 7 candidates left and all of them have the same score."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`n` yine 4.",
+    "en": "`n` is 4 again."
+   },
+   "why": {
+    "tr": "Aynı boyutta dört görüntü.",
+    "en": "Four images of the same size."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`target` yine `[4, 5, 6, 7, 0, 1, 2, 3]`.",
+    "en": "`target` is again `[4, 5, 6, 7, 0, 1, 2, 3]`."
+   },
+   "why": {
+    "tr": "Doğru eşler değişmedi; yalnızca vektörler birbirinin aynı oldu.",
+    "en": "The right partners did not change; only the vectors became identical to each other."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`F.cross_entropy(sim, target)` bu kez 7 adayın hepsi aynı puanda olduğu için doğru eşi seçemez.",
+    "en": "This time `F.cross_entropy(sim, target)` cannot pick the right partner, because all 7 candidates have the same score."
+   },
+   "why": {
+    "tr": "`softmax` 7 adaya eşit olasılık (1/7) verir.",
+    "en": "`softmax` gives the 7 candidates equal probability (1/7)."
+   }
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "what": {
+    "tr": "`collapsed` 1.9459... olur.",
+    "en": "`collapsed` becomes 1.9459..."
+   },
+   "why": {
+    "tr": "Eşit olasılık 1/7 demek rastgele tahmin demek; kayıp `log(7)` ≈ 1.946'dır. Çöküş kaybı sıfıra yaklaştırmaz, bu yüzden ağ çökmeyi bırakıp ayrışmayı öğrenmek zorunda kalır.",
+    "en": "An equal probability of 1/7 means random guessing; the loss is `log(7)` ≈ 1.946. Collapse does not bring the loss near zero, so the network has to stop collapsing and learn to tell images apart."
+   },
+   "ask": {
+    "type": "value",
+    "var": "collapsed",
+    "choices": [
+     "0.0",
+     "1.9459102153778076",
+     "5.0"
+    ],
+    "q": {
+     "tr": "Bütün vektörler aynıyken kayıp ne olur?",
+     "en": "What is the loss when all vectors are the same?"
+    },
+    "explain": {
+     "tr": "Vektörler aynı olunca eşi bulmak şansa kalır: 7 adayın her biri 1/7 olasılıkta. Kayıp `log(7)` ≈ 1.946 olur, sıfır değil.",
+     "en": "When the vectors are the same, finding the partner is down to luck: each of the 7 candidates has a probability of 1/7. The loss is `log(7)` ≈ 1.946, not zero."
+    }
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`print` iki sayıyı yazar: kayıp 1.946 ve `log(7)` de 1.946, ikisi aynı.",
+    "en": "`print` shows two numbers: the loss is 1.946 and `log(7)` is also 1.946, the same."
+   },
+   "why": {
+    "tr": "Çökmüş durumun kaybı tam olarak `log(7)`: 7 adaydan rastgele seçmenin kaybı.",
+    "en": "The loss of the collapsed case is exactly `log(7)`: the loss of choosing at random from 7 candidates."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "nt_xent": {
+       "r": "nt_xent",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "nt_xent": {
+       "r": "nt_xent",
+       "t": "function"
+      },
+      "eye": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "nt_xent": {
+       "r": "nt_xent",
+       "t": "function"
+      },
+      "eye": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "nt_xent",
+     "vars": {
+      "z1": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "z2": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "tau": {
+       "r": "0.2",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "nt_xent": {
+       "r": "nt_xent",
+       "t": "function"
+      },
+      "eye": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "nt_xent",
+     "vars": {
+      "z1": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "z2": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "tau": {
+       "r": "0.2",
+       "t": "float"
+      },
+      "z": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "nt_xent": {
+       "r": "nt_xent",
+       "t": "function"
+      },
+      "eye": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "nt_xent",
+     "vars": {
+      "z1": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "z2": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "tau": {
+       "r": "0.2",
+       "t": "float"
+      },
+      "z": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "sim": {
+       "r": "tensor([[5., 0., 0., 0., 5., 0., 0., 0.], [0., 5., 0., 0., …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "nt_xent": {
+       "r": "nt_xent",
+       "t": "function"
+      },
+      "eye": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "nt_xent",
+     "vars": {
+      "z1": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "z2": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "tau": {
+       "r": "0.2",
+       "t": "float"
+      },
+      "z": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "sim": {
+       "r": "tensor([[-inf, 0., 0., 0., 5., 0., 0., 0.], [0., -inf, 0., …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "nt_xent": {
+       "r": "nt_xent",
+       "t": "function"
+      },
+      "eye": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "nt_xent",
+     "vars": {
+      "z1": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "z2": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "tau": {
+       "r": "0.2",
+       "t": "float"
+      },
+      "z": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "sim": {
+       "r": "tensor([[-inf, 0., 0., 0., 5., 0., 0., 0.], [0., -inf, 0., …",
+       "t": "Tensor"
+      },
+      "n": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "nt_xent": {
+       "r": "nt_xent",
+       "t": "function"
+      },
+      "eye": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "nt_xent",
+     "vars": {
+      "z1": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "z2": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "tau": {
+       "r": "0.2",
+       "t": "float"
+      },
+      "z": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "sim": {
+       "r": "tensor([[-inf, 0., 0., 0., 5., 0., 0., 0.], [0., -inf, 0., …",
+       "t": "Tensor"
+      },
+      "n": {
+       "r": "4",
+       "t": "int"
+      },
+      "target": {
+       "r": "tensor([4, 5, 6, 7, 0, 1, 2, 3])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "nt_xent": {
+       "r": "nt_xent",
+       "t": "function"
+      },
+      "eye": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "nt_xent",
+     "vars": {
+      "z1": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "z2": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "tau": {
+       "r": "0.2",
+       "t": "float"
+      },
+      "z": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "sim": {
+       "r": "tensor([[-inf, 0., 0., 0., 5., 0., 0., 0.], [0., -inf, 0., …",
+       "t": "Tensor"
+      },
+      "n": {
+       "r": "4",
+       "t": "int"
+      },
+      "target": {
+       "r": "tensor([4, 5, 6, 7, 0, 1, 2, 3])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "value": "tensor(0.0396)",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "nt_xent": {
+       "r": "nt_xent",
+       "t": "function"
+      },
+      "eye": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0.04\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "nt_xent": {
+       "r": "nt_xent",
+       "t": "function"
+      },
+      "eye": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "same": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0.04\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "nt_xent": {
+       "r": "nt_xent",
+       "t": "function"
+      },
+      "eye": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "same": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "nt_xent",
+     "vars": {
+      "z1": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      },
+      "z2": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      },
+      "tau": {
+       "r": "0.2",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "0.04\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "nt_xent": {
+       "r": "nt_xent",
+       "t": "function"
+      },
+      "eye": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "same": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "nt_xent",
+     "vars": {
+      "z1": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      },
+      "z2": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      },
+      "tau": {
+       "r": "0.2",
+       "t": "float"
+      },
+      "z": {
+       "r": "tensor([[0.5000, 0.5000, 0.5000, 0.5000], [0.5000, 0.5000, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0.04\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "nt_xent": {
+       "r": "nt_xent",
+       "t": "function"
+      },
+      "eye": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "same": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "nt_xent",
+     "vars": {
+      "z1": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      },
+      "z2": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      },
+      "tau": {
+       "r": "0.2",
+       "t": "float"
+      },
+      "z": {
+       "r": "tensor([[0.5000, 0.5000, 0.5000, 0.5000], [0.5000, 0.5000, …",
+       "t": "Tensor"
+      },
+      "sim": {
+       "r": "tensor([[5., 5., 5., 5., 5., 5., 5., 5.], [5., 5., 5., 5., …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0.04\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "nt_xent": {
+       "r": "nt_xent",
+       "t": "function"
+      },
+      "eye": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "same": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "nt_xent",
+     "vars": {
+      "z1": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      },
+      "z2": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      },
+      "tau": {
+       "r": "0.2",
+       "t": "float"
+      },
+      "z": {
+       "r": "tensor([[0.5000, 0.5000, 0.5000, 0.5000], [0.5000, 0.5000, …",
+       "t": "Tensor"
+      },
+      "sim": {
+       "r": "tensor([[-inf, 5., 5., 5., 5., 5., 5., 5.], [5., -inf, 5., …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0.04\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "nt_xent": {
+       "r": "nt_xent",
+       "t": "function"
+      },
+      "eye": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "same": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "nt_xent",
+     "vars": {
+      "z1": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      },
+      "z2": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      },
+      "tau": {
+       "r": "0.2",
+       "t": "float"
+      },
+      "z": {
+       "r": "tensor([[0.5000, 0.5000, 0.5000, 0.5000], [0.5000, 0.5000, …",
+       "t": "Tensor"
+      },
+      "sim": {
+       "r": "tensor([[-inf, 5., 5., 5., 5., 5., 5., 5.], [5., -inf, 5., …",
+       "t": "Tensor"
+      },
+      "n": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.04\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "nt_xent": {
+       "r": "nt_xent",
+       "t": "function"
+      },
+      "eye": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "same": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "nt_xent",
+     "vars": {
+      "z1": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      },
+      "z2": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      },
+      "tau": {
+       "r": "0.2",
+       "t": "float"
+      },
+      "z": {
+       "r": "tensor([[0.5000, 0.5000, 0.5000, 0.5000], [0.5000, 0.5000, …",
+       "t": "Tensor"
+      },
+      "sim": {
+       "r": "tensor([[-inf, 5., 5., 5., 5., 5., 5., 5.], [5., -inf, 5., …",
+       "t": "Tensor"
+      },
+      "n": {
+       "r": "4",
+       "t": "int"
+      },
+      "target": {
+       "r": "tensor([4, 5, 6, 7, 0, 1, 2, 3])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0.04\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "nt_xent": {
+       "r": "nt_xent",
+       "t": "function"
+      },
+      "eye": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "same": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "nt_xent",
+     "vars": {
+      "z1": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      },
+      "z2": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      },
+      "tau": {
+       "r": "0.2",
+       "t": "float"
+      },
+      "z": {
+       "r": "tensor([[0.5000, 0.5000, 0.5000, 0.5000], [0.5000, 0.5000, …",
+       "t": "Tensor"
+      },
+      "sim": {
+       "r": "tensor([[-inf, 5., 5., 5., 5., 5., 5., 5.], [5., -inf, 5., …",
+       "t": "Tensor"
+      },
+      "n": {
+       "r": "4",
+       "t": "int"
+      },
+      "target": {
+       "r": "tensor([4, 5, 6, 7, 0, 1, 2, 3])",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0.04\n"
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "value": "tensor(1.9459)",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "nt_xent": {
+       "r": "nt_xent",
+       "t": "function"
+      },
+      "eye": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "same": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      },
+      "collapsed": {
+       "r": "1.9459102153778076",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "0.04\n"
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "nt_xent": {
+       "r": "nt_xent",
+       "t": "function"
+      },
+      "eye": {
+       "r": "tensor([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.…",
+       "t": "Tensor"
+      },
+      "same": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.], [1., 1., 1., 1.…",
+       "t": "Tensor"
+      },
+      "collapsed": {
+       "r": "1.9459102153778076",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "0.04\n1.946 1.946\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {}
+  }
+ ]
+}

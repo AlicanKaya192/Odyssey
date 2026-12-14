@@ -1,0 +1,431 @@
+{
+ "setup": [
+  "import torch",
+  "from torch import nn",
+  "",
+  "torch.manual_seed(0)",
+  "G = nn.Sequential(nn.Linear(4, 16), nn.ReLU(), nn.Linear(16, 1))",
+  "D = nn.Sequential(nn.Linear(1, 16), nn.LeakyReLU(0.2), nn.Linear(16, 1))",
+  "z = torch.randn(64, 4)"
+ ],
+ "code": [
+  "loss_fn = nn.BCEWithLogitsLoss()",
+  "fake = G(z)",
+  "d_loss = loss_fn(D(fake.detach()), torch.zeros(64, 1))",
+  "d_loss.backward()",
+  "print(G[0].weight.grad is None, D[0].weight.grad is not None)",
+  "D.zero_grad()",
+  "loss_fn(D(fake), torch.zeros(64, 1)).backward()",
+  "print(G[0].weight.grad is None)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`loss_fn` ikili çapraz entropi kaybı olur: `BCEWithLogitsLoss`.",
+    "en": "`loss_fn` becomes the binary cross-entropy loss: `BCEWithLogitsLoss`."
+   },
+   "why": {
+    "tr": "Ayırt edici (D) her örnek için bir puan verir. Bu kayıp, puanı 0 (sahte) ya da 1 (gerçek) etiketiyle karşılaştırır.",
+    "en": "The discriminator (D) gives one score for every example. This loss compares the score with the label 0 (fake) or 1 (real)."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`fake = G(z)`: üretici (G) 64 rastgele girdiden 64 sahte örnek üretir; her biri tek bir sayı (ilki 0.0249).",
+    "en": "`fake = G(z)`: the generator (G) makes 64 fake examples from 64 random inputs; each is a single number (the first is 0.0249)."
+   },
+   "why": {
+    "tr": "`fake`, G'nin ağırlıklarından geçerek oluştu; PyTorch bu yolu türev için hatırlıyor.",
+    "en": "`fake` came out of G's weights; PyTorch remembers this path for derivatives."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`d_loss` hesaplanır: ayırt edici `fake.detach()` örneklerine bakar, doğru cevap 0 (sahte) kabul edilir; kayıp 0.5472.",
+    "en": "`d_loss` is calculated: the discriminator looks at the examples `fake.detach()`, and the right answer is taken to be 0 (fake); the loss is 0.5472."
+   },
+   "why": {
+    "tr": "`detach()` `fake`'i G'ye bağlayan izi keser: `d_loss` yalnızca D'ye bağlı kalır.",
+    "en": "`detach()` cuts the trail that links `fake` to G: `d_loss` stays linked to D only."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`d_loss.backward()` türevleri hesaplar.",
+    "en": "`d_loss.backward()` calculates the derivatives."
+   },
+   "why": {
+    "tr": "Türevler yalnızca zincirde yer alan parametrelere yazılır. Zincirde yalnızca D var, G dışarıda kaldı.",
+    "en": "Derivatives are written only to parameters that are on the chain. Only D is on the chain; G was left out."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`print` `True True` yazar: G'nin ağırlığında türev yok (`None`), D'nin ağırlığında var.",
+    "en": "`print` shows `True True`: G's weight has no derivative (`None`) and D's weight has one."
+   },
+   "why": {
+    "tr": "`.grad`, türev yazılmadıysa `None` olur. D'yi eğitirken G'ye dokunmak istemiyoruz; `detach()` bunu sağladı.",
+    "en": "`.grad` is `None` if no derivative was written. While training D we do not want to touch G; `detach()` made sure of that."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "True True",
+     "False True",
+     "True False"
+    ],
+    "q": {
+     "tr": "Bu satır ne yazar?",
+     "en": "What does this line print?"
+    },
+    "explain": {
+     "tr": "`G[0].weight.grad is None` `True`: `detach()` yolu kestiği için G'ye türev gelmedi. `D[0].weight.grad is not None` da `True`: D'ye geldi.",
+     "en": "`G[0].weight.grad is None` is `True`: `detach()` cut the path, so no derivative reached G. `D[0].weight.grad is not None` is `True` too: it reached D."
+    }
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`D.zero_grad()` D'nin türevlerini temizler.",
+    "en": "`D.zero_grad()` clears D's derivatives."
+   },
+   "why": {
+    "tr": "PyTorch türevleri üst üste ekler. Yeni bir deneme temiz başlasın diye eskileri temizleriz.",
+    "en": "PyTorch adds derivatives on top of each other. We clear the old ones so that a new try starts clean."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Bu kez `D(fake)` ile, yani `detach()` olmadan kayıp hesaplanır ve `backward()` çağrılır.",
+    "en": "This time the loss is calculated with `D(fake)`, that is without `detach()`, and `backward()` is called."
+   },
+   "why": {
+    "tr": "`fake` hâlâ G'ye bağlı olduğundan türev G'ye kadar akar. Üreticiyi eğitirken tam olarak bunu isteriz.",
+    "en": "`fake` is still linked to G, so the derivative flows all the way to G. This is exactly what we want when training the generator."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`print` `False` yazar: G'nin ağırlığına artık türev geldi.",
+    "en": "`print` shows `False`: a derivative has now reached G's weight."
+   },
+   "why": {
+    "tr": "Aynı `fake` ile iki sonuç: izi keserek G'ye türev gitmez, kesmeyince gider.",
+    "en": "Two results with the same `fake`: cutting the trail keeps the derivative from G, not cutting it lets it through."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "False",
+     "True"
+    ],
+    "q": {
+     "tr": "Bu satır ne yazar?",
+     "en": "What does this line print?"
+    },
+    "explain": {
+     "tr": "Bu kez `detach()` yok. Türev G'ye kadar ulaştı, yani `grad` boş (`None`) değil: `False`.",
+     "en": "This time there is no `detach()`. The derivative reached G, so `grad` is not empty (`None`): `False`."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "G": {
+       "r": "Sequential( (0): Linear(in_features=4, out_features=16, bia…",
+       "t": "Sequential"
+      },
+      "D": {
+       "r": "Sequential( (0): Linear(in_features=1, out_features=16, bia…",
+       "t": "Sequential"
+      },
+      "z": {
+       "r": "tensor([[ 2.4396e-01, 1.1646e+00, 2.8858e-01, 3.8660e-01], …",
+       "t": "Tensor"
+      },
+      "loss_fn": {
+       "r": "BCEWithLogitsLoss()",
+       "t": "BCEWithLogitsLoss"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "G": {
+       "r": "Sequential( (0): Linear(in_features=4, out_features=16, bia…",
+       "t": "Sequential"
+      },
+      "D": {
+       "r": "Sequential( (0): Linear(in_features=1, out_features=16, bia…",
+       "t": "Sequential"
+      },
+      "z": {
+       "r": "tensor([[ 2.4396e-01, 1.1646e+00, 2.8858e-01, 3.8660e-01], …",
+       "t": "Tensor"
+      },
+      "loss_fn": {
+       "r": "BCEWithLogitsLoss()",
+       "t": "BCEWithLogitsLoss"
+      },
+      "fake": {
+       "r": "tensor([[ 0.0249], [-0.1040], [-0.0594], [ 0.2526], [ 0.217…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "G": {
+       "r": "Sequential( (0): Linear(in_features=4, out_features=16, bia…",
+       "t": "Sequential"
+      },
+      "D": {
+       "r": "Sequential( (0): Linear(in_features=1, out_features=16, bia…",
+       "t": "Sequential"
+      },
+      "z": {
+       "r": "tensor([[ 2.4396e-01, 1.1646e+00, 2.8858e-01, 3.8660e-01], …",
+       "t": "Tensor"
+      },
+      "loss_fn": {
+       "r": "BCEWithLogitsLoss()",
+       "t": "BCEWithLogitsLoss"
+      },
+      "fake": {
+       "r": "tensor([[ 0.0249], [-0.1040], [-0.0594], [ 0.2526], [ 0.217…",
+       "t": "Tensor"
+      },
+      "d_loss": {
+       "r": "tensor(0.5472, grad_fn=<BinaryCrossEntropyWithLogitsBackwar…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "G": {
+       "r": "Sequential( (0): Linear(in_features=4, out_features=16, bia…",
+       "t": "Sequential"
+      },
+      "D": {
+       "r": "Sequential( (0): Linear(in_features=1, out_features=16, bia…",
+       "t": "Sequential"
+      },
+      "z": {
+       "r": "tensor([[ 2.4396e-01, 1.1646e+00, 2.8858e-01, 3.8660e-01], …",
+       "t": "Tensor"
+      },
+      "loss_fn": {
+       "r": "BCEWithLogitsLoss()",
+       "t": "BCEWithLogitsLoss"
+      },
+      "fake": {
+       "r": "tensor([[ 0.0249], [-0.1040], [-0.0594], [ 0.2526], [ 0.217…",
+       "t": "Tensor"
+      },
+      "d_loss": {
+       "r": "tensor(0.5472, grad_fn=<BinaryCrossEntropyWithLogitsBackwar…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "G": {
+       "r": "Sequential( (0): Linear(in_features=4, out_features=16, bia…",
+       "t": "Sequential"
+      },
+      "D": {
+       "r": "Sequential( (0): Linear(in_features=1, out_features=16, bia…",
+       "t": "Sequential"
+      },
+      "z": {
+       "r": "tensor([[ 2.4396e-01, 1.1646e+00, 2.8858e-01, 3.8660e-01], …",
+       "t": "Tensor"
+      },
+      "loss_fn": {
+       "r": "BCEWithLogitsLoss()",
+       "t": "BCEWithLogitsLoss"
+      },
+      "fake": {
+       "r": "tensor([[ 0.0249], [-0.1040], [-0.0594], [ 0.2526], [ 0.217…",
+       "t": "Tensor"
+      },
+      "d_loss": {
+       "r": "tensor(0.5472, grad_fn=<BinaryCrossEntropyWithLogitsBackwar…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "True True\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "G": {
+       "r": "Sequential( (0): Linear(in_features=4, out_features=16, bia…",
+       "t": "Sequential"
+      },
+      "D": {
+       "r": "Sequential( (0): Linear(in_features=1, out_features=16, bia…",
+       "t": "Sequential"
+      },
+      "z": {
+       "r": "tensor([[ 2.4396e-01, 1.1646e+00, 2.8858e-01, 3.8660e-01], …",
+       "t": "Tensor"
+      },
+      "loss_fn": {
+       "r": "BCEWithLogitsLoss()",
+       "t": "BCEWithLogitsLoss"
+      },
+      "fake": {
+       "r": "tensor([[ 0.0249], [-0.1040], [-0.0594], [ 0.2526], [ 0.217…",
+       "t": "Tensor"
+      },
+      "d_loss": {
+       "r": "tensor(0.5472, grad_fn=<BinaryCrossEntropyWithLogitsBackwar…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "True True\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "G": {
+       "r": "Sequential( (0): Linear(in_features=4, out_features=16, bia…",
+       "t": "Sequential"
+      },
+      "D": {
+       "r": "Sequential( (0): Linear(in_features=1, out_features=16, bia…",
+       "t": "Sequential"
+      },
+      "z": {
+       "r": "tensor([[ 2.4396e-01, 1.1646e+00, 2.8858e-01, 3.8660e-01], …",
+       "t": "Tensor"
+      },
+      "loss_fn": {
+       "r": "BCEWithLogitsLoss()",
+       "t": "BCEWithLogitsLoss"
+      },
+      "fake": {
+       "r": "tensor([[ 0.0249], [-0.1040], [-0.0594], [ 0.2526], [ 0.217…",
+       "t": "Tensor"
+      },
+      "d_loss": {
+       "r": "tensor(0.5472, grad_fn=<BinaryCrossEntropyWithLogitsBackwar…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "True True\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "G": {
+       "r": "Sequential( (0): Linear(in_features=4, out_features=16, bia…",
+       "t": "Sequential"
+      },
+      "D": {
+       "r": "Sequential( (0): Linear(in_features=1, out_features=16, bia…",
+       "t": "Sequential"
+      },
+      "z": {
+       "r": "tensor([[ 2.4396e-01, 1.1646e+00, 2.8858e-01, 3.8660e-01], …",
+       "t": "Tensor"
+      },
+      "loss_fn": {
+       "r": "BCEWithLogitsLoss()",
+       "t": "BCEWithLogitsLoss"
+      },
+      "fake": {
+       "r": "tensor([[ 0.0249], [-0.1040], [-0.0594], [ 0.2526], [ 0.217…",
+       "t": "Tensor"
+      },
+      "d_loss": {
+       "r": "tensor(0.5472, grad_fn=<BinaryCrossEntropyWithLogitsBackwar…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "True True\nFalse\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "G": {
+     "r": "Sequential( (0): Linear(in_features=4, out_features=16, bia…",
+     "t": "Sequential"
+    },
+    "D": {
+     "r": "Sequential( (0): Linear(in_features=1, out_features=16, bia…",
+     "t": "Sequential"
+    },
+    "z": {
+     "r": "tensor([[ 2.4396e-01, 1.1646e+00, 2.8858e-01, 3.8660e-01], …",
+     "t": "Tensor"
+    }
+   }
+  }
+ ]
+}

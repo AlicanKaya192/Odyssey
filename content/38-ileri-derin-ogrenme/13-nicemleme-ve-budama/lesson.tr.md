@@ -78,6 +78,10 @@ torch.int8 torch.Size([64, 64]) 4
 True
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: nicemle -->
+
 - Şekil aynı, tür `int8`: sayı başına 4 bayt yerine 1 bayt, **4 kat**
   küçük. Ölçek tensör başına tek bir sayı; yükü yok denecek kadar az.
 - Yuvarlama hatası en fazla yarım ölçek: her ağırlık en yakın "basamağa"

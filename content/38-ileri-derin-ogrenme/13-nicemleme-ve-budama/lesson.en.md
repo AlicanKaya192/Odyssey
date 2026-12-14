@@ -78,6 +78,10 @@ torch.int8 torch.Size([64, 64]) 4
 True
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: nicemle -->
+
 - Same shape, type `int8`: 1 byte per number instead of 4, **4 times**
   smaller. The scale is a single number per tensor; its cost is negligible.
 - The rounding error is at most half a scale: every weight was rounded to the

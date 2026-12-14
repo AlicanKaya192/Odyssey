@@ -1,0 +1,6887 @@
+{
+ "setup": [
+  "import numpy as np",
+  "import torch",
+  "from dl_data import make_sensor",
+  "",
+  "x_np, y_np = make_sensor(600, seed=7)",
+  "gain = np.random.default_rng(3).uniform(0.5, 2.0, (600, 1)).astype(np.float32)",
+  "x_np = x_np * gain",
+  "x, y = torch.tensor(x_np).unsqueeze(1), torch.tensor(y_np)",
+  "splits = {\"train\": slice(0, 400), \"val\": slice(400, 500), \"test\": slice(500, 600)}"
+ ],
+ "code": [
+  "def rule(xs, threshold):",
+  "    return (xs.abs().amax(dim=(1, 2)) > threshold).long()",
+  "",
+  "",
+  "def accuracy(pred, ys):",
+  "    return (pred == ys).float().mean().item()",
+  "",
+  "",
+  "val, test = splits[\"val\"], splits[\"test\"]",
+  "candidates = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+  "best_t = max(candidates, key=lambda t: accuracy(rule(x[val], t), y[val]))",
+  "rule_acc = accuracy(rule(x[test], best_t), y[test])",
+  "print(best_t, round(rule_acc, 2))"
+ ],
+ "paths": [
+  "38-ileri-derin-ogrenme/02-dizi-siniflandirma/exercises/train-classifier"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`rule` işlevi tanımlanır: bir pencerenin en büyük mutlak değeri eşikten büyükse 1 (arıza), değilse 0 der.",
+    "en": "The `rule` function is defined: it says 1 (fault) if the largest absolute value of a window is above the threshold, otherwise 0."
+   },
+   "why": {
+    "tr": "Basit bir kural: sağlam sensör dalgası eşiği aşmaz, arızanın sert sıçraması aşar. Sinir ağının geçmesi gereken taban çizgisi bu.",
+    "en": "A simple rule: a healthy sensor wave does not pass the threshold, the sharp jump of a fault does. This is the baseline the neural network has to beat."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`accuracy` işlevi tanımlanır: tahminlerin kaçta kaçının doğru olduğunu verir.",
+    "en": "The `accuracy` function is defined: it gives the share of predictions that are correct."
+   },
+   "why": {
+    "tr": "`pred == ys` her pencere için doğru mu diye bakar; `mean()` doğruların oranını verir.",
+    "en": "`pred == ys` checks whether each window is right; `mean()` gives the share of correct ones."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`val` ve `test` iki dilim olur: `val` 400-500, `test` 500-600 arası pencereler.",
+    "en": "`val` and `test` become two slices: `val` covers windows 400-500 and `test` covers 500-600."
+   },
+   "why": {
+    "tr": "Eşiği doğrulama (val) kümesinde seçeceğiz, test kümesine yalnızca sonda bakacağız. Test kümesine bakarak seçim yaparsak sonuç olduğundan iyi görünür.",
+    "en": "We will pick the threshold on the validation (val) set and look at the test set only at the end. If we choose by looking at the test set, the result looks better than it really is."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`candidates` denenecek 6 eşiği tutar: 1.5'ten 4.0'a, 0.5'er artarak.",
+    "en": "`candidates` holds the 6 thresholds to try: from 1.5 to 4.0 in steps of 0.5."
+   },
+   "why": {
+    "tr": "Her eşiğin doğrulama doğruluğunu hesaplayıp en iyisini alacağız.",
+    "en": "We will calculate the validation accuracy of each threshold and take the best one."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`max(candidates, key=...)` ilk adayla (1.5) başlar: `rule` `x[val]` için eşik 1.5 ile çağrılır.",
+    "en": "`max(candidates, key=...)` starts with the first candidate (1.5): `rule` is called for `x[val]` with threshold 1.5."
+   },
+   "why": {
+    "tr": "`key` her aday için bir puan hesaplar; `max` en yüksek puanlı adayı verir. Puan, o eşiğin doğrulama doğruluğudur.",
+    "en": "`key` calculates a score for each candidate; `max` gives the candidate with the highest score. The score is the validation accuracy of that threshold."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Eşik 1.5: her pencerenin en büyük mutlak değeri 1.5'ten büyükse 1 olur.",
+    "en": "Threshold 1.5: a window gets 1 if its largest absolute value is above 1.5."
+   },
+   "why": {
+    "tr": "Eşik düşükken sağlam pencereler de aşar; çok fazla pencere 'arıza' sayılır.",
+    "en": "When the threshold is low, healthy windows pass it too; too many windows are counted as 'fault'."
+   }
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "what": {
+    "tr": "`rule` tahminleri döndürür: `0, 0, 1, 0, 1, 0, 0, 1, 1, ...`.",
+    "en": "`rule` returns the predictions: `0, 0, 1, 0, 1, 0, 0, 1, 1, ...`."
+   },
+   "why": {
+    "tr": "Gerçek etiketlerde (`ys`) 8. pencere 0; kural 1 dedi.",
+    "en": "In the real labels (`ys`) the 8th window is 0; the rule said 1."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`accuracy` tahminleri etiketlerle karşılaştırır.",
+    "en": "`accuracy` compares the predictions with the labels."
+   },
+   "why": {
+    "tr": "Doğru tahminler 1, yanlışlar 0 sayılır; ortalaması doğruluğu verir.",
+    "en": "Correct predictions count as 1 and wrong ones as 0; the average gives the accuracy."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "Eşik 1.5 için doğruluk 0.53 çıkar.",
+    "en": "The accuracy for threshold 1.5 is 0.53."
+   },
+   "why": {
+    "tr": "Çok fazla yanlış alarm var; doğruluk yalnızca yarı yarıya.",
+    "en": "There are many false alarms; the accuracy is only about half."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Eşik 2.0 denenir.",
+    "en": "Threshold 2.0 is tried."
+   },
+   "why": {
+    "tr": "Eşik yükselince daha az pencere 'arıza' sayılır.",
+    "en": "When the threshold rises, fewer windows are counted as 'fault'."
+   }
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "what": {
+    "tr": "`rule` yeni tahminleri döndürür.",
+    "en": "`rule` returns the new predictions."
+   },
+   "why": {
+    "tr": "Önceki denemeye göre bazı 1'ler 0 oldu.",
+    "en": "Compared with the last try, some 1s became 0."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`accuracy` yeniden karşılaştırır.",
+    "en": "`accuracy` compares again."
+   },
+   "why": {
+    "tr": "Aynı işlev, yeni tahminlerle.",
+    "en": "The same function, with the new predictions."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "Eşik 2.0 için doğruluk 0.69.",
+    "en": "The accuracy for threshold 2.0 is 0.69."
+   },
+   "why": {
+    "tr": "0.53'ten yükseldi: yanlış alarm azaldı.",
+    "en": "It rose from 0.53: false alarms went down."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Eşik 2.5 denenir.",
+    "en": "Threshold 2.5 is tried."
+   },
+   "why": {
+    "tr": "Doğruluk bu yönde artmaya devam edecek mi, görelim.",
+    "en": "Let us see whether the accuracy keeps rising in this direction."
+   }
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "what": {
+    "tr": "`rule` tahminleri döndürür.",
+    "en": "`rule` returns the predictions."
+   },
+   "why": {
+    "tr": "Tahmin edilen arıza sayısı iyice azaldı.",
+    "en": "The number of predicted faults dropped a lot."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`accuracy` karşılaştırır.",
+    "en": "`accuracy` compares."
+   },
+   "why": {
+    "tr": "Aynı karşılaştırma, bu eşiğin tahminleriyle.",
+    "en": "The same comparison, with the predictions of this threshold."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "Eşik 2.5 için doğruluk 0.89.",
+    "en": "The accuracy for threshold 2.5 is 0.89."
+   },
+   "why": {
+    "tr": "Büyük bir sıçrama: yanlış alarmların çoğu gitti.",
+    "en": "A big jump: most of the false alarms are gone."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Eşik 3.0 denenir.",
+    "en": "Threshold 3.0 is tried."
+   },
+   "why": {
+    "tr": "Bu aralıkta doğruluğun tepe yapmasını bekleriz.",
+    "en": "We expect the accuracy to peak around here."
+   }
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "what": {
+    "tr": "`rule` tahminleri döndürür.",
+    "en": "`rule` returns the predictions."
+   },
+   "why": {
+    "tr": "İlk 9 pencerede kural gerçek etiketlerle aynı: `0, 0, 1, 0, 1, 0, 0, 0, 1`.",
+    "en": "In the first 9 windows the rule matches the real labels: `0, 0, 1, 0, 1, 0, 0, 0, 1`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`accuracy` karşılaştırır.",
+    "en": "`accuracy` compares."
+   },
+   "why": {
+    "tr": "Bu eşikte kural gerçek etiketlere en çok yaklaşıyor.",
+    "en": "At this threshold the rule gets closest to the real labels."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "Eşik 3.0 için doğruluk 0.93.",
+    "en": "The accuracy for threshold 3.0 is 0.93."
+   },
+   "why": {
+    "tr": "Şimdiye kadarki en yüksek doğruluk.",
+    "en": "The highest accuracy so far."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Eşik 3.5 denenir.",
+    "en": "Threshold 3.5 is tried."
+   },
+   "why": {
+    "tr": "Eşik daha da yükseldi; bazı gerçek arızalar eşiği aşamayabilir.",
+    "en": "The threshold rose further; some real faults may not pass it."
+   }
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "what": {
+    "tr": "`rule` tahminleri döndürür.",
+    "en": "`rule` returns the predictions."
+   },
+   "why": {
+    "tr": "Tahminler 3.0'dakine çok benziyor.",
+    "en": "The predictions look very much like the ones for 3.0."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`accuracy` karşılaştırır.",
+    "en": "`accuracy` compares."
+   },
+   "why": {
+    "tr": "Aynı karşılaştırma.",
+    "en": "The same comparison."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "Eşik 3.5 için doğruluk 0.92.",
+    "en": "The accuracy for threshold 3.5 is 0.92."
+   },
+   "why": {
+    "tr": "Hafifçe düştü: kaçırılan arızalar çoğalmaya başladı.",
+    "en": "It dropped slightly: missed faults are starting to increase."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Son aday 4.0 denenir.",
+    "en": "The last candidate, 4.0, is tried."
+   },
+   "why": {
+    "tr": "Eşik çok yüksek olursa gerçek arızaları da kaçırırız.",
+    "en": "If the threshold is too high we miss real faults too."
+   }
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "what": {
+    "tr": "`rule` tahminleri döndürür: 5. pencere artık 0 (eşiği aşamadı).",
+    "en": "`rule` returns the predictions: the 5th window is now 0 (it did not pass the threshold)."
+   },
+   "why": {
+    "tr": "Gerçek etiketlerde 5. pencere 1 (arıza); kural onu kaçırdı.",
+    "en": "In the real labels the 5th window is 1 (fault); the rule missed it."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`accuracy` karşılaştırır.",
+    "en": "`accuracy` compares."
+   },
+   "why": {
+    "tr": "Kaçırılan arıza doğruluğu düşürür.",
+    "en": "A missed fault lowers the accuracy."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "Eşik 4.0 için doğruluk 0.91. `max` en iyisini seçer: `best_t` 3.0 olur.",
+    "en": "The accuracy for threshold 4.0 is 0.91. `max` picks the best one: `best_t` becomes 3.0."
+   },
+   "why": {
+    "tr": "Altı eşik içinde en yüksek doğruluk 3.0'da (0.93). En büyük eşik en iyi değil; en iyisini sınayarak bulduk.",
+    "en": "Among the six thresholds, the highest accuracy is at 3.0 (0.93). The largest threshold is not the best; we found the best by trying them."
+   },
+   "ask": {
+    "type": "value",
+    "var": "best_t",
+    "choices": [
+     "3.0",
+     "4.0",
+     "1.5"
+    ],
+    "q": {
+     "tr": "`max` hangi eşiği seçer?",
+     "en": "Which threshold does `max` pick?"
+    },
+    "explain": {
+     "tr": "`max` en yüksek puanı (doğruluğu) veren adayı seçer, en büyük sayıyı değil: 3.0 (0.93). 4.0'ın doğruluğu 0.91, 1.5'inki 0.53.",
+     "en": "`max` picks the candidate with the highest score (accuracy), not the largest number: 3.0 (0.93). The accuracy of 4.0 is 0.91 and that of 1.5 is 0.53."
+    }
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`rule_acc` hesaplanır: seçilen eşikle (`best_t` = 3.0) bu kez `x[test]` için `rule` çağrılır.",
+    "en": "`rule_acc` is calculated: with the chosen threshold (`best_t` = 3.0), `rule` is now called for `x[test]`."
+   },
+   "why": {
+    "tr": "Test kümesi eşik seçilirken kullanılmadı; bu yüzden dürüst bir sonuç verir.",
+    "en": "The test set was not used when choosing the threshold; that is why it gives an honest result."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`rule` test pencereleri için tahminleri hesaplar.",
+    "en": "`rule` calculates the predictions for the test windows."
+   },
+   "why": {
+    "tr": "Aynı kural, aynı eşik, yeni pencereler.",
+    "en": "The same rule, the same threshold, new windows."
+   }
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "what": {
+    "tr": "`rule` tahminleri döndürür.",
+    "en": "`rule` returns the predictions."
+   },
+   "why": {
+    "tr": "Bu kez 9. pencere 0; gerçek etiket 1: kural onu kaçırdı.",
+    "en": "This time the 9th window is 0 while the real label is 1: the rule missed it."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`accuracy` test tahminlerini test etiketleriyle karşılaştırır.",
+    "en": "`accuracy` compares the test predictions with the test labels."
+   },
+   "why": {
+    "tr": "Aynı işlev, bu kez test verisi için.",
+    "en": "The same function, this time for the test data."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "`rule_acc` 0.93 olur: kural test kümesinde de yaklaşık yüzde 93 doğru.",
+    "en": "`rule_acc` becomes 0.93: the rule is also about 93 percent correct on the test set."
+   },
+   "why": {
+    "tr": "Doğrulama ve test doğruluğu birbirine yakın: seçtiğimiz eşik yalnızca doğrulama verisine uymuş değil.",
+    "en": "The validation and test accuracy are close: the threshold we chose does not fit the validation data alone."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`print` `3.0 0.93` yazar: seçilen eşik ve test doğruluğu.",
+    "en": "`print` shows `3.0 0.93`: the chosen threshold and the test accuracy."
+   },
+   "why": {
+    "tr": "Sinir ağının geçmesi gereken taban çizgisi 0.93.",
+    "en": "The baseline the neural network has to beat is 0.93."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "3.0 0.93",
+     "3.0 0.91",
+     "4.0 0.93"
+    ],
+    "q": {
+     "tr": "Bu satır ne yazar?",
+     "en": "What does this line print?"
+    },
+    "explain": {
+     "tr": "Eşik doğrulama kümesinde seçildi: 3.0. Test doğruluğu 0.93, `round(..., 2)` ile iki basamağa yuvarlanır.",
+     "en": "The threshold was chosen on the validation set: 3.0. The test accuracy is 0.93, rounded to two digits by `round(..., 2)`."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "rule",
+     "vars": {
+      "xs": {
+       "r": "tensor([[[ 0.7431, 0.9056, 0.3434, ..., 0.0164, -0.1150, -0…",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "1.5",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "rule",
+     "vars": {
+      "xs": {
+       "r": "tensor([[[ 0.7431, 0.9056, 0.3434, ..., 0.0164, -0.1150, -0…",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "1.5",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "value": "tensor([0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1, …",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "accuracy",
+     "vars": {
+      "pred": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1, …",
+       "t": "Tensor"
+      },
+      "ys": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "accuracy",
+     "vars": {
+      "pred": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1, …",
+       "t": "Tensor"
+      },
+      "ys": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "0.5299999713897705",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "rule",
+     "vars": {
+      "xs": {
+       "r": "tensor([[[ 0.7431, 0.9056, 0.3434, ..., 0.0164, -0.1150, -0…",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "2.0",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "rule",
+     "vars": {
+      "xs": {
+       "r": "tensor([[[ 0.7431, 0.9056, 0.3434, ..., 0.0164, -0.1150, -0…",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "2.0",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "value": "tensor([0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 1, 0, …",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "accuracy",
+     "vars": {
+      "pred": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 1, 0, …",
+       "t": "Tensor"
+      },
+      "ys": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "accuracy",
+     "vars": {
+      "pred": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 1, 0, …",
+       "t": "Tensor"
+      },
+      "ys": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "0.6899999976158142",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "rule",
+     "vars": {
+      "xs": {
+       "r": "tensor([[[ 0.7431, 0.9056, 0.3434, ..., 0.0164, -0.1150, -0…",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "2.5",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "rule",
+     "vars": {
+      "xs": {
+       "r": "tensor([[[ 0.7431, 0.9056, 0.3434, ..., 0.0164, -0.1150, -0…",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "2.5",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "value": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, …",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "accuracy",
+     "vars": {
+      "pred": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "ys": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "accuracy",
+     "vars": {
+      "pred": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "ys": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "0.8899999856948853",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "rule",
+     "vars": {
+      "xs": {
+       "r": "tensor([[[ 0.7431, 0.9056, 0.3434, ..., 0.0164, -0.1150, -0…",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "3.0",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "rule",
+     "vars": {
+      "xs": {
+       "r": "tensor([[[ 0.7431, 0.9056, 0.3434, ..., 0.0164, -0.1150, -0…",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "3.0",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "value": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "accuracy",
+     "vars": {
+      "pred": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "ys": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "accuracy",
+     "vars": {
+      "pred": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "ys": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "0.9300000071525574",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "rule",
+     "vars": {
+      "xs": {
+       "r": "tensor([[[ 0.7431, 0.9056, 0.3434, ..., 0.0164, -0.1150, -0…",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "3.5",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "rule",
+     "vars": {
+      "xs": {
+       "r": "tensor([[[ 0.7431, 0.9056, 0.3434, ..., 0.0164, -0.1150, -0…",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "3.5",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "value": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "accuracy",
+     "vars": {
+      "pred": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "ys": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "accuracy",
+     "vars": {
+      "pred": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "ys": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "0.9200000166893005",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "rule",
+     "vars": {
+      "xs": {
+       "r": "tensor([[[ 0.7431, 0.9056, 0.3434, ..., 0.0164, -0.1150, -0…",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "4.0",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "rule",
+     "vars": {
+      "xs": {
+       "r": "tensor([[[ 0.7431, 0.9056, 0.3434, ..., 0.0164, -0.1150, -0…",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "4.0",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "value": "tensor([0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "accuracy",
+     "vars": {
+      "pred": {
+       "r": "tensor([0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "ys": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      }
+     }
+    },
+    {
+     "func": "accuracy",
+     "vars": {
+      "pred": {
+       "r": "tensor([0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "ys": {
+       "r": "tensor([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "0.9100000262260437",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      },
+      "best_t": {
+       "r": "3.0",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      },
+      "best_t": {
+       "r": "3.0",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "rule",
+     "vars": {
+      "xs": {
+       "r": "tensor([[[-0.3030, 1.4016, 1.3050, ..., -1.8083, -1.9556, -…",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "3.0",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      },
+      "best_t": {
+       "r": "3.0",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "rule",
+     "vars": {
+      "xs": {
+       "r": "tensor([[[-0.3030, 1.4016, 1.3050, ..., -1.8083, -1.9556, -…",
+       "t": "Tensor"
+      },
+      "threshold": {
+       "r": "3.0",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "kind": "return",
+   "value": "tensor([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, …",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      },
+      "best_t": {
+       "r": "3.0",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "accuracy",
+     "vars": {
+      "pred": {
+       "r": "tensor([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, …",
+       "t": "Tensor"
+      },
+      "ys": {
+       "r": "tensor([0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      },
+      "best_t": {
+       "r": "3.0",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "accuracy",
+     "vars": {
+      "pred": {
+       "r": "tensor([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, …",
+       "t": "Tensor"
+      },
+      "ys": {
+       "r": "tensor([0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "0.9300000071525574",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      },
+      "best_t": {
+       "r": "3.0",
+       "t": "float"
+      },
+      "rule_acc": {
+       "r": "0.9300000071525574",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_sensor": {
+       "r": "make_sensor",
+       "t": "function"
+      },
+      "x_np": {
+       "r": "array 600×64",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-0.50310427",
+          "-0.68385905",
+          "-0.48760304",
+          "-0.2293065",
+          "-0.052958783",
+          "0.21703476"
+         ],
+         [
+          "-0.35778233",
+          "-0.27627087",
+          "0.19234908",
+          "0.39617828",
+          "0.83370525",
+          "0.7071847"
+         ],
+         [
+          "-1.0393487",
+          "-0.46750355",
+          "-1.2880278",
+          "-1.2765695",
+          "-1.006379",
+          "-1.4388894"
+         ],
+         [
+          "-1.4471221",
+          "-0.78720254",
+          "-0.22776313",
+          "0.7673228",
+          "0.84846723",
+          "0.85474694"
+         ],
+         [
+          "-0.39671525",
+          "-0.16382791",
+          "0.15051436",
+          "0.13398664",
+          "0.15496397",
+          "0.48575526"
+         ],
+         [
+          "-0.53088075",
+          "-1.1778222",
+          "-1.3942164",
+          "-0.83366174",
+          "-1.0019524",
+          "-1.0250354"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y_np": {
+       "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ]
+      },
+      "gain": {
+       "r": "array 600×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.62847376"
+         ],
+         [
+          "0.8552158"
+         ],
+         [
+          "1.7019117"
+         ],
+         [
+          "1.3732431"
+         ],
+         [
+          "0.641193"
+         ],
+         [
+          "1.1496904"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "x": {
+       "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+       "t": "Tensor"
+      },
+      "splits": {
+       "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+       "t": "dict",
+       "items": [
+        "'train': slice(0, 400, None)",
+        "'val': slice(400, 500, None)",
+        "'test': slice(500, 600, None)"
+       ],
+       "ref": 1
+      },
+      "rule": {
+       "r": "rule",
+       "t": "function"
+      },
+      "accuracy": {
+       "r": "accuracy",
+       "t": "function"
+      },
+      "val": {
+       "r": "slice(400, 500, None)",
+       "t": "slice"
+      },
+      "test": {
+       "r": "slice(500, 600, None)",
+       "t": "slice"
+      },
+      "candidates": {
+       "r": "[1.5, 2.0, 2.5, 3.0, 3.5, 4.0]",
+       "t": "list",
+       "items": [
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5",
+        "4.0"
+       ],
+       "ref": 2
+      },
+      "best_t": {
+       "r": "3.0",
+       "t": "float"
+      },
+      "rule_acc": {
+       "r": "0.9300000071525574",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "3.0 0.93\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "make_sensor": {
+     "r": "make_sensor",
+     "t": "function"
+    },
+    "x_np": {
+     "r": "array 600×64",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "-0.50310427",
+        "-0.68385905",
+        "-0.48760304",
+        "-0.2293065",
+        "-0.052958783",
+        "0.21703476"
+       ],
+       [
+        "-0.35778233",
+        "-0.27627087",
+        "0.19234908",
+        "0.39617828",
+        "0.83370525",
+        "0.7071847"
+       ],
+       [
+        "-1.0393487",
+        "-0.46750355",
+        "-1.2880278",
+        "-1.2765695",
+        "-1.006379",
+        "-1.4388894"
+       ],
+       [
+        "-1.4471221",
+        "-0.78720254",
+        "-0.22776313",
+        "0.7673228",
+        "0.84846723",
+        "0.85474694"
+       ],
+       [
+        "-0.39671525",
+        "-0.16382791",
+        "0.15051436",
+        "0.13398664",
+        "0.15496397",
+        "0.48575526"
+       ],
+       [
+        "-0.53088075",
+        "-1.1778222",
+        "-1.3942164",
+        "-0.83366174",
+        "-1.0019524",
+        "-1.0250354"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "y_np": {
+     "r": "array([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0…",
+     "t": "ndarray",
+     "items": [
+      "0",
+      "0",
+      "0",
+      "1",
+      "0",
+      "0",
+      "1",
+      "0",
+      "0",
+      "0",
+      "0",
+      "1",
+      "…"
+     ]
+    },
+    "gain": {
+     "r": "array 600×1",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "0.62847376"
+       ],
+       [
+        "0.8552158"
+       ],
+       [
+        "1.7019117"
+       ],
+       [
+        "1.3732431"
+       ],
+       [
+        "0.641193"
+       ],
+       [
+        "1.1496904"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "x": {
+     "r": "tensor([[[-0.5031, -0.6839, -0.4876, ..., -0.1234, 0.0904, …",
+     "t": "Tensor"
+    },
+    "y": {
+     "r": "tensor([0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, …",
+     "t": "Tensor"
+    },
+    "splits": {
+     "r": "{'train': slice(0, 400, None), 'val': slice(400, 500, None)…",
+     "t": "dict",
+     "items": [
+      "'train': slice(0, 400, None)",
+      "'val': slice(400, 500, None)",
+      "'test': slice(500, 600, None)"
+     ],
+     "ref": 1
+    }
+   }
+  }
+ ]
+}

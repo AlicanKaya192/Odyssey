@@ -1,0 +1,872 @@
+{
+ "setup": [
+  "import torch",
+  "from torch import nn",
+  "",
+  "torch.manual_seed(0)"
+ ],
+ "code": [
+  "class VAE(nn.Module):",
+  "    def __init__(self, code=4):",
+  "        super().__init__()",
+  "        self.body = nn.Sequential(nn.Linear(64, 32), nn.ReLU())",
+  "        self.mu = nn.Linear(32, code)",
+  "        self.logvar = nn.Linear(32, code)",
+  "        self.decoder = nn.Sequential(nn.Linear(code, 32), nn.ReLU(), nn.Linear(32, 64),",
+  "                                     nn.Sigmoid())",
+  "",
+  "    def reparameterize(self, mu, logvar):",
+  "        std = torch.exp(0.5 * logvar)",
+  "        return mu + std * torch.randn_like(std)",
+  "",
+  "    def forward(self, x):",
+  "        h = self.body(x)",
+  "        mu, logvar = self.mu(h), self.logvar(h)",
+  "        return self.decoder(self.reparameterize(mu, logvar)), mu, logvar",
+  "",
+  "",
+  "def kl_term(mu, logvar):",
+  "    return -0.5 * torch.mean(torch.sum(1 + logvar - mu ** 2 - logvar.exp(), dim=1))",
+  "",
+  "",
+  "print(kl_term(torch.zeros(3, 4), torch.zeros(3, 4)).item() + 0.0)",
+  "mu = torch.zeros(2, 4, requires_grad=True)",
+  "logvar = torch.zeros(2, 4, requires_grad=True)",
+  "VAE().reparameterize(mu, logvar).sum().backward()",
+  "print(mu.grad.shape, logvar.grad is not None)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`VAE` sınıfı tanımlanır.",
+    "en": "The `VAE` class is defined."
+   },
+   "why": {
+    "tr": "VAE, girdiyi tek bir noktaya değil, bir dağılıma (ortalama `mu` ve log varyans `logvar`) çevirir. Sınıfın içindeki satırlar sonra çalışır.",
+    "en": "A VAE turns the input not into one point but into a distribution (a mean `mu` and a log variance `logvar`). The lines inside the class run later."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`kl_term` işlevi tanımlanır.",
+    "en": "The `kl_term` function is defined."
+   },
+   "why": {
+    "tr": "Bu işlev, kodun dağılımının standart normal dağılımdan (ortalama 0, varyans 1) ne kadar uzak olduğunu ölçer. Adı KL ıraksamasıdır.",
+    "en": "This function measures how far the distribution of the code is from the standard normal distribution (mean 0, variance 1). It is called the KL divergence."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "`kl_term` çağrılır: `mu` ve `logvar` sıfırlardan oluşan `(3, 4)` tensörler.",
+    "en": "`kl_term` is called: `mu` and `logvar` are `(3, 4)` tensors of zeros."
+   },
+   "why": {
+    "tr": "Ortalama 0 ve `logvar` 0 (yani varyans 1), tam olarak standart normal dağılımdır.",
+    "en": "A mean of 0 and a `logvar` of 0 (that is, a variance of 1) is exactly the standard normal distribution."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "Formül hesaplanır: `1 + logvar - mu ** 2 - logvar.exp()`.",
+    "en": "The formula is calculated: `1 + logvar - mu ** 2 - logvar.exp()`."
+   },
+   "why": {
+    "tr": "Standart normal dağılımda bu toplam her yerde 0 çıkar: 1 + 0 − 0 − 1. Ortalaması ve toplamı da 0 kalır.",
+    "en": "For the standard normal distribution this sum is 0 everywhere: 1 + 0 − 0 − 1. Its mean and total stay 0 too."
+   }
+  },
+  {
+   "line": 21,
+   "kind": "return",
+   "what": {
+    "tr": "`kl_term` `tensor(-0.)` döndürür; `print` `0.0` yazar.",
+    "en": "`kl_term` returns `tensor(-0.)`; `print` shows `0.0`."
+   },
+   "why": {
+    "tr": "Dağılım standart normalle aynı olduğu için uzaklık 0. `-0.` formüldeki `-0.5` çarpanından kalan eksi işaretli sıfırdır; koddaki `+ 0.0` onu `0.0` olarak yazdırır.",
+    "en": "The distribution equals the standard normal, so the distance is 0. `-0.` is a zero with a minus sign left over from the `-0.5` factor in the formula; the `+ 0.0` in the code makes it print as `0.0`."
+   }
+  },
+  {
+   "line": 25,
+   "what": {
+    "tr": "`mu` sıfırlardan oluşan `(2, 4)` bir tensör olur; `requires_grad=True`.",
+    "en": "`mu` becomes a `(2, 4)` tensor of zeros; `requires_grad=True`."
+   },
+   "why": {
+    "tr": "`requires_grad=True`, PyTorch'a bu tensörün türevini sonradan isteyeceğimizi söyler. 2 örnek, kodun 4 sayısı.",
+    "en": "`requires_grad=True` tells PyTorch that we will ask for the derivative of this tensor later. 2 examples, 4 numbers of code."
+   }
+  },
+  {
+   "line": 26,
+   "what": {
+    "tr": "`logvar` da sıfırlardan oluşan, türevi istenen `(2, 4)` bir tensör olur.",
+    "en": "`logvar` also becomes a `(2, 4)` tensor of zeros whose derivative will be asked for."
+   },
+   "why": {
+    "tr": "`mu` ile aynı şekilde: ikisi birlikte kodun dağılımını anlatır.",
+    "en": "The same shape as `mu`: together they describe the distribution of the code."
+   }
+  },
+  {
+   "line": 27,
+   "what": {
+    "tr": "`VAE()` çağrılır: yeni bir model nesnesi kurulur ve `__init__` içine girilir; `code` 4.",
+    "en": "`VAE()` is called: a new model object is created and we enter `__init__`; `code` is 4."
+   },
+   "why": {
+    "tr": "Zincir soldan sağa çalışır: önce nesne kurulur ki `.reparameterize(...)` yöntemini çağırabilelim.",
+    "en": "The chain runs from left to right: the object is created first so that we can call the `.reparameterize(...)` method."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`super().__init__()` PyTorch'un temel `nn.Module` kurulumunu yapar.",
+    "en": "`super().__init__()` runs the basic `nn.Module` setup of PyTorch."
+   },
+   "why": {
+    "tr": "Bu satır olmadan modele katman atamak hata verir.",
+    "en": "Without this line, assigning a layer to the model raises an error."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`body` eklenir: 64 sayıyı 32'ye indiren doğrusal katman ve ReLU.",
+    "en": "`body` is added: a linear layer that brings 64 numbers down to 32, and a ReLU."
+   },
+   "why": {
+    "tr": "Bu bölüm girdiyi özetler. Bu blokta çağrılmayacak; yalnızca model kurulurken yaratılıyor.",
+    "en": "This part summarises the input. It will not be called in this block; it is only created while the model is built."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`mu` katmanı eklenir: 32 sayıyı `code` kadar (4) sayıya, yani ortalamaya çevirir.",
+    "en": "The `mu` layer is added: it turns 32 numbers into `code` (4) numbers, the mean."
+   },
+   "why": {
+    "tr": "Kodun ortalamasını bu katman üretecek.",
+    "en": "This layer will produce the mean of the code."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`logvar` katmanı eklenir: 32 sayıyı 4 sayıya, yani log varyansa çevirir.",
+    "en": "The `logvar` layer is added: it turns 32 numbers into 4 numbers, the log variance."
+   },
+   "why": {
+    "tr": "Varyansın logaritmasını tutmak, sayının her zaman pozitif varyansa çevrilebilmesini sağlar: `exp(logvar)` hep pozitiftir.",
+    "en": "Keeping the logarithm of the variance means it can always be turned into a positive variance: `exp(logvar)` is always positive."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`decoder` eklenir: 4 sayıdan 32'ye, sonra 64'e çıkan ve `Sigmoid` ile 0-1 arasına sıkıştıran katmanlar.",
+    "en": "`decoder` is added: layers that go from 4 numbers to 32 and then to 64, and squeeze the result between 0 and 1 with `Sigmoid`."
+   },
+   "why": {
+    "tr": "Kodu yeniden görüntüye çeviren kısım budur. Bu blokta o da çağrılmaz.",
+    "en": "This is the part that turns the code back into an image. It is not called in this block either."
+   }
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "what": {
+    "tr": "`__init__` biter; sıradaki `.reparameterize(mu, logvar)` çağrılır ve içine girilir.",
+    "en": "`__init__` ends; the next call, `.reparameterize(mu, logvar)`, is made and we enter it."
+   },
+   "why": {
+    "tr": "Burada `mu` ve `logvar` sıfır olduğundan, standart normal dağılımdan bir örnek çekilecek.",
+    "en": "Here `mu` and `logvar` are zero, so a sample will be drawn from the standard normal distribution."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`std` hesaplanır: `exp(0.5 * logvar)`. Hepsi 1.",
+    "en": "`std` is calculated: `exp(0.5 * logvar)`. All of them are 1."
+   },
+   "why": {
+    "tr": "Standart sapma, varyansın kareköküdür. `exp(0.5 * logvar)` tam olarak bunu verir. `logvar` 0 olduğu için sonuç 1.",
+    "en": "The standard deviation is the square root of the variance. `exp(0.5 * logvar)` gives exactly that. `logvar` is 0, so the result is 1."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`mu + std * torch.randn_like(std)` hesaplanır: ortalamaya, standart sapmayla ölçeklenmiş rastgele gürültü eklenir.",
+    "en": "`mu + std * torch.randn_like(std)` is calculated: random noise scaled by the standard deviation is added to the mean."
+   },
+   "why": {
+    "tr": "Rastgelelik yalnızca `randn_like` gürültüsünden gelir; `mu` ve `std` ağın öğrendiği sayılardır. Bu yüzden türev onlara ulaşabilir: buna yeniden parametreleme hilesi denir.",
+    "en": "The randomness comes only from the `randn_like` noise; `mu` and `std` are numbers the network learns. That is why the derivative can reach them: this is called the reparameterization trick."
+   }
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "what": {
+    "tr": "`reparameterize` örneği döndürür (ilk satırı `0.3623, 0.6152, -2.5276, 0.2627`). Sonra `sum()` toplar, `backward()` türevleri hesaplar.",
+    "en": "`reparameterize` returns the sample (its first row is `0.3623, 0.6152, -2.5276, 0.2627`). Then `sum()` adds it up and `backward()` calculates the derivatives."
+   },
+   "why": {
+    "tr": "`backward()` türevi `mu` ve `logvar`'a kadar geri taşır, çünkü örnek bu ikisinin bir fonksiyonudur.",
+    "en": "`backward()` carries the derivative back to `mu` and `logvar`, because the sample is a function of these two."
+   }
+  },
+  {
+   "line": 28,
+   "what": {
+    "tr": "`print` `torch.Size([2, 4]) True` yazar: `mu.grad` `(2, 4)` şeklinde ve `logvar.grad` boş değil.",
+    "en": "`print` shows `torch.Size([2, 4]) True`: `mu.grad` has the shape `(2, 4)` and `logvar.grad` is not empty."
+   },
+   "why": {
+    "tr": "Rastgele örnekleme araya girmesine rağmen türev iki tensöre de ulaştı. Rastgele sayıyı doğrudan çekseydik zincir kopardı.",
+    "en": "Even with random sampling in between, the derivative reached both tensors. If we had drawn the random number directly, the chain would have broken."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "torch.Size([2, 4]) True",
+     "torch.Size([2, 4]) False",
+     "torch.Size([4]) True"
+    ],
+    "q": {
+     "tr": "Bu satır ne yazar?",
+     "en": "What does this line print?"
+    },
+    "explain": {
+     "tr": "`mu.grad` `mu` ile aynı şekildedir: `(2, 4)`. `logvar.grad` boş (`None`) değil, yani `True`: gürültüyü ayrı bir terim olarak topladığımız için türev geriye akabildi.",
+     "en": "`mu.grad` has the same shape as `mu`: `(2, 4)`. `logvar.grad` is not empty (`None`), so `True`: because we added the noise as a separate term, the derivative could flow backwards."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "VAE": {
+       "r": "VAE",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "VAE": {
+       "r": "VAE",
+       "t": "class"
+      },
+      "kl_term": {
+       "r": "kl_term",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "VAE": {
+       "r": "VAE",
+       "t": "class"
+      },
+      "kl_term": {
+       "r": "kl_term",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "kl_term",
+     "vars": {
+      "mu": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.], [0., 0., 0., 0.…",
+       "t": "Tensor"
+      },
+      "logvar": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.], [0., 0., 0., 0.…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "VAE": {
+       "r": "VAE",
+       "t": "class"
+      },
+      "kl_term": {
+       "r": "kl_term",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "kl_term",
+     "vars": {
+      "mu": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.], [0., 0., 0., 0.…",
+       "t": "Tensor"
+      },
+      "logvar": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.], [0., 0., 0., 0.…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 21,
+   "kind": "return",
+   "value": "tensor(-0.)",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "VAE": {
+       "r": "VAE",
+       "t": "class"
+      },
+      "kl_term": {
+       "r": "kl_term",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "0.0\n"
+  },
+  {
+   "line": 25,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "VAE": {
+       "r": "VAE",
+       "t": "class"
+      },
+      "kl_term": {
+       "r": "kl_term",
+       "t": "function"
+      },
+      "mu": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0.0\n"
+  },
+  {
+   "line": 26,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "VAE": {
+       "r": "VAE",
+       "t": "class"
+      },
+      "kl_term": {
+       "r": "kl_term",
+       "t": "function"
+      },
+      "mu": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      },
+      "logvar": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0.0\n"
+  },
+  {
+   "line": 27,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "VAE": {
+       "r": "VAE",
+       "t": "class"
+      },
+      "kl_term": {
+       "r": "kl_term",
+       "t": "function"
+      },
+      "mu": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      },
+      "logvar": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "VAE(…)",
+       "t": "VAE"
+      },
+      "code": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.0\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "VAE": {
+       "r": "VAE",
+       "t": "class"
+      },
+      "kl_term": {
+       "r": "kl_term",
+       "t": "function"
+      },
+      "mu": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      },
+      "logvar": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "VAE()",
+       "t": "VAE"
+      },
+      "code": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.0\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "VAE": {
+       "r": "VAE",
+       "t": "class"
+      },
+      "kl_term": {
+       "r": "kl_term",
+       "t": "function"
+      },
+      "mu": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      },
+      "logvar": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "VAE( (body): Sequential( (0): Linear(in_features=64, out_fe…",
+       "t": "VAE"
+      },
+      "code": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.0\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "VAE": {
+       "r": "VAE",
+       "t": "class"
+      },
+      "kl_term": {
+       "r": "kl_term",
+       "t": "function"
+      },
+      "mu": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      },
+      "logvar": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "VAE( (body): Sequential( (0): Linear(in_features=64, out_fe…",
+       "t": "VAE"
+      },
+      "code": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.0\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "VAE": {
+       "r": "VAE",
+       "t": "class"
+      },
+      "kl_term": {
+       "r": "kl_term",
+       "t": "function"
+      },
+      "mu": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      },
+      "logvar": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "VAE( (body): Sequential( (0): Linear(in_features=64, out_fe…",
+       "t": "VAE"
+      },
+      "code": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.0\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "VAE": {
+       "r": "VAE",
+       "t": "class"
+      },
+      "kl_term": {
+       "r": "kl_term",
+       "t": "function"
+      },
+      "mu": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      },
+      "logvar": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "VAE( (body): Sequential( (0): Linear(in_features=64, out_fe…",
+       "t": "VAE"
+      },
+      "code": {
+       "r": "4",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "0.0\n"
+  },
+  {
+   "line": 7,
+   "kind": "return",
+   "value": "None",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "VAE": {
+       "r": "VAE",
+       "t": "class"
+      },
+      "kl_term": {
+       "r": "kl_term",
+       "t": "function"
+      },
+      "mu": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      },
+      "logvar": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "reparameterize",
+     "vars": {
+      "self": {
+       "r": "VAE( (body): Sequential( (0): Linear(in_features=64, out_fe…",
+       "t": "VAE"
+      },
+      "mu": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      },
+      "logvar": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0.0\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "VAE": {
+       "r": "VAE",
+       "t": "class"
+      },
+      "kl_term": {
+       "r": "kl_term",
+       "t": "function"
+      },
+      "mu": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      },
+      "logvar": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "reparameterize",
+     "vars": {
+      "self": {
+       "r": "VAE( (body): Sequential( (0): Linear(in_features=64, out_fe…",
+       "t": "VAE"
+      },
+      "mu": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      },
+      "logvar": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      },
+      "std": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.]], grad_fn=<ExpBa…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0.0\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "VAE": {
+       "r": "VAE",
+       "t": "class"
+      },
+      "kl_term": {
+       "r": "kl_term",
+       "t": "function"
+      },
+      "mu": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      },
+      "logvar": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "reparameterize",
+     "vars": {
+      "self": {
+       "r": "VAE( (body): Sequential( (0): Linear(in_features=64, out_fe…",
+       "t": "VAE"
+      },
+      "mu": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      },
+      "logvar": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      },
+      "std": {
+       "r": "tensor([[1., 1., 1., 1.], [1., 1., 1., 1.]], grad_fn=<ExpBa…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0.0\n"
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "tensor([[ 0.3623, 0.6152, -2.5276, 0.2627], [-0.2375, 0.819…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "VAE": {
+       "r": "VAE",
+       "t": "class"
+      },
+      "kl_term": {
+       "r": "kl_term",
+       "t": "function"
+      },
+      "mu": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      },
+      "logvar": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0.0\n"
+  },
+  {
+   "line": 28,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "VAE": {
+       "r": "VAE",
+       "t": "class"
+      },
+      "kl_term": {
+       "r": "kl_term",
+       "t": "function"
+      },
+      "mu": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      },
+      "logvar": {
+       "r": "tensor([[0., 0., 0., 0.], [0., 0., 0., 0.]], requires_grad=…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "0.0\ntorch.Size([2, 4]) True\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {}
+  }
+ ]
+}

@@ -77,6 +77,10 @@ print(best_t, round(rule_acc, 2))
 3.0 0.93
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kural-esigi -->
+
 Kural fena değil ama kazanç farkı onu bozuyor: büyük kazançlı sağlam bir
 sensörün normal dalgası, küçük kazançlı arızalı bir sensörün sıçramasından
 büyük olabiliyor. Bir ağın işi bunu aşmak: sıçramayı değerin büyüklüğünden

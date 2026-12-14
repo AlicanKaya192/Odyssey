@@ -72,6 +72,10 @@ torch.Size([4, 32, 21])
 True
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: karakter-ileri -->
+
 - `self.head(out)`: the linear layer applies to the last dimension of
   `(B, T, 64)`, and the output is `(B, T, V)`: a logit for every character
   of the vocabulary at every step.

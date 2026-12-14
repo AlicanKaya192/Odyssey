@@ -1,0 +1,492 @@
+{
+ "setup": [
+  "import torch",
+  "from torch import nn",
+  "",
+  "torch.manual_seed(0)",
+  "net = nn.Sequential(nn.Linear(6, 64), nn.ReLU(), nn.Linear(64, 64), nn.ReLU(), nn.Linear(64, 3))"
+ ],
+ "code": [
+  "def quantize(w):",
+  "    scale = w.abs().max() / 127",
+  "    q = torch.round(w / scale).clamp(-127, 127).to(torch.int8)",
+  "    return q, scale",
+  "",
+  "",
+  "w = net[2].weight.detach()",
+  "q, scale = quantize(w)",
+  "restored = q.float() * scale",
+  "print(q.dtype, q.shape, w.element_size() // q.element_size())",
+  "print(bool((w - restored).abs().max() <= scale / 2 + 1e-6))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`quantize` işlevi tanımlanır: ondalıklı ağırlıkları 8 bitlik tam sayılara (`int8`) çevirir.",
+    "en": "The `quantize` function is defined: it turns decimal weights into 8-bit integers (`int8`)."
+   },
+   "why": {
+    "tr": "Nicemleme (quantization), sayıları daha az bellekle saklamaktır. Ondalıklı sayı 4 bayt, `int8` 1 bayt tutar.",
+    "en": "Quantization means storing numbers with less memory. A decimal number takes 4 bytes, an `int8` takes 1 byte."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`w` ağın 2. katmanının ağırlıkları olur (64×64); ilk değerler 0.0057, -0.1127, 0.1037.",
+    "en": "`w` becomes the weights of the network's 2nd layer (64×64); the first values are 0.0057, -0.1127, 0.1037."
+   },
+   "why": {
+    "tr": "`detach()` ağırlığı türev izinden ayırır; yalnızca sayılarla çalışacağız.",
+    "en": "`detach()` separates the weight from the derivative trail; we will work with the numbers only."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`quantize(w)` çağrılır; işlevin içine girilir.",
+    "en": "`quantize(w)` is called; we enter the function."
+   },
+   "why": {
+    "tr": "`w` işlevin içinde de aynı adla görünür.",
+    "en": "`w` is visible inside the function under the same name."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`scale` en büyük mutlak ağırlığın 127'ye bölümü olur: `tensor(0.0010)`.",
+    "en": "`scale` becomes the largest absolute weight divided by 127: `tensor(0.0010)`."
+   },
+   "why": {
+    "tr": "`int8` ile burada kullanılan en büyük sayı 127. En büyük ağırlığı tam 127'ye oturtan çarpan bu; hiçbir ağırlık dışarıda kalmaz.",
+    "en": "127 is the largest number we use with `int8` here. This is the factor that places the largest weight exactly at 127; no weight is left out."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`q` oluşur: her ağırlık `scale`'e bölünür, en yakın tam sayıya yuvarlanır, -127 ile 127 arasına sıkıştırılır ve `int8` yapılır.",
+    "en": "`q` is created: every weight is divided by `scale`, rounded to the nearest integer, clamped between -127 and 127 and made `int8`."
+   },
+   "why": {
+    "tr": "0.0057 → 6, -0.1127 → -115, 0.1037 → 105: ondalıklı ağırlıklar tam sayılara dönüştü.",
+    "en": "0.0057 → 6, -0.1127 → -115, 0.1037 → 105: the decimal weights turned into integers."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`return` iki şeyi birlikte döndürür: `q` ve `scale`.",
+    "en": "`return` gives back two things together: `q` and `scale`."
+   },
+   "why": {
+    "tr": "Tam sayıları ondalığa geri çevirmek için `scale` da lazım; ikisi birlikte saklanmalı.",
+    "en": "`scale` is needed to turn the integers back into decimals; the two have to be stored together."
+   }
+  },
+  {
+   "line": 4,
+   "kind": "return",
+   "what": {
+    "tr": "`q` ve `scale` ana programa döner.",
+    "en": "`q` and `scale` return to the main program."
+   },
+   "why": {
+    "tr": "Soldaki iki ad, dönen demeti açıp paylaşır.",
+    "en": "The two names on the left unpack the returned tuple and share it."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`restored` oluşur: `q` ondalığa çevrilip `scale` ile çarpılır; ilk üç değer 0.0059, -0.1132, 0.1033.",
+    "en": "`restored` is created: `q` is turned back into decimals and multiplied by `scale`; the first three values are 0.0059, -0.1132, 0.1033."
+   },
+   "why": {
+    "tr": "Ağırlıklar geri geldi ama küçük farklarla (0.0057 yerine 0.0059): yuvarlamanın bedeli bu.",
+    "en": "The weights are back but with small differences (0.0059 instead of 0.0057): this is the price of rounding."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`print` `torch.int8 torch.Size([64, 64]) 4` yazar: `q` `int8`, şekil aynı, `w`'nin her elemanı `q`'nunkinin 4 katı bayt tutar.",
+    "en": "`print` shows `torch.int8 torch.Size([64, 64]) 4`: `q` is `int8`, the shape is the same, and each element of `w` takes 4 times the bytes of one in `q`."
+   },
+   "why": {
+    "tr": "Şekil değişmedi, yalnızca her sayının boyu küçüldü: bellek 4 kat azaldı.",
+    "en": "The shape did not change, only the size of each number got smaller: memory dropped by 4 times."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "torch.int8 torch.Size([64, 64]) 4",
+     "torch.int8 torch.Size([64, 64]) 8",
+     "torch.int8 torch.Size([64, 64]) 2"
+    ],
+    "q": {
+     "tr": "Bu satır ne yazar?",
+     "en": "What does this line print?"
+    },
+    "explain": {
+     "tr": "Ondalıklı sayı 4 bayt, `int8` 1 bayt: oran 4. 8 bit sayısıdır, bayt değil. 2, 16 bitlik sayılar için olurdu.",
+     "en": "A decimal number takes 4 bytes and an `int8` takes 1 byte: the ratio is 4. 8 is the number of bits, not bytes. 2 would be for 16-bit numbers."
+    }
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`print` `True` yazar: geri kazanılan her ağırlık gerçeğinden en çok `scale / 2` uzaktadır.",
+    "en": "`print` shows `True`: every restored weight is at most `scale / 2` away from the real one."
+   },
+   "why": {
+    "tr": "Yuvarlama bir ağırlığı en fazla yarım adım oynatır; adımın boyu `scale`. `1e-6` çok küçük hesaplama hatalarına tolerans verir.",
+    "en": "Rounding moves a weight by at most half a step, and the step size is `scale`. `1e-6` allows for very small calculation errors."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "net": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=64, bia…",
+       "t": "Sequential"
+      },
+      "quantize": {
+       "r": "quantize",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "net": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=64, bia…",
+       "t": "Sequential"
+      },
+      "quantize": {
+       "r": "quantize",
+       "t": "function"
+      },
+      "w": {
+       "r": "tensor([[ 0.0057, -0.1127, 0.1037, ..., 0.0418, -0.0360, 0.…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "net": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=64, bia…",
+       "t": "Sequential"
+      },
+      "quantize": {
+       "r": "quantize",
+       "t": "function"
+      },
+      "w": {
+       "r": "tensor([[ 0.0057, -0.1127, 0.1037, ..., 0.0418, -0.0360, 0.…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "quantize",
+     "vars": {
+      "w": {
+       "r": "tensor([[ 0.0057, -0.1127, 0.1037, ..., 0.0418, -0.0360, 0.…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "net": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=64, bia…",
+       "t": "Sequential"
+      },
+      "quantize": {
+       "r": "quantize",
+       "t": "function"
+      },
+      "w": {
+       "r": "tensor([[ 0.0057, -0.1127, 0.1037, ..., 0.0418, -0.0360, 0.…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "quantize",
+     "vars": {
+      "w": {
+       "r": "tensor([[ 0.0057, -0.1127, 0.1037, ..., 0.0418, -0.0360, 0.…",
+       "t": "Tensor"
+      },
+      "scale": {
+       "r": "tensor(0.0010)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "net": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=64, bia…",
+       "t": "Sequential"
+      },
+      "quantize": {
+       "r": "quantize",
+       "t": "function"
+      },
+      "w": {
+       "r": "tensor([[ 0.0057, -0.1127, 0.1037, ..., 0.0418, -0.0360, 0.…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "quantize",
+     "vars": {
+      "w": {
+       "r": "tensor([[ 0.0057, -0.1127, 0.1037, ..., 0.0418, -0.0360, 0.…",
+       "t": "Tensor"
+      },
+      "scale": {
+       "r": "tensor(0.0010)",
+       "t": "Tensor"
+      },
+      "q": {
+       "r": "tensor([[ 6, -115, 105, ..., 43, -37, 79], [ -35, -47, 32, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "net": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=64, bia…",
+       "t": "Sequential"
+      },
+      "quantize": {
+       "r": "quantize",
+       "t": "function"
+      },
+      "w": {
+       "r": "tensor([[ 0.0057, -0.1127, 0.1037, ..., 0.0418, -0.0360, 0.…",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "quantize",
+     "vars": {
+      "w": {
+       "r": "tensor([[ 0.0057, -0.1127, 0.1037, ..., 0.0418, -0.0360, 0.…",
+       "t": "Tensor"
+      },
+      "scale": {
+       "r": "tensor(0.0010)",
+       "t": "Tensor"
+      },
+      "q": {
+       "r": "tensor([[ 6, -115, 105, ..., 43, -37, 79], [ -35, -47, 32, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "kind": "return",
+   "value": "(tensor([[ 6, -115, 105, ..., 43, -37, 79], [ -35, -47, 32,…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "net": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=64, bia…",
+       "t": "Sequential"
+      },
+      "quantize": {
+       "r": "quantize",
+       "t": "function"
+      },
+      "w": {
+       "r": "tensor([[ 0.0057, -0.1127, 0.1037, ..., 0.0418, -0.0360, 0.…",
+       "t": "Tensor"
+      },
+      "q": {
+       "r": "tensor([[ 6, -115, 105, ..., 43, -37, 79], [ -35, -47, 32, …",
+       "t": "Tensor"
+      },
+      "scale": {
+       "r": "tensor(0.0010)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "net": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=64, bia…",
+       "t": "Sequential"
+      },
+      "quantize": {
+       "r": "quantize",
+       "t": "function"
+      },
+      "w": {
+       "r": "tensor([[ 0.0057, -0.1127, 0.1037, ..., 0.0418, -0.0360, 0.…",
+       "t": "Tensor"
+      },
+      "q": {
+       "r": "tensor([[ 6, -115, 105, ..., 43, -37, 79], [ -35, -47, 32, …",
+       "t": "Tensor"
+      },
+      "scale": {
+       "r": "tensor(0.0010)",
+       "t": "Tensor"
+      },
+      "restored": {
+       "r": "tensor([[ 0.0059, -0.1132, 0.1033, ..., 0.0423, -0.0364, 0.…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "net": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=64, bia…",
+       "t": "Sequential"
+      },
+      "quantize": {
+       "r": "quantize",
+       "t": "function"
+      },
+      "w": {
+       "r": "tensor([[ 0.0057, -0.1127, 0.1037, ..., 0.0418, -0.0360, 0.…",
+       "t": "Tensor"
+      },
+      "q": {
+       "r": "tensor([[ 6, -115, 105, ..., 43, -37, 79], [ -35, -47, 32, …",
+       "t": "Tensor"
+      },
+      "scale": {
+       "r": "tensor(0.0010)",
+       "t": "Tensor"
+      },
+      "restored": {
+       "r": "tensor([[ 0.0059, -0.1132, 0.1033, ..., 0.0423, -0.0364, 0.…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "torch.int8 torch.Size([64, 64]) 4\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "net": {
+       "r": "Sequential( (0): Linear(in_features=6, out_features=64, bia…",
+       "t": "Sequential"
+      },
+      "quantize": {
+       "r": "quantize",
+       "t": "function"
+      },
+      "w": {
+       "r": "tensor([[ 0.0057, -0.1127, 0.1037, ..., 0.0418, -0.0360, 0.…",
+       "t": "Tensor"
+      },
+      "q": {
+       "r": "tensor([[ 6, -115, 105, ..., 43, -37, 79], [ -35, -47, 32, …",
+       "t": "Tensor"
+      },
+      "scale": {
+       "r": "tensor(0.0010)",
+       "t": "Tensor"
+      },
+      "restored": {
+       "r": "tensor([[ 0.0059, -0.1132, 0.1033, ..., 0.0423, -0.0364, 0.…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "torch.int8 torch.Size([64, 64]) 4\nTrue\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "net": {
+     "r": "Sequential( (0): Linear(in_features=6, out_features=64, bia…",
+     "t": "Sequential"
+    }
+   }
+  }
+ ]
+}

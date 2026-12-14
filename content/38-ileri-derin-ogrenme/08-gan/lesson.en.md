@@ -83,6 +83,10 @@ True True
 False
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: detach -->
+
 - With `detach`: there is no derivative on the generator's weight (`None`),
   there is one on the discriminator's.
 - Without `detach` the same loss wrote a derivative into the generator too.

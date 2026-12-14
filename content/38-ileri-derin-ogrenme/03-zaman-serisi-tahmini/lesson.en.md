@@ -46,6 +46,10 @@ print(x_test.shape, y_test.shape)
 torch.Size([100, 28, 1]) torch.Size([100])
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: pencereler -->
+
 - **Split by time:** the first 630 days for training, the last 100 for
   testing. A shuffled split would leak the future into training.
 - **Scaling from training only:** the mean and standard deviation come from

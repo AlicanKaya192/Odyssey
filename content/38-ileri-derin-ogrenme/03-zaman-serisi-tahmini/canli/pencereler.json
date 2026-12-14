@@ -1,0 +1,1922 @@
+{
+ "code": [
+  "import numpy as np",
+  "import torch",
+  "from torch import nn",
+  "from dl_data import make_series",
+  "",
+  "series = make_series(730)",
+  "split = 630",
+  "mean, std = series[:split].mean(), series[:split].std()",
+  "scaled = (series - mean) / std",
+  "",
+  "",
+  "def windows(values, size):",
+  "    xs = [values[i:i + size] for i in range(len(values) - size)]",
+  "    ys = [values[i + size] for i in range(len(values) - size)]",
+  "    return torch.tensor(np.array(xs)).unsqueeze(-1), torch.tensor(np.array(ys))",
+  "",
+  "",
+  "x_train, y_train = windows(scaled[:split], 28)",
+  "x_test, y_test = windows(scaled[split - 28:], 28)",
+  "print(series.shape, x_train.shape, y_train.shape)",
+  "print(x_test.shape, y_test.shape)"
+ ],
+ "paths": [
+  "38-ileri-derin-ogrenme/02-dizi-siniflandirma/exercises/train-classifier"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "NumPy (sayı dizileri kütüphanesi) `np` adıyla içe aktarılır.",
+    "en": "NumPy (a library for arrays of numbers) is imported as `np`."
+   },
+   "why": {
+    "tr": "Seri bir NumPy dizisi olarak gelir; pencereleri de önce NumPy ile birleştireceğiz.",
+    "en": "The series arrives as a NumPy array; we will also put the windows together with NumPy first."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "PyTorch içe aktarılır.",
+    "en": "PyTorch is imported."
+   },
+   "why": {
+    "tr": "Pencereler sonunda PyTorch tensörüne çevrilecek.",
+    "en": "The windows will be turned into PyTorch tensors at the end."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`nn` içe aktarılır.",
+    "en": "`nn` is imported."
+   },
+   "why": {
+    "tr": "Bu blokta kullanılmıyor; dersin sonraki parçasında LSTM modeli kurmak için gerekecek.",
+    "en": "It is not used in this block; the next part of the lesson needs it to build the LSTM model."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`make_series` işlevi dersin veri dosyasından (`dl_data`) içe aktarılır.",
+    "en": "The `make_series` function is imported from the lesson's data file (`dl_data`)."
+   },
+   "why": {
+    "tr": "Bu işlev eğilimli ve mevsimli, yapay bir günlük seri üretir. Hep aynı seriyi verir, bu yüzden sonuçlar tekrarlanabilir.",
+    "en": "This function makes an artificial daily series with a trend and seasons. It always gives the same series, so the results can be repeated."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`series` 730 günlük değerleri tutar; ilk üç değer 50.00, 57.13 ve 57.81.",
+    "en": "`series` holds 730 daily values; the first three are 50.00, 57.13 and 57.81."
+   },
+   "why": {
+    "tr": "Tek boyutlu bir NumPy dizisi: her gün için bir sayı.",
+    "en": "A one-dimensional NumPy array: one number for every day."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`split` 630 olur: ilk 630 gün eğitime ayrılır.",
+    "en": "`split` becomes 630: the first 630 days are set aside for training."
+   },
+   "why": {
+    "tr": "Son günler teste kalır; model onları eğitim sırasında görmez.",
+    "en": "The last days are left for testing; the model does not see them during training."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Eğitim günlerinin ortalaması `mean` = 57.646217, standart sapması `std` = 11.665876 bulunur.",
+    "en": "The mean of the training days is `mean` = 57.646217 and the standard deviation is `std` = 11.665876."
+   },
+   "why": {
+    "tr": "Yalnızca ilk 630 günden hesaplanır. Test günlerini katarsak test bilgisi eğitime sızar (veri sızıntısı).",
+    "en": "They are computed from the first 630 days only. If we included the test days, test information would leak into training (data leakage)."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`scaled` oluşur: her değerden `mean` çıkarılır, `std`'ye bölünür. İlk değer 50.00 iken -0.655 olur.",
+    "en": "`scaled` is created: `mean` is subtracted from every value and the result is divided by `std`. The first value becomes -0.655 instead of 50.00."
+   },
+   "why": {
+    "tr": "Seri sıfır çevresinde küçük sayılara iner. Sinir ağları böyle dengeli sayılarla daha rahat öğrenir.",
+    "en": "The series comes down to small numbers around zero. Neural networks learn more easily with such balanced numbers."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`windows` işlevi tanımlanır.",
+    "en": "The `windows` function is defined."
+   },
+   "why": {
+    "tr": "`def` yalnızca işlevi hazırlar; içi çağrılınca çalışır.",
+    "en": "`def` only prepares the function; its body runs when it is called."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`windows(scaled[:split], 28)` çağrılır: `values` ilk 630 günün ölçeklenmiş hâli, `size` 28.",
+    "en": "`windows(scaled[:split], 28)` is called: `values` is the scaled version of the first 630 days and `size` is 28."
+   },
+   "why": {
+    "tr": "Pencere 28 gün uzunluğunda: model 28 günü görüp ertesi günü tahmin edecek.",
+    "en": "The window is 28 days long: the model will look at 28 days and predict the next day."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`xs` pencerelerin listesi olur. İlk pencere serinin ilk 28 günüdür.",
+    "en": "`xs` becomes a list of windows. The first window is the first 28 days of the series."
+   },
+   "why": {
+    "tr": "Pencere her seferinde bir gün kayar: `[0:28]`, `[1:29]`, `[2:30]`... Böylece pencereler birbirinin üstüne biner.",
+    "en": "The window moves one day each time: `[0:28]`, `[1:29]`, `[2:30]`... So the windows overlap."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`ys` her pencerenin hemen sonraki gününü tutar; ilk cevap -0.0201.",
+    "en": "`ys` holds the day right after each window; the first answer is -0.0201."
+   },
+   "why": {
+    "tr": "Pencere `[i:i+28]` ise cevabı `values[i+28]`'dir. Model bu cevabı tahmin etmeyi öğrenecek.",
+    "en": "If the window is `[i:i+28]`, its answer is `values[i+28]`. The model will learn to predict this answer."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`return` pencereleri `(pencere, 28, 1)` şekline, cevapları tek boyutlu bir tensöre çevirir.",
+    "en": "`return` turns the windows into the shape `(windows, 28, 1)` and the answers into a one-dimensional tensor."
+   },
+   "why": {
+    "tr": "`unsqueeze(-1)` sona bir eksen ekler. LSTM her adımda kaç özellik geldiğini bu eksenden okur; burada günde tek sayı var.",
+    "en": "`unsqueeze(-1)` adds an axis at the end. The LSTM reads from this axis how many features arrive at each step; here there is one number per day."
+   }
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "what": {
+    "tr": "İşlev iki tensör döndürür; `x_train` ve `y_train` bunlara bağlanır.",
+    "en": "The function returns two tensors; `x_train` and `y_train` are bound to them."
+   },
+   "why": {
+    "tr": "Virgülle ayrılmış iki değer bir demet (tuple) olarak döner. Soldaki iki ad onu açıp paylaşır.",
+    "en": "Two values separated by a comma come back as a tuple. The two names on the left unpack it and share it."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "Aynı işlev test için çağrılır: `scaled[split - 28:]` serinin 602. gününden sonuna kadar olan kısımdır.",
+    "en": "The same function is called for the test: `scaled[split - 28:]` is the part of the series from day 602 to the end."
+   },
+   "why": {
+    "tr": "28 gün geriden başlıyoruz ki ilk test gününün (630.) de önünde tam bir 28 günlük pencere olsun. Cevapların hepsi test günlerine ait kalır.",
+    "en": "We start 28 days earlier so that the first test day (day 630) also has a full 28-day window in front of it. All the answers still belong to test days."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`xs` bu kez test serisinden pencerelerle dolar.",
+    "en": "`xs` now fills with windows from the test series."
+   },
+   "why": {
+    "tr": "Aynı işlev, yeni bir `values` ile baştan çalışır.",
+    "en": "The same function runs again from the start, with a new `values`."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`ys` test pencerelerinin cevaplarını tutar; ilki -0.8111.",
+    "en": "`ys` holds the answers for the test windows; the first is -0.8111."
+   },
+   "why": {
+    "tr": "Cevaplar 630. günden başlar: model eğitimde bu günleri hiç görmedi.",
+    "en": "The answers start at day 630: the model never saw these days during training."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Yine pencereler `(pencere, 28, 1)` şekline getirilir.",
+    "en": "The windows are again shaped as `(windows, 28, 1)`."
+   },
+   "why": {
+    "tr": "Eğitimdekiyle aynı işlem; yalnızca girdi seri farklı.",
+    "en": "The same operation as in training; only the input series is different."
+   }
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "what": {
+    "tr": "`x_test` ve `y_test` oluşur.",
+    "en": "`x_test` and `y_test` are created."
+   },
+   "why": {
+    "tr": "Test için ayrı iki tensör, eğitimdekilerle aynı biçimde.",
+    "en": "Two separate tensors for the test, in the same form as the training ones."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "`print` şekilleri yazar: seri `(730,)`, `x_train` `[602, 28, 1]`, `y_train` `[602]`.",
+    "en": "`print` shows the shapes: the series is `(730,)`, `x_train` is `[602, 28, 1]`, `y_train` is `[602]`."
+   },
+   "why": {
+    "tr": "Eğitimde 630 − 28 = 602 pencere çıkar: her pencere, hem 28 günlük geçmiş hem de bir cevap günü ister.",
+    "en": "Training gives 630 − 28 = 602 windows: every window needs 28 days of history and one answer day."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "(730,) torch.Size([602, 28, 1]) torch.Size([602])",
+     "(730,) torch.Size([630, 28, 1]) torch.Size([630])",
+     "(730,) torch.Size([28, 602, 1]) torch.Size([602])"
+    ],
+    "q": {
+     "tr": "Bu satır ne yazar?",
+     "en": "What does this line print?"
+    },
+    "explain": {
+     "tr": "Pencere sayısı gün sayısından 28 eksiktir (602), çünkü ilk günlerin önünde 28 günlük geçmiş yok. Şekil `(pencere, adım, özellik)` sırasındadır.",
+     "en": "The number of windows is 28 fewer than the number of days (602), because the first days have no 28 days of history in front of them. The shape is in the order `(windows, steps, features)`."
+    }
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "Test için 100 pencere ve 100 cevap vardır: `[100, 28, 1]` ve `[100]`.",
+    "en": "The test has 100 windows and 100 answers: `[100, 28, 1]` and `[100]`."
+   },
+   "why": {
+    "tr": "100, ayırdığımız son 100 gündür (730 − 630). Her test günü için bir pencere var.",
+    "en": "100 is the last 100 days we set aside (730 − 630). There is one window for every test day."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_series": {
+       "r": "make_series",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_series": {
+       "r": "make_series",
+       "t": "function"
+      },
+      "series": {
+       "r": "array([50.00246 , 57.130165, 57.807117, 52.52365 , 46.73092…",
+       "t": "ndarray",
+       "items": [
+        "50.00246",
+        "57.130165",
+        "57.807117",
+        "52.52365",
+        "46.73092",
+        "41.605877",
+        "45.531105",
+        "54.622322",
+        "57.488018",
+        "59.051533",
+        "57.21841",
+        "50.284195",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_series": {
+       "r": "make_series",
+       "t": "function"
+      },
+      "series": {
+       "r": "array([50.00246 , 57.130165, 57.807117, 52.52365 , 46.73092…",
+       "t": "ndarray",
+       "items": [
+        "50.00246",
+        "57.130165",
+        "57.807117",
+        "52.52365",
+        "46.73092",
+        "41.605877",
+        "45.531105",
+        "54.622322",
+        "57.488018",
+        "59.051533",
+        "57.21841",
+        "50.284195",
+        "…"
+       ]
+      },
+      "split": {
+       "r": "630",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_series": {
+       "r": "make_series",
+       "t": "function"
+      },
+      "series": {
+       "r": "array([50.00246 , 57.130165, 57.807117, 52.52365 , 46.73092…",
+       "t": "ndarray",
+       "items": [
+        "50.00246",
+        "57.130165",
+        "57.807117",
+        "52.52365",
+        "46.73092",
+        "41.605877",
+        "45.531105",
+        "54.622322",
+        "57.488018",
+        "59.051533",
+        "57.21841",
+        "50.284195",
+        "…"
+       ]
+      },
+      "split": {
+       "r": "630",
+       "t": "int"
+      },
+      "mean": {
+       "r": "57.646217",
+       "t": "float32"
+      },
+      "std": {
+       "r": "11.665876",
+       "t": "float32"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_series": {
+       "r": "make_series",
+       "t": "function"
+      },
+      "series": {
+       "r": "array([50.00246 , 57.130165, 57.807117, 52.52365 , 46.73092…",
+       "t": "ndarray",
+       "items": [
+        "50.00246",
+        "57.130165",
+        "57.807117",
+        "52.52365",
+        "46.73092",
+        "41.605877",
+        "45.531105",
+        "54.622322",
+        "57.488018",
+        "59.051533",
+        "57.21841",
+        "50.284195",
+        "…"
+       ]
+      },
+      "split": {
+       "r": "630",
+       "t": "int"
+      },
+      "mean": {
+       "r": "57.646217",
+       "t": "float32"
+      },
+      "std": {
+       "r": "11.665876",
+       "t": "float32"
+      },
+      "scaled": {
+       "r": "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+       "t": "ndarray",
+       "items": [
+        "-0.65522355",
+        "-0.044236045",
+        "0.013792373",
+        "-0.43910685",
+        "-0.93566036",
+        "-1.3749795",
+        "-1.0385085",
+        "-0.2592086",
+        "-0.0135608595",
+        "0.120463766",
+        "-0.036671642",
+        "-0.63107324",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_series": {
+       "r": "make_series",
+       "t": "function"
+      },
+      "series": {
+       "r": "array([50.00246 , 57.130165, 57.807117, 52.52365 , 46.73092…",
+       "t": "ndarray",
+       "items": [
+        "50.00246",
+        "57.130165",
+        "57.807117",
+        "52.52365",
+        "46.73092",
+        "41.605877",
+        "45.531105",
+        "54.622322",
+        "57.488018",
+        "59.051533",
+        "57.21841",
+        "50.284195",
+        "…"
+       ]
+      },
+      "split": {
+       "r": "630",
+       "t": "int"
+      },
+      "mean": {
+       "r": "57.646217",
+       "t": "float32"
+      },
+      "std": {
+       "r": "11.665876",
+       "t": "float32"
+      },
+      "scaled": {
+       "r": "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+       "t": "ndarray",
+       "items": [
+        "-0.65522355",
+        "-0.044236045",
+        "0.013792373",
+        "-0.43910685",
+        "-0.93566036",
+        "-1.3749795",
+        "-1.0385085",
+        "-0.2592086",
+        "-0.0135608595",
+        "0.120463766",
+        "-0.036671642",
+        "-0.63107324",
+        "…"
+       ]
+      },
+      "windows": {
+       "r": "windows",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_series": {
+       "r": "make_series",
+       "t": "function"
+      },
+      "series": {
+       "r": "array([50.00246 , 57.130165, 57.807117, 52.52365 , 46.73092…",
+       "t": "ndarray",
+       "items": [
+        "50.00246",
+        "57.130165",
+        "57.807117",
+        "52.52365",
+        "46.73092",
+        "41.605877",
+        "45.531105",
+        "54.622322",
+        "57.488018",
+        "59.051533",
+        "57.21841",
+        "50.284195",
+        "…"
+       ]
+      },
+      "split": {
+       "r": "630",
+       "t": "int"
+      },
+      "mean": {
+       "r": "57.646217",
+       "t": "float32"
+      },
+      "std": {
+       "r": "11.665876",
+       "t": "float32"
+      },
+      "scaled": {
+       "r": "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+       "t": "ndarray",
+       "items": [
+        "-0.65522355",
+        "-0.044236045",
+        "0.013792373",
+        "-0.43910685",
+        "-0.93566036",
+        "-1.3749795",
+        "-1.0385085",
+        "-0.2592086",
+        "-0.0135608595",
+        "0.120463766",
+        "-0.036671642",
+        "-0.63107324",
+        "…"
+       ]
+      },
+      "windows": {
+       "r": "windows",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "windows",
+     "vars": {
+      "values": {
+       "r": "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+       "t": "ndarray",
+       "items": [
+        "-0.65522355",
+        "-0.044236045",
+        "0.013792373",
+        "-0.43910685",
+        "-0.93566036",
+        "-1.3749795",
+        "-1.0385085",
+        "-0.2592086",
+        "-0.0135608595",
+        "0.120463766",
+        "-0.036671642",
+        "-0.63107324",
+        "…"
+       ]
+      },
+      "size": {
+       "r": "28",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_series": {
+       "r": "make_series",
+       "t": "function"
+      },
+      "series": {
+       "r": "array([50.00246 , 57.130165, 57.807117, 52.52365 , 46.73092…",
+       "t": "ndarray",
+       "items": [
+        "50.00246",
+        "57.130165",
+        "57.807117",
+        "52.52365",
+        "46.73092",
+        "41.605877",
+        "45.531105",
+        "54.622322",
+        "57.488018",
+        "59.051533",
+        "57.21841",
+        "50.284195",
+        "…"
+       ]
+      },
+      "split": {
+       "r": "630",
+       "t": "int"
+      },
+      "mean": {
+       "r": "57.646217",
+       "t": "float32"
+      },
+      "std": {
+       "r": "11.665876",
+       "t": "float32"
+      },
+      "scaled": {
+       "r": "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+       "t": "ndarray",
+       "items": [
+        "-0.65522355",
+        "-0.044236045",
+        "0.013792373",
+        "-0.43910685",
+        "-0.93566036",
+        "-1.3749795",
+        "-1.0385085",
+        "-0.2592086",
+        "-0.0135608595",
+        "0.120463766",
+        "-0.036671642",
+        "-0.63107324",
+        "…"
+       ]
+      },
+      "windows": {
+       "r": "windows",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "windows",
+     "vars": {
+      "values": {
+       "r": "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+       "t": "ndarray",
+       "items": [
+        "-0.65522355",
+        "-0.044236045",
+        "0.013792373",
+        "-0.43910685",
+        "-0.93566036",
+        "-1.3749795",
+        "-1.0385085",
+        "-0.2592086",
+        "-0.0135608595",
+        "0.120463766",
+        "-0.036671642",
+        "-0.63107324",
+        "…"
+       ]
+      },
+      "size": {
+       "r": "28",
+       "t": "int"
+      },
+      "xs": {
+       "r": "[array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, …",
+       "t": "list",
+       "items": [
+        "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+        "array([-0.04423605, 0.01379237, -0.43910685, -0.93566036, -…",
+        "array([ 0.01379237, -0.43910685, -0.93566036, -1.3749795 , …",
+        "array([-0.43910685, -0.93566036, -1.3749795 , -1.0385085 , …",
+        "array([-0.93566036, -1.3749795 , -1.0385085 , -0.2592086 , …",
+        "array([-1.3749795 , -1.0385085 , -0.2592086 , -0.01356086, …",
+        "array([-1.0385085 , -0.2592086 , -0.01356086, 0.12046377, -…",
+        "array([-0.2592086 , -0.01356086, 0.12046377, -0.03667164, -…",
+        "array([-0.01356086, 0.12046377, -0.03667164, -0.63107324, -…",
+        "array([ 0.12046377, -0.03667164, -0.63107324, -1.0218108 , …",
+        "array([-0.03667164, -0.63107324, -1.0218108 , -1.0436614 , …",
+        "array([-0.63107324, -1.0218108 , -1.0436614 , -0.32976782, …",
+        "…"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_series": {
+       "r": "make_series",
+       "t": "function"
+      },
+      "series": {
+       "r": "array([50.00246 , 57.130165, 57.807117, 52.52365 , 46.73092…",
+       "t": "ndarray",
+       "items": [
+        "50.00246",
+        "57.130165",
+        "57.807117",
+        "52.52365",
+        "46.73092",
+        "41.605877",
+        "45.531105",
+        "54.622322",
+        "57.488018",
+        "59.051533",
+        "57.21841",
+        "50.284195",
+        "…"
+       ]
+      },
+      "split": {
+       "r": "630",
+       "t": "int"
+      },
+      "mean": {
+       "r": "57.646217",
+       "t": "float32"
+      },
+      "std": {
+       "r": "11.665876",
+       "t": "float32"
+      },
+      "scaled": {
+       "r": "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+       "t": "ndarray",
+       "items": [
+        "-0.65522355",
+        "-0.044236045",
+        "0.013792373",
+        "-0.43910685",
+        "-0.93566036",
+        "-1.3749795",
+        "-1.0385085",
+        "-0.2592086",
+        "-0.0135608595",
+        "0.120463766",
+        "-0.036671642",
+        "-0.63107324",
+        "…"
+       ]
+      },
+      "windows": {
+       "r": "windows",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "windows",
+     "vars": {
+      "values": {
+       "r": "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+       "t": "ndarray",
+       "items": [
+        "-0.65522355",
+        "-0.044236045",
+        "0.013792373",
+        "-0.43910685",
+        "-0.93566036",
+        "-1.3749795",
+        "-1.0385085",
+        "-0.2592086",
+        "-0.0135608595",
+        "0.120463766",
+        "-0.036671642",
+        "-0.63107324",
+        "…"
+       ]
+      },
+      "size": {
+       "r": "28",
+       "t": "int"
+      },
+      "xs": {
+       "r": "[array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, …",
+       "t": "list",
+       "items": [
+        "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+        "array([-0.04423605, 0.01379237, -0.43910685, -0.93566036, -…",
+        "array([ 0.01379237, -0.43910685, -0.93566036, -1.3749795 , …",
+        "array([-0.43910685, -0.93566036, -1.3749795 , -1.0385085 , …",
+        "array([-0.93566036, -1.3749795 , -1.0385085 , -0.2592086 , …",
+        "array([-1.3749795 , -1.0385085 , -0.2592086 , -0.01356086, …",
+        "array([-1.0385085 , -0.2592086 , -0.01356086, 0.12046377, -…",
+        "array([-0.2592086 , -0.01356086, 0.12046377, -0.03667164, -…",
+        "array([-0.01356086, 0.12046377, -0.03667164, -0.63107324, -…",
+        "array([ 0.12046377, -0.03667164, -0.63107324, -1.0218108 , …",
+        "array([-0.03667164, -0.63107324, -1.0218108 , -1.0436614 , …",
+        "array([-0.63107324, -1.0218108 , -1.0436614 , -0.32976782, …",
+        "…"
+       ],
+       "ref": 1
+      },
+      "ys": {
+       "r": "[-0.020088684, 0.56502914, 0.43674004, 0.26699173, -0.39327…",
+       "t": "list",
+       "items": [
+        "-0.020088684",
+        "0.56502914",
+        "0.43674004",
+        "0.26699173",
+        "-0.39327604",
+        "-0.7147473",
+        "-0.2415207",
+        "-0.0056452625",
+        "0.6832076",
+        "0.99243546",
+        "0.38912418",
+        "-0.10589772",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_series": {
+       "r": "make_series",
+       "t": "function"
+      },
+      "series": {
+       "r": "array([50.00246 , 57.130165, 57.807117, 52.52365 , 46.73092…",
+       "t": "ndarray",
+       "items": [
+        "50.00246",
+        "57.130165",
+        "57.807117",
+        "52.52365",
+        "46.73092",
+        "41.605877",
+        "45.531105",
+        "54.622322",
+        "57.488018",
+        "59.051533",
+        "57.21841",
+        "50.284195",
+        "…"
+       ]
+      },
+      "split": {
+       "r": "630",
+       "t": "int"
+      },
+      "mean": {
+       "r": "57.646217",
+       "t": "float32"
+      },
+      "std": {
+       "r": "11.665876",
+       "t": "float32"
+      },
+      "scaled": {
+       "r": "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+       "t": "ndarray",
+       "items": [
+        "-0.65522355",
+        "-0.044236045",
+        "0.013792373",
+        "-0.43910685",
+        "-0.93566036",
+        "-1.3749795",
+        "-1.0385085",
+        "-0.2592086",
+        "-0.0135608595",
+        "0.120463766",
+        "-0.036671642",
+        "-0.63107324",
+        "…"
+       ]
+      },
+      "windows": {
+       "r": "windows",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "windows",
+     "vars": {
+      "values": {
+       "r": "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+       "t": "ndarray",
+       "items": [
+        "-0.65522355",
+        "-0.044236045",
+        "0.013792373",
+        "-0.43910685",
+        "-0.93566036",
+        "-1.3749795",
+        "-1.0385085",
+        "-0.2592086",
+        "-0.0135608595",
+        "0.120463766",
+        "-0.036671642",
+        "-0.63107324",
+        "…"
+       ]
+      },
+      "size": {
+       "r": "28",
+       "t": "int"
+      },
+      "xs": {
+       "r": "[array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, …",
+       "t": "list",
+       "items": [
+        "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+        "array([-0.04423605, 0.01379237, -0.43910685, -0.93566036, -…",
+        "array([ 0.01379237, -0.43910685, -0.93566036, -1.3749795 , …",
+        "array([-0.43910685, -0.93566036, -1.3749795 , -1.0385085 , …",
+        "array([-0.93566036, -1.3749795 , -1.0385085 , -0.2592086 , …",
+        "array([-1.3749795 , -1.0385085 , -0.2592086 , -0.01356086, …",
+        "array([-1.0385085 , -0.2592086 , -0.01356086, 0.12046377, -…",
+        "array([-0.2592086 , -0.01356086, 0.12046377, -0.03667164, -…",
+        "array([-0.01356086, 0.12046377, -0.03667164, -0.63107324, -…",
+        "array([ 0.12046377, -0.03667164, -0.63107324, -1.0218108 , …",
+        "array([-0.03667164, -0.63107324, -1.0218108 , -1.0436614 , …",
+        "array([-0.63107324, -1.0218108 , -1.0436614 , -0.32976782, …",
+        "…"
+       ],
+       "ref": 1
+      },
+      "ys": {
+       "r": "[-0.020088684, 0.56502914, 0.43674004, 0.26699173, -0.39327…",
+       "t": "list",
+       "items": [
+        "-0.020088684",
+        "0.56502914",
+        "0.43674004",
+        "0.26699173",
+        "-0.39327604",
+        "-0.7147473",
+        "-0.2415207",
+        "-0.0056452625",
+        "0.6832076",
+        "0.99243546",
+        "0.38912418",
+        "-0.10589772",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "value": "(tensor([[[-0.6552], [-0.0442], [ 0.0138], ..., [-0.4061], …",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_series": {
+       "r": "make_series",
+       "t": "function"
+      },
+      "series": {
+       "r": "array([50.00246 , 57.130165, 57.807117, 52.52365 , 46.73092…",
+       "t": "ndarray",
+       "items": [
+        "50.00246",
+        "57.130165",
+        "57.807117",
+        "52.52365",
+        "46.73092",
+        "41.605877",
+        "45.531105",
+        "54.622322",
+        "57.488018",
+        "59.051533",
+        "57.21841",
+        "50.284195",
+        "…"
+       ]
+      },
+      "split": {
+       "r": "630",
+       "t": "int"
+      },
+      "mean": {
+       "r": "57.646217",
+       "t": "float32"
+      },
+      "std": {
+       "r": "11.665876",
+       "t": "float32"
+      },
+      "scaled": {
+       "r": "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+       "t": "ndarray",
+       "items": [
+        "-0.65522355",
+        "-0.044236045",
+        "0.013792373",
+        "-0.43910685",
+        "-0.93566036",
+        "-1.3749795",
+        "-1.0385085",
+        "-0.2592086",
+        "-0.0135608595",
+        "0.120463766",
+        "-0.036671642",
+        "-0.63107324",
+        "…"
+       ]
+      },
+      "windows": {
+       "r": "windows",
+       "t": "function"
+      },
+      "x_train": {
+       "r": "tensor([[[-0.6552], [-0.0442], [ 0.0138], ..., [-0.4061], […",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([-0.0201, 0.5650, 0.4367, 0.2670, -0.3933, -0.7147, …",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_series": {
+       "r": "make_series",
+       "t": "function"
+      },
+      "series": {
+       "r": "array([50.00246 , 57.130165, 57.807117, 52.52365 , 46.73092…",
+       "t": "ndarray",
+       "items": [
+        "50.00246",
+        "57.130165",
+        "57.807117",
+        "52.52365",
+        "46.73092",
+        "41.605877",
+        "45.531105",
+        "54.622322",
+        "57.488018",
+        "59.051533",
+        "57.21841",
+        "50.284195",
+        "…"
+       ]
+      },
+      "split": {
+       "r": "630",
+       "t": "int"
+      },
+      "mean": {
+       "r": "57.646217",
+       "t": "float32"
+      },
+      "std": {
+       "r": "11.665876",
+       "t": "float32"
+      },
+      "scaled": {
+       "r": "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+       "t": "ndarray",
+       "items": [
+        "-0.65522355",
+        "-0.044236045",
+        "0.013792373",
+        "-0.43910685",
+        "-0.93566036",
+        "-1.3749795",
+        "-1.0385085",
+        "-0.2592086",
+        "-0.0135608595",
+        "0.120463766",
+        "-0.036671642",
+        "-0.63107324",
+        "…"
+       ]
+      },
+      "windows": {
+       "r": "windows",
+       "t": "function"
+      },
+      "x_train": {
+       "r": "tensor([[[-0.6552], [-0.0442], [ 0.0138], ..., [-0.4061], […",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([-0.0201, 0.5650, 0.4367, 0.2670, -0.3933, -0.7147, …",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "windows",
+     "vars": {
+      "values": {
+       "r": "array([-0.66437227, -0.07723258, -0.29976723, -0.45305258, …",
+       "t": "ndarray",
+       "items": [
+        "-0.66437227",
+        "-0.07723258",
+        "-0.29976723",
+        "-0.45305258",
+        "-1.0987756",
+        "-1.5252016",
+        "-1.6409771",
+        "-0.78506553",
+        "-0.046768304",
+        "-0.01162962",
+        "-0.55942774",
+        "-1.0621196",
+        "…"
+       ]
+      },
+      "size": {
+       "r": "28",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_series": {
+       "r": "make_series",
+       "t": "function"
+      },
+      "series": {
+       "r": "array([50.00246 , 57.130165, 57.807117, 52.52365 , 46.73092…",
+       "t": "ndarray",
+       "items": [
+        "50.00246",
+        "57.130165",
+        "57.807117",
+        "52.52365",
+        "46.73092",
+        "41.605877",
+        "45.531105",
+        "54.622322",
+        "57.488018",
+        "59.051533",
+        "57.21841",
+        "50.284195",
+        "…"
+       ]
+      },
+      "split": {
+       "r": "630",
+       "t": "int"
+      },
+      "mean": {
+       "r": "57.646217",
+       "t": "float32"
+      },
+      "std": {
+       "r": "11.665876",
+       "t": "float32"
+      },
+      "scaled": {
+       "r": "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+       "t": "ndarray",
+       "items": [
+        "-0.65522355",
+        "-0.044236045",
+        "0.013792373",
+        "-0.43910685",
+        "-0.93566036",
+        "-1.3749795",
+        "-1.0385085",
+        "-0.2592086",
+        "-0.0135608595",
+        "0.120463766",
+        "-0.036671642",
+        "-0.63107324",
+        "…"
+       ]
+      },
+      "windows": {
+       "r": "windows",
+       "t": "function"
+      },
+      "x_train": {
+       "r": "tensor([[[-0.6552], [-0.0442], [ 0.0138], ..., [-0.4061], […",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([-0.0201, 0.5650, 0.4367, 0.2670, -0.3933, -0.7147, …",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "windows",
+     "vars": {
+      "values": {
+       "r": "array([-0.66437227, -0.07723258, -0.29976723, -0.45305258, …",
+       "t": "ndarray",
+       "items": [
+        "-0.66437227",
+        "-0.07723258",
+        "-0.29976723",
+        "-0.45305258",
+        "-1.0987756",
+        "-1.5252016",
+        "-1.6409771",
+        "-0.78506553",
+        "-0.046768304",
+        "-0.01162962",
+        "-0.55942774",
+        "-1.0621196",
+        "…"
+       ]
+      },
+      "size": {
+       "r": "28",
+       "t": "int"
+      },
+      "xs": {
+       "r": "[array([-0.66437227, -0.07723258, -0.29976723, -0.45305258,…",
+       "t": "list",
+       "items": [
+        "array([-0.66437227, -0.07723258, -0.29976723, -0.45305258, …",
+        "array([-0.07723258, -0.29976723, -0.45305258, -1.0987756 , …",
+        "array([-0.29976723, -0.45305258, -1.0987756 , -1.5252016 , …",
+        "array([-0.45305258, -1.0987756 , -1.5252016 , -1.6409771 , …",
+        "array([-1.0987756 , -1.5252016 , -1.6409771 , -0.78506553, …",
+        "array([-1.5252016 , -1.6409771 , -0.78506553, -0.0467683 , …",
+        "array([-1.6409771 , -0.78506553, -0.0467683 , -0.01162962, …",
+        "array([-0.78506553, -0.0467683 , -0.01162962, -0.55942774, …",
+        "array([-0.0467683 , -0.01162962, -0.55942774, -1.0621196 , …",
+        "array([-0.01162962, -0.55942774, -1.0621196 , -1.3085947 , …",
+        "array([-0.55942774, -1.0621196 , -1.3085947 , -1.7865686 , …",
+        "array([-1.0621196 , -1.3085947 , -1.7865686 , -0.8055744 , …",
+        "…"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_series": {
+       "r": "make_series",
+       "t": "function"
+      },
+      "series": {
+       "r": "array([50.00246 , 57.130165, 57.807117, 52.52365 , 46.73092…",
+       "t": "ndarray",
+       "items": [
+        "50.00246",
+        "57.130165",
+        "57.807117",
+        "52.52365",
+        "46.73092",
+        "41.605877",
+        "45.531105",
+        "54.622322",
+        "57.488018",
+        "59.051533",
+        "57.21841",
+        "50.284195",
+        "…"
+       ]
+      },
+      "split": {
+       "r": "630",
+       "t": "int"
+      },
+      "mean": {
+       "r": "57.646217",
+       "t": "float32"
+      },
+      "std": {
+       "r": "11.665876",
+       "t": "float32"
+      },
+      "scaled": {
+       "r": "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+       "t": "ndarray",
+       "items": [
+        "-0.65522355",
+        "-0.044236045",
+        "0.013792373",
+        "-0.43910685",
+        "-0.93566036",
+        "-1.3749795",
+        "-1.0385085",
+        "-0.2592086",
+        "-0.0135608595",
+        "0.120463766",
+        "-0.036671642",
+        "-0.63107324",
+        "…"
+       ]
+      },
+      "windows": {
+       "r": "windows",
+       "t": "function"
+      },
+      "x_train": {
+       "r": "tensor([[[-0.6552], [-0.0442], [ 0.0138], ..., [-0.4061], […",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([-0.0201, 0.5650, 0.4367, 0.2670, -0.3933, -0.7147, …",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "windows",
+     "vars": {
+      "values": {
+       "r": "array([-0.66437227, -0.07723258, -0.29976723, -0.45305258, …",
+       "t": "ndarray",
+       "items": [
+        "-0.66437227",
+        "-0.07723258",
+        "-0.29976723",
+        "-0.45305258",
+        "-1.0987756",
+        "-1.5252016",
+        "-1.6409771",
+        "-0.78506553",
+        "-0.046768304",
+        "-0.01162962",
+        "-0.55942774",
+        "-1.0621196",
+        "…"
+       ]
+      },
+      "size": {
+       "r": "28",
+       "t": "int"
+      },
+      "xs": {
+       "r": "[array([-0.66437227, -0.07723258, -0.29976723, -0.45305258,…",
+       "t": "list",
+       "items": [
+        "array([-0.66437227, -0.07723258, -0.29976723, -0.45305258, …",
+        "array([-0.07723258, -0.29976723, -0.45305258, -1.0987756 , …",
+        "array([-0.29976723, -0.45305258, -1.0987756 , -1.5252016 , …",
+        "array([-0.45305258, -1.0987756 , -1.5252016 , -1.6409771 , …",
+        "array([-1.0987756 , -1.5252016 , -1.6409771 , -0.78506553, …",
+        "array([-1.5252016 , -1.6409771 , -0.78506553, -0.0467683 , …",
+        "array([-1.6409771 , -0.78506553, -0.0467683 , -0.01162962, …",
+        "array([-0.78506553, -0.0467683 , -0.01162962, -0.55942774, …",
+        "array([-0.0467683 , -0.01162962, -0.55942774, -1.0621196 , …",
+        "array([-0.01162962, -0.55942774, -1.0621196 , -1.3085947 , …",
+        "array([-0.55942774, -1.0621196 , -1.3085947 , -1.7865686 , …",
+        "array([-1.0621196 , -1.3085947 , -1.7865686 , -0.8055744 , …",
+        "…"
+       ],
+       "ref": 1
+      },
+      "ys": {
+       "r": "[-0.8111095, -0.080287375, -0.18454783, -0.29929504, -1.312…",
+       "t": "list",
+       "items": [
+        "-0.8111095",
+        "-0.080287375",
+        "-0.18454783",
+        "-0.29929504",
+        "-1.3124532",
+        "-1.5497174",
+        "-1.4190667",
+        "-0.7134128",
+        "-0.13183016",
+        "-0.4359386",
+        "-0.70324063",
+        "-1.0814697",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_series": {
+       "r": "make_series",
+       "t": "function"
+      },
+      "series": {
+       "r": "array([50.00246 , 57.130165, 57.807117, 52.52365 , 46.73092…",
+       "t": "ndarray",
+       "items": [
+        "50.00246",
+        "57.130165",
+        "57.807117",
+        "52.52365",
+        "46.73092",
+        "41.605877",
+        "45.531105",
+        "54.622322",
+        "57.488018",
+        "59.051533",
+        "57.21841",
+        "50.284195",
+        "…"
+       ]
+      },
+      "split": {
+       "r": "630",
+       "t": "int"
+      },
+      "mean": {
+       "r": "57.646217",
+       "t": "float32"
+      },
+      "std": {
+       "r": "11.665876",
+       "t": "float32"
+      },
+      "scaled": {
+       "r": "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+       "t": "ndarray",
+       "items": [
+        "-0.65522355",
+        "-0.044236045",
+        "0.013792373",
+        "-0.43910685",
+        "-0.93566036",
+        "-1.3749795",
+        "-1.0385085",
+        "-0.2592086",
+        "-0.0135608595",
+        "0.120463766",
+        "-0.036671642",
+        "-0.63107324",
+        "…"
+       ]
+      },
+      "windows": {
+       "r": "windows",
+       "t": "function"
+      },
+      "x_train": {
+       "r": "tensor([[[-0.6552], [-0.0442], [ 0.0138], ..., [-0.4061], […",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([-0.0201, 0.5650, 0.4367, 0.2670, -0.3933, -0.7147, …",
+       "t": "Tensor"
+      }
+     }
+    },
+    {
+     "func": "windows",
+     "vars": {
+      "values": {
+       "r": "array([-0.66437227, -0.07723258, -0.29976723, -0.45305258, …",
+       "t": "ndarray",
+       "items": [
+        "-0.66437227",
+        "-0.07723258",
+        "-0.29976723",
+        "-0.45305258",
+        "-1.0987756",
+        "-1.5252016",
+        "-1.6409771",
+        "-0.78506553",
+        "-0.046768304",
+        "-0.01162962",
+        "-0.55942774",
+        "-1.0621196",
+        "…"
+       ]
+      },
+      "size": {
+       "r": "28",
+       "t": "int"
+      },
+      "xs": {
+       "r": "[array([-0.66437227, -0.07723258, -0.29976723, -0.45305258,…",
+       "t": "list",
+       "items": [
+        "array([-0.66437227, -0.07723258, -0.29976723, -0.45305258, …",
+        "array([-0.07723258, -0.29976723, -0.45305258, -1.0987756 , …",
+        "array([-0.29976723, -0.45305258, -1.0987756 , -1.5252016 , …",
+        "array([-0.45305258, -1.0987756 , -1.5252016 , -1.6409771 , …",
+        "array([-1.0987756 , -1.5252016 , -1.6409771 , -0.78506553, …",
+        "array([-1.5252016 , -1.6409771 , -0.78506553, -0.0467683 , …",
+        "array([-1.6409771 , -0.78506553, -0.0467683 , -0.01162962, …",
+        "array([-0.78506553, -0.0467683 , -0.01162962, -0.55942774, …",
+        "array([-0.0467683 , -0.01162962, -0.55942774, -1.0621196 , …",
+        "array([-0.01162962, -0.55942774, -1.0621196 , -1.3085947 , …",
+        "array([-0.55942774, -1.0621196 , -1.3085947 , -1.7865686 , …",
+        "array([-1.0621196 , -1.3085947 , -1.7865686 , -0.8055744 , …",
+        "…"
+       ],
+       "ref": 1
+      },
+      "ys": {
+       "r": "[-0.8111095, -0.080287375, -0.18454783, -0.29929504, -1.312…",
+       "t": "list",
+       "items": [
+        "-0.8111095",
+        "-0.080287375",
+        "-0.18454783",
+        "-0.29929504",
+        "-1.3124532",
+        "-1.5497174",
+        "-1.4190667",
+        "-0.7134128",
+        "-0.13183016",
+        "-0.4359386",
+        "-0.70324063",
+        "-1.0814697",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "value": "(tensor([[[-0.6644], [-0.0772], [-0.2998], ..., [-0.8001], …",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_series": {
+       "r": "make_series",
+       "t": "function"
+      },
+      "series": {
+       "r": "array([50.00246 , 57.130165, 57.807117, 52.52365 , 46.73092…",
+       "t": "ndarray",
+       "items": [
+        "50.00246",
+        "57.130165",
+        "57.807117",
+        "52.52365",
+        "46.73092",
+        "41.605877",
+        "45.531105",
+        "54.622322",
+        "57.488018",
+        "59.051533",
+        "57.21841",
+        "50.284195",
+        "…"
+       ]
+      },
+      "split": {
+       "r": "630",
+       "t": "int"
+      },
+      "mean": {
+       "r": "57.646217",
+       "t": "float32"
+      },
+      "std": {
+       "r": "11.665876",
+       "t": "float32"
+      },
+      "scaled": {
+       "r": "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+       "t": "ndarray",
+       "items": [
+        "-0.65522355",
+        "-0.044236045",
+        "0.013792373",
+        "-0.43910685",
+        "-0.93566036",
+        "-1.3749795",
+        "-1.0385085",
+        "-0.2592086",
+        "-0.0135608595",
+        "0.120463766",
+        "-0.036671642",
+        "-0.63107324",
+        "…"
+       ]
+      },
+      "windows": {
+       "r": "windows",
+       "t": "function"
+      },
+      "x_train": {
+       "r": "tensor([[[-0.6552], [-0.0442], [ 0.0138], ..., [-0.4061], […",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([-0.0201, 0.5650, 0.4367, 0.2670, -0.3933, -0.7147, …",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[-0.6644], [-0.0772], [-0.2998], ..., [-0.8001], […",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([-0.8111, -0.0803, -0.1845, -0.2993, -1.3125, -1.549…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_series": {
+       "r": "make_series",
+       "t": "function"
+      },
+      "series": {
+       "r": "array([50.00246 , 57.130165, 57.807117, 52.52365 , 46.73092…",
+       "t": "ndarray",
+       "items": [
+        "50.00246",
+        "57.130165",
+        "57.807117",
+        "52.52365",
+        "46.73092",
+        "41.605877",
+        "45.531105",
+        "54.622322",
+        "57.488018",
+        "59.051533",
+        "57.21841",
+        "50.284195",
+        "…"
+       ]
+      },
+      "split": {
+       "r": "630",
+       "t": "int"
+      },
+      "mean": {
+       "r": "57.646217",
+       "t": "float32"
+      },
+      "std": {
+       "r": "11.665876",
+       "t": "float32"
+      },
+      "scaled": {
+       "r": "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+       "t": "ndarray",
+       "items": [
+        "-0.65522355",
+        "-0.044236045",
+        "0.013792373",
+        "-0.43910685",
+        "-0.93566036",
+        "-1.3749795",
+        "-1.0385085",
+        "-0.2592086",
+        "-0.0135608595",
+        "0.120463766",
+        "-0.036671642",
+        "-0.63107324",
+        "…"
+       ]
+      },
+      "windows": {
+       "r": "windows",
+       "t": "function"
+      },
+      "x_train": {
+       "r": "tensor([[[-0.6552], [-0.0442], [ 0.0138], ..., [-0.4061], […",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([-0.0201, 0.5650, 0.4367, 0.2670, -0.3933, -0.7147, …",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[-0.6644], [-0.0772], [-0.2998], ..., [-0.8001], […",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([-0.8111, -0.0803, -0.1845, -0.2993, -1.3125, -1.549…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "(730,) torch.Size([602, 28, 1]) torch.Size([602])\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_series": {
+       "r": "make_series",
+       "t": "function"
+      },
+      "series": {
+       "r": "array([50.00246 , 57.130165, 57.807117, 52.52365 , 46.73092…",
+       "t": "ndarray",
+       "items": [
+        "50.00246",
+        "57.130165",
+        "57.807117",
+        "52.52365",
+        "46.73092",
+        "41.605877",
+        "45.531105",
+        "54.622322",
+        "57.488018",
+        "59.051533",
+        "57.21841",
+        "50.284195",
+        "…"
+       ]
+      },
+      "split": {
+       "r": "630",
+       "t": "int"
+      },
+      "mean": {
+       "r": "57.646217",
+       "t": "float32"
+      },
+      "std": {
+       "r": "11.665876",
+       "t": "float32"
+      },
+      "scaled": {
+       "r": "array([-0.65522355, -0.04423605, 0.01379237, -0.43910685, -…",
+       "t": "ndarray",
+       "items": [
+        "-0.65522355",
+        "-0.044236045",
+        "0.013792373",
+        "-0.43910685",
+        "-0.93566036",
+        "-1.3749795",
+        "-1.0385085",
+        "-0.2592086",
+        "-0.0135608595",
+        "0.120463766",
+        "-0.036671642",
+        "-0.63107324",
+        "…"
+       ]
+      },
+      "windows": {
+       "r": "windows",
+       "t": "function"
+      },
+      "x_train": {
+       "r": "tensor([[[-0.6552], [-0.0442], [ 0.0138], ..., [-0.4061], […",
+       "t": "Tensor"
+      },
+      "y_train": {
+       "r": "tensor([-0.0201, 0.5650, 0.4367, 0.2670, -0.3933, -0.7147, …",
+       "t": "Tensor"
+      },
+      "x_test": {
+       "r": "tensor([[[-0.6644], [-0.0772], [-0.2998], ..., [-0.8001], […",
+       "t": "Tensor"
+      },
+      "y_test": {
+       "r": "tensor([-0.8111, -0.0803, -0.1845, -0.2993, -1.3125, -1.549…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "(730,) torch.Size([602, 28, 1]) torch.Size([602])\ntorch.Size([100, 28, 1]) torch.Size([100])\n"
+  }
+ ]
+}

@@ -64,6 +64,10 @@ torch.Size([1, 4, 6])
 True
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: dikkat-hesabi -->
+
 `√d`'ye bölmek (burada `√6`) benzerlikleri küçültür; yoksa büyük boyutta
 softmax tek bir konuma yapışır ve türev kaybolur. Hazır fonksiyonun asıl
 faydası hız: işlemciye ve donanıma göre en hızlı yolu kendisi seçer.

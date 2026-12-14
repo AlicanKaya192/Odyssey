@@ -60,6 +60,10 @@ print(diff(signal).tolist())
 [[[0.0, 1.0, 2.0, 0.0, -2.0, -1.0]]]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: fark-evrisimi -->
+
 Sinyal yükselirken çıkış pozitif, düşerken negatif, düzken sıfır. PyTorch'un
 evrişimi çekirdeği ters çevirmeden kaydırır (matematikte buna çapraz
 ilinti, cross-correlation, denir); öğrenilen çekirdekte bu fark önemsizdir.

@@ -1,0 +1,285 @@
+{
+ "setup": [
+  "import torch",
+  "from torch import nn",
+  "",
+  "class Net(nn.Module):",
+  "    def __init__(self):",
+  "        super().__init__()",
+  "        self.body = nn.Sequential(nn.Linear(8, 16), nn.ReLU(), nn.Linear(16, 2))",
+  "",
+  "    def forward(self, x):",
+  "        return self.body(x)",
+  "",
+  "torch.manual_seed(0)",
+  "model = Net().eval()",
+  "x = torch.randn(4, 8)",
+  "batch = torch.export.Dim(\"batch\")",
+  "ep = torch.export.export(model, (x,), dynamic_shapes={\"x\": {0: batch}})"
+ ],
+ "code": [
+  "torch.export.save(ep, \"model.pt2\")",
+  "del Net, model",
+  "loaded = torch.export.load(\"model.pt2\").module()",
+  "print(type(loaded).__name__, loaded(x).shape)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`ep` (dışa aktarılmış program) `model.pt2` dosyasına yazılır.",
+    "en": "`ep` (the exported program) is written to the file `model.pt2`."
+   },
+   "why": {
+    "tr": "Dosya modelin hesap grafiğini ve ağırlıklarını taşır; Python sınıfının kendisini taşımaz.",
+    "en": "The file carries the model's computation graph and weights, not the Python class itself."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`del Net, model` sınıfı ve modeli siler: iki ad listeden kaybolur.",
+    "en": "`del Net, model` deletes the class and the model: the two names disappear from the list."
+   },
+   "why": {
+    "tr": "Amaç kanıtlamak: modelin tanımı elimizde olmasa bile dosyadan yüklenen model çalışmalı.",
+    "en": "The aim is proof: even without the model's definition, the model loaded from the file should work."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`torch.export.load` dosyayı okur, `.module()` onu çağrılabilir bir modüle çevirir: `loaded`.",
+    "en": "`torch.export.load` reads the file and `.module()` turns it into a callable module: `loaded`."
+   },
+   "why": {
+    "tr": "`Net` sınıfı artık yok; yüklenen modül yalnızca kayıtlı hesap grafiğini kullanır.",
+    "en": "The `Net` class no longer exists; the loaded module uses only the saved computation graph."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`print` `GraphModule torch.Size([4, 2])` yazar: yüklenen model `x` için 4 örnek, 2 puan verdi.",
+    "en": "`print` shows `GraphModule torch.Size([4, 2])`: the loaded model gave 4 examples with 2 scores for `x`."
+   },
+   "why": {
+    "tr": "Yüklenen şeyin türü `Net` değil `GraphModule`. `Net` silinmiş olsa da model çalıştı; dışa aktarmanın amacı bu.",
+    "en": "The type of the loaded thing is `GraphModule`, not `Net`. The model worked even though `Net` was deleted; that is the point of exporting."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "GraphModule torch.Size([4, 2])",
+     "Net torch.Size([4, 2])",
+     "GraphModule torch.Size([4, 8])"
+    ],
+    "q": {
+     "tr": "Bu satır ne yazar?",
+     "en": "What does this line print?"
+    },
+    "explain": {
+     "tr": "Yüklenen nesne `Net` değil, hesap grafiğini taşıyan `GraphModule`'dür. Çıktı 4 örnek için 2 puandır: `(4, 2)`. `(4, 8)` girdinin şeklidir.",
+     "en": "The loaded object is not `Net` but a `GraphModule` that carries the computation graph. The output is 2 scores for 4 examples: `(4, 2)`. `(4, 8)` is the shape of the input."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Net": {
+       "r": "Net",
+       "t": "class"
+      },
+      "model": {
+       "r": "Net( (body): Sequential( (0): Linear(in_features=8, out_fea…",
+       "t": "Net"
+      },
+      "x": {
+       "r": "tensor([[-1.5616, -0.3546, 1.0811, 0.1315, 1.5735, 0.7814, …",
+       "t": "Tensor"
+      },
+      "batch": {
+       "r": "Dim('batch', min=0)",
+       "t": "Dim"
+      },
+      "ep": {
+       "r": "ExportedProgram",
+       "t": "ExportedProgram",
+       "items": [
+        "_graph_module: GraphModule()",
+        "_graph_signature: ExportGraphSignature(input_specs=[InputSpec(kind=<InputKind…",
+        "_state_dict: {'body.0.weight': Parameter containing: tensor([[-0.0026, 0…",
+        "_range_constraints: {s77: VR[0, int_oo]}",
+        "_module_call_graph: [ModuleCallEntry(fqn='', signature=ModuleCallSignature(inpu…",
+        "_example_inputs: ((tensor([[-1.5616, -0.3546, 1.0811, 0.1315, 1.5735, 0.7814…",
+        "_constants: {}",
+        "_verifiers: [<class 'torch._export.verifier.TrainingIRVerifier'>]",
+        "_guards_code: []"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "x": {
+       "r": "tensor([[-1.5616, -0.3546, 1.0811, 0.1315, 1.5735, 0.7814, …",
+       "t": "Tensor"
+      },
+      "batch": {
+       "r": "Dim('batch', min=0)",
+       "t": "Dim"
+      },
+      "ep": {
+       "r": "ExportedProgram",
+       "t": "ExportedProgram",
+       "items": [
+        "_graph_module: GraphModule()",
+        "_graph_signature: ExportGraphSignature(input_specs=[InputSpec(kind=<InputKind…",
+        "_state_dict: {'body.0.weight': Parameter containing: tensor([[-0.0026, 0…",
+        "_range_constraints: {s77: VR[0, int_oo]}",
+        "_module_call_graph: [ModuleCallEntry(fqn='', signature=ModuleCallSignature(inpu…",
+        "_example_inputs: ((tensor([[-1.5616, -0.3546, 1.0811, 0.1315, 1.5735, 0.7814…",
+        "_constants: {}",
+        "_verifiers: [<class 'torch._export.verifier.TrainingIRVerifier'>]",
+        "_guards_code: []"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "x": {
+       "r": "tensor([[-1.5616, -0.3546, 1.0811, 0.1315, 1.5735, 0.7814, …",
+       "t": "Tensor"
+      },
+      "batch": {
+       "r": "Dim('batch', min=0)",
+       "t": "Dim"
+      },
+      "ep": {
+       "r": "ExportedProgram",
+       "t": "ExportedProgram",
+       "items": [
+        "_graph_module: GraphModule()",
+        "_graph_signature: ExportGraphSignature(input_specs=[InputSpec(kind=<InputKind…",
+        "_state_dict: {'body.0.weight': Parameter containing: tensor([[-0.0026, 0…",
+        "_range_constraints: {s77: VR[0, int_oo]}",
+        "_module_call_graph: [ModuleCallEntry(fqn='', signature=ModuleCallSignature(inpu…",
+        "_example_inputs: ((tensor([[-1.5616, -0.3546, 1.0811, 0.1315, 1.5735, 0.7814…",
+        "_constants: {}",
+        "_verifiers: [<class 'torch._export.verifier.TrainingIRVerifier'>]",
+        "_guards_code: []"
+       ],
+       "ref": 1
+      },
+      "loaded": {
+       "r": "GraphModule( (body): Module( (0): Module() (2): Module() ) …",
+       "t": "GraphModule"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "x": {
+       "r": "tensor([[-1.5616, -0.3546, 1.0811, 0.1315, 1.5735, 0.7814, …",
+       "t": "Tensor"
+      },
+      "batch": {
+       "r": "Dim('batch', min=0)",
+       "t": "Dim"
+      },
+      "ep": {
+       "r": "ExportedProgram",
+       "t": "ExportedProgram",
+       "items": [
+        "_graph_module: GraphModule()",
+        "_graph_signature: ExportGraphSignature(input_specs=[InputSpec(kind=<InputKind…",
+        "_state_dict: {'body.0.weight': Parameter containing: tensor([[-0.0026, 0…",
+        "_range_constraints: {s77: VR[0, int_oo]}",
+        "_module_call_graph: [ModuleCallEntry(fqn='', signature=ModuleCallSignature(inpu…",
+        "_example_inputs: ((tensor([[-1.5616, -0.3546, 1.0811, 0.1315, 1.5735, 0.7814…",
+        "_constants: {}",
+        "_verifiers: [<class 'torch._export.verifier.TrainingIRVerifier'>]",
+        "_guards_code: []"
+       ],
+       "ref": 1
+      },
+      "loaded": {
+       "r": "GraphModule( (body): Module( (0): Module() (2): Module() ) …",
+       "t": "GraphModule"
+      }
+     }
+    }
+   ],
+   "out": "GraphModule torch.Size([4, 2])\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "Net": {
+     "r": "Net",
+     "t": "class"
+    },
+    "model": {
+     "r": "Net( (body): Sequential( (0): Linear(in_features=8, out_fea…",
+     "t": "Net"
+    },
+    "x": {
+     "r": "tensor([[-1.5616, -0.3546, 1.0811, 0.1315, 1.5735, 0.7814, …",
+     "t": "Tensor"
+    },
+    "batch": {
+     "r": "Dim('batch', min=0)",
+     "t": "Dim"
+    },
+    "ep": {
+     "r": "ExportedProgram",
+     "t": "ExportedProgram",
+     "items": [
+      "_graph_module: GraphModule()",
+      "_graph_signature: ExportGraphSignature(input_specs=[InputSpec(kind=<InputKind…",
+      "_state_dict: {'body.0.weight': Parameter containing: tensor([[-0.0026, 0…",
+      "_range_constraints: {s77: VR[0, int_oo]}",
+      "_module_call_graph: [ModuleCallEntry(fqn='', signature=ModuleCallSignature(inpu…",
+      "_example_inputs: ((tensor([[-1.5616, -0.3546, 1.0811, 0.1315, 1.5735, 0.7814…",
+      "_constants: {}",
+      "_verifiers: [<class 'torch._export.verifier.TrainingIRVerifier'>]",
+      "_guards_code: []"
+     ],
+     "ref": 1
+    }
+   }
+  }
+ ]
+}

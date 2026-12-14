@@ -72,6 +72,10 @@ torch.Size([4, 32, 21])
 True
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: karakter-ileri -->
+
 - `self.head(out)`: doğrusal katman `(B, T, 64)`'ün son boyutuna uygulanır,
   çıkış `(B, T, V)`: her adımda sözlüğün her karakteri için bir logit.
 - `cross_entropy` sınıf boyutunu **ikinci** sırada (`(N, V)` ya da

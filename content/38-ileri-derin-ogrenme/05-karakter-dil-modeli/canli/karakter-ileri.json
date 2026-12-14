@@ -1,0 +1,1682 @@
+{
+ "setup": [
+  "import math",
+  "",
+  "import torch",
+  "from torch import nn",
+  "from dl_data import TEXT",
+  "",
+  "chars = sorted(set(TEXT))",
+  "index = {c: i for i, c in enumerate(chars)}",
+  "data = torch.tensor([index[c] for c in TEXT])",
+  "T = 32",
+  "x = torch.stack([data[i:i + T] for i in range(len(data) - T)])",
+  "y = torch.stack([data[i + 1:i + T + 1] for i in range(len(data) - T)])"
+ ],
+ "code": [
+  "class CharLM(nn.Module):",
+  "    def __init__(self, vocab, dim=16, hidden=64):",
+  "        super().__init__()",
+  "        self.emb = nn.Embedding(vocab, dim)",
+  "        self.lstm = nn.LSTM(dim, hidden, batch_first=True)",
+  "        self.head = nn.Linear(hidden, vocab)",
+  "",
+  "    def forward(self, x, state=None):",
+  "        out, state = self.lstm(self.emb(x), state)",
+  "        return self.head(out), state",
+  "",
+  "",
+  "torch.manual_seed(0)",
+  "model = CharLM(len(chars))",
+  "logits, _ = model(x[:4])",
+  "print(logits.shape)",
+  "loss = nn.functional.cross_entropy(logits.reshape(-1, len(chars)), y[:4].reshape(-1))",
+  "print(abs(loss.item() - math.log(len(chars))) < 0.1)"
+ ],
+ "paths": [
+  "38-ileri-derin-ogrenme/02-dizi-siniflandirma/exercises/train-classifier"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`CharLM` sınıfı tanımlanır.",
+    "en": "The `CharLM` class is defined."
+   },
+   "why": {
+    "tr": "Karakter düzeyinde dil modeli: her karakteri görüp sıradaki karakteri tahmin edecek. İçindeki satırlar model kurulunca ve çağrılınca çalışır.",
+    "en": "A character-level language model: it looks at each character and predicts the next one. The lines inside run when the model is created and called."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "Rastgele sayı üreteci 0 tohumuyla başlatılır.",
+    "en": "The random number generator is started with seed 0."
+   },
+   "why": {
+    "tr": "Katmanların başlangıç ağırlıkları rastgeledir; tohum her çalıştırmada aynı olmasını sağlar.",
+    "en": "The starting weights of the layers are random; the seed makes them the same on every run."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`CharLM(len(chars))` çağrılır: `vocab` 21 (metindeki farklı karakter sayısı), `dim` 16, `hidden` 64. `__init__` içine girilir.",
+    "en": "`CharLM(len(chars))` is called: `vocab` is 21 (the number of different characters in the text), `dim` is 16, `hidden` is 64. We enter `__init__`."
+   },
+   "why": {
+    "tr": "`dim` ve `hidden` çağrıda verilmediği için varsayılan değerlerini aldı.",
+    "en": "`dim` and `hidden` were not given in the call, so they took their default values."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`super().__init__()` PyTorch'un temel `nn.Module` kurulumunu yapar.",
+    "en": "`super().__init__()` runs the basic `nn.Module` setup of PyTorch."
+   },
+   "why": {
+    "tr": "Bu satır olmadan modele katman atamak hata verir.",
+    "en": "Without this line, assigning a layer to the model raises an error."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`emb` eklenir: 21 karakterin her birine 16 sayılık bir vektör veren gömme katmanı, `Embedding(21, 16)`.",
+    "en": "`emb` is added: an embedding layer that gives each of the 21 characters a vector of 16 numbers, `Embedding(21, 16)`."
+   },
+   "why": {
+    "tr": "Ağ karakterleri kimlikle değil vektörle okur. Vektörler eğitimle öğrenilir.",
+    "en": "The network reads characters as vectors, not as ids. The vectors are learned during training."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`lstm` eklenir: 16 sayı alıp 64 sayılık gizli durum tutan LSTM.",
+    "en": "`lstm` is added: an LSTM that takes 16 numbers and keeps a hidden state of 64 numbers."
+   },
+   "why": {
+    "tr": "Gizli durum, ağın şimdiye kadar okuduğu karakterlerden aklında tuttuğu özettir.",
+    "en": "The hidden state is the summary the network keeps in mind of the characters it has read so far."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`head` eklenir: 64 sayıyı 21 puana çeviren doğrusal katman, her karakter için bir puan.",
+    "en": "`head` is added: a linear layer that turns 64 numbers into 21 scores, one for every character."
+   },
+   "why": {
+    "tr": "Sıradaki karakter bu 21 puandan anlaşılır: en yüksek puanlı karakter en olası olandır.",
+    "en": "The next character is read from these 21 scores: the character with the highest score is the most likely one."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "`__init__` biter; `model` hazır.",
+    "en": "`__init__` ends; `model` is ready."
+   },
+   "why": {
+    "tr": "`__init__` bir değer döndürmez (`None`); kurulan nesne `model` adına bağlanır.",
+    "en": "`__init__` returns no value (`None`); the object that was built is bound to the name `model`."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`model(x[:4])` çağrılır: ilk 4 pencere (her biri 32 karakter) `forward` içine girer. `state` başta `None`.",
+    "en": "`model(x[:4])` is called: the first 4 windows (32 characters each) enter `forward`. `state` starts as `None`."
+   },
+   "why": {
+    "tr": "`state=None` demek LSTM'in boş bir bellekle başlaması demek.",
+    "en": "`state=None` means the LSTM starts with an empty memory."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`self.emb(x)` karakterleri vektöre çevirir, `self.lstm` 32 adımı sırayla okur. `out` her adım için bir gizli durum, `state` son durumlar olur.",
+    "en": "`self.emb(x)` turns the characters into vectors and `self.lstm` reads the 32 steps in order. `out` gets a hidden state for every step and `state` gets the final states."
+   },
+   "why": {
+    "tr": "Sınıflandırıcıdan farkı: burada yalnızca son adım değil, bütün adımların çıktısı (`out`) kullanılır; her karakter için bir sonraki karakter tahmin edilir.",
+    "en": "The difference from the classifier: here the output of every step (`out`) is used, not only the last one; for every character the next character is predicted."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`self.head(out)` her adımın gizli durumunu 21 puana çevirir; `state` ile birlikte döndürülecek.",
+    "en": "`self.head(out)` turns the hidden state of every step into 21 scores; it will be returned together with `state`."
+   },
+   "why": {
+    "tr": "`state`'i de döndürmek, üretim sırasında belleği bir sonraki çağrıya taşımayı sağlar.",
+    "en": "Returning `state` as well lets us carry the memory over to the next call during generation."
+   }
+  },
+  {
+   "line": 10,
+   "kind": "return",
+   "what": {
+    "tr": "`forward` `(puanlar, son durum)` döndürür: `logits` puanlara, `_` son duruma bağlanır.",
+    "en": "`forward` returns `(scores, final state)`: `logits` gets the scores and `_` gets the final state."
+   },
+   "why": {
+    "tr": "`_`, 'bu değeri kullanmayacağım' demek için kullanılan addır.",
+    "en": "`_` is a name used to say 'I will not use this value'."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`print` `torch.Size([4, 32, 21])` yazar: 4 pencere, her pencerede 32 konum, her konumda 21 karakter puanı.",
+    "en": "`print` shows `torch.Size([4, 32, 21])`: 4 windows, 32 positions in each window, 21 character scores at each position."
+   },
+   "why": {
+    "tr": "Model her konumda, o konuma kadar okuduğuna bakıp sıradaki karakteri tahmin ediyor: pencere başına 32 tahmin.",
+    "en": "At every position the model looks at what it has read so far and predicts the next character: 32 predictions per window."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "torch.Size([4, 32, 21])",
+     "torch.Size([4, 21])",
+     "torch.Size([4, 32, 64])"
+    ],
+    "q": {
+     "tr": "`logits.shape` ne yazar?",
+     "en": "What does `logits.shape` show?"
+    },
+    "explain": {
+     "tr": "Her pencerenin her konumu için 21 puan var: 4, 32, 21. 64, LSTM'in iç boyudur; `head` onu 21'e çevirmişti. Pencere başına tek tahmin olsaydı `[4, 21]` olurdu.",
+     "en": "There are 21 scores for every position of every window: 4, 32, 21. 64 is the inner size of the LSTM; `head` had turned it into 21. With one prediction per window it would have been `[4, 21]`."
+    }
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`loss` hesaplanır: 3.0455.",
+    "en": "`loss` is calculated: 3.0455."
+   },
+   "why": {
+    "tr": "`reshape(-1, 21)` 4×32 = 128 tahmini alt alta dizer; kayıp işlevi puanları ve doğru karakter kimliklerini (`y`) bu biçimde ister.",
+    "en": "`reshape(-1, 21)` stacks the 4×32 = 128 predictions in one column; the loss function wants the scores and the correct character ids (`y`) in this form."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "Kayıp ile `log(21)` arasındaki fark 0.1'den küçük: `True`.",
+    "en": "The difference between the loss and `log(21)` is smaller than 0.1: `True`."
+   },
+   "why": {
+    "tr": "Eğitilmemiş model 21 karakterin hepsine neredeyse eşit olasılık verir; bu durumda kayıp yaklaşık `log(21)` olur. Eğitim bu sayıyı aşağı çekecek.",
+    "en": "An untrained model gives almost equal probability to all 21 characters; then the loss is about `log(21)`. Training will pull this number down."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "chars": {
+       "r": "[' ', '.', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'l'…",
+       "t": "list",
+       "items": [
+        "' '",
+        "'.'",
+        "'a'",
+        "'b'",
+        "'c'",
+        "'d'",
+        "'e'",
+        "'f'",
+        "'g'",
+        "'h'",
+        "'i'",
+        "'l'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{' ': 0, '.': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'e': 6, 'f…",
+       "t": "dict",
+       "items": [
+        "' ': 0",
+        "'.': 1",
+        "'a': 2",
+        "'b': 3",
+        "'c': 4",
+        "'d': 5",
+        "'e': 6",
+        "'f': 7",
+        "'g': 8",
+        "'h': 9",
+        "'i': 10",
+        "'l': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "data": {
+       "r": "tensor([17, 9, 6, 0, 4, 2, 17, 0, 16, 2, 17, 0, 14, 13, 0, …",
+       "t": "Tensor"
+      },
+      "T": {
+       "r": "32",
+       "t": "int"
+      },
+      "x": {
+       "r": "tensor([[17, 9, 6, ..., 14, 8, 0], [ 9, 6, 0, ..., 8, 0, 16…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 9, 6, 0, ..., 8, 0, 16], [ 6, 0, 4, ..., 0, 16, 2…",
+       "t": "Tensor"
+      },
+      "CharLM": {
+       "r": "CharLM",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "chars": {
+       "r": "[' ', '.', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'l'…",
+       "t": "list",
+       "items": [
+        "' '",
+        "'.'",
+        "'a'",
+        "'b'",
+        "'c'",
+        "'d'",
+        "'e'",
+        "'f'",
+        "'g'",
+        "'h'",
+        "'i'",
+        "'l'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{' ': 0, '.': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'e': 6, 'f…",
+       "t": "dict",
+       "items": [
+        "' ': 0",
+        "'.': 1",
+        "'a': 2",
+        "'b': 3",
+        "'c': 4",
+        "'d': 5",
+        "'e': 6",
+        "'f': 7",
+        "'g': 8",
+        "'h': 9",
+        "'i': 10",
+        "'l': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "data": {
+       "r": "tensor([17, 9, 6, 0, 4, 2, 17, 0, 16, 2, 17, 0, 14, 13, 0, …",
+       "t": "Tensor"
+      },
+      "T": {
+       "r": "32",
+       "t": "int"
+      },
+      "x": {
+       "r": "tensor([[17, 9, 6, ..., 14, 8, 0], [ 9, 6, 0, ..., 8, 0, 16…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 9, 6, 0, ..., 8, 0, 16], [ 6, 0, 4, ..., 0, 16, 2…",
+       "t": "Tensor"
+      },
+      "CharLM": {
+       "r": "CharLM",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "chars": {
+       "r": "[' ', '.', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'l'…",
+       "t": "list",
+       "items": [
+        "' '",
+        "'.'",
+        "'a'",
+        "'b'",
+        "'c'",
+        "'d'",
+        "'e'",
+        "'f'",
+        "'g'",
+        "'h'",
+        "'i'",
+        "'l'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{' ': 0, '.': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'e': 6, 'f…",
+       "t": "dict",
+       "items": [
+        "' ': 0",
+        "'.': 1",
+        "'a': 2",
+        "'b': 3",
+        "'c': 4",
+        "'d': 5",
+        "'e': 6",
+        "'f': 7",
+        "'g': 8",
+        "'h': 9",
+        "'i': 10",
+        "'l': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "data": {
+       "r": "tensor([17, 9, 6, 0, 4, 2, 17, 0, 16, 2, 17, 0, 14, 13, 0, …",
+       "t": "Tensor"
+      },
+      "T": {
+       "r": "32",
+       "t": "int"
+      },
+      "x": {
+       "r": "tensor([[17, 9, 6, ..., 14, 8, 0], [ 9, 6, 0, ..., 8, 0, 16…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 9, 6, 0, ..., 8, 0, 16], [ 6, 0, 4, ..., 0, 16, 2…",
+       "t": "Tensor"
+      },
+      "CharLM": {
+       "r": "CharLM",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "CharLM(…)",
+       "t": "CharLM"
+      },
+      "vocab": {
+       "r": "21",
+       "t": "int"
+      },
+      "dim": {
+       "r": "16",
+       "t": "int"
+      },
+      "hidden": {
+       "r": "64",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "chars": {
+       "r": "[' ', '.', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'l'…",
+       "t": "list",
+       "items": [
+        "' '",
+        "'.'",
+        "'a'",
+        "'b'",
+        "'c'",
+        "'d'",
+        "'e'",
+        "'f'",
+        "'g'",
+        "'h'",
+        "'i'",
+        "'l'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{' ': 0, '.': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'e': 6, 'f…",
+       "t": "dict",
+       "items": [
+        "' ': 0",
+        "'.': 1",
+        "'a': 2",
+        "'b': 3",
+        "'c': 4",
+        "'d': 5",
+        "'e': 6",
+        "'f': 7",
+        "'g': 8",
+        "'h': 9",
+        "'i': 10",
+        "'l': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "data": {
+       "r": "tensor([17, 9, 6, 0, 4, 2, 17, 0, 16, 2, 17, 0, 14, 13, 0, …",
+       "t": "Tensor"
+      },
+      "T": {
+       "r": "32",
+       "t": "int"
+      },
+      "x": {
+       "r": "tensor([[17, 9, 6, ..., 14, 8, 0], [ 9, 6, 0, ..., 8, 0, 16…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 9, 6, 0, ..., 8, 0, 16], [ 6, 0, 4, ..., 0, 16, 2…",
+       "t": "Tensor"
+      },
+      "CharLM": {
+       "r": "CharLM",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "CharLM()",
+       "t": "CharLM"
+      },
+      "vocab": {
+       "r": "21",
+       "t": "int"
+      },
+      "dim": {
+       "r": "16",
+       "t": "int"
+      },
+      "hidden": {
+       "r": "64",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "chars": {
+       "r": "[' ', '.', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'l'…",
+       "t": "list",
+       "items": [
+        "' '",
+        "'.'",
+        "'a'",
+        "'b'",
+        "'c'",
+        "'d'",
+        "'e'",
+        "'f'",
+        "'g'",
+        "'h'",
+        "'i'",
+        "'l'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{' ': 0, '.': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'e': 6, 'f…",
+       "t": "dict",
+       "items": [
+        "' ': 0",
+        "'.': 1",
+        "'a': 2",
+        "'b': 3",
+        "'c': 4",
+        "'d': 5",
+        "'e': 6",
+        "'f': 7",
+        "'g': 8",
+        "'h': 9",
+        "'i': 10",
+        "'l': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "data": {
+       "r": "tensor([17, 9, 6, 0, 4, 2, 17, 0, 16, 2, 17, 0, 14, 13, 0, …",
+       "t": "Tensor"
+      },
+      "T": {
+       "r": "32",
+       "t": "int"
+      },
+      "x": {
+       "r": "tensor([[17, 9, 6, ..., 14, 8, 0], [ 9, 6, 0, ..., 8, 0, 16…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 9, 6, 0, ..., 8, 0, 16], [ 6, 0, 4, ..., 0, 16, 2…",
+       "t": "Tensor"
+      },
+      "CharLM": {
+       "r": "CharLM",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "CharLM( (emb): Embedding(21, 16) )",
+       "t": "CharLM"
+      },
+      "vocab": {
+       "r": "21",
+       "t": "int"
+      },
+      "dim": {
+       "r": "16",
+       "t": "int"
+      },
+      "hidden": {
+       "r": "64",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "chars": {
+       "r": "[' ', '.', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'l'…",
+       "t": "list",
+       "items": [
+        "' '",
+        "'.'",
+        "'a'",
+        "'b'",
+        "'c'",
+        "'d'",
+        "'e'",
+        "'f'",
+        "'g'",
+        "'h'",
+        "'i'",
+        "'l'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{' ': 0, '.': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'e': 6, 'f…",
+       "t": "dict",
+       "items": [
+        "' ': 0",
+        "'.': 1",
+        "'a': 2",
+        "'b': 3",
+        "'c': 4",
+        "'d': 5",
+        "'e': 6",
+        "'f': 7",
+        "'g': 8",
+        "'h': 9",
+        "'i': 10",
+        "'l': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "data": {
+       "r": "tensor([17, 9, 6, 0, 4, 2, 17, 0, 16, 2, 17, 0, 14, 13, 0, …",
+       "t": "Tensor"
+      },
+      "T": {
+       "r": "32",
+       "t": "int"
+      },
+      "x": {
+       "r": "tensor([[17, 9, 6, ..., 14, 8, 0], [ 9, 6, 0, ..., 8, 0, 16…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 9, 6, 0, ..., 8, 0, 16], [ 6, 0, 4, ..., 0, 16, 2…",
+       "t": "Tensor"
+      },
+      "CharLM": {
+       "r": "CharLM",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "CharLM( (emb): Embedding(21, 16) (lstm): LSTM(16, 64, batch…",
+       "t": "CharLM"
+      },
+      "vocab": {
+       "r": "21",
+       "t": "int"
+      },
+      "dim": {
+       "r": "16",
+       "t": "int"
+      },
+      "hidden": {
+       "r": "64",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "chars": {
+       "r": "[' ', '.', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'l'…",
+       "t": "list",
+       "items": [
+        "' '",
+        "'.'",
+        "'a'",
+        "'b'",
+        "'c'",
+        "'d'",
+        "'e'",
+        "'f'",
+        "'g'",
+        "'h'",
+        "'i'",
+        "'l'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{' ': 0, '.': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'e': 6, 'f…",
+       "t": "dict",
+       "items": [
+        "' ': 0",
+        "'.': 1",
+        "'a': 2",
+        "'b': 3",
+        "'c': 4",
+        "'d': 5",
+        "'e': 6",
+        "'f': 7",
+        "'g': 8",
+        "'h': 9",
+        "'i': 10",
+        "'l': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "data": {
+       "r": "tensor([17, 9, 6, 0, 4, 2, 17, 0, 16, 2, 17, 0, 14, 13, 0, …",
+       "t": "Tensor"
+      },
+      "T": {
+       "r": "32",
+       "t": "int"
+      },
+      "x": {
+       "r": "tensor([[17, 9, 6, ..., 14, 8, 0], [ 9, 6, 0, ..., 8, 0, 16…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 9, 6, 0, ..., 8, 0, 16], [ 6, 0, 4, ..., 0, 16, 2…",
+       "t": "Tensor"
+      },
+      "CharLM": {
+       "r": "CharLM",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "CharLM( (emb): Embedding(21, 16) (lstm): LSTM(16, 64, batch…",
+       "t": "CharLM"
+      },
+      "vocab": {
+       "r": "21",
+       "t": "int"
+      },
+      "dim": {
+       "r": "16",
+       "t": "int"
+      },
+      "hidden": {
+       "r": "64",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "None",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "chars": {
+       "r": "[' ', '.', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'l'…",
+       "t": "list",
+       "items": [
+        "' '",
+        "'.'",
+        "'a'",
+        "'b'",
+        "'c'",
+        "'d'",
+        "'e'",
+        "'f'",
+        "'g'",
+        "'h'",
+        "'i'",
+        "'l'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{' ': 0, '.': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'e': 6, 'f…",
+       "t": "dict",
+       "items": [
+        "' ': 0",
+        "'.': 1",
+        "'a': 2",
+        "'b': 3",
+        "'c': 4",
+        "'d': 5",
+        "'e': 6",
+        "'f': 7",
+        "'g': 8",
+        "'h': 9",
+        "'i': 10",
+        "'l': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "data": {
+       "r": "tensor([17, 9, 6, 0, 4, 2, 17, 0, 16, 2, 17, 0, 14, 13, 0, …",
+       "t": "Tensor"
+      },
+      "T": {
+       "r": "32",
+       "t": "int"
+      },
+      "x": {
+       "r": "tensor([[17, 9, 6, ..., 14, 8, 0], [ 9, 6, 0, ..., 8, 0, 16…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 9, 6, 0, ..., 8, 0, 16], [ 6, 0, 4, ..., 0, 16, 2…",
+       "t": "Tensor"
+      },
+      "CharLM": {
+       "r": "CharLM",
+       "t": "class"
+      },
+      "model": {
+       "r": "CharLM( (emb): Embedding(21, 16) (lstm): LSTM(16, 64, batch…",
+       "t": "CharLM"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "chars": {
+       "r": "[' ', '.', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'l'…",
+       "t": "list",
+       "items": [
+        "' '",
+        "'.'",
+        "'a'",
+        "'b'",
+        "'c'",
+        "'d'",
+        "'e'",
+        "'f'",
+        "'g'",
+        "'h'",
+        "'i'",
+        "'l'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{' ': 0, '.': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'e': 6, 'f…",
+       "t": "dict",
+       "items": [
+        "' ': 0",
+        "'.': 1",
+        "'a': 2",
+        "'b': 3",
+        "'c': 4",
+        "'d': 5",
+        "'e': 6",
+        "'f': 7",
+        "'g': 8",
+        "'h': 9",
+        "'i': 10",
+        "'l': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "data": {
+       "r": "tensor([17, 9, 6, 0, 4, 2, 17, 0, 16, 2, 17, 0, 14, 13, 0, …",
+       "t": "Tensor"
+      },
+      "T": {
+       "r": "32",
+       "t": "int"
+      },
+      "x": {
+       "r": "tensor([[17, 9, 6, ..., 14, 8, 0], [ 9, 6, 0, ..., 8, 0, 16…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 9, 6, 0, ..., 8, 0, 16], [ 6, 0, 4, ..., 0, 16, 2…",
+       "t": "Tensor"
+      },
+      "CharLM": {
+       "r": "CharLM",
+       "t": "class"
+      },
+      "model": {
+       "r": "CharLM( (emb): Embedding(21, 16) (lstm): LSTM(16, 64, batch…",
+       "t": "CharLM"
+      }
+     }
+    },
+    {
+     "func": "forward",
+     "vars": {
+      "self": {
+       "r": "CharLM( (emb): Embedding(21, 16) (lstm): LSTM(16, 64, batch…",
+       "t": "CharLM"
+      },
+      "x": {
+       "r": "tensor([[17, 9, 6, 0, 4, 2, 17, 0, 16, 2, 17, 0, 14, 13, 0,…",
+       "t": "Tensor"
+      },
+      "state": {
+       "r": "None",
+       "t": "NoneType"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "chars": {
+       "r": "[' ', '.', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'l'…",
+       "t": "list",
+       "items": [
+        "' '",
+        "'.'",
+        "'a'",
+        "'b'",
+        "'c'",
+        "'d'",
+        "'e'",
+        "'f'",
+        "'g'",
+        "'h'",
+        "'i'",
+        "'l'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{' ': 0, '.': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'e': 6, 'f…",
+       "t": "dict",
+       "items": [
+        "' ': 0",
+        "'.': 1",
+        "'a': 2",
+        "'b': 3",
+        "'c': 4",
+        "'d': 5",
+        "'e': 6",
+        "'f': 7",
+        "'g': 8",
+        "'h': 9",
+        "'i': 10",
+        "'l': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "data": {
+       "r": "tensor([17, 9, 6, 0, 4, 2, 17, 0, 16, 2, 17, 0, 14, 13, 0, …",
+       "t": "Tensor"
+      },
+      "T": {
+       "r": "32",
+       "t": "int"
+      },
+      "x": {
+       "r": "tensor([[17, 9, 6, ..., 14, 8, 0], [ 9, 6, 0, ..., 8, 0, 16…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 9, 6, 0, ..., 8, 0, 16], [ 6, 0, 4, ..., 0, 16, 2…",
+       "t": "Tensor"
+      },
+      "CharLM": {
+       "r": "CharLM",
+       "t": "class"
+      },
+      "model": {
+       "r": "CharLM( (emb): Embedding(21, 16) (lstm): LSTM(16, 64, batch…",
+       "t": "CharLM"
+      }
+     }
+    },
+    {
+     "func": "forward",
+     "vars": {
+      "self": {
+       "r": "CharLM( (emb): Embedding(21, 16) (lstm): LSTM(16, 64, batch…",
+       "t": "CharLM"
+      },
+      "x": {
+       "r": "tensor([[17, 9, 6, 0, 4, 2, 17, 0, 16, 2, 17, 0, 14, 13, 0,…",
+       "t": "Tensor"
+      },
+      "state": {
+       "r": "(tensor([[[-4.0531e-02, 8.2261e-02, -2.6458e-02, 9.9473e-02…",
+       "t": "tuple",
+       "items": [
+        "tensor([[[-4.0531e-02, 8.2261e-02, -2.6458e-02, 9.9473e-02,…",
+        "tensor([[[-8.7879e-02, 2.3858e-01, -5.9777e-02, 1.7868e-01,…"
+       ]
+      },
+      "out": {
+       "r": "tensor([[[ 0.0386, 0.0931, -0.0448, ..., 0.0404, 0.0049, -0…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "chars": {
+       "r": "[' ', '.', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'l'…",
+       "t": "list",
+       "items": [
+        "' '",
+        "'.'",
+        "'a'",
+        "'b'",
+        "'c'",
+        "'d'",
+        "'e'",
+        "'f'",
+        "'g'",
+        "'h'",
+        "'i'",
+        "'l'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{' ': 0, '.': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'e': 6, 'f…",
+       "t": "dict",
+       "items": [
+        "' ': 0",
+        "'.': 1",
+        "'a': 2",
+        "'b': 3",
+        "'c': 4",
+        "'d': 5",
+        "'e': 6",
+        "'f': 7",
+        "'g': 8",
+        "'h': 9",
+        "'i': 10",
+        "'l': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "data": {
+       "r": "tensor([17, 9, 6, 0, 4, 2, 17, 0, 16, 2, 17, 0, 14, 13, 0, …",
+       "t": "Tensor"
+      },
+      "T": {
+       "r": "32",
+       "t": "int"
+      },
+      "x": {
+       "r": "tensor([[17, 9, 6, ..., 14, 8, 0], [ 9, 6, 0, ..., 8, 0, 16…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 9, 6, 0, ..., 8, 0, 16], [ 6, 0, 4, ..., 0, 16, 2…",
+       "t": "Tensor"
+      },
+      "CharLM": {
+       "r": "CharLM",
+       "t": "class"
+      },
+      "model": {
+       "r": "CharLM( (emb): Embedding(21, 16) (lstm): LSTM(16, 64, batch…",
+       "t": "CharLM"
+      }
+     }
+    },
+    {
+     "func": "forward",
+     "vars": {
+      "self": {
+       "r": "CharLM( (emb): Embedding(21, 16) (lstm): LSTM(16, 64, batch…",
+       "t": "CharLM"
+      },
+      "x": {
+       "r": "tensor([[17, 9, 6, 0, 4, 2, 17, 0, 16, 2, 17, 0, 14, 13, 0,…",
+       "t": "Tensor"
+      },
+      "state": {
+       "r": "(tensor([[[-4.0531e-02, 8.2261e-02, -2.6458e-02, 9.9473e-02…",
+       "t": "tuple",
+       "items": [
+        "tensor([[[-4.0531e-02, 8.2261e-02, -2.6458e-02, 9.9473e-02,…",
+        "tensor([[[-8.7879e-02, 2.3858e-01, -5.9777e-02, 1.7868e-01,…"
+       ]
+      },
+      "out": {
+       "r": "tensor([[[ 0.0386, 0.0931, -0.0448, ..., 0.0404, 0.0049, -0…",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "kind": "return",
+   "value": "(tensor([[[-0.0088, 0.0561, 0.0374, ..., 0.0881, 0.0468, 0.…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "chars": {
+       "r": "[' ', '.', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'l'…",
+       "t": "list",
+       "items": [
+        "' '",
+        "'.'",
+        "'a'",
+        "'b'",
+        "'c'",
+        "'d'",
+        "'e'",
+        "'f'",
+        "'g'",
+        "'h'",
+        "'i'",
+        "'l'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{' ': 0, '.': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'e': 6, 'f…",
+       "t": "dict",
+       "items": [
+        "' ': 0",
+        "'.': 1",
+        "'a': 2",
+        "'b': 3",
+        "'c': 4",
+        "'d': 5",
+        "'e': 6",
+        "'f': 7",
+        "'g': 8",
+        "'h': 9",
+        "'i': 10",
+        "'l': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "data": {
+       "r": "tensor([17, 9, 6, 0, 4, 2, 17, 0, 16, 2, 17, 0, 14, 13, 0, …",
+       "t": "Tensor"
+      },
+      "T": {
+       "r": "32",
+       "t": "int"
+      },
+      "x": {
+       "r": "tensor([[17, 9, 6, ..., 14, 8, 0], [ 9, 6, 0, ..., 8, 0, 16…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 9, 6, 0, ..., 8, 0, 16], [ 6, 0, 4, ..., 0, 16, 2…",
+       "t": "Tensor"
+      },
+      "CharLM": {
+       "r": "CharLM",
+       "t": "class"
+      },
+      "model": {
+       "r": "CharLM( (emb): Embedding(21, 16) (lstm): LSTM(16, 64, batch…",
+       "t": "CharLM"
+      },
+      "logits": {
+       "r": "tensor([[[-0.0088, 0.0561, 0.0374, ..., 0.0881, 0.0468, 0.0…",
+       "t": "Tensor"
+      },
+      "_": {
+       "r": "(tensor([[[-4.0531e-02, 8.2261e-02, -2.6458e-02, 9.9473e-02…",
+       "t": "tuple",
+       "items": [
+        "tensor([[[-4.0531e-02, 8.2261e-02, -2.6458e-02, 9.9473e-02,…",
+        "tensor([[[-8.7879e-02, 2.3858e-01, -5.9777e-02, 1.7868e-01,…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "chars": {
+       "r": "[' ', '.', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'l'…",
+       "t": "list",
+       "items": [
+        "' '",
+        "'.'",
+        "'a'",
+        "'b'",
+        "'c'",
+        "'d'",
+        "'e'",
+        "'f'",
+        "'g'",
+        "'h'",
+        "'i'",
+        "'l'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{' ': 0, '.': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'e': 6, 'f…",
+       "t": "dict",
+       "items": [
+        "' ': 0",
+        "'.': 1",
+        "'a': 2",
+        "'b': 3",
+        "'c': 4",
+        "'d': 5",
+        "'e': 6",
+        "'f': 7",
+        "'g': 8",
+        "'h': 9",
+        "'i': 10",
+        "'l': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "data": {
+       "r": "tensor([17, 9, 6, 0, 4, 2, 17, 0, 16, 2, 17, 0, 14, 13, 0, …",
+       "t": "Tensor"
+      },
+      "T": {
+       "r": "32",
+       "t": "int"
+      },
+      "x": {
+       "r": "tensor([[17, 9, 6, ..., 14, 8, 0], [ 9, 6, 0, ..., 8, 0, 16…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 9, 6, 0, ..., 8, 0, 16], [ 6, 0, 4, ..., 0, 16, 2…",
+       "t": "Tensor"
+      },
+      "CharLM": {
+       "r": "CharLM",
+       "t": "class"
+      },
+      "model": {
+       "r": "CharLM( (emb): Embedding(21, 16) (lstm): LSTM(16, 64, batch…",
+       "t": "CharLM"
+      },
+      "logits": {
+       "r": "tensor([[[-0.0088, 0.0561, 0.0374, ..., 0.0881, 0.0468, 0.0…",
+       "t": "Tensor"
+      },
+      "_": {
+       "r": "(tensor([[[-4.0531e-02, 8.2261e-02, -2.6458e-02, 9.9473e-02…",
+       "t": "tuple",
+       "items": [
+        "tensor([[[-4.0531e-02, 8.2261e-02, -2.6458e-02, 9.9473e-02,…",
+        "tensor([[[-8.7879e-02, 2.3858e-01, -5.9777e-02, 1.7868e-01,…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "torch.Size([4, 32, 21])\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "chars": {
+       "r": "[' ', '.', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'l'…",
+       "t": "list",
+       "items": [
+        "' '",
+        "'.'",
+        "'a'",
+        "'b'",
+        "'c'",
+        "'d'",
+        "'e'",
+        "'f'",
+        "'g'",
+        "'h'",
+        "'i'",
+        "'l'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{' ': 0, '.': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'e': 6, 'f…",
+       "t": "dict",
+       "items": [
+        "' ': 0",
+        "'.': 1",
+        "'a': 2",
+        "'b': 3",
+        "'c': 4",
+        "'d': 5",
+        "'e': 6",
+        "'f': 7",
+        "'g': 8",
+        "'h': 9",
+        "'i': 10",
+        "'l': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "data": {
+       "r": "tensor([17, 9, 6, 0, 4, 2, 17, 0, 16, 2, 17, 0, 14, 13, 0, …",
+       "t": "Tensor"
+      },
+      "T": {
+       "r": "32",
+       "t": "int"
+      },
+      "x": {
+       "r": "tensor([[17, 9, 6, ..., 14, 8, 0], [ 9, 6, 0, ..., 8, 0, 16…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 9, 6, 0, ..., 8, 0, 16], [ 6, 0, 4, ..., 0, 16, 2…",
+       "t": "Tensor"
+      },
+      "CharLM": {
+       "r": "CharLM",
+       "t": "class"
+      },
+      "model": {
+       "r": "CharLM( (emb): Embedding(21, 16) (lstm): LSTM(16, 64, batch…",
+       "t": "CharLM"
+      },
+      "logits": {
+       "r": "tensor([[[-0.0088, 0.0561, 0.0374, ..., 0.0881, 0.0468, 0.0…",
+       "t": "Tensor"
+      },
+      "_": {
+       "r": "(tensor([[[-4.0531e-02, 8.2261e-02, -2.6458e-02, 9.9473e-02…",
+       "t": "tuple",
+       "items": [
+        "tensor([[[-4.0531e-02, 8.2261e-02, -2.6458e-02, 9.9473e-02,…",
+        "tensor([[[-8.7879e-02, 2.3858e-01, -5.9777e-02, 1.7868e-01,…"
+       ]
+      },
+      "loss": {
+       "r": "tensor(3.0455, grad_fn=<NllLossBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "torch.Size([4, 32, 21])\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "TEXT": {
+       "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+       "t": "str"
+      },
+      "chars": {
+       "r": "[' ', '.', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'l'…",
+       "t": "list",
+       "items": [
+        "' '",
+        "'.'",
+        "'a'",
+        "'b'",
+        "'c'",
+        "'d'",
+        "'e'",
+        "'f'",
+        "'g'",
+        "'h'",
+        "'i'",
+        "'l'",
+        "…"
+       ],
+       "ref": 1
+      },
+      "index": {
+       "r": "{' ': 0, '.': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'e': 6, 'f…",
+       "t": "dict",
+       "items": [
+        "' ': 0",
+        "'.': 1",
+        "'a': 2",
+        "'b': 3",
+        "'c': 4",
+        "'d': 5",
+        "'e': 6",
+        "'f': 7",
+        "'g': 8",
+        "'h': 9",
+        "'i': 10",
+        "'l': 11",
+        "…"
+       ],
+       "ref": 2
+      },
+      "data": {
+       "r": "tensor([17, 9, 6, 0, 4, 2, 17, 0, 16, 2, 17, 0, 14, 13, 0, …",
+       "t": "Tensor"
+      },
+      "T": {
+       "r": "32",
+       "t": "int"
+      },
+      "x": {
+       "r": "tensor([[17, 9, 6, ..., 14, 8, 0], [ 9, 6, 0, ..., 8, 0, 16…",
+       "t": "Tensor"
+      },
+      "y": {
+       "r": "tensor([[ 9, 6, 0, ..., 8, 0, 16], [ 6, 0, 4, ..., 0, 16, 2…",
+       "t": "Tensor"
+      },
+      "CharLM": {
+       "r": "CharLM",
+       "t": "class"
+      },
+      "model": {
+       "r": "CharLM( (emb): Embedding(21, 16) (lstm): LSTM(16, 64, batch…",
+       "t": "CharLM"
+      },
+      "logits": {
+       "r": "tensor([[[-0.0088, 0.0561, 0.0374, ..., 0.0881, 0.0468, 0.0…",
+       "t": "Tensor"
+      },
+      "_": {
+       "r": "(tensor([[[-4.0531e-02, 8.2261e-02, -2.6458e-02, 9.9473e-02…",
+       "t": "tuple",
+       "items": [
+        "tensor([[[-4.0531e-02, 8.2261e-02, -2.6458e-02, 9.9473e-02,…",
+        "tensor([[[-8.7879e-02, 2.3858e-01, -5.9777e-02, 1.7868e-01,…"
+       ]
+      },
+      "loss": {
+       "r": "tensor(3.0455, grad_fn=<NllLossBackward0>)",
+       "t": "Tensor"
+      }
+     }
+    }
+   ],
+   "out": "torch.Size([4, 32, 21])\nTrue\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "TEXT": {
+     "r": "'the cat sat on the mat. the dog sat on the log. the cat sa…",
+     "t": "str"
+    },
+    "chars": {
+     "r": "[' ', '.', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'l'…",
+     "t": "list",
+     "items": [
+      "' '",
+      "'.'",
+      "'a'",
+      "'b'",
+      "'c'",
+      "'d'",
+      "'e'",
+      "'f'",
+      "'g'",
+      "'h'",
+      "'i'",
+      "'l'",
+      "…"
+     ],
+     "ref": 1
+    },
+    "index": {
+     "r": "{' ': 0, '.': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'e': 6, 'f…",
+     "t": "dict",
+     "items": [
+      "' ': 0",
+      "'.': 1",
+      "'a': 2",
+      "'b': 3",
+      "'c': 4",
+      "'d': 5",
+      "'e': 6",
+      "'f': 7",
+      "'g': 8",
+      "'h': 9",
+      "'i': 10",
+      "'l': 11",
+      "…"
+     ],
+     "ref": 2
+    },
+    "data": {
+     "r": "tensor([17, 9, 6, 0, 4, 2, 17, 0, 16, 2, 17, 0, 14, 13, 0, …",
+     "t": "Tensor"
+    },
+    "T": {
+     "r": "32",
+     "t": "int"
+    },
+    "x": {
+     "r": "tensor([[17, 9, 6, ..., 14, 8, 0], [ 9, 6, 0, ..., 8, 0, 16…",
+     "t": "Tensor"
+    },
+    "y": {
+     "r": "tensor([[ 9, 6, 0, ..., 8, 0, 16], [ 6, 0, 4, ..., 0, 16, 2…",
+     "t": "Tensor"
+    }
+   }
+  }
+ ]
+}

@@ -143,6 +143,10 @@ torch.Size([3, 6])
 [21, 5, 18, 21, 7, 0]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: dolgu -->
+
 - `batch_first=True` şekli `(B, T)` yapar. Yazılmazsa varsayılan `(T, B)`:
   zaman önde. Bu fark bir sonraki bölümde LSTM'de de karşımıza çıkacak.
 - Üçüncü cümle 5 kelime; sonuna bir tane `0` eklendi.

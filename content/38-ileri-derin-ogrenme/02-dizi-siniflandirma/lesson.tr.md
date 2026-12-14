@@ -65,6 +65,10 @@ torch.Size([4, 2])
 1778
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: siniflandirici -->
+
 - `h[-1]` son katmanın son gizli durumu `(B, 16)`: dizinin tek vektörlük
   özeti. Doğrusal katman ondan iki sınıfın **logit**'ini (softmax'tan önceki
   ham puanını) çıkarır.

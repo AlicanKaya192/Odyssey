@@ -57,6 +57,10 @@ True
 512 4160
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: lora-katman -->
+
 - `base.requires_grad_(False)`: the base layer's weight and bias freeze; even
   if handed to an optimiser they do not change, and no derivative is
   computed.

@@ -162,6 +162,10 @@ mid True
 expected 6 values, got 2
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tahmin -->
+
 - The model is built **outside** the function, once; it is not reloaded on
   every request.
 - The input's length is checked first; a wrong input is turned away with a

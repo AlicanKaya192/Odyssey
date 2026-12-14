@@ -67,6 +67,10 @@ torch.Size([4, 2])
 1778
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: siniflandirici -->
+
 - `h[-1]` is the last hidden state of the last layer, `(B, 16)`: a
   one-vector summary of the sequence. The linear layer turns it into the
   **logits** of the two classes (the raw scores before softmax).
