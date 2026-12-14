@@ -93,8 +93,10 @@ def _code_lines(code: list[str]) -> str:
 def render(name: str, data: dict, language: str, texts: dict) -> str:
     """Bir şemanın kutusu (HTML)."""
     veri = json.dumps(_payload(data, language, texts), ensure_ascii=False)
-    # `</script>` metnin içinde geçerse betik erken kapanmasın.
-    veri = veri.replace("</", "<\\/")
+    # Veri `<script>` içinde duruyor: `</script>` ya da `<!--` metinde geçerse
+    # tarayıcı betiği erken kapatır ya da sayfanın kalanını yutar. `<` kaçış
+    # koduyla yazılınca ikisi de olamaz; JSON yine aynı metni okur.
+    veri = veri.replace("<", "\\u003c")
     t = texts
     return (
         f'<div class="canli" tabindex="0" data-name="{html.escape(name)}" '
@@ -173,6 +175,8 @@ PLAYER_SCRIPT = """
     var sayac = box.querySelector('.sayac');
     var oynatBtn = box.querySelector('.oynat');
     var index = -1, timer = null, answered = {};
+    // Otomatik oynatmada adım başına süre: iki satırlık açıklama okunabilsin.
+    var STEP_MS = 2600;
 
     // Adımdan sonra görünen çerçeveler: en dıştaki program, içteki
     // çağrılar sırayla. Her çerçevede aynı listeyi gösteren adlar birlikte.
@@ -321,7 +325,8 @@ PLAYER_SCRIPT = """
         drawLine(a.type === 'line' ? 0 : steps[index].line);
         drawVars(index - 1, index - 1);
         drawOut(index - 1);
-        neEl.innerHTML = a.type === 'value' ? notes[index].what.split(':')[0] + '…' : '';
+        // Adımın cümlesi cevabı söylüyor ("`y` 5 olur"); soru açıkken yazılmıyor.
+        neEl.innerHTML = '';
         nedenEl.innerHTML = '';
         showAsk(index);
         return;
@@ -340,17 +345,20 @@ PLAYER_SCRIPT = """
       oynatBtn.title = T.play;
     }
     function play() {
+      // Soru açıkken oynatma başlamaz; önce cevap ya da "Göster".
+      if (pending(index)) return;
       if (index >= steps.length - 1) go(-1);
       oynatBtn.textContent = '❚❚';
       oynatBtn.title = T.pause;
       timer = setInterval(function () {
         if (pending(index) || index >= steps.length - 1) { stop(); return; }
         go(index + 1);
-      }, 1400);
+      }, STEP_MS);
       if (!pending(index)) go(index + 1);
     }
 
-    box.querySelector('.bas').addEventListener('click', function () { stop(); go(-1); });
+    // Baştan izleyen kişiye sorular yeniden soruluyor.
+    box.querySelector('.bas').addEventListener('click', function () { stop(); answered = {}; go(-1); });
     box.querySelector('.geri').addEventListener('click', function () { stop(); go(index - 1); });
     box.querySelector('.ileri').addEventListener('click', function () {
       stop(); if (!pending(index)) go(index + 1);
@@ -358,9 +366,11 @@ PLAYER_SCRIPT = """
     oynatBtn.addEventListener('click', function () { timer ? stop() : play(); });
     box.addEventListener('keydown', function (e) {
       if (e.target.closest('.soru')) return;
+      // Odak bir düğmedeyse boşluk o düğmeye basar; ikinci kez işlenmesin.
+      if (e.key === ' ' && e.target.tagName === 'BUTTON') return;
       if (e.key === 'ArrowRight') { e.preventDefault(); stop(); if (!pending(index)) go(index + 1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); stop(); go(index - 1); }
-      else if (e.key === 'Home') { e.preventDefault(); stop(); go(-1); }
+      else if (e.key === 'Home') { e.preventDefault(); stop(); answered = {}; go(-1); }
       else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
     });
     box._canli = {go: go, choose: function (c) {

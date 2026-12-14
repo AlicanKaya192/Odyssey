@@ -675,8 +675,8 @@ a.spot {{
 a.spot:hover {{ background: {p['accent_soft']}; }}
 /* Canlı şema: kodu satır satır oynatan kutu (`core/live_diagram.py`,
  * prototip `.canli`). Solda kod, sağda değişkenler ve ekran; altta o
- * adımın açıklaması. Kutunun yüksekliği adımdan adıma oynamasın diye
- * alanların en küçük boyu sabit (okundu sayımı sayfanın sonuna bakıyor). */
+ * adımın açıklaması. Alanların en küçük boyu sabit; kutu adımdan adıma
+ * pek oynamıyor, yalnızca tahmin sorusu açılınca uzuyor. */
 .canli {{
     border: 1px solid {p['border']}; border-radius: 14px; background: {p['surface']};
     margin: 8px 0 24px; overflow: hidden; outline: none;
