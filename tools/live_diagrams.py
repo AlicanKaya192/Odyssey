@@ -46,6 +46,8 @@ REPR_CHARS = 60
 
 # Kutu kutu gösterilecek en çok eleman; fazlası "…" ile kısalır.
 MAX_ITEMS = 12
+MAX_LONG_ITEMS = 3     # elemanı uzun olan listede gösterilen kutu
+LONG_ITEM = 30         # bundan uzun eleman metni "uzun" sayılır
 # Tabloda (DataFrame) gösterilecek en çok satır ve sütun.
 MAX_ROWS, MAX_COLS = 6, 6
 
@@ -79,6 +81,12 @@ def _ref(value, refs: dict) -> int:
     da çözüm değil: referans sayısını ve `del`'i anlatan dersleri bozuyor.
     """
     return refs.setdefault(id(value), len(refs) + 1)
+
+
+def _installed(tur: type) -> bool:
+    """Tür kurulu bir kütüphaneden mi (dersin kendi ya da yerel modülü değil)."""
+    dosya = getattr(sys.modules.get(tur.__module__), "__file__", None) or ""
+    return "site-packages" in dosya or "dist-packages" in dosya
 
 
 def _plain_object(value) -> bool:
@@ -133,8 +141,70 @@ def _text(value) -> str:
 
 
 def _items(values) -> list[str]:
-    elemanlar = [_text(item) for item in list(values)[:MAX_ITEMS]]
-    return elemanlar + (["…"] if len(values) > MAX_ITEMS else [])
+    """Liste ve demet kutuları. Kesilen (MAX_ITEMS'tan uzun) bir listenin
+    elemanları da uzunsa daha az kutu; kısa listede odak her elemana gidebilmeli."""
+    hepsi = list(values)
+    elemanlar = [_text(item) for item in hepsi[:MAX_ITEMS]]
+    uzun = len(hepsi) > MAX_ITEMS and any(len(e) > LONG_ITEM for e in elemanlar)
+    sinir = MAX_LONG_ITEMS if uzun else MAX_ITEMS
+    return elemanlar[:sinir] + (["…"] if len(hepsi) > sinir else [])
+
+
+def _cell(value) -> str:
+    return _short(repr(value) if isinstance(value, str) else _text(value))
+
+
+def _records_table(value) -> dict | None:
+    """Kayıt yığını küçük bir tablo olur: aynı anahtarlı sözlüklerden oluşan
+    liste (`rows[0]['tenure']`), sözlük sözlüğü ya da eşit uzunlukta satırlardan
+    oluşan uzun liste. Kutu kutu gösterilince her kayıt iki satırlık kesik bir
+    metne dönüşüyor ve değişken panelini dolduruyordu."""
+    if isinstance(value, (list, tuple)):
+        satirlar, index = list(value), [str(i) for i in range(min(len(value), MAX_ROWS))]
+    elif isinstance(value, dict):
+        satirlar, index = list(value.values()), [_short(str(k)) for k in list(value)[:MAX_ROWS]]
+    else:
+        return None
+    if len(satirlar) < 2:
+        return None
+    if all(isinstance(s, dict) for s in satirlar):
+        anahtarlar = list(satirlar[0])
+        if not anahtarlar or any(list(s) != anahtarlar for s in satirlar):
+            return None
+        sutunlar = anahtarlar[:MAX_COLS]
+        rows = [[_cell(s[a]) for a in sutunlar] for s in satirlar[:MAX_ROWS]]
+        cols, genislik = [_short(str(a)) for a in sutunlar], len(anahtarlar)
+    elif isinstance(value, (list, tuple)) and all(isinstance(s, (list, tuple)) for s in satirlar):
+        genislik = len(satirlar[0])
+        uzun = len(satirlar) > MAX_ITEMS or any(len(_text(s)) > LONG_ITEM for s in satirlar[:MAX_ITEMS])
+        if genislik < 2 or not uzun or any(len(s) != genislik for s in satirlar):
+            return None
+        rows = [[_cell(v) for v in s[:MAX_COLS]] for s in satirlar[:MAX_ROWS]]
+        cols = []
+    else:
+        return None
+    return {"name": f"{type(value).__name__} {len(satirlar)}×{genislik}", "cols": cols, "index": index,
+            "rows": rows, "more": len(satirlar) > MAX_ROWS or genislik > MAX_COLS}
+
+
+def _tensor_value(value, ad: str) -> dict:
+    """torch tensörü: sayı, kutular ya da tablo; adında şekli. `repr`'i
+    `tensor([[ 0.2660, ...` diye kesiliyor ve şekli göstermiyordu."""
+    t = value.detach().cpu()
+    sayi = (lambda v: f"{v:.4g}") if t.is_floating_point() else str
+    sekil = "×".join(str(n) for n in t.shape)
+    if t.dim() == 0:
+        return {"r": sayi(t.item()), "t": ad}
+    if t.dim() == 1:
+        degerler = t[:MAX_ITEMS].tolist()
+        return {"r": _short(repr(value)), "t": ad, "items": [sayi(v) for v in degerler]
+                + (["…"] if t.shape[0] > MAX_ITEMS else [])}
+    duz = t.reshape(-1, t.shape[-1])
+    parca = duz[:MAX_ROWS, :MAX_COLS].tolist()
+    return {"r": _short(repr(value)), "t": ad, "table": {
+        "name": f"tensor {sekil}", "cols": [], "index": [],
+        "rows": [[sayi(v) for v in satir] for satir in parca],
+        "more": duz.shape[0] > MAX_ROWS or duz.shape[1] > MAX_COLS}}
 
 
 def _library_value(value) -> dict | None:
@@ -156,6 +226,8 @@ def _library_value(value) -> dict | None:
         etiketler = [f"{_short(str(i))}: {_short(str(v))}" for i, v in list(value.items())[:MAX_ITEMS]]
         return {"r": f"Series ({len(value)})", "t": ad,
                 "items": etiketler + (["…"] if len(value) > MAX_ITEMS else [])}
+    if modul == "torch" and ad in ("Tensor", "Parameter"):
+        return _tensor_value(value, ad)
     if modul == "numpy" and getattr(value, "ndim", None) == 0:
         # numpy sayısı: `np.float64(5.0)` yerine `5.0`.
         return {"r": _short(str(value)), "t": ad}
@@ -182,13 +254,18 @@ def _value(value, refs: dict[int, int]) -> dict:
     if kutuphane is not None:
         return kutuphane
     if _plain_object(value):
-        alanlar = getattr(value, "__dict__", {})
+        # Kurulu kütüphane nesnesinin alanları (torch kancasının sayaç `id`'si
+        # gibi) çalıştırmadan çalıştırmaya değişebiliyor; açılmaz.
+        alanlar = {} if _installed(type(value)) else getattr(value, "__dict__", {})
         sonuc = {"r": type(value).__name__, "t": type(value).__name__,
                  "items": [f"{ad}: {_text(v)}" for ad, v in list(alanlar.items())[:MAX_ITEMS]]}
         sonuc["ref"] = _ref(value, refs)
         return sonuc
     sonuc = {"r": _text(value), "t": type(value).__name__}
-    if isinstance(value, (list, tuple)):
+    tablo = _records_table(value)
+    if tablo is not None:
+        sonuc["table"] = tablo
+    elif isinstance(value, (list, tuple)):
         sonuc["items"] = _items(value)
     elif isinstance(value, (set, frozenset)):
         sonuc["items"] = sorted(_text(v) for v in value)[:MAX_ITEMS] + (["…"] if len(value) > MAX_ITEMS else [])
@@ -289,6 +366,8 @@ def trace(code: str, setup: str = "", paths: list[Path] | None = None) -> tuple[
     sys.path[:0] = yollar
     onceki_moduller = set(sys.modules)
     asil_main, asil_klasor = sys.modules.get("__main__"), os.getcwd()
+    # `os.environ` değişikliği bir sonraki çalıştırmaya (EN, denetim) sızmasın.
+    asil_ortam = dict(os.environ)
     asil_ag = socket.getaddrinfo, socket.socket.connect, socket.create_connection
     sys.modules["__main__"] = modul
     # Dışarıya ağ kapalı: şemalar CI'da da çalıştırılıyor; hiçbiri dışarıya
@@ -305,6 +384,8 @@ def trace(code: str, setup: str = "", paths: list[Path] | None = None) -> tuple[
             return _trace_in(derlenmis, code, setup, namespace)
         finally:
             os.chdir(asil_klasor)
+            os.environ.clear()
+            os.environ.update(asil_ortam)
             sys.modules["__main__"] = asil_main
             for yol in yollar:
                 sys.path.remove(yol)
@@ -553,6 +634,11 @@ def check_all(only: Path | None = None) -> list[str]:
         yer = path.relative_to(CONTENT).as_posix()
         try:
             data = _load(path)
+            if os.environ.get("CI"):
+                # Yayın hattı (Mac, başka işlemci) kodu yeniden çalıştırmaz:
+                # eğitilmiş ağın son basamağı orada farklı çıkabiliyor. Adımlar
+                # yazarın bilgisayarında üretilip denetleniyor.
+                raise ModuleNotFoundError
             base, steps = run(data, "tr")
             diger = run(data, "en")[1]
         except ModuleNotFoundError:

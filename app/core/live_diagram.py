@@ -224,7 +224,7 @@ PLAYER_SCRIPT = """
           return '<tr>' + (tb.index.length ? '<th>' + esc(tb.index[j]) + '</th>' : '') +
                  r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>';
         }).join('');
-        return '<span class="tablo-ad">' + esc(v.r) + '</span><table class="tablo">' + head + body + '</table>' +
+        return '<span class="tablo-ad">' + esc(tb.name || v.r) + '</span><table class="tablo">' + head + body + '</table>' +
                (tb.more ? '<span class="tur">…</span>' : '');
       }
       if (v.items) {
@@ -261,7 +261,7 @@ PLAYER_SCRIPT = """
           var prev = shownStep >= 0 ? valueOf(shownStep - 1, row.names[0]) : null;
           var changed = !prev || prev.r !== row.v.r;
           var cls = 'satir' + (changed && shownStep >= 0 ? ' degisti' : '');
-          var old = prev && changed && !row.v.items && row.v.t !== 'function'
+          var old = prev && changed && !row.v.items && !row.v.table && row.v.t !== 'function'
             ? '<span class="eski">' + esc(prev.r) + '</span><span class="ok">→</span>' : '';
           var f2 = focus && row.names.indexOf(focus.var) >= 0 ? focus : null;
           var same = row.names.length > 1
