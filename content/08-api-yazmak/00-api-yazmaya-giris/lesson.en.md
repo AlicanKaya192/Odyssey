@@ -76,6 +76,10 @@ def home():
     return {"message": "Hello, API"}
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ilk-uygulama -->
+
 Line by line:
 
 - `from fastapi import FastAPI`: import the framework.

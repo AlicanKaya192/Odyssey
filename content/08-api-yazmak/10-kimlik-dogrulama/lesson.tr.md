@@ -82,6 +82,10 @@ def check_password(username: str, password: str) -> bool:
     return hmac.compare_digest(user["hash"], hash_password(password, SALT))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: parola-ozeti -->
+
 - `pbkdf2_hmac(..., 100_000)`: özeti **kasıtlı olarak yavaş** hesaplıyor
   (100 000 tur). Doğru şifreyi bilen için fark edilmez; milyonlarca şifre
   deneyen saldırgan için çok yavaş. Sonuç 64 karakterlik bir metin.

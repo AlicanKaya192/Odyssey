@@ -82,6 +82,10 @@ def check_password(username: str, password: str) -> bool:
     return hmac.compare_digest(user["hash"], hash_password(password, SALT))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: parola-ozeti -->
+
 - `pbkdf2_hmac(..., 100_000)`: computes the hash **slowly on purpose**
   (100,000 rounds). Unnoticeable for someone who knows the password; very
   slow for an attacker trying millions. The result is a 64-character string.

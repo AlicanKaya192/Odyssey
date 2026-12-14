@@ -75,6 +75,10 @@ def home():
     return {"message": "Hello, API"}
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ilk-uygulama -->
+
 Satır satır:
 
 - `from fastapi import FastAPI`: çatıyı içe aktar.

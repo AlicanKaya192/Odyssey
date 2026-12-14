@@ -1,0 +1,325 @@
+{
+ "code": [
+  "import hashlib",
+  "import hmac",
+  "",
+  "",
+  "def hash_password(password: str, salt: bytes) -> str:",
+  "    return hashlib.pbkdf2_hmac(\"sha256\", password.encode(), salt, 100_000).hex()",
+  "",
+  "",
+  "SALT = b\"fixed-salt-for-demo\"",
+  "users = {\"ada\": {\"hash\": hash_password(\"lovelace\", SALT)}}",
+  "",
+  "",
+  "def check_password(username: str, password: str) -> bool:",
+  "    user = users.get(username)",
+  "    if user is None:",
+  "        return False",
+  "    return hmac.compare_digest(user[\"hash\"], hash_password(password, SALT))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`hashlib` modülü içe aktarılır.",
+    "en": "The `hashlib` module is imported."
+   },
+   "why": {
+    "tr": "Özet (hash) hesaplamak için kullanılacak. Özet, bir metinden hesaplanan ve geri çevrilemeyen kısa bir damgadır.",
+    "en": "It will be used to compute the hash. A hash is a short stamp computed from a text that cannot be turned back."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`hmac` modülü içe aktarılır.",
+    "en": "The `hmac` module is imported."
+   },
+   "why": {
+    "tr": "İki özeti güvenli karşılaştırmak için. Kullanımı `check_password` işlevinde, daha aşağıda.",
+    "en": "It is for comparing two hashes safely. It is used in `check_password`, further down."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`hash_password` işlevi tanımlanır.",
+    "en": "The function `hash_password` is defined."
+   },
+   "why": {
+    "tr": "İçi şimdi çalışmaz; 10. satırda çağrılınca çalışacak.",
+    "en": "Its body does not run now; it will run when it is called on line 10."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`SALT` tuzu `b'fixed-salt-for-demo'` olur.",
+    "en": "`SALT` becomes `b'fixed-salt-for-demo'`."
+   },
+   "why": {
+    "tr": "Tuz, şifreye karıştırılan ek bayt dizisidir (`b` harfi bunun metin değil bayt olduğunu gösterir). Aynı şifreli iki kullanıcının özeti farklı çıksın diye kullanılır. Burada kısalık için tek tuz var; gerçekte her kullanıcıya ayrı, rastgele bir tuz verilir.",
+    "en": "The salt is extra bytes mixed into the password (the `b` shows it is bytes, not text). It makes two users with the same password get different hashes. Here one salt keeps things short; in reality every user gets their own random salt."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`hash_password(\"lovelace\", SALT)` çağrılır: `password` `'lovelace'`, `salt` tuz olur.",
+    "en": "`hash_password(\"lovelace\", SALT)` is called: `password` becomes `'lovelace'` and `salt` becomes the salt."
+   },
+   "why": {
+    "tr": "`users` kurulmadan önce Python bu çağrının sonucunu bekler. `users`'a şifrenin kendisi değil, özeti yazılacak.",
+    "en": "Before `users` is built, Python waits for the result of this call. What goes into `users` is the hash, not the password itself."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Şifre ve tuz 100 000 tur karıştırılarak özet hesaplanır.",
+    "en": "The password and the salt are mixed for 100,000 rounds and the hash is computed."
+   },
+   "why": {
+    "tr": "Yavaşlık bilerek seçildi: milyonlarca şifre deneyen bir saldırgan için her deneme bu kadar sürer. `.hex()` sonucu 64 karakterlik metne çevirir.",
+    "en": "The slowness is on purpose: for an attacker trying millions of passwords, every try takes this long. `.hex()` turns the result into a 64-character text."
+   },
+   "ask": {
+    "type": "line",
+    "choices": [
+     5,
+     6,
+     13
+    ],
+    "q": {
+     "tr": "`hash_password` çağrıldı. Python şimdi hangi satırı çalıştırır?",
+     "en": "`hash_password` was called. Which line does Python run now?"
+    },
+    "explain": {
+     "tr": "Çağrı, işlevin içine, 6. satıra götürür. 5. satır yalnızca işlevi tanımlamıştı, tekrar çalışmaz. 13. satıra çağrı bitince, sonra gelinir.",
+     "en": "The call takes Python inside the function, to line 6. Line 5 only defined the function and does not run again. Line 13 comes later, after the call is done."
+    }
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "İşlev 64 karakterlik özeti geri verir; `86ba1df1` ile başlar.",
+    "en": "The function gives back the 64-character hash; it starts with `86ba1df1`."
+   },
+   "why": {
+    "tr": "`users`'a bu özet yazılır. Şifre `'lovelace'` işlevin içinde kalır ve sözlüğe hiç girmez; veritabanı sızsa bile şifre görünmez.",
+    "en": "This hash is what goes into `users`. The password `'lovelace'` stays inside the function and never enters the dictionary; even if the database leaks, the password is not visible."
+   },
+   "kind": "return",
+   "ask": {
+    "type": "value",
+    "var": "users",
+    "choices": [
+     "{'ada': {'hash': 'lovelace'}}",
+     "{'ada': {'hash': '86ba1df1cfe15a4cdee828a317b1bed0ee9728132…",
+     "{'ada': 'lovelace'}"
+    ],
+    "q": {
+     "tr": "Bu adımdan sonra `users` nasıl görünür? (Uzun özet `…` ile kısaltılır.)",
+     "en": "What does `users` look like after this step? (The long hash is shortened with `…`.)"
+    },
+    "explain": {
+     "tr": "`users`'a şifre değil özeti girer. Özet uzun olduğu için şemada `…` ile kısalmış görünür.",
+     "en": "The hash goes into `users`, not the password. The hash is long, so the diagram shows it shortened with `…`."
+    }
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`check_password` işlevi tanımlanır; çağrılmaz.",
+    "en": "The function `check_password` is defined; it is not called."
+   },
+   "why": {
+    "tr": "Bu işlev giriş sırasında çalışacak: gelen şifrenin özetini alıp `users`'taki özetle karşılaştıracak. Bu örnekte kimse onu çağırmıyor.",
+    "en": "This function will run at login: it takes the hash of the incoming password and compares it with the one in `users`. Nobody calls it in this example."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "SALT": {
+       "r": "b'fixed-salt-for-demo'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "SALT": {
+       "r": "b'fixed-salt-for-demo'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "hash_password",
+     "vars": {
+      "password": {
+       "r": "'lovelace'",
+       "t": "str"
+      },
+      "salt": {
+       "r": "b'fixed-salt-for-demo'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "SALT": {
+       "r": "b'fixed-salt-for-demo'",
+       "t": "bytes"
+      }
+     }
+    },
+    {
+     "func": "hash_password",
+     "vars": {
+      "password": {
+       "r": "'lovelace'",
+       "t": "str"
+      },
+      "salt": {
+       "r": "b'fixed-salt-for-demo'",
+       "t": "bytes"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "'86ba1df1cfe15a4cdee828a317b1bed0ee97281323a706028d3febd6ae…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "SALT": {
+       "r": "b'fixed-salt-for-demo'",
+       "t": "bytes"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '86ba1df1cfe15a4cdee828a317b1bed0ee9728132…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '86ba1df1cfe15a4cdee828a317b1bed0ee97281323a706028…"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "hash_password": {
+       "r": "hash_password",
+       "t": "function"
+      },
+      "SALT": {
+       "r": "b'fixed-salt-for-demo'",
+       "t": "bytes"
+      },
+      "users": {
+       "r": "{'ada': {'hash': '86ba1df1cfe15a4cdee828a317b1bed0ee9728132…",
+       "t": "dict",
+       "items": [
+        "'ada': {'hash': '86ba1df1cfe15a4cdee828a317b1bed0ee97281323a706028…"
+       ],
+       "ref": 1
+      },
+      "check_password": {
+       "r": "check_password",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  }
+ ]
+}
