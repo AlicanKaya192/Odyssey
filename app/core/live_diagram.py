@@ -218,12 +218,14 @@ PLAYER_SCRIPT = """
         var tb = v.table, head = '';
         if (tb.cols.length) {
           head = '<tr>' + (tb.index.length ? '<th></th>' : '') +
-                 tb.cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr>';
+                 tb.cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') +
+                 (tb.wide ? '<th>…</th>' : '') + '</tr>';
         }
         var body = tb.rows.map(function (r, j) {
           var on = focus && (focus.index === j || (focus.index === undefined && j >= focus.from && j < focus.to));
           return '<tr' + (on ? ' class="odak"' : '') + '>' + (tb.index.length ? '<th>' + esc(tb.index[j]) + '</th>' : '') +
-                 r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>';
+                 r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') +
+                 (tb.wide ? '<td class="fazla">…</td>' : '') + '</tr>';
         }).join('');
         return '<span class="tablo-ad">' + esc(tb.name || v.r) + '</span><table class="tablo">' + head + body + '</table>' +
                (tb.more ? '<span class="tur">…</span>' : '');

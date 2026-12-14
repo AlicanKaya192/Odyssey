@@ -50,6 +50,7 @@ MAX_LONG_ITEMS = 3     # elemanı uzun olan listede gösterilen kutu
 LONG_ITEM = 30         # bundan uzun eleman metni "uzun" sayılır
 # Tabloda (DataFrame) gösterilecek en çok satır ve sütun.
 MAX_ROWS, MAX_COLS = 6, 6
+MAX_TEXT_COLS = 5      # metinli tablo (kayıt, DataFrame) panele sığsın
 
 
 _ADDRESS = re.compile(r" (?:at|@) 0x[0-9a-fA-F]+")
@@ -176,7 +177,7 @@ def _records_table(value) -> dict | None:
         anahtarlar = list(satirlar[0])
         if not anahtarlar or any(list(s) != anahtarlar for s in satirlar):
             return None
-        sutunlar = anahtarlar[:MAX_COLS]
+        sutunlar = anahtarlar[:MAX_TEXT_COLS]
         rows = [[_cell(s[a]) for a in sutunlar] for s in satirlar[:sinir]]
         cols, genislik = [_short(str(a)) for a in sutunlar], len(anahtarlar)
     elif isinstance(value, (list, tuple)) and all(isinstance(s, (list, tuple)) for s in satirlar):
@@ -189,7 +190,8 @@ def _records_table(value) -> dict | None:
     else:
         return None
     return {"name": f"{type(value).__name__} {len(satirlar)}×{genislik}", "cols": cols, "index": index,
-            "rows": rows, "more": len(satirlar) > sinir or genislik > MAX_COLS}
+            "rows": rows, "more": len(satirlar) > sinir,
+            "wide": genislik > (MAX_TEXT_COLS if cols else MAX_COLS)}
 
 
 def _tensor_value(value, ad: str) -> dict:
@@ -209,7 +211,7 @@ def _tensor_value(value, ad: str) -> dict:
     return {"r": _short(repr(value)), "t": ad, "table": {
         "name": f"tensor {sekil}", "cols": [], "index": [],
         "rows": [[sayi(v) for v in satir] for satir in parca],
-        "more": duz.shape[0] > MAX_ROWS or duz.shape[1] > MAX_COLS}}
+        "more": duz.shape[0] > MAX_ROWS, "wide": duz.shape[1] > MAX_COLS}}
 
 
 def _library_value(value) -> dict | None:
@@ -221,12 +223,12 @@ def _library_value(value) -> dict | None:
     modul, ad = type(value).__module__.split(".")[0], type(value).__name__
     if modul == "pandas" and ad == "DataFrame":
         satir, sutun = value.shape
-        parca = value.iloc[:MAX_ROWS, :MAX_COLS]
+        parca = value.iloc[:MAX_ROWS, :MAX_TEXT_COLS]
         return {"r": f"DataFrame {satir}×{sutun}", "t": ad, "table": {
             "cols": [_short(str(c)) for c in parca.columns],
             "index": [_short(str(i)) for i in parca.index],
             "rows": [[_short(repr(v) if isinstance(v, str) else str(v)) for v in row] for row in parca.itertuples(index=False)],
-            "more": satir > MAX_ROWS or sutun > MAX_COLS}}
+            "more": satir > MAX_ROWS, "wide": sutun > MAX_TEXT_COLS}}
     if modul == "pandas" and ad == "Series":
         etiketler = [f"{_short(str(i))}: {_short(str(v))}" for i, v in list(value.items())[:MAX_ITEMS]]
         return {"r": f"Series ({len(value)})", "t": ad,
@@ -245,7 +247,7 @@ def _library_value(value) -> dict | None:
             return {"r": f"array {value.shape[0]}×{value.shape[1]}", "t": ad, "table": {
                 "cols": [], "index": [],
                 "rows": [[_short(str(v)) for v in row] for row in parca],
-                "more": value.shape[0] > MAX_ROWS or value.shape[1] > MAX_COLS}}
+                "more": value.shape[0] > MAX_ROWS, "wide": value.shape[1] > MAX_COLS}}
     return None
 
 
