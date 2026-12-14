@@ -59,6 +59,10 @@ mse = sum(e ** 2 for e in errors) / len(errors)   # 241.5
 rmse = mse ** 0.5                                 # 15.54
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kare-hata -->
+
 Kare almak da işareti yok ediyor, ama bir yan etkisi var: **büyük hatalar
 orantısız ağırlık kazanıyor.** 30'luk bir hata, 10'luk bir hatanın dokuz
 katı ceza alıyor.

@@ -59,6 +59,10 @@ mse = sum(e ** 2 for e in errors) / len(errors)   # 241.5
 rmse = mse ** 0.5                                 # 15.54
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kare-hata -->
+
 Squaring also removes the sign, but it has a side effect: **large errors
 gain disproportionate weight.** An error of 30 is punished nine times as
 hard as an error of 10.
