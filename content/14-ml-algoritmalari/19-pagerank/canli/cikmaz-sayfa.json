@@ -1,0 +1,1216 @@
+{
+ "code": {
+  "tr": [
+   "links2 = dict(links, F=[])",
+   "M2 = transition(links2)",
+   "r2, _ = pagerank(M2)",
+   "print(show(r2), round(r2.sum(), 3))",
+   "M2[:, idx[\"F\"]] = 1 / n                  # çıkmazdan her sayfaya eşit",
+   "r3, _ = pagerank(M2)",
+   "print(show(r3), round(r3.sum(), 3))"
+  ],
+  "en": [
+   "links2 = dict(links, F=[])",
+   "M2 = transition(links2)",
+   "r2, _ = pagerank(M2)",
+   "print(show(r2), round(r2.sum(), 3))",
+   "M2[:, idx[\"F\"]] = 1 / n                  # from the dead end to every page",
+   "r3, _ = pagerank(M2)",
+   "print(show(r3), round(r3.sum(), 3))"
+  ]
+ },
+ "setup": [
+  "import numpy as np",
+  "pages = [\"A\", \"B\", \"C\", \"D\", \"E\", \"F\"]",
+  "links = {\"A\": [\"B\", \"C\"], \"B\": [\"C\"], \"C\": [\"A\"],",
+  "         \"D\": [\"C\", \"E\"], \"E\": [\"C\", \"F\"], \"F\": [\"C\"]}",
+  "n = len(pages)",
+  "idx = {p: i for i, p in enumerate(pages)}",
+  "def transition(links):",
+  "    M = np.zeros((n, n))",
+  "    for p, outs in links.items():",
+  "        for q in outs:",
+  "            M[idx[q], idx[p]] = 1 / len(outs)",
+  "    return M",
+  "def pagerank(M, d=0.85, tol=1e-10):",
+  "    r = np.full(n, 1 / n)",
+  "    for it in range(1, 1000):",
+  "        new = d * M @ r + (1 - d) / n",
+  "        if np.abs(new - r).sum() < tol:",
+  "            return new, it",
+  "        r = new",
+  "    return r, it",
+  "def show(r):",
+  "    return \" \".join(f\"{p}={v:.3f}\" for p, v in zip(pages, r))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`links2` `links`'in kopyası olur, yalnızca `F`'nin gidebileceği sayfaların listesi boş: `F` artık hiçbir yere bağlanmıyor.",
+    "en": "`links2` becomes a copy of `links` where only `F`'s list of pages it can go to is empty: `F` now links nowhere."
+   },
+   "why": {
+    "tr": "Hiçbir yere bağlanmayan sayfaya çıkmaz sayfa (dangling node) denir. Gezgin oraya girerse bir daha çıkamaz.",
+    "en": "A page that links nowhere is called a dangling node. A surfer who enters it cannot leave again."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`transition(links2)` geçiş matrisi `M2`'yi kurar: 6×6, her sütun bir sayfadan diğerlerine geçiş olasılıkları.",
+    "en": "`transition(links2)` builds the transition matrix `M2`: 6×6, where each column holds the chances of moving from one page to the others."
+   },
+   "why": {
+    "tr": "`F`'nin sütunu boş kaldı, yani toplamı 1 değil 0. Normal bir sütunun toplamı 1 olmalı; burada olasılık yok oluyor.",
+    "en": "`F`'s column stayed empty, so it adds up to 0, not 1. A normal column should add up to 1; here probability disappears."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`pagerank(M2)` çalışır: `r2` altı sayfanın puanlarını tutar, yinelemenin kaç tur sürdüğü `_` içinde (45).",
+    "en": "`pagerank(M2)` runs: `r2` holds the scores of the six pages, and how many rounds the iteration took is in `_` (45)."
+   },
+   "why": {
+    "tr": "`r2, _ =` biçimi fonksiyonun döndürdüğü iki değerden ikincisini kullanmayacağımızı belirtir. Puanlar kurala göre her turda bir önceki turdan hesaplanıyor.",
+    "en": "The form `r2, _ =` says we will not use the second of the two values the function returns. By the rule, each round's scores are computed from the previous round."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Ekrana puanlar ve toplamları yazılır: `A=0.260 B=0.135 C=0.276 D=0.025 E=0.036 F=0.040 0.773`.",
+    "en": "The screen shows the scores and their sum: `A=0.260 B=0.135 C=0.276 D=0.025 E=0.036 F=0.040 0.773`."
+   },
+   "why": {
+    "tr": "Puanların toplamı 0,773: olması gereken 1.in yaklaşık dörtte biri yok. Her turda `F`'ye giren olasılık kaybolduğu için toplam sürekli eriyor.",
+    "en": "The scores add up to 0.773: about a quarter of the 1 they should total is missing. Probability that flows into `F` vanishes every round, so the total keeps melting away."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "A=0.260 B=0.135 C=0.276 D=0.025 E=0.036 F=0.040 0.773",
+     "A=0.260 B=0.135 C=0.276 D=0.025 E=0.036 F=0.040 1.0",
+     "A=0.260 B=0.135 C=0.276 D=0.025 E=0.036 F=0.040 0.85"
+    ],
+    "q": {
+     "tr": "`F` çıkmaz sayfa oldu. Puanların toplamı (satırın son sayısı) ne çıkar?",
+     "en": "`F` became a dangling page. What is the sum of the scores (the last number on the line)?"
+    },
+    "explain": {
+     "tr": "Çıkmaz sayfaya giren olasılık oradan dışarı çıkamaz ve kaybolur; puanlar toplamda 1'e ulaşamaz, 0,773'te kalır. 1,0 ancak olasılığın hiç kaybolmadığı durumda olur, 0,85 ise sönümleme katsayısı (`d`), toplam değil.",
+     "en": "Probability that enters a dangling page cannot flow out and is lost; the scores cannot add up to 1 and stop at 0.773. 1.0 would only happen if no probability were lost, and 0.85 is the damping factor (`d`), not a sum."
+    }
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`M2`'nin `F` sütunu 1/6'larla dolar: çıkmazdan her sayfaya eşit olasılıkla geçilir.",
+    "en": "`M2`'s `F` column is filled with 1/6: from the dead end every page is reached with equal probability."
+   },
+   "why": {
+    "tr": "`M2[:, idx[\"F\"]]` matrisin `F`'ye ait bütün satırlarını seçer. Gezgin çıkmaza düşünce rastgele bir sayfaya ışınlanır; bu sütun artık 6 × 1/6 = 1 eder.",
+    "en": "`M2[:, idx[\"F\"]]` selects the whole `F` column of the matrix. A surfer who lands in the dead end teleports to a random page; this column now adds up to 6 × 1/6 = 1."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`pagerank(M2)` yeniden çalışır ve `r3` olur.",
+    "en": "`pagerank(M2)` runs again and becomes `r3`."
+   },
+   "why": {
+    "tr": "Matris aynı, yalnızca `F`'nin sütunu düzeltildi.",
+    "en": "The same matrix, only `F`'s column has been fixed."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Ekrana `A=0.336 B=0.175 C=0.358 D=0.032 E=0.046 F=0.052 1.0` yazılır: puanların toplamı 1,0.",
+    "en": "The screen shows `A=0.336 B=0.175 C=0.358 D=0.032 E=0.046 F=0.052 1.0`: the scores add up to 1.0."
+   },
+   "why": {
+    "tr": "Olasılık artık kaybolmuyor, toplam yine 1. Her sayfanın puanı da büyüdü, çünkü kaybolan pay geri dağıtıldı.",
+    "en": "Probability no longer disappears and the total is 1 again. Every page's score also grew, because the lost share has been redistributed."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "pages": {
+       "r": "['A', 'B', 'C', 'D', 'E', 'F']",
+       "t": "list",
+       "items": [
+        "'A'",
+        "'B'",
+        "'C'",
+        "'D'",
+        "'E'",
+        "'F'"
+       ],
+       "ref": 1
+      },
+      "links": {
+       "r": "{'A': ['B', 'C'], 'B': ['C'], 'C': ['A'], 'D': ['C', 'E'], …",
+       "t": "dict",
+       "items": [
+        "'A': ['B', 'C']",
+        "'B': ['C']",
+        "'C': ['A']",
+        "'D': ['C', 'E']",
+        "'E': ['C', 'F']",
+        "'F': ['C']"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "6",
+       "t": "int"
+      },
+      "idx": {
+       "r": "{'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4, 'F': 5}",
+       "t": "dict",
+       "items": [
+        "'A': 0",
+        "'B': 1",
+        "'C': 2",
+        "'D': 3",
+        "'E': 4",
+        "'F': 5"
+       ],
+       "ref": 3
+      },
+      "transition": {
+       "r": "transition",
+       "t": "function"
+      },
+      "pagerank": {
+       "r": "pagerank",
+       "t": "function"
+      },
+      "show": {
+       "r": "show",
+       "t": "function"
+      },
+      "links2": {
+       "r": "{'A': ['B', 'C'], 'B': ['C'], 'C': ['A'], 'D': ['C', 'E'], …",
+       "t": "dict",
+       "items": [
+        "'A': ['B', 'C']",
+        "'B': ['C']",
+        "'C': ['A']",
+        "'D': ['C', 'E']",
+        "'E': ['C', 'F']",
+        "'F': []"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "pages": {
+       "r": "['A', 'B', 'C', 'D', 'E', 'F']",
+       "t": "list",
+       "items": [
+        "'A'",
+        "'B'",
+        "'C'",
+        "'D'",
+        "'E'",
+        "'F'"
+       ],
+       "ref": 1
+      },
+      "links": {
+       "r": "{'A': ['B', 'C'], 'B': ['C'], 'C': ['A'], 'D': ['C', 'E'], …",
+       "t": "dict",
+       "items": [
+        "'A': ['B', 'C']",
+        "'B': ['C']",
+        "'C': ['A']",
+        "'D': ['C', 'E']",
+        "'E': ['C', 'F']",
+        "'F': ['C']"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "6",
+       "t": "int"
+      },
+      "idx": {
+       "r": "{'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4, 'F': 5}",
+       "t": "dict",
+       "items": [
+        "'A': 0",
+        "'B': 1",
+        "'C': 2",
+        "'D': 3",
+        "'E': 4",
+        "'F': 5"
+       ],
+       "ref": 3
+      },
+      "transition": {
+       "r": "transition",
+       "t": "function"
+      },
+      "pagerank": {
+       "r": "pagerank",
+       "t": "function"
+      },
+      "show": {
+       "r": "show",
+       "t": "function"
+      },
+      "links2": {
+       "r": "{'A': ['B', 'C'], 'B': ['C'], 'C': ['A'], 'D': ['C', 'E'], …",
+       "t": "dict",
+       "items": [
+        "'A': ['B', 'C']",
+        "'B': ['C']",
+        "'C': ['A']",
+        "'D': ['C', 'E']",
+        "'E': ['C', 'F']",
+        "'F': []"
+       ],
+       "ref": 4
+      },
+      "M2": {
+       "r": "array 6×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.5",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.5",
+          "1.0",
+          "0.0",
+          "0.5",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5",
+          "0.0"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "pages": {
+       "r": "['A', 'B', 'C', 'D', 'E', 'F']",
+       "t": "list",
+       "items": [
+        "'A'",
+        "'B'",
+        "'C'",
+        "'D'",
+        "'E'",
+        "'F'"
+       ],
+       "ref": 1
+      },
+      "links": {
+       "r": "{'A': ['B', 'C'], 'B': ['C'], 'C': ['A'], 'D': ['C', 'E'], …",
+       "t": "dict",
+       "items": [
+        "'A': ['B', 'C']",
+        "'B': ['C']",
+        "'C': ['A']",
+        "'D': ['C', 'E']",
+        "'E': ['C', 'F']",
+        "'F': ['C']"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "6",
+       "t": "int"
+      },
+      "idx": {
+       "r": "{'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4, 'F': 5}",
+       "t": "dict",
+       "items": [
+        "'A': 0",
+        "'B': 1",
+        "'C': 2",
+        "'D': 3",
+        "'E': 4",
+        "'F': 5"
+       ],
+       "ref": 3
+      },
+      "transition": {
+       "r": "transition",
+       "t": "function"
+      },
+      "pagerank": {
+       "r": "pagerank",
+       "t": "function"
+      },
+      "show": {
+       "r": "show",
+       "t": "function"
+      },
+      "links2": {
+       "r": "{'A': ['B', 'C'], 'B': ['C'], 'C': ['A'], 'D': ['C', 'E'], …",
+       "t": "dict",
+       "items": [
+        "'A': ['B', 'C']",
+        "'B': ['C']",
+        "'C': ['A']",
+        "'D': ['C', 'E']",
+        "'E': ['C', 'F']",
+        "'F': []"
+       ],
+       "ref": 4
+      },
+      "M2": {
+       "r": "array 6×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.5",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.5",
+          "1.0",
+          "0.0",
+          "0.5",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5",
+          "0.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "r2": {
+       "r": "array([0.25992321, 0.13546737, 0.27638025, 0.025 , 0.035625…",
+       "t": "ndarray",
+       "items": [
+        "0.2599232146396334",
+        "0.1354673662162156",
+        "0.27638025247748454",
+        "0.025000000000000005",
+        "0.035625000000000004",
+        "0.040140625000000006"
+       ]
+      },
+      "_": {
+       "r": "45",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "pages": {
+       "r": "['A', 'B', 'C', 'D', 'E', 'F']",
+       "t": "list",
+       "items": [
+        "'A'",
+        "'B'",
+        "'C'",
+        "'D'",
+        "'E'",
+        "'F'"
+       ],
+       "ref": 1
+      },
+      "links": {
+       "r": "{'A': ['B', 'C'], 'B': ['C'], 'C': ['A'], 'D': ['C', 'E'], …",
+       "t": "dict",
+       "items": [
+        "'A': ['B', 'C']",
+        "'B': ['C']",
+        "'C': ['A']",
+        "'D': ['C', 'E']",
+        "'E': ['C', 'F']",
+        "'F': ['C']"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "6",
+       "t": "int"
+      },
+      "idx": {
+       "r": "{'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4, 'F': 5}",
+       "t": "dict",
+       "items": [
+        "'A': 0",
+        "'B': 1",
+        "'C': 2",
+        "'D': 3",
+        "'E': 4",
+        "'F': 5"
+       ],
+       "ref": 3
+      },
+      "transition": {
+       "r": "transition",
+       "t": "function"
+      },
+      "pagerank": {
+       "r": "pagerank",
+       "t": "function"
+      },
+      "show": {
+       "r": "show",
+       "t": "function"
+      },
+      "links2": {
+       "r": "{'A': ['B', 'C'], 'B': ['C'], 'C': ['A'], 'D': ['C', 'E'], …",
+       "t": "dict",
+       "items": [
+        "'A': ['B', 'C']",
+        "'B': ['C']",
+        "'C': ['A']",
+        "'D': ['C', 'E']",
+        "'E': ['C', 'F']",
+        "'F': []"
+       ],
+       "ref": 4
+      },
+      "M2": {
+       "r": "array 6×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.5",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.5",
+          "1.0",
+          "0.0",
+          "0.5",
+          "0.5",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5",
+          "0.0"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "r2": {
+       "r": "array([0.25992321, 0.13546737, 0.27638025, 0.025 , 0.035625…",
+       "t": "ndarray",
+       "items": [
+        "0.2599232146396334",
+        "0.1354673662162156",
+        "0.27638025247748454",
+        "0.025000000000000005",
+        "0.035625000000000004",
+        "0.040140625000000006"
+       ]
+      },
+      "_": {
+       "r": "45",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "A=0.260 B=0.135 C=0.276 D=0.025 E=0.036 F=0.040 0.773\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "pages": {
+       "r": "['A', 'B', 'C', 'D', 'E', 'F']",
+       "t": "list",
+       "items": [
+        "'A'",
+        "'B'",
+        "'C'",
+        "'D'",
+        "'E'",
+        "'F'"
+       ],
+       "ref": 1
+      },
+      "links": {
+       "r": "{'A': ['B', 'C'], 'B': ['C'], 'C': ['A'], 'D': ['C', 'E'], …",
+       "t": "dict",
+       "items": [
+        "'A': ['B', 'C']",
+        "'B': ['C']",
+        "'C': ['A']",
+        "'D': ['C', 'E']",
+        "'E': ['C', 'F']",
+        "'F': ['C']"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "6",
+       "t": "int"
+      },
+      "idx": {
+       "r": "{'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4, 'F': 5}",
+       "t": "dict",
+       "items": [
+        "'A': 0",
+        "'B': 1",
+        "'C': 2",
+        "'D': 3",
+        "'E': 4",
+        "'F': 5"
+       ],
+       "ref": 3
+      },
+      "transition": {
+       "r": "transition",
+       "t": "function"
+      },
+      "pagerank": {
+       "r": "pagerank",
+       "t": "function"
+      },
+      "show": {
+       "r": "show",
+       "t": "function"
+      },
+      "links2": {
+       "r": "{'A': ['B', 'C'], 'B': ['C'], 'C': ['A'], 'D': ['C', 'E'], …",
+       "t": "dict",
+       "items": [
+        "'A': ['B', 'C']",
+        "'B': ['C']",
+        "'C': ['A']",
+        "'D': ['C', 'E']",
+        "'E': ['C', 'F']",
+        "'F': []"
+       ],
+       "ref": 4
+      },
+      "M2": {
+       "r": "array 6×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.16666666666666666"
+         ],
+         [
+          "0.5",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.16666666666666666"
+         ],
+         [
+          "0.5",
+          "1.0",
+          "0.0",
+          "0.5",
+          "0.5",
+          "0.16666666666666666"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.16666666666666666"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5",
+          "0.0",
+          "0.16666666666666666"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5",
+          "0.16666666666666666"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "r2": {
+       "r": "array([0.25992321, 0.13546737, 0.27638025, 0.025 , 0.035625…",
+       "t": "ndarray",
+       "items": [
+        "0.2599232146396334",
+        "0.1354673662162156",
+        "0.27638025247748454",
+        "0.025000000000000005",
+        "0.035625000000000004",
+        "0.040140625000000006"
+       ]
+      },
+      "_": {
+       "r": "45",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "A=0.260 B=0.135 C=0.276 D=0.025 E=0.036 F=0.040 0.773\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "pages": {
+       "r": "['A', 'B', 'C', 'D', 'E', 'F']",
+       "t": "list",
+       "items": [
+        "'A'",
+        "'B'",
+        "'C'",
+        "'D'",
+        "'E'",
+        "'F'"
+       ],
+       "ref": 1
+      },
+      "links": {
+       "r": "{'A': ['B', 'C'], 'B': ['C'], 'C': ['A'], 'D': ['C', 'E'], …",
+       "t": "dict",
+       "items": [
+        "'A': ['B', 'C']",
+        "'B': ['C']",
+        "'C': ['A']",
+        "'D': ['C', 'E']",
+        "'E': ['C', 'F']",
+        "'F': ['C']"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "6",
+       "t": "int"
+      },
+      "idx": {
+       "r": "{'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4, 'F': 5}",
+       "t": "dict",
+       "items": [
+        "'A': 0",
+        "'B': 1",
+        "'C': 2",
+        "'D': 3",
+        "'E': 4",
+        "'F': 5"
+       ],
+       "ref": 3
+      },
+      "transition": {
+       "r": "transition",
+       "t": "function"
+      },
+      "pagerank": {
+       "r": "pagerank",
+       "t": "function"
+      },
+      "show": {
+       "r": "show",
+       "t": "function"
+      },
+      "links2": {
+       "r": "{'A': ['B', 'C'], 'B': ['C'], 'C': ['A'], 'D': ['C', 'E'], …",
+       "t": "dict",
+       "items": [
+        "'A': ['B', 'C']",
+        "'B': ['C']",
+        "'C': ['A']",
+        "'D': ['C', 'E']",
+        "'E': ['C', 'F']",
+        "'F': []"
+       ],
+       "ref": 4
+      },
+      "M2": {
+       "r": "array 6×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.16666666666666666"
+         ],
+         [
+          "0.5",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.16666666666666666"
+         ],
+         [
+          "0.5",
+          "1.0",
+          "0.0",
+          "0.5",
+          "0.5",
+          "0.16666666666666666"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.16666666666666666"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5",
+          "0.0",
+          "0.16666666666666666"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5",
+          "0.16666666666666666"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "r2": {
+       "r": "array([0.25992321, 0.13546737, 0.27638025, 0.025 , 0.035625…",
+       "t": "ndarray",
+       "items": [
+        "0.2599232146396334",
+        "0.1354673662162156",
+        "0.27638025247748454",
+        "0.025000000000000005",
+        "0.035625000000000004",
+        "0.040140625000000006"
+       ]
+      },
+      "_": {
+       "r": "45",
+       "t": "int"
+      },
+      "r3": {
+       "r": "array([0.3364543 , 0.17535401, 0.35775691, 0.03236093, 0.04…",
+       "t": "ndarray",
+       "items": [
+        "0.33645430171212926",
+        "0.175354010485027",
+        "0.3577569051941482",
+        "0.03236093226452366",
+        "0.046114328476946215",
+        "0.0519595218672258"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "A=0.260 B=0.135 C=0.276 D=0.025 E=0.036 F=0.040 0.773\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "pages": {
+       "r": "['A', 'B', 'C', 'D', 'E', 'F']",
+       "t": "list",
+       "items": [
+        "'A'",
+        "'B'",
+        "'C'",
+        "'D'",
+        "'E'",
+        "'F'"
+       ],
+       "ref": 1
+      },
+      "links": {
+       "r": "{'A': ['B', 'C'], 'B': ['C'], 'C': ['A'], 'D': ['C', 'E'], …",
+       "t": "dict",
+       "items": [
+        "'A': ['B', 'C']",
+        "'B': ['C']",
+        "'C': ['A']",
+        "'D': ['C', 'E']",
+        "'E': ['C', 'F']",
+        "'F': ['C']"
+       ],
+       "ref": 2
+      },
+      "n": {
+       "r": "6",
+       "t": "int"
+      },
+      "idx": {
+       "r": "{'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4, 'F': 5}",
+       "t": "dict",
+       "items": [
+        "'A': 0",
+        "'B': 1",
+        "'C': 2",
+        "'D': 3",
+        "'E': 4",
+        "'F': 5"
+       ],
+       "ref": 3
+      },
+      "transition": {
+       "r": "transition",
+       "t": "function"
+      },
+      "pagerank": {
+       "r": "pagerank",
+       "t": "function"
+      },
+      "show": {
+       "r": "show",
+       "t": "function"
+      },
+      "links2": {
+       "r": "{'A': ['B', 'C'], 'B': ['C'], 'C': ['A'], 'D': ['C', 'E'], …",
+       "t": "dict",
+       "items": [
+        "'A': ['B', 'C']",
+        "'B': ['C']",
+        "'C': ['A']",
+        "'D': ['C', 'E']",
+        "'E': ['C', 'F']",
+        "'F': []"
+       ],
+       "ref": 4
+      },
+      "M2": {
+       "r": "array 6×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.16666666666666666"
+         ],
+         [
+          "0.5",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.16666666666666666"
+         ],
+         [
+          "0.5",
+          "1.0",
+          "0.0",
+          "0.5",
+          "0.5",
+          "0.16666666666666666"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.16666666666666666"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5",
+          "0.0",
+          "0.16666666666666666"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.5",
+          "0.16666666666666666"
+         ]
+        ],
+        "more": false
+       }
+      },
+      "r2": {
+       "r": "array([0.25992321, 0.13546737, 0.27638025, 0.025 , 0.035625…",
+       "t": "ndarray",
+       "items": [
+        "0.2599232146396334",
+        "0.1354673662162156",
+        "0.27638025247748454",
+        "0.025000000000000005",
+        "0.035625000000000004",
+        "0.040140625000000006"
+       ]
+      },
+      "_": {
+       "r": "45",
+       "t": "int"
+      },
+      "r3": {
+       "r": "array([0.3364543 , 0.17535401, 0.35775691, 0.03236093, 0.04…",
+       "t": "ndarray",
+       "items": [
+        "0.33645430171212926",
+        "0.175354010485027",
+        "0.3577569051941482",
+        "0.03236093226452366",
+        "0.046114328476946215",
+        "0.0519595218672258"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "A=0.260 B=0.135 C=0.276 D=0.025 E=0.036 F=0.040 0.773\nA=0.336 B=0.175 C=0.358 D=0.032 E=0.046 F=0.052 1.0\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "pages": {
+     "r": "['A', 'B', 'C', 'D', 'E', 'F']",
+     "t": "list",
+     "items": [
+      "'A'",
+      "'B'",
+      "'C'",
+      "'D'",
+      "'E'",
+      "'F'"
+     ],
+     "ref": 1
+    },
+    "links": {
+     "r": "{'A': ['B', 'C'], 'B': ['C'], 'C': ['A'], 'D': ['C', 'E'], …",
+     "t": "dict",
+     "items": [
+      "'A': ['B', 'C']",
+      "'B': ['C']",
+      "'C': ['A']",
+      "'D': ['C', 'E']",
+      "'E': ['C', 'F']",
+      "'F': ['C']"
+     ],
+     "ref": 2
+    },
+    "n": {
+     "r": "6",
+     "t": "int"
+    },
+    "idx": {
+     "r": "{'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4, 'F': 5}",
+     "t": "dict",
+     "items": [
+      "'A': 0",
+      "'B': 1",
+      "'C': 2",
+      "'D': 3",
+      "'E': 4",
+      "'F': 5"
+     ],
+     "ref": 3
+    },
+    "transition": {
+     "r": "transition",
+     "t": "function"
+    },
+    "pagerank": {
+     "r": "pagerank",
+     "t": "function"
+    },
+    "show": {
+     "r": "show",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

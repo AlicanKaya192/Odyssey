@@ -1,0 +1,2450 @@
+{
+ "code": {
+  "tr": [
+   "def confusion(y, pred):",
+   "    tp = int(((pred == 1) & (y == 1)).sum())",
+   "    fp = int(((pred == 1) & (y == 0)).sum())",
+   "    fn = int(((pred == 0) & (y == 1)).sum())",
+   "    tn = int(((pred == 0) & (y == 0)).sum())",
+   "    return tp, fp, fn, tn",
+   "",
+   "",
+   "pred = (score >= 1.5).astype(int)",
+   "tp, fp, fn, tn = confusion(y, pred)",
+   "print(tp, fp, fn, tn)",
+   "# \"pozitif\" dediklerimin kaçı doğru",
+   "precision = tp / (tp + fp)",
+   "# gerçek pozitiflerin kaçını buldum",
+   "recall = tp / (tp + fn)",
+   "f1 = 2 * precision * recall / (precision + recall)",
+   "print(round((tp + tn) / n, 3), round(precision, 3), round(recall, 3), round(f1, 3))",
+   "from sklearn.metrics import confusion_matrix, f1_score, precision_score, recall_score",
+   "",
+   "print(confusion_matrix(y, pred).ravel().tolist())",
+   "print(round(precision_score(y, pred), 3), round(recall_score(y, pred), 3),",
+   "      round(f1_score(y, pred), 3))"
+  ],
+  "en": [
+   "def confusion(y, pred):",
+   "    tp = int(((pred == 1) & (y == 1)).sum())",
+   "    fp = int(((pred == 1) & (y == 0)).sum())",
+   "    fn = int(((pred == 0) & (y == 1)).sum())",
+   "    tn = int(((pred == 0) & (y == 0)).sum())",
+   "    return tp, fp, fn, tn",
+   "",
+   "",
+   "pred = (score >= 1.5).astype(int)",
+   "tp, fp, fn, tn = confusion(y, pred)",
+   "print(tp, fp, fn, tn)",
+   "# how many of my \"positive\"s are right",
+   "precision = tp / (tp + fp)",
+   "# how many real positives I found",
+   "recall = tp / (tp + fn)",
+   "f1 = 2 * precision * recall / (precision + recall)",
+   "print(round((tp + tn) / n, 3), round(precision, 3), round(recall, 3), round(f1, 3))",
+   "from sklearn.metrics import confusion_matrix, f1_score, precision_score, recall_score",
+   "",
+   "print(confusion_matrix(y, pred).ravel().tolist())",
+   "print(round(precision_score(y, pred), 3), round(recall_score(y, pred), 3),",
+   "      round(f1_score(y, pred), 3))"
+  ]
+ },
+ "setup": [
+  "import numpy as np",
+  "rng = np.random.default_rng(6)",
+  "n = 1000",
+  "y = (rng.random(n) < 0.05).astype(int)",
+  "score = rng.normal(0, 1, n) + 1.8 * y",
+  "del rng"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`confusion` fonksiyonu tanımlanır: tahminleri gerçek sınıflarla karşılaştırıp dört sayı sayacak.",
+    "en": "The function `confusion` is defined: it will compare the predictions with the real classes and count four numbers."
+   },
+   "why": {
+    "tr": "Bu dört sayı karışıklık matrisini (confusion matrix) oluşturur: modelin hangi tahminlerinin doğru, hangilerinin yanlış olduğunu dört kutuya ayırır.",
+    "en": "These four numbers make up the confusion matrix: it sorts the model's predictions into four boxes by which are right and which are wrong."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`pred` 0 ve 1'lerden oluşan bir dizi olur: puanı 1,5 ve üstü olan örneğe 1 (pozitif), diğerine 0 denir.",
+    "en": "`pred` becomes an array of 0s and 1s: an example with a score of 1.5 or more gets 1 (positive), the others get 0."
+   },
+   "why": {
+    "tr": "1,5 burada seçtiğimiz eşik. Hazırlıktaki `y` gerçek sınıfı, `score` modelin puanını tutuyor; 1000 örneğin yalnızca 40'ı gerçekten pozitif.",
+    "en": "1.5 is the threshold we chose here. In the preparation `y` holds the real class and `score` the model's score; only 40 of the 1000 examples are really positive."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`confusion(y, pred)` çağrılır: fonksiyonun içine girilir.",
+    "en": "`confusion(y, pred)` is called: we go inside the function."
+   },
+   "why": {
+    "tr": "Fonksiyon gerçek sınıfı (`y`) ve tahmini (`pred`) yan yana koyup durumları sayacak.",
+    "en": "The function will put the real class (`y`) and the prediction (`pred`) side by side and count the cases."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`tp` 24 olur: hem tahmin 1 hem gerçek 1 olan 24 örnek var.",
+    "en": "`tp` becomes 24: there are 24 examples where both the prediction and the real class are 1."
+   },
+   "why": {
+    "tr": "TP (true positive, doğru pozitif): \"pozitif\" dedik ve haklıydık.",
+    "en": "TP (true positive): we said \"positive\" and we were right."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`fp` 86 olur: tahmin 1 ama gerçek 0 olan 86 örnek var.",
+    "en": "`fp` becomes 86: there are 86 examples where the prediction is 1 but the real class is 0."
+   },
+   "why": {
+    "tr": "FP (false positive, yanlış pozitif): yanlış alarm. \"Pozitif\" dedik ama aslında negatifti.",
+    "en": "FP (false positive): a false alarm. We said \"positive\" but it was really negative."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`fn` 16 olur: tahmin 0 ama gerçek 1 olan 16 örnek var.",
+    "en": "`fn` becomes 16: there are 16 examples where the prediction is 0 but the real class is 1."
+   },
+   "why": {
+    "tr": "FN (false negative, yanlış negatif): kaçırdık. \"Negatif\" dedik ama aslında pozitifti.",
+    "en": "FN (false negative): a miss. We said \"negative\" but it was really positive."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`tn` 874 olur: hem tahmin 0 hem gerçek 0 olan 874 örnek var.",
+    "en": "`tn` becomes 874: there are 874 examples where both the prediction and the real class are 0."
+   },
+   "why": {
+    "tr": "TN (true negative, doğru negatif): \"negatif\" dedik ve haklıydık.",
+    "en": "TN (true negative): we said \"negative\" and we were right."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`return` satırı dört sayıyı bir demet (`tuple`) olarak geri vermeye hazırlanır.",
+    "en": "The `return` line gets ready to give the four numbers back as a tuple."
+   },
+   "why": {
+    "tr": "Demet, birden fazla değeri tek pakette taşır.",
+    "en": "A tuple carries several values in one package."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "`(24, 86, 16, 874)` geri verilir; çağıran satırdaki `tp, fp, fn, tn` bu sırayla dolar.",
+    "en": "`(24, 86, 16, 874)` is given back; `tp, fp, fn, tn` on the calling line fill up in that order."
+   },
+   "why": {
+    "tr": "Değerler sırayla yerleşir, bu yüzden fonksiyonun döndürdüğü sıra ile soldaki adların sırası aynı olmalı.",
+    "en": "The values land in order, so the order the function returns must match the order of the names on the left."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Ekrana `24 86 16 874` yazılır.",
+    "en": "The screen shows `24 86 16 874`."
+   },
+   "why": {
+    "tr": "Dört sayının toplamı 1000: her örnek tam olarak bir kutuya girdi.",
+    "en": "The four numbers add up to 1000: every example landed in exactly one box."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`precision` 0,218 olur: 24 / (24 + 86).",
+    "en": "`precision` becomes 0.218: 24 / (24 + 86)."
+   },
+   "why": {
+    "tr": "Kesinlik (precision): \"pozitif\" dediklerimizin kaçı gerçekten pozitif? 110 örneğe pozitif dedik, yalnızca 24'ü doğru.",
+    "en": "Precision: of the ones we called \"positive\", how many really are? We called 110 examples positive and only 24 were right."
+   },
+   "ask": {
+    "type": "value",
+    "var": "precision",
+    "choices": [
+     "0.21818181818181817",
+     "0.6",
+     "0.898"
+    ],
+    "q": {
+     "tr": "`tp` 24, `fp` 86. Bu satırdan sonra `precision` kaç olur?",
+     "en": "`tp` is 24 and `fp` is 86. What is `precision` after this line?"
+    },
+    "explain": {
+     "tr": "Kesinlik, pozitif dediklerimizin içinde doğru olanların oranı: 24 / (24 + 86). 0,6 başka bir oran, bulma oranı (recall); 0,898 ise doğruluk.",
+     "en": "Precision is the share of correct ones among those we called positive: 24 / (24 + 86). 0.6 is a different ratio, recall; 0.898 is the accuracy."
+    }
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`recall` 0,6 olur: 24 / (24 + 16).",
+    "en": "`recall` becomes 0.6: 24 / (24 + 16)."
+   },
+   "why": {
+    "tr": "Bulma oranı (recall): gerçek pozitiflerin kaçını yakaladık? 40 gerçek pozitiften 24'ünü bulduk, 16'sını kaçırdık.",
+    "en": "Recall: of the real positives, how many did we catch? Of the 40 real positives we found 24 and missed 16."
+   },
+   "ask": {
+    "type": "value",
+    "var": "recall",
+    "choices": [
+     "0.6",
+     "0.21818181818181817",
+     "0.4"
+    ],
+    "q": {
+     "tr": "Gerçekte 40 pozitif var; 24'ünü bulduk. `recall` kaç olur?",
+     "en": "There are 40 real positives; we found 24. What is `recall`?"
+    },
+    "explain": {
+     "tr": "Recall, gerçek pozitifler içinde bulunanların oranı: 24 / 40 = 0,6. 0,218 kesinliktir (paydada yanlış alarmlar var). 0,4 ise kaçırdıklarımızın oranı, yani 1 - recall.",
+     "en": "Recall is the share found among the real positives: 24 / 40 = 0.6. 0.218 is precision (the false alarms are in the denominator). 0.4 is the share we missed, which is 1 - recall."
+    }
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`f1` 0,32 olur.",
+    "en": "`f1` becomes 0.32."
+   },
+   "why": {
+    "tr": "F1, kesinlik ile bulma oranının dengeli (harmonik) ortalaması. İkisi birden yüksek değilse F1 de yüksek olmaz; biri çok düşükse onu aşağı çeker.",
+    "en": "F1 is the balanced (harmonic) mean of precision and recall. It is only high when both are high; if one is very low it pulls F1 down."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "Ekrana `0.898 0.218 0.6 0.32` yazılır: doğruluk, kesinlik, bulma oranı ve F1.",
+    "en": "The screen shows `0.898 0.218 0.6 0.32`: accuracy, precision, recall and F1."
+   },
+   "why": {
+    "tr": "Doğruluk yüzde 90'a yakın görünüyor ama kesinlik 0,22. Örneklerin yüzde 95'i negatif olduğu için \"hep negatif\" demek bile yüksek doğruluk verirdi. Bu yüzden dengesiz veride tek başına doğruluğa güvenilmez.",
+    "en": "The accuracy looks close to 90 percent but the precision is 0.22. Since 95 percent of the examples are negative, even always saying \"negative\" would give a high accuracy. That is why accuracy alone cannot be trusted on imbalanced data."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "scikit-learn'ün `confusion_matrix`, `f1_score`, `precision_score` ve `recall_score` fonksiyonları içe aktarılır.",
+    "en": "scikit-learn's `confusion_matrix`, `f1_score`, `precision_score` and `recall_score` are imported."
+   },
+   "why": {
+    "tr": "Aynı hesapları hazır fonksiyonlarla yapıp elle yazdığımızla karşılaştıracağız.",
+    "en": "We will do the same calculations with ready-made functions and compare them with what we wrote by hand."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "Ekrana `[874, 86, 16, 24]` yazılır.",
+    "en": "The screen shows `[874, 86, 16, 24]`."
+   },
+   "why": {
+    "tr": "Sayılar bizimkiyle aynı, yalnızca sıra farklı: scikit-learn önce TN, sonra FP, FN ve en sonda TP verir. Sıra farkı yüzünden sayıları karıştırmamaya dikkat.",
+    "en": "The numbers are the same as ours, only the order differs: scikit-learn gives TN first, then FP, FN and TP last. Be careful not to mix the numbers up because of the order."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "`print` satırı başlar: `precision_score` ve `recall_score` hesaplanır.",
+    "en": "The `print` line starts: `precision_score` and `recall_score` are worked out."
+   },
+   "why": {
+    "tr": "İfade iki satıra yayılmış; Python önce yazdırılacak değerleri hesaplar.",
+    "en": "The statement spans two lines; Python first works out the values to print."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "Aynı `print`'in ikinci satırında `f1_score(y, pred)` hesaplanır.",
+    "en": "On the second line of the same `print`, `f1_score(y, pred)` is worked out."
+   },
+   "why": {
+    "tr": "Parantez kapanana kadar iki satır tek ifadedir.",
+    "en": "Until the parenthesis closes, the two lines are one statement."
+   }
+  },
+  {
+   "line": 21,
+   "what": {
+    "tr": "Ekrana `0.218 0.6 0.32` yazılır.",
+    "en": "The screen shows `0.218 0.6 0.32`."
+   },
+   "why": {
+    "tr": "Hazır fonksiyonlar elle hesapladığımızla aynı kesinliği, bulma oranını ve F1'i verdi; formülleri doğru yazdık.",
+    "en": "The ready-made functions gave the same precision, recall and F1 as our hand calculation, so our formulas are right."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "n": {
+       "r": "1000",
+       "t": "int"
+      },
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "score": {
+       "r": "array([-4.82107865e-01, 5.88333571e-02, 7.60706340e-01, -9.…",
+       "t": "ndarray",
+       "items": [
+        "-0.48210786477983647",
+        "0.058833357127758557",
+        "0.7607063396876782",
+        "-0.9017879224175321",
+        "-0.7199591698090705",
+        "-0.105309288317922",
+        "0.8340950421133624",
+        "-1.3156057940289019",
+        "1.4358388403287872",
+        "0.36109486792880063",
+        "-1.1238979813528969",
+        "0.03771536587620626",
+        "…"
+       ]
+      },
+      "confusion": {
+       "r": "confusion",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "n": {
+       "r": "1000",
+       "t": "int"
+      },
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "score": {
+       "r": "array([-4.82107865e-01, 5.88333571e-02, 7.60706340e-01, -9.…",
+       "t": "ndarray",
+       "items": [
+        "-0.48210786477983647",
+        "0.058833357127758557",
+        "0.7607063396876782",
+        "-0.9017879224175321",
+        "-0.7199591698090705",
+        "-0.105309288317922",
+        "0.8340950421133624",
+        "-1.3156057940289019",
+        "1.4358388403287872",
+        "0.36109486792880063",
+        "-1.1238979813528969",
+        "0.03771536587620626",
+        "…"
+       ]
+      },
+      "confusion": {
+       "r": "confusion",
+       "t": "function"
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "n": {
+       "r": "1000",
+       "t": "int"
+      },
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "score": {
+       "r": "array([-4.82107865e-01, 5.88333571e-02, 7.60706340e-01, -9.…",
+       "t": "ndarray",
+       "items": [
+        "-0.48210786477983647",
+        "0.058833357127758557",
+        "0.7607063396876782",
+        "-0.9017879224175321",
+        "-0.7199591698090705",
+        "-0.105309288317922",
+        "0.8340950421133624",
+        "-1.3156057940289019",
+        "1.4358388403287872",
+        "0.36109486792880063",
+        "-1.1238979813528969",
+        "0.03771536587620626",
+        "…"
+       ]
+      },
+      "confusion": {
+       "r": "confusion",
+       "t": "function"
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      }
+     }
+    },
+    {
+     "func": "confusion",
+     "vars": {
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "n": {
+       "r": "1000",
+       "t": "int"
+      },
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "score": {
+       "r": "array([-4.82107865e-01, 5.88333571e-02, 7.60706340e-01, -9.…",
+       "t": "ndarray",
+       "items": [
+        "-0.48210786477983647",
+        "0.058833357127758557",
+        "0.7607063396876782",
+        "-0.9017879224175321",
+        "-0.7199591698090705",
+        "-0.105309288317922",
+        "0.8340950421133624",
+        "-1.3156057940289019",
+        "1.4358388403287872",
+        "0.36109486792880063",
+        "-1.1238979813528969",
+        "0.03771536587620626",
+        "…"
+       ]
+      },
+      "confusion": {
+       "r": "confusion",
+       "t": "function"
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      }
+     }
+    },
+    {
+     "func": "confusion",
+     "vars": {
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "tp": {
+       "r": "24",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "n": {
+       "r": "1000",
+       "t": "int"
+      },
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "score": {
+       "r": "array([-4.82107865e-01, 5.88333571e-02, 7.60706340e-01, -9.…",
+       "t": "ndarray",
+       "items": [
+        "-0.48210786477983647",
+        "0.058833357127758557",
+        "0.7607063396876782",
+        "-0.9017879224175321",
+        "-0.7199591698090705",
+        "-0.105309288317922",
+        "0.8340950421133624",
+        "-1.3156057940289019",
+        "1.4358388403287872",
+        "0.36109486792880063",
+        "-1.1238979813528969",
+        "0.03771536587620626",
+        "…"
+       ]
+      },
+      "confusion": {
+       "r": "confusion",
+       "t": "function"
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      }
+     }
+    },
+    {
+     "func": "confusion",
+     "vars": {
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "tp": {
+       "r": "24",
+       "t": "int"
+      },
+      "fp": {
+       "r": "86",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "n": {
+       "r": "1000",
+       "t": "int"
+      },
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "score": {
+       "r": "array([-4.82107865e-01, 5.88333571e-02, 7.60706340e-01, -9.…",
+       "t": "ndarray",
+       "items": [
+        "-0.48210786477983647",
+        "0.058833357127758557",
+        "0.7607063396876782",
+        "-0.9017879224175321",
+        "-0.7199591698090705",
+        "-0.105309288317922",
+        "0.8340950421133624",
+        "-1.3156057940289019",
+        "1.4358388403287872",
+        "0.36109486792880063",
+        "-1.1238979813528969",
+        "0.03771536587620626",
+        "…"
+       ]
+      },
+      "confusion": {
+       "r": "confusion",
+       "t": "function"
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      }
+     }
+    },
+    {
+     "func": "confusion",
+     "vars": {
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "tp": {
+       "r": "24",
+       "t": "int"
+      },
+      "fp": {
+       "r": "86",
+       "t": "int"
+      },
+      "fn": {
+       "r": "16",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "n": {
+       "r": "1000",
+       "t": "int"
+      },
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "score": {
+       "r": "array([-4.82107865e-01, 5.88333571e-02, 7.60706340e-01, -9.…",
+       "t": "ndarray",
+       "items": [
+        "-0.48210786477983647",
+        "0.058833357127758557",
+        "0.7607063396876782",
+        "-0.9017879224175321",
+        "-0.7199591698090705",
+        "-0.105309288317922",
+        "0.8340950421133624",
+        "-1.3156057940289019",
+        "1.4358388403287872",
+        "0.36109486792880063",
+        "-1.1238979813528969",
+        "0.03771536587620626",
+        "…"
+       ]
+      },
+      "confusion": {
+       "r": "confusion",
+       "t": "function"
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      }
+     }
+    },
+    {
+     "func": "confusion",
+     "vars": {
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "tp": {
+       "r": "24",
+       "t": "int"
+      },
+      "fp": {
+       "r": "86",
+       "t": "int"
+      },
+      "fn": {
+       "r": "16",
+       "t": "int"
+      },
+      "tn": {
+       "r": "874",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "n": {
+       "r": "1000",
+       "t": "int"
+      },
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "score": {
+       "r": "array([-4.82107865e-01, 5.88333571e-02, 7.60706340e-01, -9.…",
+       "t": "ndarray",
+       "items": [
+        "-0.48210786477983647",
+        "0.058833357127758557",
+        "0.7607063396876782",
+        "-0.9017879224175321",
+        "-0.7199591698090705",
+        "-0.105309288317922",
+        "0.8340950421133624",
+        "-1.3156057940289019",
+        "1.4358388403287872",
+        "0.36109486792880063",
+        "-1.1238979813528969",
+        "0.03771536587620626",
+        "…"
+       ]
+      },
+      "confusion": {
+       "r": "confusion",
+       "t": "function"
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      }
+     }
+    },
+    {
+     "func": "confusion",
+     "vars": {
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "tp": {
+       "r": "24",
+       "t": "int"
+      },
+      "fp": {
+       "r": "86",
+       "t": "int"
+      },
+      "fn": {
+       "r": "16",
+       "t": "int"
+      },
+      "tn": {
+       "r": "874",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "(24, 86, 16, 874)",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "n": {
+       "r": "1000",
+       "t": "int"
+      },
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "score": {
+       "r": "array([-4.82107865e-01, 5.88333571e-02, 7.60706340e-01, -9.…",
+       "t": "ndarray",
+       "items": [
+        "-0.48210786477983647",
+        "0.058833357127758557",
+        "0.7607063396876782",
+        "-0.9017879224175321",
+        "-0.7199591698090705",
+        "-0.105309288317922",
+        "0.8340950421133624",
+        "-1.3156057940289019",
+        "1.4358388403287872",
+        "0.36109486792880063",
+        "-1.1238979813528969",
+        "0.03771536587620626",
+        "…"
+       ]
+      },
+      "confusion": {
+       "r": "confusion",
+       "t": "function"
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "tp": {
+       "r": "24",
+       "t": "int"
+      },
+      "fp": {
+       "r": "86",
+       "t": "int"
+      },
+      "fn": {
+       "r": "16",
+       "t": "int"
+      },
+      "tn": {
+       "r": "874",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "n": {
+       "r": "1000",
+       "t": "int"
+      },
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "score": {
+       "r": "array([-4.82107865e-01, 5.88333571e-02, 7.60706340e-01, -9.…",
+       "t": "ndarray",
+       "items": [
+        "-0.48210786477983647",
+        "0.058833357127758557",
+        "0.7607063396876782",
+        "-0.9017879224175321",
+        "-0.7199591698090705",
+        "-0.105309288317922",
+        "0.8340950421133624",
+        "-1.3156057940289019",
+        "1.4358388403287872",
+        "0.36109486792880063",
+        "-1.1238979813528969",
+        "0.03771536587620626",
+        "…"
+       ]
+      },
+      "confusion": {
+       "r": "confusion",
+       "t": "function"
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "tp": {
+       "r": "24",
+       "t": "int"
+      },
+      "fp": {
+       "r": "86",
+       "t": "int"
+      },
+      "fn": {
+       "r": "16",
+       "t": "int"
+      },
+      "tn": {
+       "r": "874",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "24 86 16 874\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "n": {
+       "r": "1000",
+       "t": "int"
+      },
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "score": {
+       "r": "array([-4.82107865e-01, 5.88333571e-02, 7.60706340e-01, -9.…",
+       "t": "ndarray",
+       "items": [
+        "-0.48210786477983647",
+        "0.058833357127758557",
+        "0.7607063396876782",
+        "-0.9017879224175321",
+        "-0.7199591698090705",
+        "-0.105309288317922",
+        "0.8340950421133624",
+        "-1.3156057940289019",
+        "1.4358388403287872",
+        "0.36109486792880063",
+        "-1.1238979813528969",
+        "0.03771536587620626",
+        "…"
+       ]
+      },
+      "confusion": {
+       "r": "confusion",
+       "t": "function"
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "tp": {
+       "r": "24",
+       "t": "int"
+      },
+      "fp": {
+       "r": "86",
+       "t": "int"
+      },
+      "fn": {
+       "r": "16",
+       "t": "int"
+      },
+      "tn": {
+       "r": "874",
+       "t": "int"
+      },
+      "precision": {
+       "r": "0.21818181818181817",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "24 86 16 874\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "n": {
+       "r": "1000",
+       "t": "int"
+      },
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "score": {
+       "r": "array([-4.82107865e-01, 5.88333571e-02, 7.60706340e-01, -9.…",
+       "t": "ndarray",
+       "items": [
+        "-0.48210786477983647",
+        "0.058833357127758557",
+        "0.7607063396876782",
+        "-0.9017879224175321",
+        "-0.7199591698090705",
+        "-0.105309288317922",
+        "0.8340950421133624",
+        "-1.3156057940289019",
+        "1.4358388403287872",
+        "0.36109486792880063",
+        "-1.1238979813528969",
+        "0.03771536587620626",
+        "…"
+       ]
+      },
+      "confusion": {
+       "r": "confusion",
+       "t": "function"
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "tp": {
+       "r": "24",
+       "t": "int"
+      },
+      "fp": {
+       "r": "86",
+       "t": "int"
+      },
+      "fn": {
+       "r": "16",
+       "t": "int"
+      },
+      "tn": {
+       "r": "874",
+       "t": "int"
+      },
+      "precision": {
+       "r": "0.21818181818181817",
+       "t": "float"
+      },
+      "recall": {
+       "r": "0.6",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "24 86 16 874\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "n": {
+       "r": "1000",
+       "t": "int"
+      },
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "score": {
+       "r": "array([-4.82107865e-01, 5.88333571e-02, 7.60706340e-01, -9.…",
+       "t": "ndarray",
+       "items": [
+        "-0.48210786477983647",
+        "0.058833357127758557",
+        "0.7607063396876782",
+        "-0.9017879224175321",
+        "-0.7199591698090705",
+        "-0.105309288317922",
+        "0.8340950421133624",
+        "-1.3156057940289019",
+        "1.4358388403287872",
+        "0.36109486792880063",
+        "-1.1238979813528969",
+        "0.03771536587620626",
+        "…"
+       ]
+      },
+      "confusion": {
+       "r": "confusion",
+       "t": "function"
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "tp": {
+       "r": "24",
+       "t": "int"
+      },
+      "fp": {
+       "r": "86",
+       "t": "int"
+      },
+      "fn": {
+       "r": "16",
+       "t": "int"
+      },
+      "tn": {
+       "r": "874",
+       "t": "int"
+      },
+      "precision": {
+       "r": "0.21818181818181817",
+       "t": "float"
+      },
+      "recall": {
+       "r": "0.6",
+       "t": "float"
+      },
+      "f1": {
+       "r": "0.32",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "24 86 16 874\n"
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "n": {
+       "r": "1000",
+       "t": "int"
+      },
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "score": {
+       "r": "array([-4.82107865e-01, 5.88333571e-02, 7.60706340e-01, -9.…",
+       "t": "ndarray",
+       "items": [
+        "-0.48210786477983647",
+        "0.058833357127758557",
+        "0.7607063396876782",
+        "-0.9017879224175321",
+        "-0.7199591698090705",
+        "-0.105309288317922",
+        "0.8340950421133624",
+        "-1.3156057940289019",
+        "1.4358388403287872",
+        "0.36109486792880063",
+        "-1.1238979813528969",
+        "0.03771536587620626",
+        "…"
+       ]
+      },
+      "confusion": {
+       "r": "confusion",
+       "t": "function"
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "tp": {
+       "r": "24",
+       "t": "int"
+      },
+      "fp": {
+       "r": "86",
+       "t": "int"
+      },
+      "fn": {
+       "r": "16",
+       "t": "int"
+      },
+      "tn": {
+       "r": "874",
+       "t": "int"
+      },
+      "precision": {
+       "r": "0.21818181818181817",
+       "t": "float"
+      },
+      "recall": {
+       "r": "0.6",
+       "t": "float"
+      },
+      "f1": {
+       "r": "0.32",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "24 86 16 874\n0.898 0.218 0.6 0.32\n"
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "n": {
+       "r": "1000",
+       "t": "int"
+      },
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "score": {
+       "r": "array([-4.82107865e-01, 5.88333571e-02, 7.60706340e-01, -9.…",
+       "t": "ndarray",
+       "items": [
+        "-0.48210786477983647",
+        "0.058833357127758557",
+        "0.7607063396876782",
+        "-0.9017879224175321",
+        "-0.7199591698090705",
+        "-0.105309288317922",
+        "0.8340950421133624",
+        "-1.3156057940289019",
+        "1.4358388403287872",
+        "0.36109486792880063",
+        "-1.1238979813528969",
+        "0.03771536587620626",
+        "…"
+       ]
+      },
+      "confusion": {
+       "r": "confusion",
+       "t": "function"
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "tp": {
+       "r": "24",
+       "t": "int"
+      },
+      "fp": {
+       "r": "86",
+       "t": "int"
+      },
+      "fn": {
+       "r": "16",
+       "t": "int"
+      },
+      "tn": {
+       "r": "874",
+       "t": "int"
+      },
+      "precision": {
+       "r": "0.21818181818181817",
+       "t": "float"
+      },
+      "recall": {
+       "r": "0.6",
+       "t": "float"
+      },
+      "f1": {
+       "r": "0.32",
+       "t": "float"
+      },
+      "confusion_matrix": {
+       "r": "confusion_matrix",
+       "t": "function"
+      },
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "precision_score": {
+       "r": "precision_score",
+       "t": "function"
+      },
+      "recall_score": {
+       "r": "recall_score",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "24 86 16 874\n0.898 0.218 0.6 0.32\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "n": {
+       "r": "1000",
+       "t": "int"
+      },
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "score": {
+       "r": "array([-4.82107865e-01, 5.88333571e-02, 7.60706340e-01, -9.…",
+       "t": "ndarray",
+       "items": [
+        "-0.48210786477983647",
+        "0.058833357127758557",
+        "0.7607063396876782",
+        "-0.9017879224175321",
+        "-0.7199591698090705",
+        "-0.105309288317922",
+        "0.8340950421133624",
+        "-1.3156057940289019",
+        "1.4358388403287872",
+        "0.36109486792880063",
+        "-1.1238979813528969",
+        "0.03771536587620626",
+        "…"
+       ]
+      },
+      "confusion": {
+       "r": "confusion",
+       "t": "function"
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "tp": {
+       "r": "24",
+       "t": "int"
+      },
+      "fp": {
+       "r": "86",
+       "t": "int"
+      },
+      "fn": {
+       "r": "16",
+       "t": "int"
+      },
+      "tn": {
+       "r": "874",
+       "t": "int"
+      },
+      "precision": {
+       "r": "0.21818181818181817",
+       "t": "float"
+      },
+      "recall": {
+       "r": "0.6",
+       "t": "float"
+      },
+      "f1": {
+       "r": "0.32",
+       "t": "float"
+      },
+      "confusion_matrix": {
+       "r": "confusion_matrix",
+       "t": "function"
+      },
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "precision_score": {
+       "r": "precision_score",
+       "t": "function"
+      },
+      "recall_score": {
+       "r": "recall_score",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "24 86 16 874\n0.898 0.218 0.6 0.32\n[874, 86, 16, 24]\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "n": {
+       "r": "1000",
+       "t": "int"
+      },
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "score": {
+       "r": "array([-4.82107865e-01, 5.88333571e-02, 7.60706340e-01, -9.…",
+       "t": "ndarray",
+       "items": [
+        "-0.48210786477983647",
+        "0.058833357127758557",
+        "0.7607063396876782",
+        "-0.9017879224175321",
+        "-0.7199591698090705",
+        "-0.105309288317922",
+        "0.8340950421133624",
+        "-1.3156057940289019",
+        "1.4358388403287872",
+        "0.36109486792880063",
+        "-1.1238979813528969",
+        "0.03771536587620626",
+        "…"
+       ]
+      },
+      "confusion": {
+       "r": "confusion",
+       "t": "function"
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "tp": {
+       "r": "24",
+       "t": "int"
+      },
+      "fp": {
+       "r": "86",
+       "t": "int"
+      },
+      "fn": {
+       "r": "16",
+       "t": "int"
+      },
+      "tn": {
+       "r": "874",
+       "t": "int"
+      },
+      "precision": {
+       "r": "0.21818181818181817",
+       "t": "float"
+      },
+      "recall": {
+       "r": "0.6",
+       "t": "float"
+      },
+      "f1": {
+       "r": "0.32",
+       "t": "float"
+      },
+      "confusion_matrix": {
+       "r": "confusion_matrix",
+       "t": "function"
+      },
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "precision_score": {
+       "r": "precision_score",
+       "t": "function"
+      },
+      "recall_score": {
+       "r": "recall_score",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "24 86 16 874\n0.898 0.218 0.6 0.32\n[874, 86, 16, 24]\n"
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "n": {
+       "r": "1000",
+       "t": "int"
+      },
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "score": {
+       "r": "array([-4.82107865e-01, 5.88333571e-02, 7.60706340e-01, -9.…",
+       "t": "ndarray",
+       "items": [
+        "-0.48210786477983647",
+        "0.058833357127758557",
+        "0.7607063396876782",
+        "-0.9017879224175321",
+        "-0.7199591698090705",
+        "-0.105309288317922",
+        "0.8340950421133624",
+        "-1.3156057940289019",
+        "1.4358388403287872",
+        "0.36109486792880063",
+        "-1.1238979813528969",
+        "0.03771536587620626",
+        "…"
+       ]
+      },
+      "confusion": {
+       "r": "confusion",
+       "t": "function"
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "tp": {
+       "r": "24",
+       "t": "int"
+      },
+      "fp": {
+       "r": "86",
+       "t": "int"
+      },
+      "fn": {
+       "r": "16",
+       "t": "int"
+      },
+      "tn": {
+       "r": "874",
+       "t": "int"
+      },
+      "precision": {
+       "r": "0.21818181818181817",
+       "t": "float"
+      },
+      "recall": {
+       "r": "0.6",
+       "t": "float"
+      },
+      "f1": {
+       "r": "0.32",
+       "t": "float"
+      },
+      "confusion_matrix": {
+       "r": "confusion_matrix",
+       "t": "function"
+      },
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "precision_score": {
+       "r": "precision_score",
+       "t": "function"
+      },
+      "recall_score": {
+       "r": "recall_score",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "24 86 16 874\n0.898 0.218 0.6 0.32\n[874, 86, 16, 24]\n"
+  },
+  {
+   "line": 21,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "n": {
+       "r": "1000",
+       "t": "int"
+      },
+      "y": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "score": {
+       "r": "array([-4.82107865e-01, 5.88333571e-02, 7.60706340e-01, -9.…",
+       "t": "ndarray",
+       "items": [
+        "-0.48210786477983647",
+        "0.058833357127758557",
+        "0.7607063396876782",
+        "-0.9017879224175321",
+        "-0.7199591698090705",
+        "-0.105309288317922",
+        "0.8340950421133624",
+        "-1.3156057940289019",
+        "1.4358388403287872",
+        "0.36109486792880063",
+        "-1.1238979813528969",
+        "0.03771536587620626",
+        "…"
+       ]
+      },
+      "confusion": {
+       "r": "confusion",
+       "t": "function"
+      },
+      "pred": {
+       "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "tp": {
+       "r": "24",
+       "t": "int"
+      },
+      "fp": {
+       "r": "86",
+       "t": "int"
+      },
+      "fn": {
+       "r": "16",
+       "t": "int"
+      },
+      "tn": {
+       "r": "874",
+       "t": "int"
+      },
+      "precision": {
+       "r": "0.21818181818181817",
+       "t": "float"
+      },
+      "recall": {
+       "r": "0.6",
+       "t": "float"
+      },
+      "f1": {
+       "r": "0.32",
+       "t": "float"
+      },
+      "confusion_matrix": {
+       "r": "confusion_matrix",
+       "t": "function"
+      },
+      "f1_score": {
+       "r": "f1_score",
+       "t": "function"
+      },
+      "precision_score": {
+       "r": "precision_score",
+       "t": "function"
+      },
+      "recall_score": {
+       "r": "recall_score",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "24 86 16 874\n0.898 0.218 0.6 0.32\n[874, 86, 16, 24]\n0.218 0.6 0.32\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "n": {
+     "r": "1000",
+     "t": "int"
+    },
+    "y": {
+     "r": "array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0…",
+     "t": "ndarray",
+     "items": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "…"
+     ]
+    },
+    "score": {
+     "r": "array([-4.82107865e-01, 5.88333571e-02, 7.60706340e-01, -9.…",
+     "t": "ndarray",
+     "items": [
+      "-0.48210786477983647",
+      "0.058833357127758557",
+      "0.7607063396876782",
+      "-0.9017879224175321",
+      "-0.7199591698090705",
+      "-0.105309288317922",
+      "0.8340950421133624",
+      "-1.3156057940289019",
+      "1.4358388403287872",
+      "0.36109486792880063",
+      "-1.1238979813528969",
+      "0.03771536587620626",
+      "…"
+     ]
+    }
+   }
+  }
+ ]
+}

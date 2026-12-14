@@ -123,6 +123,10 @@ for k in range(2, 8):
     print(k, round(m.inertia_, 1), round(silhouette_score(X, m.labels_), 3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kume-sayisi -->
+
 ```text
 2 1635.9 0.48
 3 548.5 0.626

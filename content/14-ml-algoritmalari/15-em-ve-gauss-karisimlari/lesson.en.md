@@ -95,6 +95,10 @@ for v in (-1.0, 2.0, 2.5, 6.0):
     print(v, (d / d.sum()).round(3))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sorumluluk -->
+
 ```text
 -1.0 [1. 0.]
 2.0 [0.622 0.378]

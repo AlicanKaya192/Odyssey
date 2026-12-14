@@ -1,0 +1,3293 @@
+{
+ "code": [
+  "for k in (1, 5, 15, 51, 151):",
+  "    tr = (knn_predict(X, y, X, k) == y).mean()",
+  "    te = (knn_predict(X, y, Xt, k) == yt).mean()",
+  "    print(k, round(tr, 3), round(te, 3))"
+ ],
+ "setup": [
+  "import numpy as np",
+  "rng = np.random.default_rng(8)",
+  "def moons(n, noise):",
+  "    t = rng.uniform(0, np.pi, n)",
+  "    y = rng.integers(0, 2, n)",
+  "    x = np.where(y == 0, np.cos(t), 1 - np.cos(t))",
+  "    z = np.where(y == 0, np.sin(t), 0.5 - np.sin(t))",
+  "    return np.column_stack([x, z]) + rng.normal(0, noise, (n, 2)), y",
+  "X, y = moons(300, 0.25)",
+  "Xt, yt = moons(500, 0.25)",
+  "def knn_predict(Xtr, ytr, Xq, k):",
+  "    d = ((Xq[:, None, :] - Xtr[None, :, :]) ** 2).sum(axis=2)",
+  "    near = np.argsort(d, axis=1)[:, :k]",
+  "    votes = ytr[near]",
+  "    return np.array([np.bincount(v, minlength=2).argmax() for v in votes])",
+  "del rng"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`k` 1 olur.",
+    "en": "`k` becomes 1."
+   },
+   "why": {
+    "tr": "Her nokta için yalnızca tek bir komşuya, en yakınına bakılacak.",
+    "en": "For each point only one neighbour, the closest one, will be looked at."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Eğitim doğruluğu `tr` 1,0 olur: model eğitim noktalarını kendi eğitim verisine sorunca bu oranda doğru bilir.",
+    "en": "The training accuracy `tr` becomes 1.0: asked about its own training points, the model gets this share right."
+   },
+   "why": {
+    "tr": "`knn_predict(X, y, X, k)` her eğitim noktasının sınıfını komşularına bakarak tahmin eder; `== y` ile gerçek sınıfla karşılaştırılır.",
+    "en": "`knn_predict(X, y, X, k)` predicts each training point's class from its neighbours; `== y` compares it with the real class."
+   },
+   "ask": {
+    "type": "value",
+    "var": "tr",
+    "choices": [
+     "1.0",
+     "0.95",
+     "0.5"
+    ],
+    "q": {
+     "tr": "`k = 1` iken her nokta eğitim verisinin içinde de duruyor. `tr` kaç olur?",
+     "en": "With `k = 1` every point is also inside the training data. What is `tr`?"
+    },
+    "explain": {
+     "tr": "Bir noktanın en yakın komşusu kendisidir (uzaklık 0), o yüzden kendi sınıfını bilir. Tek komşuyla eğitim doğruluğu 1,0 çıkar; bu iyi bir model olduğunu göstermez, ezberlediğini gösterir.",
+     "en": "A point's nearest neighbour is itself (distance 0), so it knows its own class. With one neighbour the training accuracy comes out as 1.0; that does not show a good model, it shows memorising."
+    }
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Test doğruluğu `te` 0,91 olur: model hiç görmediği 500 test noktasının bu oranını doğru bilir.",
+    "en": "The test accuracy `te` becomes 0.91: the model gets this share of the 500 test points it never saw right."
+   },
+   "why": {
+    "tr": "Eğitimde kusursuz olan model testte 0,91'e düştü: gürültüyü ezberledi, buna aşırı uyum (overfitting) denir.",
+    "en": "The model that was perfect in training dropped to 0.91 on test: it memorised the noise, which is called overfitting."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Ekrana `1 1.0 0.91` yazılır.",
+    "en": "The screen shows `1 1.0 0.91`."
+   },
+   "why": {
+    "tr": "Üç sayı: `k`, eğitim doğruluğu, test doğruluğu. Asıl bakılacak olan test sütunudur.",
+    "en": "Three numbers: `k`, the training accuracy, the test accuracy. The test column is the one that matters."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "`k` 5 olur.",
+    "en": "`k` becomes 5."
+   },
+   "why": {
+    "tr": "Artık 5 en yakın komşu oy veriyor; çoğunluğun sınıfı tahmin olur.",
+    "en": "Now the 5 nearest neighbours vote; the majority's class becomes the prediction."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Eğitim doğruluğu `tr` 0,95 olur: model eğitim noktalarını kendi eğitim verisine sorunca bu oranda doğru bilir.",
+    "en": "The training accuracy `tr` becomes 0.95: asked about its own training points, the model gets this share right."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Test doğruluğu `te` 0,934 olur: model hiç görmediği 500 test noktasının bu oranını doğru bilir.",
+    "en": "The test accuracy `te` becomes 0.934: the model gets this share of the 500 test points it never saw right."
+   },
+   "why": {
+    "tr": "Test doğruluğu 0,91'den 0,934'e çıktı: birkaç komşunun oyu gürültüyü yumuşatıyor.",
+    "en": "The test accuracy rose from 0.91 to 0.934: the votes of a few neighbours smooth the noise out."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Ekrana `5 0.95 0.934` yazılır.",
+    "en": "The screen shows `5 0.95 0.934`."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "`k` 15 olur.",
+    "en": "`k` becomes 15."
+   },
+   "why": {
+    "tr": "15 komşu oy veriyor; tek bir gürültülü nokta artık kararı bozamaz.",
+    "en": "15 neighbours vote; a single noisy point can no longer spoil the decision."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Eğitim doğruluğu `tr` 0,947 olur: model eğitim noktalarını kendi eğitim verisine sorunca bu oranda doğru bilir.",
+    "en": "The training accuracy `tr` becomes 0.947: asked about its own training points, the model gets this share right."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Test doğruluğu `te` 0,938 olur: model hiç görmediği 500 test noktasının bu oranını doğru bilir.",
+    "en": "The test accuracy `te` becomes 0.938: the model gets this share of the 500 test points it never saw right."
+   },
+   "why": {
+    "tr": "Test doğruluğu bu denemelerin en yükseği. `k` ne çok küçük ne çok büyük olmalı.",
+    "en": "This is the highest test accuracy of the tries. `k` should be neither too small nor too large."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Ekrana `15 0.947 0.938` yazılır.",
+    "en": "The screen shows `15 0.947 0.938`."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "`k` 51 olur.",
+    "en": "`k` becomes 51."
+   },
+   "why": {
+    "tr": "51 komşu: sınır daha da düzleşiyor.",
+    "en": "51 neighbours: the boundary gets even smoother."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Eğitim doğruluğu `tr` 0,93 olur: model eğitim noktalarını kendi eğitim verisine sorunca bu oranda doğru bilir.",
+    "en": "The training accuracy `tr` becomes 0.93: asked about its own training points, the model gets this share right."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Test doğruluğu `te` 0,936 olur: model hiç görmediği 500 test noktasının bu oranını doğru bilir.",
+    "en": "The test accuracy `te` becomes 0.936: the model gets this share of the 500 test points it never saw right."
+   },
+   "why": {
+    "tr": "Test doğruluğu 0,938'den hafif düştü; sınır gereğinden düz olmaya başlıyor.",
+    "en": "The test accuracy dipped slightly from 0.938; the boundary is starting to be smoother than it should."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Ekrana `51 0.93 0.936` yazılır.",
+    "en": "The screen shows `51 0.93 0.936`."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "`k` 151 olur.",
+    "en": "`k` becomes 151."
+   },
+   "why": {
+    "tr": "151 komşu, eğitim verisinin yarısı demek; bu kadar çok oy farklı bölgeleri birbirine karıştırır.",
+    "en": "151 neighbours is half of the training data; so many votes blur different regions together."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Eğitim doğruluğu `tr` 0,847 olur: model eğitim noktalarını kendi eğitim verisine sorunca bu oranda doğru bilir.",
+    "en": "The training accuracy `tr` becomes 0.847: asked about its own training points, the model gets this share right."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Test doğruluğu `te` 0,85 olur: model hiç görmediği 500 test noktasının bu oranını doğru bilir.",
+    "en": "The test accuracy `te` becomes 0.85: the model gets this share of the 500 test points it never saw right."
+   },
+   "why": {
+    "tr": "Eğitim ve test doğruluğu birlikte düştü: model fazla basit, bu eksik uyum (underfitting).",
+    "en": "Training and test accuracy dropped together: the model is too simple, which is underfitting."
+   },
+   "ask": {
+    "type": "value",
+    "var": "te",
+    "choices": [
+     "0.85",
+     "0.938",
+     "1.0"
+    ],
+    "q": {
+     "tr": "`k = 151` iken test noktalarının ne kadarı doğru bilinir? `te` kaç olur?",
+     "en": "With `k = 151`, how many test points are classified correctly? What is `te`?"
+    },
+    "explain": {
+     "tr": "151 komşu eğitim verisinin yarısı eder; iki yarım dairenin oyları birbirine karışır ve sınır kabalaşır. Doğruluk 0,85'e düşer; en iyi `k` testte 0,938 verdi, 1,0 ise bu modelde mümkün değil.",
+     "en": "151 neighbours is half of the training data; the votes of the two half-moons mix and the boundary turns crude. The accuracy falls to 0.85; the best `k` gave 0.938 on test, and 1.0 is not possible with this model."
+    }
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Ekrana `151 0.847 0.85` yazılır.",
+    "en": "The screen shows `151 0.847 0.85`."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "Beş değer de denendi, döngü biter.",
+    "en": "All five values have been tried and the loop ends."
+   },
+   "why": {
+    "tr": "`k` küçükken eğitim ile test arasındaki fark büyük (aşırı uyum), çok büyükken ikisi de düşük (eksik uyum). Ortada, burada 15 civarında, en iyi nokta var; gerçek işte `k` çapraz doğrulamayla seçilir.",
+    "en": "When `k` is small the gap between training and test is large (overfitting), when it is very large both are low (underfitting). In between, here around 15, lies the best point; in real work `k` is chosen with cross-validation."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "1",
+       "t": "int"
+      },
+      "tr": {
+       "r": "1.0",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "1",
+       "t": "int"
+      },
+      "tr": {
+       "r": "1.0",
+       "t": "float64"
+      },
+      "te": {
+       "r": "0.91",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "1",
+       "t": "int"
+      },
+      "tr": {
+       "r": "1.0",
+       "t": "float64"
+      },
+      "te": {
+       "r": "0.91",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 1.0 0.91\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "5",
+       "t": "int"
+      },
+      "tr": {
+       "r": "1.0",
+       "t": "float64"
+      },
+      "te": {
+       "r": "0.91",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 1.0 0.91\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "5",
+       "t": "int"
+      },
+      "tr": {
+       "r": "0.95",
+       "t": "float64"
+      },
+      "te": {
+       "r": "0.91",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 1.0 0.91\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "5",
+       "t": "int"
+      },
+      "tr": {
+       "r": "0.95",
+       "t": "float64"
+      },
+      "te": {
+       "r": "0.934",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 1.0 0.91\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "5",
+       "t": "int"
+      },
+      "tr": {
+       "r": "0.95",
+       "t": "float64"
+      },
+      "te": {
+       "r": "0.934",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 1.0 0.91\n5 0.95 0.934\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "15",
+       "t": "int"
+      },
+      "tr": {
+       "r": "0.95",
+       "t": "float64"
+      },
+      "te": {
+       "r": "0.934",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 1.0 0.91\n5 0.95 0.934\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "15",
+       "t": "int"
+      },
+      "tr": {
+       "r": "0.9466666666666667",
+       "t": "float64"
+      },
+      "te": {
+       "r": "0.934",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 1.0 0.91\n5 0.95 0.934\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "15",
+       "t": "int"
+      },
+      "tr": {
+       "r": "0.9466666666666667",
+       "t": "float64"
+      },
+      "te": {
+       "r": "0.938",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 1.0 0.91\n5 0.95 0.934\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "15",
+       "t": "int"
+      },
+      "tr": {
+       "r": "0.9466666666666667",
+       "t": "float64"
+      },
+      "te": {
+       "r": "0.938",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 1.0 0.91\n5 0.95 0.934\n15 0.947 0.938\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "51",
+       "t": "int"
+      },
+      "tr": {
+       "r": "0.9466666666666667",
+       "t": "float64"
+      },
+      "te": {
+       "r": "0.938",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 1.0 0.91\n5 0.95 0.934\n15 0.947 0.938\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "51",
+       "t": "int"
+      },
+      "tr": {
+       "r": "0.93",
+       "t": "float64"
+      },
+      "te": {
+       "r": "0.938",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 1.0 0.91\n5 0.95 0.934\n15 0.947 0.938\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "51",
+       "t": "int"
+      },
+      "tr": {
+       "r": "0.93",
+       "t": "float64"
+      },
+      "te": {
+       "r": "0.936",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 1.0 0.91\n5 0.95 0.934\n15 0.947 0.938\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "51",
+       "t": "int"
+      },
+      "tr": {
+       "r": "0.93",
+       "t": "float64"
+      },
+      "te": {
+       "r": "0.936",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 1.0 0.91\n5 0.95 0.934\n15 0.947 0.938\n51 0.93 0.936\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "151",
+       "t": "int"
+      },
+      "tr": {
+       "r": "0.93",
+       "t": "float64"
+      },
+      "te": {
+       "r": "0.936",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 1.0 0.91\n5 0.95 0.934\n15 0.947 0.938\n51 0.93 0.936\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "151",
+       "t": "int"
+      },
+      "tr": {
+       "r": "0.8466666666666667",
+       "t": "float64"
+      },
+      "te": {
+       "r": "0.936",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 1.0 0.91\n5 0.95 0.934\n15 0.947 0.938\n51 0.93 0.936\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "151",
+       "t": "int"
+      },
+      "tr": {
+       "r": "0.8466666666666667",
+       "t": "float64"
+      },
+      "te": {
+       "r": "0.85",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 1.0 0.91\n5 0.95 0.934\n15 0.947 0.938\n51 0.93 0.936\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "151",
+       "t": "int"
+      },
+      "tr": {
+       "r": "0.8466666666666667",
+       "t": "float64"
+      },
+      "te": {
+       "r": "0.85",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 1.0 0.91\n5 0.95 0.934\n15 0.947 0.938\n51 0.93 0.936\n151 0.847 0.85\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "moons": {
+       "r": "moons",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 300×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.4204406535672702",
+          "0.7182141006998825"
+         ],
+         [
+          "2.02488326441356",
+          "0.5978784844775008"
+         ],
+         [
+          "0.9833986159236754",
+          "-0.4799658581673149"
+         ],
+         [
+          "-0.97728905078987",
+          "0.9030380087898473"
+         ],
+         [
+          "1.993768961256205",
+          "-0.08238956348986975"
+         ],
+         [
+          "0.7556740165145779",
+          "0.9270090985521336"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 500×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.6721705606271091",
+          "-0.06707210290119364"
+         ],
+         [
+          "-0.10865155828566975",
+          "0.38173455772659326"
+         ],
+         [
+          "1.6559194410699307",
+          "-0.6853386561875618"
+         ],
+         [
+          "0.7537108782313561",
+          "-0.562554269594733"
+         ],
+         [
+          "-1.0055040902045054",
+          "0.6250043357757322"
+         ],
+         [
+          "0.986025894392009",
+          "-0.5438652969785891"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "0",
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "knn_predict": {
+       "r": "knn_predict",
+       "t": "function"
+      },
+      "k": {
+       "r": "151",
+       "t": "int"
+      },
+      "tr": {
+       "r": "0.8466666666666667",
+       "t": "float64"
+      },
+      "te": {
+       "r": "0.85",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1 1.0 0.91\n5 0.95 0.934\n15 0.947 0.938\n51 0.93 0.936\n151 0.847 0.85\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "moons": {
+     "r": "moons",
+     "t": "function"
+    },
+    "X": {
+     "r": "array 300×2",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "0.4204406535672702",
+        "0.7182141006998825"
+       ],
+       [
+        "2.02488326441356",
+        "0.5978784844775008"
+       ],
+       [
+        "0.9833986159236754",
+        "-0.4799658581673149"
+       ],
+       [
+        "-0.97728905078987",
+        "0.9030380087898473"
+       ],
+       [
+        "1.993768961256205",
+        "-0.08238956348986975"
+       ],
+       [
+        "0.7556740165145779",
+        "0.9270090985521336"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "y": {
+     "r": "array([0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1…",
+     "t": "ndarray",
+     "items": [
+      "0",
+      "1",
+      "1",
+      "0",
+      "1",
+      "0",
+      "1",
+      "1",
+      "0",
+      "1",
+      "0",
+      "0",
+      "…"
+     ]
+    },
+    "Xt": {
+     "r": "array 500×2",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "1.6721705606271091",
+        "-0.06707210290119364"
+       ],
+       [
+        "-0.10865155828566975",
+        "0.38173455772659326"
+       ],
+       [
+        "1.6559194410699307",
+        "-0.6853386561875618"
+       ],
+       [
+        "0.7537108782313561",
+        "-0.562554269594733"
+       ],
+       [
+        "-1.0055040902045054",
+        "0.6250043357757322"
+       ],
+       [
+        "0.986025894392009",
+        "-0.5438652969785891"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "yt": {
+     "r": "array([1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1…",
+     "t": "ndarray",
+     "items": [
+      "1",
+      "0",
+      "1",
+      "1",
+      "0",
+      "1",
+      "0",
+      "0",
+      "1",
+      "0",
+      "1",
+      "1",
+      "…"
+     ]
+    },
+    "knn_predict": {
+     "r": "knn_predict",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

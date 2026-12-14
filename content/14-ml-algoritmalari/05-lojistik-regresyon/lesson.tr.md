@@ -100,6 +100,10 @@ for t in (0.5, 0.3):
     print(t, int((p >= t).sum()), round(((p >= t) == y).mean(), 3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: esik -->
+
 ```text
 0.5 176 0.763
 0.3 226 0.75

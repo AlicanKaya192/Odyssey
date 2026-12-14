@@ -73,6 +73,10 @@ print(round(r2(y, p), 4), round(r2_score(y, p), 4))
 print(round(r2(y, np.full(len(y), y.mean())), 4))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: hata-olcusu -->
+
 ```text
 0.8896 0.8896
 0.9818 0.9818

@@ -102,6 +102,10 @@ for c in (0.01, 1.0, 100.0):
     print(c, round(width, 3), int(m.n_support_.sum()), round(m.score(X, y), 3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: c-ayari -->
+
 ```text
 0.01 3.109 78 0.95
 1.0 1.217 24 0.955

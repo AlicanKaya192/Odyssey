@@ -98,6 +98,10 @@ r3, _ = pagerank(M2)
 print(show(r3), round(r3.sum(), 3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: cikmaz-sayfa -->
+
 ```text
 A=0.260 B=0.135 C=0.276 D=0.025 E=0.036 F=0.040 0.773
 A=0.336 B=0.175 C=0.358 D=0.032 E=0.046 F=0.052 1.0

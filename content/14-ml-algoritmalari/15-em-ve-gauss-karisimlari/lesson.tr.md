@@ -94,6 +94,10 @@ for v in (-1.0, 2.0, 2.5, 6.0):
     print(v, (d / d.sum()).round(3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sorumluluk -->
+
 ```text
 -1.0 [1. 0.]
 2.0 [0.622 0.378]

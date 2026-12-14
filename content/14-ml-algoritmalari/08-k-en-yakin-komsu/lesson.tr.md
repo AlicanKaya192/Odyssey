@@ -66,6 +66,10 @@ for k in (1, 5, 15, 51, 151):
     print(k, round(tr, 3), round(te, 3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: k-secimi -->
+
 ```text
 1 1.0 0.91
 5 0.95 0.934

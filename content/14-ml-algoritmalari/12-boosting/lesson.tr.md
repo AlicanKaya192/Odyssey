@@ -83,6 +83,10 @@ for lr in (1.0, 0.1):
     print(lr, round(train, 3), round(test, 3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ogrenme-orani -->
+
 ```text
 1.0 0.0 0.534
 0.1 0.021 0.425

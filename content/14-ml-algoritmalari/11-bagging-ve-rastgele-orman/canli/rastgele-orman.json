@@ -1,0 +1,5772 @@
+{
+ "code": [
+  "bag_trees, bags = bagging(X, y, 100, 0)",
+  "rf_trees, rf_bags = bagging(X, y, 100, 0, max_features=\"sqrt\")",
+  "print(round((vote(rf_trees, Xt) == yt).mean(), 3))",
+  "",
+  "",
+  "def mean_agreement(trees, X):",
+  "    P = np.array([t.predict(X) for t in trees[:30]])",
+  "    pairs = [(P[i] == P[j]).mean() for i in range(30) for j in range(i + 1, 30)]",
+  "    return round(float(np.mean(pairs)), 3)",
+  "",
+  "",
+  "print(mean_agreement(bag_trees, Xt), mean_agreement(rf_trees, Xt))",
+  "from sklearn.ensemble import RandomForestClassifier",
+  "",
+  "ref = RandomForestClassifier(n_estimators=100, random_state=0).fit(X, y)",
+  "print(round((ref.predict(Xt) == yt).mean(), 3))"
+ ],
+ "setup": [
+  "import numpy as np",
+  "from sklearn.tree import DecisionTreeClassifier",
+  "rng = np.random.default_rng(11)",
+  "def make(n):",
+  "    X = rng.uniform(0, 10, (n, 6))",
+  "    score = np.sin(X[:, 0]) * 2 + (X[:, 1] - 5) * 0.6 + (X[:, 2] > 5)",
+  "    y = (score + rng.normal(0, 1.0, n) > 0.5).astype(int)",
+  "    return X, y",
+  "X, y = make(400)",
+  "Xt, yt = make(2000)",
+  "def bagging(X, y, n_trees, seed, max_features=None):",
+  "    boot_rng = np.random.default_rng(seed)",
+  "    trees, bags = [], []",
+  "    for i in range(n_trees):",
+  "        idx = boot_rng.integers(0, len(y), len(y))",
+  "        tree = DecisionTreeClassifier(max_features=max_features, random_state=i)",
+  "        trees.append(tree.fit(X[idx], y[idx]))",
+  "        bags.append(idx)",
+  "    return trees, bags",
+  "def vote(trees, X):",
+  "    votes = np.array([t.predict(X) for t in trees])",
+  "    return (votes.mean(axis=0) > 0.5).astype(int)",
+  "del rng"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`bagging` 100 karar ağacı eğitir: `bag_trees` ağaçların listesi, `bags` her ağacın kullandığı örneklerin sıra numaralarıdır.",
+    "en": "`bagging` trains 100 decision trees: `bag_trees` is the list of trees, and `bags` holds the row numbers of the examples each tree used."
+   },
+   "why": {
+    "tr": "Her ağaç eğitim verisinin farklı bir torbasını görür: örnekler yerine koyularak rastgele çekilir, yani bir örnek bir torbada birkaç kez, bir başkası hiç bulunmayabilir. Bu ağaçlar her bölmede bütün özelliklere bakar.",
+    "en": "Each tree sees a different bag of the training data: examples are drawn at random with replacement, so one example can appear several times in a bag and another not at all. These trees look at all the features at every split."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Aynı `bagging`, bu kez `max_features=\"sqrt\"` ile çalışır: `rf_trees` rastgele ormanın ağaçları olur.",
+    "en": "The same `bagging` runs, this time with `max_features=\"sqrt\"`: `rf_trees` becomes the trees of the random forest."
+   },
+   "why": {
+    "tr": "Rastgele ormanda her bölmede ağaç, 6 özelliğin yalnızca karekökü kadarına (burada 2'sine), rastgele seçilenlere bakar. Amaç ağaçları birbirinden farklı yapmak.",
+    "en": "In a random forest, at every split a tree looks at only the square root of the number of features (here 2 of the 6), picked at random. The aim is to make the trees differ from each other."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Rastgele ormanın oyları test verisinde yüzde 81,4 doğru çıkar; ekrana `0.814` yazılır.",
+    "en": "The random forest's votes are 81.4 percent right on the test data; the screen shows `0.814`."
+   },
+   "why": {
+    "tr": "`vote` her ağacın tahminini toplar ve çoğunluğun dediğini alır. Test, ağaçların hiç görmediği 2000 örnektir.",
+    "en": "`vote` collects every tree's prediction and takes what the majority says. The test is 2000 examples the trees never saw."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`mean_agreement` fonksiyonu tanımlanır: ağaçların birbirine ne kadar benzer tahmin ettiğini ölçecek.",
+    "en": "The function `mean_agreement` is defined: it will measure how similarly the trees predict."
+   },
+   "why": {
+    "tr": "Ağaçlar birbirine çok benzerse oy vermelerinin faydası azdır; farklı hatalar yapan ağaçlar birbirinin hatasını düzeltir.",
+    "en": "If the trees are very alike, voting helps little; trees that make different mistakes correct each other's errors."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`print` satırı önce `mean_agreement(bag_trees, Xt)` ile başlar: fonksiyonun içine girilir.",
+    "en": "The `print` line starts with `mean_agreement(bag_trees, Xt)`: we go inside the function."
+   },
+   "why": {
+    "tr": "İki çağrı yapılacak: önce torbalı (bagging) ağaçlarla, sonra rastgele ormanın ağaçlarıyla.",
+    "en": "There will be two calls: first with the bagged trees, then with the random forest's trees."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`P` 30×2000'lik bir tablo olur: ilk 30 ağacın 2000 test örneği için tahminleri.",
+    "en": "`P` becomes a 30×2000 table: the predictions of the first 30 trees for the 2000 test examples."
+   },
+   "why": {
+    "tr": "Her satır bir ağaç, her sütun bir test örneği. 100 ağacın hepsi yerine ilk 30'u kullanılır, hesabı kısaltmak için.",
+    "en": "Each row is a tree, each column a test example. Only the first 30 of the 100 trees are used, to keep the calculation short."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`pairs` 30 ağaçtan çıkan her ağaç çifti için bir sayı tutar: iki ağacın aynı tahmini yaptığı örneklerin oranı. İlk çift için 0,8115.",
+    "en": "`pairs` holds one number for every pair out of the 30 trees: the share of examples on which the two trees made the same prediction. For the first pair it is 0.8115."
+   },
+   "why": {
+    "tr": "30 ağaçtan 435 çift çıkar; `P[i] == P[j]` iki ağacın tahminlerini yan yana koyar, `.mean()` aynı olanların oranını verir.",
+    "en": "30 trees make 435 pairs; `P[i] == P[j]` sets two trees' predictions side by side and `.mean()` gives the share that are the same."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Bütün çiftlerin ortalaması alınır ve 3 basamağa yuvarlanır.",
+    "en": "The average over all pairs is taken and rounded to 3 decimals."
+   },
+   "why": {
+    "tr": "Bu tek sayı, ağaçların ortalama ne kadar hemfikir olduğunu özetliyor.",
+    "en": "This single number summarises how much the trees agree on average."
+   }
+  },
+  {
+   "line": 9,
+   "kind": "return",
+   "what": {
+    "tr": "Torbalı ağaçlar için `0.751` geri verilir: ağaçlar ortalama yüzde 75 oranında aynı tahmini yapıyor.",
+    "en": "`0.751` is given back for the bagged trees: on average they make the same prediction 75 percent of the time."
+   },
+   "why": {
+    "tr": "Her ağaç farklı bir torba gördü ama hepsi bütün özelliklere baktığı için hâlâ birbirine benziyorlar.",
+    "en": "Each tree saw a different bag, but all of them looked at every feature, so they still resemble each other."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "İkinci çağrı: `mean_agreement(rf_trees, Xt)` ile rastgele ormanın ilk 30 ağacının tahminleri `P` olur.",
+    "en": "The second call: with `mean_agreement(rf_trees, Xt)` the predictions of the random forest's first 30 trees become `P`."
+   },
+   "why": {
+    "tr": "Aynı hesap, bu kez rastgele ormanın ağaçlarıyla.",
+    "en": "The same calculation, this time with the random forest's trees."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`pairs` yeniden hesaplanır; ilk çiftte uyum 0,6895, torbalı ağaçların ilk çiftinden (0,8115) düşük.",
+    "en": "`pairs` is recalculated; the first pair agrees at 0.6895, lower than the bagged trees' first pair (0.8115)."
+   },
+   "why": {
+    "tr": "Her bölmede yalnızca birkaç özelliğe bakan ağaçlar farklı yollar izliyor.",
+    "en": "Trees that look at only a few features at each split follow different paths."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Ortalama alınır ve yuvarlanır.",
+    "en": "The average is taken and rounded."
+   },
+   "why": {
+    "tr": "Aynı hesap, yalnızca ağaçlar farklı.",
+    "en": "The same calculation, only the trees differ."
+   }
+  },
+  {
+   "line": 9,
+   "kind": "return",
+   "what": {
+    "tr": "Rastgele orman için `0.704` geri verilir; ekrana `0.751 0.704` yazılır.",
+    "en": "`0.704` is given back for the random forest; the screen shows `0.751 0.704`."
+   },
+   "why": {
+    "tr": "Rastgele ormandaki ağaçlar birbirine daha az benziyor (0,704 < 0,751). Ağaçlar ne kadar farklıysa, oylamada hatalar o kadar birbirini götürür.",
+    "en": "The trees in the random forest are less alike (0.704 < 0.751). The more different the trees, the more their mistakes cancel out in the vote."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "0.751 0.704",
+     "0.704 0.751",
+     "0.751 0.751"
+    ],
+    "q": {
+     "tr": "Birinci sayı torbalı ağaçların, ikincisi rastgele ormanın ağaçlarının uyumu. Ekrana ne yazar?",
+     "en": "The first number is the bagged trees' agreement and the second the random forest trees'. What does the screen show?"
+    },
+    "explain": {
+     "tr": "Rastgele ormandaki ağaçlar her bölmede yalnızca birkaç özelliğe baktığı için birbirinden daha farklıdır; uyumları daha düşük çıkar. Sıra ters olamaz, ve özellik seçimi uyumu değiştirir: iki sayı aynı olmaz.",
+     "en": "Because the trees in the random forest look at only a few features at every split, they differ more; their agreement comes out lower. The order cannot be reversed, and the feature choice does change the agreement, so the two numbers are not the same."
+    }
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "scikit-learn'ün hazır `RandomForestClassifier` sınıfı içe aktarılır.",
+    "en": "scikit-learn's ready-made `RandomForestClassifier` class is imported."
+   },
+   "why": {
+    "tr": "Kendi yazdığımızla hazır olanı karşılaştıracağız.",
+    "en": "We will compare our own version with the ready-made one."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`ref`, 100 ağaçlı hazır bir rastgele orman olarak eğitilir.",
+    "en": "`ref` is trained as a ready-made random forest with 100 trees."
+   },
+   "why": {
+    "tr": "`random_state=0` sonucu her seferinde aynı yapar.",
+    "en": "`random_state=0` makes the result the same every time."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "Ekrana `0.809` yazılır: hazır ormanın test doğruluğu.",
+    "en": "The screen shows `0.809`: the ready-made forest's test accuracy."
+   },
+   "why": {
+    "tr": "Bizimki 0,814, hazır olan 0,809: iki orman birbirine çok yakın. Küçük fark, ağaç ayrıntılarındaki rastgelelikten gelir.",
+    "en": "Ours is 0.814 and the ready-made one 0.809: the two forests are very close. The small difference comes from randomness in the tree details."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeClassifier": {
+       "r": "DecisionTreeClassifier",
+       "t": "class"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 400×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.2857020276919962",
+          "4.99277862440115",
+          "6.014983576233575",
+          "0.28689008371944547",
+          "1.4792608457745593",
+          "9.282110229603695"
+         ],
+         [
+          "0.7042057615419683",
+          "1.2977394939929798",
+          "9.48328453291775",
+          "6.218835927963829",
+          "3.68993123729791",
+          "5.113900218032627"
+         ],
+         [
+          "6.628429525167992",
+          "2.753088157611293",
+          "1.3796807286695534",
+          "7.880395945039918",
+          "6.703605841024838",
+          "5.123823134831604"
+         ],
+         [
+          "8.167364359696581",
+          "5.490752688700264",
+          "9.809136392973056",
+          "2.045094613300449",
+          "5.537303628652278",
+          "4.836246969233877"
+         ],
+         [
+          "3.532748550604481",
+          "5.915953039490435",
+          "2.3530123166758052",
+          "8.022026837784836",
+          "8.673335518424146",
+          "1.2875967122785104"
+         ],
+         [
+          "4.670732067382711",
+          "2.7714489253370433",
+          "0.8311699773524239",
+          "8.959443082503675",
+          "4.299486920478354",
+          "1.4769129996209407"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(2000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "bagging": {
+       "r": "bagging",
+       "t": "function"
+      },
+      "vote": {
+       "r": "vote",
+       "t": "function"
+      },
+      "bag_trees": {
+       "r": "[DecisionTreeClassifier(random_state=0), DecisionTreeClassi…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(random_state=0)",
+        "DecisionTreeClassifier(random_state=1)",
+        "DecisionTreeClassifier(random_state=2)",
+        "DecisionTreeClassifier(random_state=3)",
+        "DecisionTreeClassifier(random_state=4)",
+        "DecisionTreeClassifier(random_state=5)",
+        "DecisionTreeClassifier(random_state=6)",
+        "DecisionTreeClassifier(random_state=7)",
+        "DecisionTreeClassifier(random_state=8)",
+        "DecisionTreeClassifier(random_state=9)",
+        "DecisionTreeClassifier(random_state=10)",
+        "DecisionTreeClassifier(random_state=11)",
+        "…"
+       ],
+       "ref": 1
+      },
+      "bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeClassifier": {
+       "r": "DecisionTreeClassifier",
+       "t": "class"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 400×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.2857020276919962",
+          "4.99277862440115",
+          "6.014983576233575",
+          "0.28689008371944547",
+          "1.4792608457745593",
+          "9.282110229603695"
+         ],
+         [
+          "0.7042057615419683",
+          "1.2977394939929798",
+          "9.48328453291775",
+          "6.218835927963829",
+          "3.68993123729791",
+          "5.113900218032627"
+         ],
+         [
+          "6.628429525167992",
+          "2.753088157611293",
+          "1.3796807286695534",
+          "7.880395945039918",
+          "6.703605841024838",
+          "5.123823134831604"
+         ],
+         [
+          "8.167364359696581",
+          "5.490752688700264",
+          "9.809136392973056",
+          "2.045094613300449",
+          "5.537303628652278",
+          "4.836246969233877"
+         ],
+         [
+          "3.532748550604481",
+          "5.915953039490435",
+          "2.3530123166758052",
+          "8.022026837784836",
+          "8.673335518424146",
+          "1.2875967122785104"
+         ],
+         [
+          "4.670732067382711",
+          "2.7714489253370433",
+          "0.8311699773524239",
+          "8.959443082503675",
+          "4.299486920478354",
+          "1.4769129996209407"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(2000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "bagging": {
+       "r": "bagging",
+       "t": "function"
+      },
+      "vote": {
+       "r": "vote",
+       "t": "function"
+      },
+      "bag_trees": {
+       "r": "[DecisionTreeClassifier(random_state=0), DecisionTreeClassi…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(random_state=0)",
+        "DecisionTreeClassifier(random_state=1)",
+        "DecisionTreeClassifier(random_state=2)",
+        "DecisionTreeClassifier(random_state=3)",
+        "DecisionTreeClassifier(random_state=4)",
+        "DecisionTreeClassifier(random_state=5)",
+        "DecisionTreeClassifier(random_state=6)",
+        "DecisionTreeClassifier(random_state=7)",
+        "DecisionTreeClassifier(random_state=8)",
+        "DecisionTreeClassifier(random_state=9)",
+        "DecisionTreeClassifier(random_state=10)",
+        "DecisionTreeClassifier(random_state=11)",
+        "…"
+       ],
+       "ref": 1
+      },
+      "bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "rf_trees": {
+       "r": "[DecisionTreeClassifier(max_features='sqrt', random_state=0…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(max_features='sqrt', random_state=0)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=1)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=2)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=3)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=4)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=5)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=6)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=7)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=8)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=9)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=10)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=11)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "rf_bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeClassifier": {
+       "r": "DecisionTreeClassifier",
+       "t": "class"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 400×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.2857020276919962",
+          "4.99277862440115",
+          "6.014983576233575",
+          "0.28689008371944547",
+          "1.4792608457745593",
+          "9.282110229603695"
+         ],
+         [
+          "0.7042057615419683",
+          "1.2977394939929798",
+          "9.48328453291775",
+          "6.218835927963829",
+          "3.68993123729791",
+          "5.113900218032627"
+         ],
+         [
+          "6.628429525167992",
+          "2.753088157611293",
+          "1.3796807286695534",
+          "7.880395945039918",
+          "6.703605841024838",
+          "5.123823134831604"
+         ],
+         [
+          "8.167364359696581",
+          "5.490752688700264",
+          "9.809136392973056",
+          "2.045094613300449",
+          "5.537303628652278",
+          "4.836246969233877"
+         ],
+         [
+          "3.532748550604481",
+          "5.915953039490435",
+          "2.3530123166758052",
+          "8.022026837784836",
+          "8.673335518424146",
+          "1.2875967122785104"
+         ],
+         [
+          "4.670732067382711",
+          "2.7714489253370433",
+          "0.8311699773524239",
+          "8.959443082503675",
+          "4.299486920478354",
+          "1.4769129996209407"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(2000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "bagging": {
+       "r": "bagging",
+       "t": "function"
+      },
+      "vote": {
+       "r": "vote",
+       "t": "function"
+      },
+      "bag_trees": {
+       "r": "[DecisionTreeClassifier(random_state=0), DecisionTreeClassi…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(random_state=0)",
+        "DecisionTreeClassifier(random_state=1)",
+        "DecisionTreeClassifier(random_state=2)",
+        "DecisionTreeClassifier(random_state=3)",
+        "DecisionTreeClassifier(random_state=4)",
+        "DecisionTreeClassifier(random_state=5)",
+        "DecisionTreeClassifier(random_state=6)",
+        "DecisionTreeClassifier(random_state=7)",
+        "DecisionTreeClassifier(random_state=8)",
+        "DecisionTreeClassifier(random_state=9)",
+        "DecisionTreeClassifier(random_state=10)",
+        "DecisionTreeClassifier(random_state=11)",
+        "…"
+       ],
+       "ref": 1
+      },
+      "bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "rf_trees": {
+       "r": "[DecisionTreeClassifier(max_features='sqrt', random_state=0…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(max_features='sqrt', random_state=0)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=1)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=2)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=3)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=4)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=5)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=6)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=7)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=8)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=9)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=10)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=11)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "rf_bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": "0.814\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeClassifier": {
+       "r": "DecisionTreeClassifier",
+       "t": "class"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 400×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.2857020276919962",
+          "4.99277862440115",
+          "6.014983576233575",
+          "0.28689008371944547",
+          "1.4792608457745593",
+          "9.282110229603695"
+         ],
+         [
+          "0.7042057615419683",
+          "1.2977394939929798",
+          "9.48328453291775",
+          "6.218835927963829",
+          "3.68993123729791",
+          "5.113900218032627"
+         ],
+         [
+          "6.628429525167992",
+          "2.753088157611293",
+          "1.3796807286695534",
+          "7.880395945039918",
+          "6.703605841024838",
+          "5.123823134831604"
+         ],
+         [
+          "8.167364359696581",
+          "5.490752688700264",
+          "9.809136392973056",
+          "2.045094613300449",
+          "5.537303628652278",
+          "4.836246969233877"
+         ],
+         [
+          "3.532748550604481",
+          "5.915953039490435",
+          "2.3530123166758052",
+          "8.022026837784836",
+          "8.673335518424146",
+          "1.2875967122785104"
+         ],
+         [
+          "4.670732067382711",
+          "2.7714489253370433",
+          "0.8311699773524239",
+          "8.959443082503675",
+          "4.299486920478354",
+          "1.4769129996209407"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(2000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "bagging": {
+       "r": "bagging",
+       "t": "function"
+      },
+      "vote": {
+       "r": "vote",
+       "t": "function"
+      },
+      "bag_trees": {
+       "r": "[DecisionTreeClassifier(random_state=0), DecisionTreeClassi…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(random_state=0)",
+        "DecisionTreeClassifier(random_state=1)",
+        "DecisionTreeClassifier(random_state=2)",
+        "DecisionTreeClassifier(random_state=3)",
+        "DecisionTreeClassifier(random_state=4)",
+        "DecisionTreeClassifier(random_state=5)",
+        "DecisionTreeClassifier(random_state=6)",
+        "DecisionTreeClassifier(random_state=7)",
+        "DecisionTreeClassifier(random_state=8)",
+        "DecisionTreeClassifier(random_state=9)",
+        "DecisionTreeClassifier(random_state=10)",
+        "DecisionTreeClassifier(random_state=11)",
+        "…"
+       ],
+       "ref": 1
+      },
+      "bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "rf_trees": {
+       "r": "[DecisionTreeClassifier(max_features='sqrt', random_state=0…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(max_features='sqrt', random_state=0)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=1)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=2)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=3)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=4)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=5)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=6)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=7)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=8)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=9)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=10)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=11)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "rf_bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "mean_agreement": {
+       "r": "mean_agreement",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "0.814\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeClassifier": {
+       "r": "DecisionTreeClassifier",
+       "t": "class"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 400×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.2857020276919962",
+          "4.99277862440115",
+          "6.014983576233575",
+          "0.28689008371944547",
+          "1.4792608457745593",
+          "9.282110229603695"
+         ],
+         [
+          "0.7042057615419683",
+          "1.2977394939929798",
+          "9.48328453291775",
+          "6.218835927963829",
+          "3.68993123729791",
+          "5.113900218032627"
+         ],
+         [
+          "6.628429525167992",
+          "2.753088157611293",
+          "1.3796807286695534",
+          "7.880395945039918",
+          "6.703605841024838",
+          "5.123823134831604"
+         ],
+         [
+          "8.167364359696581",
+          "5.490752688700264",
+          "9.809136392973056",
+          "2.045094613300449",
+          "5.537303628652278",
+          "4.836246969233877"
+         ],
+         [
+          "3.532748550604481",
+          "5.915953039490435",
+          "2.3530123166758052",
+          "8.022026837784836",
+          "8.673335518424146",
+          "1.2875967122785104"
+         ],
+         [
+          "4.670732067382711",
+          "2.7714489253370433",
+          "0.8311699773524239",
+          "8.959443082503675",
+          "4.299486920478354",
+          "1.4769129996209407"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(2000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "bagging": {
+       "r": "bagging",
+       "t": "function"
+      },
+      "vote": {
+       "r": "vote",
+       "t": "function"
+      },
+      "bag_trees": {
+       "r": "[DecisionTreeClassifier(random_state=0), DecisionTreeClassi…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(random_state=0)",
+        "DecisionTreeClassifier(random_state=1)",
+        "DecisionTreeClassifier(random_state=2)",
+        "DecisionTreeClassifier(random_state=3)",
+        "DecisionTreeClassifier(random_state=4)",
+        "DecisionTreeClassifier(random_state=5)",
+        "DecisionTreeClassifier(random_state=6)",
+        "DecisionTreeClassifier(random_state=7)",
+        "DecisionTreeClassifier(random_state=8)",
+        "DecisionTreeClassifier(random_state=9)",
+        "DecisionTreeClassifier(random_state=10)",
+        "DecisionTreeClassifier(random_state=11)",
+        "…"
+       ],
+       "ref": 1
+      },
+      "bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "rf_trees": {
+       "r": "[DecisionTreeClassifier(max_features='sqrt', random_state=0…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(max_features='sqrt', random_state=0)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=1)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=2)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=3)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=4)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=5)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=6)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=7)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=8)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=9)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=10)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=11)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "rf_bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "mean_agreement": {
+       "r": "mean_agreement",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "mean_agreement",
+     "vars": {
+      "trees": {
+       "r": "[DecisionTreeClassifier(random_state=0), DecisionTreeClassi…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(random_state=0)",
+        "DecisionTreeClassifier(random_state=1)",
+        "DecisionTreeClassifier(random_state=2)",
+        "DecisionTreeClassifier(random_state=3)",
+        "DecisionTreeClassifier(random_state=4)",
+        "DecisionTreeClassifier(random_state=5)",
+        "DecisionTreeClassifier(random_state=6)",
+        "DecisionTreeClassifier(random_state=7)",
+        "DecisionTreeClassifier(random_state=8)",
+        "DecisionTreeClassifier(random_state=9)",
+        "DecisionTreeClassifier(random_state=10)",
+        "DecisionTreeClassifier(random_state=11)",
+        "…"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "0.814\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeClassifier": {
+       "r": "DecisionTreeClassifier",
+       "t": "class"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 400×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.2857020276919962",
+          "4.99277862440115",
+          "6.014983576233575",
+          "0.28689008371944547",
+          "1.4792608457745593",
+          "9.282110229603695"
+         ],
+         [
+          "0.7042057615419683",
+          "1.2977394939929798",
+          "9.48328453291775",
+          "6.218835927963829",
+          "3.68993123729791",
+          "5.113900218032627"
+         ],
+         [
+          "6.628429525167992",
+          "2.753088157611293",
+          "1.3796807286695534",
+          "7.880395945039918",
+          "6.703605841024838",
+          "5.123823134831604"
+         ],
+         [
+          "8.167364359696581",
+          "5.490752688700264",
+          "9.809136392973056",
+          "2.045094613300449",
+          "5.537303628652278",
+          "4.836246969233877"
+         ],
+         [
+          "3.532748550604481",
+          "5.915953039490435",
+          "2.3530123166758052",
+          "8.022026837784836",
+          "8.673335518424146",
+          "1.2875967122785104"
+         ],
+         [
+          "4.670732067382711",
+          "2.7714489253370433",
+          "0.8311699773524239",
+          "8.959443082503675",
+          "4.299486920478354",
+          "1.4769129996209407"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(2000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "bagging": {
+       "r": "bagging",
+       "t": "function"
+      },
+      "vote": {
+       "r": "vote",
+       "t": "function"
+      },
+      "bag_trees": {
+       "r": "[DecisionTreeClassifier(random_state=0), DecisionTreeClassi…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(random_state=0)",
+        "DecisionTreeClassifier(random_state=1)",
+        "DecisionTreeClassifier(random_state=2)",
+        "DecisionTreeClassifier(random_state=3)",
+        "DecisionTreeClassifier(random_state=4)",
+        "DecisionTreeClassifier(random_state=5)",
+        "DecisionTreeClassifier(random_state=6)",
+        "DecisionTreeClassifier(random_state=7)",
+        "DecisionTreeClassifier(random_state=8)",
+        "DecisionTreeClassifier(random_state=9)",
+        "DecisionTreeClassifier(random_state=10)",
+        "DecisionTreeClassifier(random_state=11)",
+        "…"
+       ],
+       "ref": 1
+      },
+      "bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "rf_trees": {
+       "r": "[DecisionTreeClassifier(max_features='sqrt', random_state=0…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(max_features='sqrt', random_state=0)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=1)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=2)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=3)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=4)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=5)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=6)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=7)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=8)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=9)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=10)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=11)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "rf_bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "mean_agreement": {
+       "r": "mean_agreement",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "mean_agreement",
+     "vars": {
+      "trees": {
+       "r": "[DecisionTreeClassifier(random_state=0), DecisionTreeClassi…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(random_state=0)",
+        "DecisionTreeClassifier(random_state=1)",
+        "DecisionTreeClassifier(random_state=2)",
+        "DecisionTreeClassifier(random_state=3)",
+        "DecisionTreeClassifier(random_state=4)",
+        "DecisionTreeClassifier(random_state=5)",
+        "DecisionTreeClassifier(random_state=6)",
+        "DecisionTreeClassifier(random_state=7)",
+        "DecisionTreeClassifier(random_state=8)",
+        "DecisionTreeClassifier(random_state=9)",
+        "DecisionTreeClassifier(random_state=10)",
+        "DecisionTreeClassifier(random_state=11)",
+        "…"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "P": {
+       "r": "array 30×2000",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "1",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "0.814\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeClassifier": {
+       "r": "DecisionTreeClassifier",
+       "t": "class"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 400×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.2857020276919962",
+          "4.99277862440115",
+          "6.014983576233575",
+          "0.28689008371944547",
+          "1.4792608457745593",
+          "9.282110229603695"
+         ],
+         [
+          "0.7042057615419683",
+          "1.2977394939929798",
+          "9.48328453291775",
+          "6.218835927963829",
+          "3.68993123729791",
+          "5.113900218032627"
+         ],
+         [
+          "6.628429525167992",
+          "2.753088157611293",
+          "1.3796807286695534",
+          "7.880395945039918",
+          "6.703605841024838",
+          "5.123823134831604"
+         ],
+         [
+          "8.167364359696581",
+          "5.490752688700264",
+          "9.809136392973056",
+          "2.045094613300449",
+          "5.537303628652278",
+          "4.836246969233877"
+         ],
+         [
+          "3.532748550604481",
+          "5.915953039490435",
+          "2.3530123166758052",
+          "8.022026837784836",
+          "8.673335518424146",
+          "1.2875967122785104"
+         ],
+         [
+          "4.670732067382711",
+          "2.7714489253370433",
+          "0.8311699773524239",
+          "8.959443082503675",
+          "4.299486920478354",
+          "1.4769129996209407"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(2000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "bagging": {
+       "r": "bagging",
+       "t": "function"
+      },
+      "vote": {
+       "r": "vote",
+       "t": "function"
+      },
+      "bag_trees": {
+       "r": "[DecisionTreeClassifier(random_state=0), DecisionTreeClassi…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(random_state=0)",
+        "DecisionTreeClassifier(random_state=1)",
+        "DecisionTreeClassifier(random_state=2)",
+        "DecisionTreeClassifier(random_state=3)",
+        "DecisionTreeClassifier(random_state=4)",
+        "DecisionTreeClassifier(random_state=5)",
+        "DecisionTreeClassifier(random_state=6)",
+        "DecisionTreeClassifier(random_state=7)",
+        "DecisionTreeClassifier(random_state=8)",
+        "DecisionTreeClassifier(random_state=9)",
+        "DecisionTreeClassifier(random_state=10)",
+        "DecisionTreeClassifier(random_state=11)",
+        "…"
+       ],
+       "ref": 1
+      },
+      "bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "rf_trees": {
+       "r": "[DecisionTreeClassifier(max_features='sqrt', random_state=0…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(max_features='sqrt', random_state=0)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=1)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=2)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=3)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=4)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=5)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=6)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=7)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=8)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=9)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=10)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=11)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "rf_bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "mean_agreement": {
+       "r": "mean_agreement",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "mean_agreement",
+     "vars": {
+      "trees": {
+       "r": "[DecisionTreeClassifier(random_state=0), DecisionTreeClassi…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(random_state=0)",
+        "DecisionTreeClassifier(random_state=1)",
+        "DecisionTreeClassifier(random_state=2)",
+        "DecisionTreeClassifier(random_state=3)",
+        "DecisionTreeClassifier(random_state=4)",
+        "DecisionTreeClassifier(random_state=5)",
+        "DecisionTreeClassifier(random_state=6)",
+        "DecisionTreeClassifier(random_state=7)",
+        "DecisionTreeClassifier(random_state=8)",
+        "DecisionTreeClassifier(random_state=9)",
+        "DecisionTreeClassifier(random_state=10)",
+        "DecisionTreeClassifier(random_state=11)",
+        "…"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "P": {
+       "r": "array 30×2000",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "1",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "pairs": {
+       "r": "[np.float64(0.8115), np.float64(0.729), np.float64(0.778), …",
+       "t": "list",
+       "items": [
+        "np.float64(0.8115)",
+        "np.float64(0.729)",
+        "np.float64(0.778)",
+        "np.float64(0.783)",
+        "np.float64(0.7415)",
+        "np.float64(0.764)",
+        "np.float64(0.765)",
+        "np.float64(0.784)",
+        "np.float64(0.7995)",
+        "np.float64(0.779)",
+        "np.float64(0.7535)",
+        "np.float64(0.7715)",
+        "…"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": "0.814\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeClassifier": {
+       "r": "DecisionTreeClassifier",
+       "t": "class"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 400×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.2857020276919962",
+          "4.99277862440115",
+          "6.014983576233575",
+          "0.28689008371944547",
+          "1.4792608457745593",
+          "9.282110229603695"
+         ],
+         [
+          "0.7042057615419683",
+          "1.2977394939929798",
+          "9.48328453291775",
+          "6.218835927963829",
+          "3.68993123729791",
+          "5.113900218032627"
+         ],
+         [
+          "6.628429525167992",
+          "2.753088157611293",
+          "1.3796807286695534",
+          "7.880395945039918",
+          "6.703605841024838",
+          "5.123823134831604"
+         ],
+         [
+          "8.167364359696581",
+          "5.490752688700264",
+          "9.809136392973056",
+          "2.045094613300449",
+          "5.537303628652278",
+          "4.836246969233877"
+         ],
+         [
+          "3.532748550604481",
+          "5.915953039490435",
+          "2.3530123166758052",
+          "8.022026837784836",
+          "8.673335518424146",
+          "1.2875967122785104"
+         ],
+         [
+          "4.670732067382711",
+          "2.7714489253370433",
+          "0.8311699773524239",
+          "8.959443082503675",
+          "4.299486920478354",
+          "1.4769129996209407"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(2000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "bagging": {
+       "r": "bagging",
+       "t": "function"
+      },
+      "vote": {
+       "r": "vote",
+       "t": "function"
+      },
+      "bag_trees": {
+       "r": "[DecisionTreeClassifier(random_state=0), DecisionTreeClassi…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(random_state=0)",
+        "DecisionTreeClassifier(random_state=1)",
+        "DecisionTreeClassifier(random_state=2)",
+        "DecisionTreeClassifier(random_state=3)",
+        "DecisionTreeClassifier(random_state=4)",
+        "DecisionTreeClassifier(random_state=5)",
+        "DecisionTreeClassifier(random_state=6)",
+        "DecisionTreeClassifier(random_state=7)",
+        "DecisionTreeClassifier(random_state=8)",
+        "DecisionTreeClassifier(random_state=9)",
+        "DecisionTreeClassifier(random_state=10)",
+        "DecisionTreeClassifier(random_state=11)",
+        "…"
+       ],
+       "ref": 1
+      },
+      "bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "rf_trees": {
+       "r": "[DecisionTreeClassifier(max_features='sqrt', random_state=0…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(max_features='sqrt', random_state=0)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=1)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=2)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=3)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=4)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=5)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=6)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=7)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=8)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=9)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=10)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=11)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "rf_bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "mean_agreement": {
+       "r": "mean_agreement",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "mean_agreement",
+     "vars": {
+      "trees": {
+       "r": "[DecisionTreeClassifier(random_state=0), DecisionTreeClassi…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(random_state=0)",
+        "DecisionTreeClassifier(random_state=1)",
+        "DecisionTreeClassifier(random_state=2)",
+        "DecisionTreeClassifier(random_state=3)",
+        "DecisionTreeClassifier(random_state=4)",
+        "DecisionTreeClassifier(random_state=5)",
+        "DecisionTreeClassifier(random_state=6)",
+        "DecisionTreeClassifier(random_state=7)",
+        "DecisionTreeClassifier(random_state=8)",
+        "DecisionTreeClassifier(random_state=9)",
+        "DecisionTreeClassifier(random_state=10)",
+        "DecisionTreeClassifier(random_state=11)",
+        "…"
+       ],
+       "ref": 1
+      },
+      "X": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "P": {
+       "r": "array 30×2000",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "0",
+          "0",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "1",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "pairs": {
+       "r": "[np.float64(0.8115), np.float64(0.729), np.float64(0.778), …",
+       "t": "list",
+       "items": [
+        "np.float64(0.8115)",
+        "np.float64(0.729)",
+        "np.float64(0.778)",
+        "np.float64(0.783)",
+        "np.float64(0.7415)",
+        "np.float64(0.764)",
+        "np.float64(0.765)",
+        "np.float64(0.784)",
+        "np.float64(0.7995)",
+        "np.float64(0.779)",
+        "np.float64(0.7535)",
+        "np.float64(0.7715)",
+        "…"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": "0.814\n"
+  },
+  {
+   "line": 9,
+   "kind": "return",
+   "value": "0.751",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeClassifier": {
+       "r": "DecisionTreeClassifier",
+       "t": "class"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 400×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.2857020276919962",
+          "4.99277862440115",
+          "6.014983576233575",
+          "0.28689008371944547",
+          "1.4792608457745593",
+          "9.282110229603695"
+         ],
+         [
+          "0.7042057615419683",
+          "1.2977394939929798",
+          "9.48328453291775",
+          "6.218835927963829",
+          "3.68993123729791",
+          "5.113900218032627"
+         ],
+         [
+          "6.628429525167992",
+          "2.753088157611293",
+          "1.3796807286695534",
+          "7.880395945039918",
+          "6.703605841024838",
+          "5.123823134831604"
+         ],
+         [
+          "8.167364359696581",
+          "5.490752688700264",
+          "9.809136392973056",
+          "2.045094613300449",
+          "5.537303628652278",
+          "4.836246969233877"
+         ],
+         [
+          "3.532748550604481",
+          "5.915953039490435",
+          "2.3530123166758052",
+          "8.022026837784836",
+          "8.673335518424146",
+          "1.2875967122785104"
+         ],
+         [
+          "4.670732067382711",
+          "2.7714489253370433",
+          "0.8311699773524239",
+          "8.959443082503675",
+          "4.299486920478354",
+          "1.4769129996209407"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(2000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "bagging": {
+       "r": "bagging",
+       "t": "function"
+      },
+      "vote": {
+       "r": "vote",
+       "t": "function"
+      },
+      "bag_trees": {
+       "r": "[DecisionTreeClassifier(random_state=0), DecisionTreeClassi…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(random_state=0)",
+        "DecisionTreeClassifier(random_state=1)",
+        "DecisionTreeClassifier(random_state=2)",
+        "DecisionTreeClassifier(random_state=3)",
+        "DecisionTreeClassifier(random_state=4)",
+        "DecisionTreeClassifier(random_state=5)",
+        "DecisionTreeClassifier(random_state=6)",
+        "DecisionTreeClassifier(random_state=7)",
+        "DecisionTreeClassifier(random_state=8)",
+        "DecisionTreeClassifier(random_state=9)",
+        "DecisionTreeClassifier(random_state=10)",
+        "DecisionTreeClassifier(random_state=11)",
+        "…"
+       ],
+       "ref": 1
+      },
+      "bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "rf_trees": {
+       "r": "[DecisionTreeClassifier(max_features='sqrt', random_state=0…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(max_features='sqrt', random_state=0)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=1)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=2)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=3)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=4)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=5)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=6)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=7)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=8)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=9)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=10)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=11)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "rf_bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "mean_agreement": {
+       "r": "mean_agreement",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "mean_agreement",
+     "vars": {
+      "trees": {
+       "r": "[DecisionTreeClassifier(max_features='sqrt', random_state=0…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(max_features='sqrt', random_state=0)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=1)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=2)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=3)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=4)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=5)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=6)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=7)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=8)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=9)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=10)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=11)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "X": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "0.814\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeClassifier": {
+       "r": "DecisionTreeClassifier",
+       "t": "class"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 400×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.2857020276919962",
+          "4.99277862440115",
+          "6.014983576233575",
+          "0.28689008371944547",
+          "1.4792608457745593",
+          "9.282110229603695"
+         ],
+         [
+          "0.7042057615419683",
+          "1.2977394939929798",
+          "9.48328453291775",
+          "6.218835927963829",
+          "3.68993123729791",
+          "5.113900218032627"
+         ],
+         [
+          "6.628429525167992",
+          "2.753088157611293",
+          "1.3796807286695534",
+          "7.880395945039918",
+          "6.703605841024838",
+          "5.123823134831604"
+         ],
+         [
+          "8.167364359696581",
+          "5.490752688700264",
+          "9.809136392973056",
+          "2.045094613300449",
+          "5.537303628652278",
+          "4.836246969233877"
+         ],
+         [
+          "3.532748550604481",
+          "5.915953039490435",
+          "2.3530123166758052",
+          "8.022026837784836",
+          "8.673335518424146",
+          "1.2875967122785104"
+         ],
+         [
+          "4.670732067382711",
+          "2.7714489253370433",
+          "0.8311699773524239",
+          "8.959443082503675",
+          "4.299486920478354",
+          "1.4769129996209407"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(2000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "bagging": {
+       "r": "bagging",
+       "t": "function"
+      },
+      "vote": {
+       "r": "vote",
+       "t": "function"
+      },
+      "bag_trees": {
+       "r": "[DecisionTreeClassifier(random_state=0), DecisionTreeClassi…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(random_state=0)",
+        "DecisionTreeClassifier(random_state=1)",
+        "DecisionTreeClassifier(random_state=2)",
+        "DecisionTreeClassifier(random_state=3)",
+        "DecisionTreeClassifier(random_state=4)",
+        "DecisionTreeClassifier(random_state=5)",
+        "DecisionTreeClassifier(random_state=6)",
+        "DecisionTreeClassifier(random_state=7)",
+        "DecisionTreeClassifier(random_state=8)",
+        "DecisionTreeClassifier(random_state=9)",
+        "DecisionTreeClassifier(random_state=10)",
+        "DecisionTreeClassifier(random_state=11)",
+        "…"
+       ],
+       "ref": 1
+      },
+      "bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "rf_trees": {
+       "r": "[DecisionTreeClassifier(max_features='sqrt', random_state=0…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(max_features='sqrt', random_state=0)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=1)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=2)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=3)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=4)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=5)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=6)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=7)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=8)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=9)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=10)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=11)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "rf_bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "mean_agreement": {
+       "r": "mean_agreement",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "mean_agreement",
+     "vars": {
+      "trees": {
+       "r": "[DecisionTreeClassifier(max_features='sqrt', random_state=0…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(max_features='sqrt', random_state=0)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=1)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=2)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=3)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=4)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=5)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=6)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=7)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=8)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=9)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=10)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=11)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "X": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "P": {
+       "r": "array 30×2000",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "1",
+          "0",
+          "1",
+          "0",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "0.814\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeClassifier": {
+       "r": "DecisionTreeClassifier",
+       "t": "class"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 400×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.2857020276919962",
+          "4.99277862440115",
+          "6.014983576233575",
+          "0.28689008371944547",
+          "1.4792608457745593",
+          "9.282110229603695"
+         ],
+         [
+          "0.7042057615419683",
+          "1.2977394939929798",
+          "9.48328453291775",
+          "6.218835927963829",
+          "3.68993123729791",
+          "5.113900218032627"
+         ],
+         [
+          "6.628429525167992",
+          "2.753088157611293",
+          "1.3796807286695534",
+          "7.880395945039918",
+          "6.703605841024838",
+          "5.123823134831604"
+         ],
+         [
+          "8.167364359696581",
+          "5.490752688700264",
+          "9.809136392973056",
+          "2.045094613300449",
+          "5.537303628652278",
+          "4.836246969233877"
+         ],
+         [
+          "3.532748550604481",
+          "5.915953039490435",
+          "2.3530123166758052",
+          "8.022026837784836",
+          "8.673335518424146",
+          "1.2875967122785104"
+         ],
+         [
+          "4.670732067382711",
+          "2.7714489253370433",
+          "0.8311699773524239",
+          "8.959443082503675",
+          "4.299486920478354",
+          "1.4769129996209407"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(2000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "bagging": {
+       "r": "bagging",
+       "t": "function"
+      },
+      "vote": {
+       "r": "vote",
+       "t": "function"
+      },
+      "bag_trees": {
+       "r": "[DecisionTreeClassifier(random_state=0), DecisionTreeClassi…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(random_state=0)",
+        "DecisionTreeClassifier(random_state=1)",
+        "DecisionTreeClassifier(random_state=2)",
+        "DecisionTreeClassifier(random_state=3)",
+        "DecisionTreeClassifier(random_state=4)",
+        "DecisionTreeClassifier(random_state=5)",
+        "DecisionTreeClassifier(random_state=6)",
+        "DecisionTreeClassifier(random_state=7)",
+        "DecisionTreeClassifier(random_state=8)",
+        "DecisionTreeClassifier(random_state=9)",
+        "DecisionTreeClassifier(random_state=10)",
+        "DecisionTreeClassifier(random_state=11)",
+        "…"
+       ],
+       "ref": 1
+      },
+      "bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "rf_trees": {
+       "r": "[DecisionTreeClassifier(max_features='sqrt', random_state=0…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(max_features='sqrt', random_state=0)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=1)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=2)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=3)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=4)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=5)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=6)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=7)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=8)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=9)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=10)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=11)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "rf_bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "mean_agreement": {
+       "r": "mean_agreement",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "mean_agreement",
+     "vars": {
+      "trees": {
+       "r": "[DecisionTreeClassifier(max_features='sqrt', random_state=0…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(max_features='sqrt', random_state=0)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=1)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=2)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=3)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=4)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=5)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=6)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=7)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=8)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=9)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=10)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=11)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "X": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "P": {
+       "r": "array 30×2000",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "1",
+          "0",
+          "1",
+          "0",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "pairs": {
+       "r": "[np.float64(0.6895), np.float64(0.7135), np.float64(0.695),…",
+       "t": "list",
+       "items": [
+        "np.float64(0.6895)",
+        "np.float64(0.7135)",
+        "np.float64(0.695)",
+        "np.float64(0.687)",
+        "np.float64(0.6525)",
+        "np.float64(0.727)",
+        "np.float64(0.743)",
+        "np.float64(0.702)",
+        "np.float64(0.741)",
+        "np.float64(0.722)",
+        "np.float64(0.6915)",
+        "np.float64(0.7375)",
+        "…"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": "0.814\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeClassifier": {
+       "r": "DecisionTreeClassifier",
+       "t": "class"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 400×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.2857020276919962",
+          "4.99277862440115",
+          "6.014983576233575",
+          "0.28689008371944547",
+          "1.4792608457745593",
+          "9.282110229603695"
+         ],
+         [
+          "0.7042057615419683",
+          "1.2977394939929798",
+          "9.48328453291775",
+          "6.218835927963829",
+          "3.68993123729791",
+          "5.113900218032627"
+         ],
+         [
+          "6.628429525167992",
+          "2.753088157611293",
+          "1.3796807286695534",
+          "7.880395945039918",
+          "6.703605841024838",
+          "5.123823134831604"
+         ],
+         [
+          "8.167364359696581",
+          "5.490752688700264",
+          "9.809136392973056",
+          "2.045094613300449",
+          "5.537303628652278",
+          "4.836246969233877"
+         ],
+         [
+          "3.532748550604481",
+          "5.915953039490435",
+          "2.3530123166758052",
+          "8.022026837784836",
+          "8.673335518424146",
+          "1.2875967122785104"
+         ],
+         [
+          "4.670732067382711",
+          "2.7714489253370433",
+          "0.8311699773524239",
+          "8.959443082503675",
+          "4.299486920478354",
+          "1.4769129996209407"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(2000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "bagging": {
+       "r": "bagging",
+       "t": "function"
+      },
+      "vote": {
+       "r": "vote",
+       "t": "function"
+      },
+      "bag_trees": {
+       "r": "[DecisionTreeClassifier(random_state=0), DecisionTreeClassi…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(random_state=0)",
+        "DecisionTreeClassifier(random_state=1)",
+        "DecisionTreeClassifier(random_state=2)",
+        "DecisionTreeClassifier(random_state=3)",
+        "DecisionTreeClassifier(random_state=4)",
+        "DecisionTreeClassifier(random_state=5)",
+        "DecisionTreeClassifier(random_state=6)",
+        "DecisionTreeClassifier(random_state=7)",
+        "DecisionTreeClassifier(random_state=8)",
+        "DecisionTreeClassifier(random_state=9)",
+        "DecisionTreeClassifier(random_state=10)",
+        "DecisionTreeClassifier(random_state=11)",
+        "…"
+       ],
+       "ref": 1
+      },
+      "bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "rf_trees": {
+       "r": "[DecisionTreeClassifier(max_features='sqrt', random_state=0…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(max_features='sqrt', random_state=0)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=1)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=2)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=3)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=4)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=5)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=6)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=7)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=8)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=9)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=10)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=11)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "rf_bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "mean_agreement": {
+       "r": "mean_agreement",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "mean_agreement",
+     "vars": {
+      "trees": {
+       "r": "[DecisionTreeClassifier(max_features='sqrt', random_state=0…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(max_features='sqrt', random_state=0)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=1)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=2)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=3)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=4)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=5)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=6)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=7)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=8)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=9)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=10)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=11)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "X": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "P": {
+       "r": "array 30×2000",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "1",
+          "0",
+          "1",
+          "0",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+         ],
+         [
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "pairs": {
+       "r": "[np.float64(0.6895), np.float64(0.7135), np.float64(0.695),…",
+       "t": "list",
+       "items": [
+        "np.float64(0.6895)",
+        "np.float64(0.7135)",
+        "np.float64(0.695)",
+        "np.float64(0.687)",
+        "np.float64(0.6525)",
+        "np.float64(0.727)",
+        "np.float64(0.743)",
+        "np.float64(0.702)",
+        "np.float64(0.741)",
+        "np.float64(0.722)",
+        "np.float64(0.6915)",
+        "np.float64(0.7375)",
+        "…"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": "0.814\n"
+  },
+  {
+   "line": 9,
+   "kind": "return",
+   "value": "0.704",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeClassifier": {
+       "r": "DecisionTreeClassifier",
+       "t": "class"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 400×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.2857020276919962",
+          "4.99277862440115",
+          "6.014983576233575",
+          "0.28689008371944547",
+          "1.4792608457745593",
+          "9.282110229603695"
+         ],
+         [
+          "0.7042057615419683",
+          "1.2977394939929798",
+          "9.48328453291775",
+          "6.218835927963829",
+          "3.68993123729791",
+          "5.113900218032627"
+         ],
+         [
+          "6.628429525167992",
+          "2.753088157611293",
+          "1.3796807286695534",
+          "7.880395945039918",
+          "6.703605841024838",
+          "5.123823134831604"
+         ],
+         [
+          "8.167364359696581",
+          "5.490752688700264",
+          "9.809136392973056",
+          "2.045094613300449",
+          "5.537303628652278",
+          "4.836246969233877"
+         ],
+         [
+          "3.532748550604481",
+          "5.915953039490435",
+          "2.3530123166758052",
+          "8.022026837784836",
+          "8.673335518424146",
+          "1.2875967122785104"
+         ],
+         [
+          "4.670732067382711",
+          "2.7714489253370433",
+          "0.8311699773524239",
+          "8.959443082503675",
+          "4.299486920478354",
+          "1.4769129996209407"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(2000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "bagging": {
+       "r": "bagging",
+       "t": "function"
+      },
+      "vote": {
+       "r": "vote",
+       "t": "function"
+      },
+      "bag_trees": {
+       "r": "[DecisionTreeClassifier(random_state=0), DecisionTreeClassi…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(random_state=0)",
+        "DecisionTreeClassifier(random_state=1)",
+        "DecisionTreeClassifier(random_state=2)",
+        "DecisionTreeClassifier(random_state=3)",
+        "DecisionTreeClassifier(random_state=4)",
+        "DecisionTreeClassifier(random_state=5)",
+        "DecisionTreeClassifier(random_state=6)",
+        "DecisionTreeClassifier(random_state=7)",
+        "DecisionTreeClassifier(random_state=8)",
+        "DecisionTreeClassifier(random_state=9)",
+        "DecisionTreeClassifier(random_state=10)",
+        "DecisionTreeClassifier(random_state=11)",
+        "…"
+       ],
+       "ref": 1
+      },
+      "bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "rf_trees": {
+       "r": "[DecisionTreeClassifier(max_features='sqrt', random_state=0…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(max_features='sqrt', random_state=0)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=1)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=2)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=3)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=4)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=5)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=6)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=7)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=8)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=9)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=10)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=11)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "rf_bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "mean_agreement": {
+       "r": "mean_agreement",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "0.814\n0.751 0.704\n"
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeClassifier": {
+       "r": "DecisionTreeClassifier",
+       "t": "class"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 400×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.2857020276919962",
+          "4.99277862440115",
+          "6.014983576233575",
+          "0.28689008371944547",
+          "1.4792608457745593",
+          "9.282110229603695"
+         ],
+         [
+          "0.7042057615419683",
+          "1.2977394939929798",
+          "9.48328453291775",
+          "6.218835927963829",
+          "3.68993123729791",
+          "5.113900218032627"
+         ],
+         [
+          "6.628429525167992",
+          "2.753088157611293",
+          "1.3796807286695534",
+          "7.880395945039918",
+          "6.703605841024838",
+          "5.123823134831604"
+         ],
+         [
+          "8.167364359696581",
+          "5.490752688700264",
+          "9.809136392973056",
+          "2.045094613300449",
+          "5.537303628652278",
+          "4.836246969233877"
+         ],
+         [
+          "3.532748550604481",
+          "5.915953039490435",
+          "2.3530123166758052",
+          "8.022026837784836",
+          "8.673335518424146",
+          "1.2875967122785104"
+         ],
+         [
+          "4.670732067382711",
+          "2.7714489253370433",
+          "0.8311699773524239",
+          "8.959443082503675",
+          "4.299486920478354",
+          "1.4769129996209407"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(2000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "bagging": {
+       "r": "bagging",
+       "t": "function"
+      },
+      "vote": {
+       "r": "vote",
+       "t": "function"
+      },
+      "bag_trees": {
+       "r": "[DecisionTreeClassifier(random_state=0), DecisionTreeClassi…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(random_state=0)",
+        "DecisionTreeClassifier(random_state=1)",
+        "DecisionTreeClassifier(random_state=2)",
+        "DecisionTreeClassifier(random_state=3)",
+        "DecisionTreeClassifier(random_state=4)",
+        "DecisionTreeClassifier(random_state=5)",
+        "DecisionTreeClassifier(random_state=6)",
+        "DecisionTreeClassifier(random_state=7)",
+        "DecisionTreeClassifier(random_state=8)",
+        "DecisionTreeClassifier(random_state=9)",
+        "DecisionTreeClassifier(random_state=10)",
+        "DecisionTreeClassifier(random_state=11)",
+        "…"
+       ],
+       "ref": 1
+      },
+      "bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "rf_trees": {
+       "r": "[DecisionTreeClassifier(max_features='sqrt', random_state=0…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(max_features='sqrt', random_state=0)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=1)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=2)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=3)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=4)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=5)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=6)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=7)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=8)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=9)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=10)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=11)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "rf_bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "mean_agreement": {
+       "r": "mean_agreement",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": "0.814\n0.751 0.704\n"
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeClassifier": {
+       "r": "DecisionTreeClassifier",
+       "t": "class"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 400×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.2857020276919962",
+          "4.99277862440115",
+          "6.014983576233575",
+          "0.28689008371944547",
+          "1.4792608457745593",
+          "9.282110229603695"
+         ],
+         [
+          "0.7042057615419683",
+          "1.2977394939929798",
+          "9.48328453291775",
+          "6.218835927963829",
+          "3.68993123729791",
+          "5.113900218032627"
+         ],
+         [
+          "6.628429525167992",
+          "2.753088157611293",
+          "1.3796807286695534",
+          "7.880395945039918",
+          "6.703605841024838",
+          "5.123823134831604"
+         ],
+         [
+          "8.167364359696581",
+          "5.490752688700264",
+          "9.809136392973056",
+          "2.045094613300449",
+          "5.537303628652278",
+          "4.836246969233877"
+         ],
+         [
+          "3.532748550604481",
+          "5.915953039490435",
+          "2.3530123166758052",
+          "8.022026837784836",
+          "8.673335518424146",
+          "1.2875967122785104"
+         ],
+         [
+          "4.670732067382711",
+          "2.7714489253370433",
+          "0.8311699773524239",
+          "8.959443082503675",
+          "4.299486920478354",
+          "1.4769129996209407"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(2000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "bagging": {
+       "r": "bagging",
+       "t": "function"
+      },
+      "vote": {
+       "r": "vote",
+       "t": "function"
+      },
+      "bag_trees": {
+       "r": "[DecisionTreeClassifier(random_state=0), DecisionTreeClassi…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(random_state=0)",
+        "DecisionTreeClassifier(random_state=1)",
+        "DecisionTreeClassifier(random_state=2)",
+        "DecisionTreeClassifier(random_state=3)",
+        "DecisionTreeClassifier(random_state=4)",
+        "DecisionTreeClassifier(random_state=5)",
+        "DecisionTreeClassifier(random_state=6)",
+        "DecisionTreeClassifier(random_state=7)",
+        "DecisionTreeClassifier(random_state=8)",
+        "DecisionTreeClassifier(random_state=9)",
+        "DecisionTreeClassifier(random_state=10)",
+        "DecisionTreeClassifier(random_state=11)",
+        "…"
+       ],
+       "ref": 1
+      },
+      "bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "rf_trees": {
+       "r": "[DecisionTreeClassifier(max_features='sqrt', random_state=0…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(max_features='sqrt', random_state=0)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=1)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=2)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=3)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=4)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=5)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=6)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=7)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=8)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=9)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=10)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=11)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "rf_bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "mean_agreement": {
+       "r": "mean_agreement",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "ref": {
+       "r": "RandomForestClassifier(random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    }
+   ],
+   "out": "0.814\n0.751 0.704\n"
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeClassifier": {
+       "r": "DecisionTreeClassifier",
+       "t": "class"
+      },
+      "make": {
+       "r": "make",
+       "t": "function"
+      },
+      "X": {
+       "r": "array 400×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "1.2857020276919962",
+          "4.99277862440115",
+          "6.014983576233575",
+          "0.28689008371944547",
+          "1.4792608457745593",
+          "9.282110229603695"
+         ],
+         [
+          "0.7042057615419683",
+          "1.2977394939929798",
+          "9.48328453291775",
+          "6.218835927963829",
+          "3.68993123729791",
+          "5.113900218032627"
+         ],
+         [
+          "6.628429525167992",
+          "2.753088157611293",
+          "1.3796807286695534",
+          "7.880395945039918",
+          "6.703605841024838",
+          "5.123823134831604"
+         ],
+         [
+          "8.167364359696581",
+          "5.490752688700264",
+          "9.809136392973056",
+          "2.045094613300449",
+          "5.537303628652278",
+          "4.836246969233877"
+         ],
+         [
+          "3.532748550604481",
+          "5.915953039490435",
+          "2.3530123166758052",
+          "8.022026837784836",
+          "8.673335518424146",
+          "1.2875967122785104"
+         ],
+         [
+          "4.670732067382711",
+          "2.7714489253370433",
+          "0.8311699773524239",
+          "8.959443082503675",
+          "4.299486920478354",
+          "1.4769129996209407"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1…",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 2000×6",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "8.338637981340417",
+          "1.3397366576310366",
+          "7.720612472422915",
+          "0.8729277138401748",
+          "6.958383208502889",
+          "5.328996735728111"
+         ],
+         [
+          "6.41054233274848",
+          "1.3719811474424992",
+          "7.9276499098130735",
+          "7.869478573899986",
+          "8.415199571490064",
+          "4.0271738706020574"
+         ],
+         [
+          "2.589968035817971",
+          "5.497521685535384",
+          "6.985127804765715",
+          "7.604477831712328",
+          "4.489133281257661",
+          "6.0886367938842545"
+         ],
+         [
+          "6.462134198247753",
+          "5.91467009327368",
+          "7.177249680583557",
+          "3.094390462509865",
+          "2.34905739030703",
+          "2.8879081783124705"
+         ],
+         [
+          "7.917924264002767",
+          "9.685257752756119",
+          "3.179247824843153",
+          "6.543136575700219",
+          "5.8128222215381",
+          "8.804059385913737"
+         ],
+         [
+          "0.1500519692403679",
+          "6.219107691260534",
+          "8.697825879050438",
+          "9.649677111889565",
+          "4.163820993910031",
+          "4.815802449990753"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(2000,))",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "…"
+       ]
+      },
+      "bagging": {
+       "r": "bagging",
+       "t": "function"
+      },
+      "vote": {
+       "r": "vote",
+       "t": "function"
+      },
+      "bag_trees": {
+       "r": "[DecisionTreeClassifier(random_state=0), DecisionTreeClassi…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(random_state=0)",
+        "DecisionTreeClassifier(random_state=1)",
+        "DecisionTreeClassifier(random_state=2)",
+        "DecisionTreeClassifier(random_state=3)",
+        "DecisionTreeClassifier(random_state=4)",
+        "DecisionTreeClassifier(random_state=5)",
+        "DecisionTreeClassifier(random_state=6)",
+        "DecisionTreeClassifier(random_state=7)",
+        "DecisionTreeClassifier(random_state=8)",
+        "DecisionTreeClassifier(random_state=9)",
+        "DecisionTreeClassifier(random_state=10)",
+        "DecisionTreeClassifier(random_state=11)",
+        "…"
+       ],
+       "ref": 1
+      },
+      "bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "rf_trees": {
+       "r": "[DecisionTreeClassifier(max_features='sqrt', random_state=0…",
+       "t": "list",
+       "items": [
+        "DecisionTreeClassifier(max_features='sqrt', random_state=0)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=1)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=2)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=3)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=4)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=5)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=6)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=7)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=8)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=9)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=10)",
+        "DecisionTreeClassifier(max_features='sqrt', random_state=11)",
+        "…"
+       ],
+       "ref": 3
+      },
+      "rf_bags": {
+       "r": "[array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 3…",
+       "t": "list",
+       "items": [
+        "array([340, 254, 204, 107, 123, 16, 30, 6, 70, 325, 259, 36…",
+        "array([386, 127, 319, 75, 144, 269, 231, 78, 263, 231, 368,…",
+        "array([367, 80, 137, 375, 393, 37, 58, 1, 373, 129, 212, 39…",
+        "array([248, 2, 146, 288, 385, 270, 50, 262, 286, 274, 55, 2…",
+        "array([394, 343, 203, 248, 80, 77, 323, 275, 199, 303, 71, …",
+        "array([296, 5, 206, 331, 309, 198, 130, 174, 225, 240, 380,…",
+        "array([188, 123, 98, 149, 36, 278, 281, 126, 265, 211, 242,…",
+        "array([211, 349, 320, 111, 233, 162, 111, 203, 343, 387, 79…",
+        "array([185, 239, 283, 356, 245, 212, 188, 186, 13, 298, 391…",
+        "array([317, 24, 173, 223, 31, 7, 363, 171, 383, 166, 386, 3…",
+        "array([164, 390, 256, 24, 315, 367, 137, 111, 0, 31, 228, 2…",
+        "array([127, 116, 161, 194, 205, 387, 3, 176, 260, 149, 125,…",
+        "…"
+       ],
+       "ref": 4
+      },
+      "mean_agreement": {
+       "r": "mean_agreement",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "ref": {
+       "r": "RandomForestClassifier(random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    }
+   ],
+   "out": "0.814\n0.751 0.704\n0.809\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "DecisionTreeClassifier": {
+     "r": "DecisionTreeClassifier",
+     "t": "class"
+    },
+    "make": {
+     "r": "make",
+     "t": "function"
+    },
+    "X": {
+     "r": "array 400×6",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "1.2857020276919962",
+        "4.99277862440115",
+        "6.014983576233575",
+        "0.28689008371944547",
+        "1.4792608457745593",
+        "9.282110229603695"
+       ],
+       [
+        "0.7042057615419683",
+        "1.2977394939929798",
+        "9.48328453291775",
+        "6.218835927963829",
+        "3.68993123729791",
+        "5.113900218032627"
+       ],
+       [
+        "6.628429525167992",
+        "2.753088157611293",
+        "1.3796807286695534",
+        "7.880395945039918",
+        "6.703605841024838",
+        "5.123823134831604"
+       ],
+       [
+        "8.167364359696581",
+        "5.490752688700264",
+        "9.809136392973056",
+        "2.045094613300449",
+        "5.537303628652278",
+        "4.836246969233877"
+       ],
+       [
+        "3.532748550604481",
+        "5.915953039490435",
+        "2.3530123166758052",
+        "8.022026837784836",
+        "8.673335518424146",
+        "1.2875967122785104"
+       ],
+       [
+        "4.670732067382711",
+        "2.7714489253370433",
+        "0.8311699773524239",
+        "8.959443082503675",
+        "4.299486920478354",
+        "1.4769129996209407"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "y": {
+     "r": "array([1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1…",
+     "t": "ndarray",
+     "items": [
+      "1",
+      "1",
+      "0",
+      "1",
+      "0",
+      "0",
+      "0",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "…"
+     ]
+    },
+    "Xt": {
+     "r": "array 2000×6",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "8.338637981340417",
+        "1.3397366576310366",
+        "7.720612472422915",
+        "0.8729277138401748",
+        "6.958383208502889",
+        "5.328996735728111"
+       ],
+       [
+        "6.41054233274848",
+        "1.3719811474424992",
+        "7.9276499098130735",
+        "7.869478573899986",
+        "8.415199571490064",
+        "4.0271738706020574"
+       ],
+       [
+        "2.589968035817971",
+        "5.497521685535384",
+        "6.985127804765715",
+        "7.604477831712328",
+        "4.489133281257661",
+        "6.0886367938842545"
+       ],
+       [
+        "6.462134198247753",
+        "5.91467009327368",
+        "7.177249680583557",
+        "3.094390462509865",
+        "2.34905739030703",
+        "2.8879081783124705"
+       ],
+       [
+        "7.917924264002767",
+        "9.685257752756119",
+        "3.179247824843153",
+        "6.543136575700219",
+        "5.8128222215381",
+        "8.804059385913737"
+       ],
+       [
+        "0.1500519692403679",
+        "6.219107691260534",
+        "8.697825879050438",
+        "9.649677111889565",
+        "4.163820993910031",
+        "4.815802449990753"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "yt": {
+     "r": "array([0, 0, 1, ..., 1, 1, 0], shape=(2000,))",
+     "t": "ndarray",
+     "items": [
+      "0",
+      "0",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "0",
+      "0",
+      "1",
+      "1",
+      "0",
+      "…"
+     ]
+    },
+    "bagging": {
+     "r": "bagging",
+     "t": "function"
+    },
+    "vote": {
+     "r": "vote",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

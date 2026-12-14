@@ -23,6 +23,10 @@ y = np.array([0, 1, 1, 0], dtype=float)
 print(LogisticRegression().fit(X, y).score(X, y))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: xor -->
+
 ```text
 0.5
 ```

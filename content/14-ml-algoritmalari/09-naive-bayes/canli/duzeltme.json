@@ -1,0 +1,834 @@
+{
+ "code": {
+  "tr": [
+   "# neredeyse düzeltmesiz",
+   "classes0, prior0, logw0 = mnb_fit(C, labels, alpha=1e-12)",
+   "s0 = prior0 + counts([\"win meeting\"]) @ logw0.T",
+   "print(np.round(s0, 1).tolist())"
+  ],
+  "en": [
+   "# almost no smoothing",
+   "classes0, prior0, logw0 = mnb_fit(C, labels, alpha=1e-12)",
+   "s0 = prior0 + counts([\"win meeting\"]) @ logw0.T",
+   "print(np.round(s0, 1).tolist())"
+  ]
+ },
+ "setup": [
+  "import numpy as np",
+  "docs = [\"win money now\", \"win a free prize now\", \"free money offer\",",
+  "        \"meeting at noon\", \"project meeting notes\", \"lunch at noon today\",",
+  "        \"free lunch offer\", \"notes for the project\"]",
+  "labels = np.array([1, 1, 1, 0, 0, 0, 1, 0])",
+  "vocab = sorted({w for d in docs for w in d.split()})",
+  "index = {w: i for i, w in enumerate(vocab)}",
+  "def counts(texts):",
+  "    M = np.zeros((len(texts), len(vocab)))",
+  "    for r, t in enumerate(texts):",
+  "        for w in t.split():",
+  "            if w in index:",
+  "                M[r, index[w]] += 1",
+  "    return M",
+  "C = counts(docs)",
+  "def mnb_fit(C, y, alpha=1.0):",
+  "    classes = np.unique(y)",
+  "    prior = np.log(np.array([(y == c).mean() for c in classes]))",
+  "    word = np.array([C[y == c].sum(axis=0) for c in classes]) + alpha",
+  "    return classes, prior, np.log(word / word.sum(axis=1, keepdims=True))"
+ ],
+ "notes": [
+  {
+   "line": 2,
+   "what": {
+    "tr": "Model neredeyse düzeltmesiz öğrenir (`alpha=1e-12`): `prior0` iki sınıf için de -0,693, yani log(0,5); `logw0` her sınıf için 16 kelimenin log olasılığını tutar.",
+    "en": "The model is trained with almost no smoothing (`alpha=1e-12`): `prior0` is -0.693 for both classes, which is log(0.5); `logw0` holds the log probability of the 16 words for each class."
+   },
+   "why": {
+    "tr": "`alpha` (düzeltme payı) her kelimenin sayısına eklenen küçük bir sayıdır. Amaç, bir sınıfta hiç görülmemiş kelimeye sıfır olasılık vermemek: sıfırın logaritması tanımsızdır. Normalde 1 kullanılır, burada neredeyse 0 yaptık.",
+    "en": "`alpha` (the smoothing amount) is a small number added to every word count. Its purpose is to avoid giving a word that was never seen in a class zero probability: the logarithm of zero is undefined. Normally 1 is used; here we made it almost 0."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`s0` iki sınıfın puanını tutar. Yeni metin `win meeting` ve puan, önsel olasılık artı kelimelerin log olasılıkları toplamı.",
+    "en": "`s0` holds the score of the two classes for the new text `win meeting`: the prior plus the sum of the words' log probabilities."
+   },
+   "why": {
+    "tr": "`win` yalnızca istenmeyen (1) sınıfta, `meeting` yalnızca normal (0) sınıfta geçmişti. Yani her sınıf kelimelerden birini hiç görmedi.",
+    "en": "`win` appeared only in the unwanted (1) class and `meeting` only in the normal (0) class. So each class never saw one of the words."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Ekrana `[[-32.9, -32.9]]` yazılır: iki sınıfın puanı eşit.",
+    "en": "The screen shows `[[-32.9, -32.9]]`: the two classes have equal scores."
+   },
+   "why": {
+    "tr": "Görülmemiş kelime her iki sınıfta da neredeyse sıfır olasılık aldı ve bu dev ceza (yaklaşık -30,3) diğer her şeyi bastırdı. Puanlar eşitlendi, karar anlamsız. Düzeltme payı tam da bunu önler.",
+    "en": "The unseen word got an almost zero probability in both classes, and that huge penalty (about -30.3) drowned everything else. The scores became equal and the decision meaningless. The smoothing amount prevents exactly this."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[[-32.9, -32.9]]",
+     "[[-32.9, -4.4]]",
+     "[[-0.7, -0.7]]"
+    ],
+    "q": {
+     "tr": "İki sınıf da `win meeting` kelimelerinin birini hiç görmedi. Ekrana ne yazar?",
+     "en": "Neither class has ever seen one of the words in `win meeting`. What does the screen show?"
+    },
+    "explain": {
+     "tr": "İki sınıf da bir kelimeyi hiç görmediği için ikisi de aynı büyük cezayı aldı; puanlar eşit. Biri belirgin kazansın diye bir sınıfın kelimeyi görmüş olması gerekirdi. -0,7 ise yalnızca önsel olasılığın logu; kelime cezası yok sayılmış olurdu.",
+     "en": "Since neither class has ever seen one of the words, both got the same large penalty and the scores are equal. For one to win clearly, one class would have had to see both words. -0.7 is only the log of the prior, which would ignore the word penalty."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['win money now', 'win a free prize now', 'free money offer…",
+       "t": "list",
+       "items": [
+        "'win money now'",
+        "'win a free prize now'",
+        "'free money offer'",
+        "'meeting at noon'",
+        "'project meeting notes'",
+        "'lunch at noon today'",
+        "'free lunch offer'",
+        "'notes for the project'"
+       ],
+       "ref": 1
+      },
+      "labels": {
+       "r": "array([1, 1, 1, 0, 0, 0, 1, 0])",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0"
+       ]
+      },
+      "vocab": {
+       "r": "['a', 'at', 'for', 'free', 'lunch', 'meeting', 'money', 'no…",
+       "t": "list",
+       "items": [
+        "'a'",
+        "'at'",
+        "'for'",
+        "'free'",
+        "'lunch'",
+        "'meeting'",
+        "'money'",
+        "'noon'",
+        "'notes'",
+        "'now'",
+        "'offer'",
+        "'prize'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "index": {
+       "r": "{'a': 0, 'at': 1, 'for': 2, 'free': 3, 'lunch': 4, 'meeting…",
+       "t": "dict",
+       "items": [
+        "'a': 0",
+        "'at': 1",
+        "'for': 2",
+        "'free': 3",
+        "'lunch': 4",
+        "'meeting': 5",
+        "'money': 6",
+        "'noon': 7",
+        "'notes': 8",
+        "'now': 9",
+        "'offer': 10",
+        "'prize': 11",
+        "…"
+       ],
+       "ref": 3
+      },
+      "counts": {
+       "r": "counts",
+       "t": "function"
+      },
+      "C": {
+       "r": "array 8×16",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mnb_fit": {
+       "r": "mnb_fit",
+       "t": "function"
+      },
+      "classes0": {
+       "r": "array([0, 1])",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1"
+       ]
+      },
+      "prior0": {
+       "r": "array([-0.69314718, -0.69314718])",
+       "t": "ndarray",
+       "items": [
+        "-0.6931471805599453",
+        "-0.6931471805599453"
+       ]
+      },
+      "logw0": {
+       "r": "array 2×16",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-30.27007844554495",
+          "-1.9459101490559563",
+          "-2.6390573296154014",
+          "-30.27007844554495",
+          "-2.6390573296154014",
+          "-1.9459101490559563"
+         ],
+         [
+          "-2.6390573296154014",
+          "-30.27007844554495",
+          "-30.27007844554495",
+          "-1.5404450409479584",
+          "-2.6390573296154014",
+          "-30.27007844554495"
+         ]
+        ],
+        "more": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['win money now', 'win a free prize now', 'free money offer…",
+       "t": "list",
+       "items": [
+        "'win money now'",
+        "'win a free prize now'",
+        "'free money offer'",
+        "'meeting at noon'",
+        "'project meeting notes'",
+        "'lunch at noon today'",
+        "'free lunch offer'",
+        "'notes for the project'"
+       ],
+       "ref": 1
+      },
+      "labels": {
+       "r": "array([1, 1, 1, 0, 0, 0, 1, 0])",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0"
+       ]
+      },
+      "vocab": {
+       "r": "['a', 'at', 'for', 'free', 'lunch', 'meeting', 'money', 'no…",
+       "t": "list",
+       "items": [
+        "'a'",
+        "'at'",
+        "'for'",
+        "'free'",
+        "'lunch'",
+        "'meeting'",
+        "'money'",
+        "'noon'",
+        "'notes'",
+        "'now'",
+        "'offer'",
+        "'prize'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "index": {
+       "r": "{'a': 0, 'at': 1, 'for': 2, 'free': 3, 'lunch': 4, 'meeting…",
+       "t": "dict",
+       "items": [
+        "'a': 0",
+        "'at': 1",
+        "'for': 2",
+        "'free': 3",
+        "'lunch': 4",
+        "'meeting': 5",
+        "'money': 6",
+        "'noon': 7",
+        "'notes': 8",
+        "'now': 9",
+        "'offer': 10",
+        "'prize': 11",
+        "…"
+       ],
+       "ref": 3
+      },
+      "counts": {
+       "r": "counts",
+       "t": "function"
+      },
+      "C": {
+       "r": "array 8×16",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mnb_fit": {
+       "r": "mnb_fit",
+       "t": "function"
+      },
+      "classes0": {
+       "r": "array([0, 1])",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1"
+       ]
+      },
+      "prior0": {
+       "r": "array([-0.69314718, -0.69314718])",
+       "t": "ndarray",
+       "items": [
+        "-0.6931471805599453",
+        "-0.6931471805599453"
+       ]
+      },
+      "logw0": {
+       "r": "array 2×16",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-30.27007844554495",
+          "-1.9459101490559563",
+          "-2.6390573296154014",
+          "-30.27007844554495",
+          "-2.6390573296154014",
+          "-1.9459101490559563"
+         ],
+         [
+          "-2.6390573296154014",
+          "-30.27007844554495",
+          "-30.27007844554495",
+          "-1.5404450409479584",
+          "-2.6390573296154014",
+          "-30.27007844554495"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "s0": {
+       "r": "array 1×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-32.909135775160856",
+          "-32.909135775160856"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "docs": {
+       "r": "['win money now', 'win a free prize now', 'free money offer…",
+       "t": "list",
+       "items": [
+        "'win money now'",
+        "'win a free prize now'",
+        "'free money offer'",
+        "'meeting at noon'",
+        "'project meeting notes'",
+        "'lunch at noon today'",
+        "'free lunch offer'",
+        "'notes for the project'"
+       ],
+       "ref": 1
+      },
+      "labels": {
+       "r": "array([1, 1, 1, 0, 0, 0, 1, 0])",
+       "t": "ndarray",
+       "items": [
+        "1",
+        "1",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0"
+       ]
+      },
+      "vocab": {
+       "r": "['a', 'at', 'for', 'free', 'lunch', 'meeting', 'money', 'no…",
+       "t": "list",
+       "items": [
+        "'a'",
+        "'at'",
+        "'for'",
+        "'free'",
+        "'lunch'",
+        "'meeting'",
+        "'money'",
+        "'noon'",
+        "'notes'",
+        "'now'",
+        "'offer'",
+        "'prize'",
+        "…"
+       ],
+       "ref": 2
+      },
+      "index": {
+       "r": "{'a': 0, 'at': 1, 'for': 2, 'free': 3, 'lunch': 4, 'meeting…",
+       "t": "dict",
+       "items": [
+        "'a': 0",
+        "'at': 1",
+        "'for': 2",
+        "'free': 3",
+        "'lunch': 4",
+        "'meeting': 5",
+        "'money': 6",
+        "'noon': 7",
+        "'notes': 8",
+        "'now': 9",
+        "'offer': 10",
+        "'prize': 11",
+        "…"
+       ],
+       "ref": 3
+      },
+      "counts": {
+       "r": "counts",
+       "t": "function"
+      },
+      "C": {
+       "r": "array 8×16",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "1.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ],
+         [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.0",
+          "1.0"
+         ],
+         [
+          "0.0",
+          "1.0",
+          "0.0",
+          "0.0",
+          "1.0",
+          "0.0"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "mnb_fit": {
+       "r": "mnb_fit",
+       "t": "function"
+      },
+      "classes0": {
+       "r": "array([0, 1])",
+       "t": "ndarray",
+       "items": [
+        "0",
+        "1"
+       ]
+      },
+      "prior0": {
+       "r": "array([-0.69314718, -0.69314718])",
+       "t": "ndarray",
+       "items": [
+        "-0.6931471805599453",
+        "-0.6931471805599453"
+       ]
+      },
+      "logw0": {
+       "r": "array 2×16",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-30.27007844554495",
+          "-1.9459101490559563",
+          "-2.6390573296154014",
+          "-30.27007844554495",
+          "-2.6390573296154014",
+          "-1.9459101490559563"
+         ],
+         [
+          "-2.6390573296154014",
+          "-30.27007844554495",
+          "-30.27007844554495",
+          "-1.5404450409479584",
+          "-2.6390573296154014",
+          "-30.27007844554495"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "s0": {
+       "r": "array 1×2",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "-32.909135775160856",
+          "-32.909135775160856"
+         ]
+        ],
+        "more": false
+       }
+      }
+     }
+    }
+   ],
+   "out": "[[-32.9, -32.9]]\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "docs": {
+     "r": "['win money now', 'win a free prize now', 'free money offer…",
+     "t": "list",
+     "items": [
+      "'win money now'",
+      "'win a free prize now'",
+      "'free money offer'",
+      "'meeting at noon'",
+      "'project meeting notes'",
+      "'lunch at noon today'",
+      "'free lunch offer'",
+      "'notes for the project'"
+     ],
+     "ref": 1
+    },
+    "labels": {
+     "r": "array([1, 1, 1, 0, 0, 0, 1, 0])",
+     "t": "ndarray",
+     "items": [
+      "1",
+      "1",
+      "1",
+      "0",
+      "0",
+      "0",
+      "1",
+      "0"
+     ]
+    },
+    "vocab": {
+     "r": "['a', 'at', 'for', 'free', 'lunch', 'meeting', 'money', 'no…",
+     "t": "list",
+     "items": [
+      "'a'",
+      "'at'",
+      "'for'",
+      "'free'",
+      "'lunch'",
+      "'meeting'",
+      "'money'",
+      "'noon'",
+      "'notes'",
+      "'now'",
+      "'offer'",
+      "'prize'",
+      "…"
+     ],
+     "ref": 2
+    },
+    "index": {
+     "r": "{'a': 0, 'at': 1, 'for': 2, 'free': 3, 'lunch': 4, 'meeting…",
+     "t": "dict",
+     "items": [
+      "'a': 0",
+      "'at': 1",
+      "'for': 2",
+      "'free': 3",
+      "'lunch': 4",
+      "'meeting': 5",
+      "'money': 6",
+      "'noon': 7",
+      "'notes': 8",
+      "'now': 9",
+      "'offer': 10",
+      "'prize': 11",
+      "…"
+     ],
+     "ref": 3
+    },
+    "counts": {
+     "r": "counts",
+     "t": "function"
+    },
+    "C": {
+     "r": "array 8×16",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0"
+       ],
+       [
+        "1.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0"
+       ],
+       [
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0"
+       ],
+       [
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "0.0",
+        "1.0"
+       ],
+       [
+        "0.0",
+        "1.0",
+        "0.0",
+        "0.0",
+        "1.0",
+        "0.0"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "mnb_fit": {
+     "r": "mnb_fit",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

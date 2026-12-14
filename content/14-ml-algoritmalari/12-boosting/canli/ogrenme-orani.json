@@ -1,0 +1,1839 @@
+{
+ "code": [
+  "for lr in (1.0, 0.1):",
+  "    m = boost(X, y, 300, lr, depth=3)",
+  "    train = mse(y, boost_predict(m, X, lr))",
+  "    test = mse(yt, boost_predict(m, Xt, lr))",
+  "    print(lr, round(train, 3), round(test, 3))"
+ ],
+ "setup": [
+  "import numpy as np",
+  "from sklearn.tree import DecisionTreeRegressor",
+  "rng = np.random.default_rng(12)",
+  "X = rng.uniform(0, 10, (200, 1))",
+  "y = np.sin(X[:, 0]) * 3 + 0.3 * X[:, 0] + rng.normal(0, 0.5, 200)",
+  "Xt = rng.uniform(0, 10, (1000, 1))",
+  "yt = np.sin(Xt[:, 0]) * 3 + 0.3 * Xt[:, 0] + rng.normal(0, 0.5, 1000)",
+  "def boost(X, y, n_trees, lr, depth=2):",
+  "    start = y.mean()",
+  "    pred = np.full(len(y), start)",
+  "    trees = []",
+  "    for _ in range(n_trees):",
+  "        resid = y - pred",
+  "        tree = DecisionTreeRegressor(max_depth=depth).fit(X, resid)",
+  "        pred += lr * tree.predict(X)",
+  "        trees.append(tree)",
+  "    return start, trees",
+  "def boost_predict(model, X, lr):",
+  "    start, trees = model",
+  "    return start + lr * sum(t.predict(X) for t in trees)",
+  "def mse(a, b):",
+  "    return ((a - b) ** 2).mean()",
+  "del rng"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`lr` 1,0 olur: öğrenme oranı.",
+    "en": "`lr` becomes 1.0: the learning rate."
+   },
+   "why": {
+    "tr": "Öğrenme oranı (learning rate), her ağacın önerdiği düzeltmenin ne kadarının uygulanacağını belirler. 1,0, düzeltmenin tamamı demek.",
+    "en": "The learning rate sets how much of each tree's suggested correction gets applied. 1.0 means the whole correction."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`boost` 300 küçük ağaç eğitir ve `m` olur: bir başlangıç değeri ile ağaçların listesi.",
+    "en": "`boost` trains 300 small trees and `m` becomes: a starting value and the list of trees."
+   },
+   "why": {
+    "tr": "Her ağaç, öncekilerin bıraktığı hatayı (`resid`) tahmin etmeyi öğrenir ve tahmine eklenir; ağaçlar art arda birbirini düzeltir. `depth=3`: her ağaç en çok 3 soru derinliğinde.",
+    "en": "Each tree learns to predict the error the earlier ones left behind (`resid`) and is added to the prediction; the trees correct each other one after another. `depth=3`: each tree is at most 3 questions deep."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`train` neredeyse sıfır olur (2e-17): eğitim verisindeki hata yok denecek kadar az.",
+    "en": "`train` becomes almost zero (2e-17): the error on the training data is next to nothing."
+   },
+   "why": {
+    "tr": "Her ağaç kalan hatanın tamamını düzelttiği için model eğitim noktalarını neredeyse ezberledi.",
+    "en": "Because every tree fixed the whole remaining error, the model has almost memorised the training points."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`test` 0,534 olur: hiç görülmemiş 1000 örnekteki ortalama kare hata.",
+    "en": "`test` becomes 0.534: the mean squared error on the 1000 examples the model never saw."
+   },
+   "why": {
+    "tr": "Eğitimde 0'a yakın hata, testte 0,534: ezber yeni veride işe yaramıyor. Buna aşırı uyum (overfitting) denir.",
+    "en": "An error near 0 in training but 0.534 on test: the memorising does not help on new data. This is called overfitting."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Ekrana `1.0 0.0 0.534` yazılır: `lr`, yuvarlanmış eğitim ve test hatası.",
+    "en": "The screen shows `1.0 0.0 0.534`: `lr`, the rounded training and test errors."
+   },
+   "why": {
+    "tr": "Sonuç not edilir; şimdi aynı işi çok daha küçük adımlarla yapacağız.",
+    "en": "Note the result; now we will do the same job with much smaller steps."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "`lr` 0,1 olur: her ağacın düzeltmesinin yalnızca onda biri uygulanacak.",
+    "en": "`lr` becomes 0.1: only a tenth of each tree's correction will be applied."
+   },
+   "why": {
+    "tr": "Küçük adımlar için daha çok ağaç gerekir, ama model her adımda veriye daha az kapılır.",
+    "en": "Small steps need more trees, but the model clings to the data less at every step."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`boost` yine 300 ağaç eğitir ve `m` yeni modele dönüşür.",
+    "en": "`boost` trains 300 trees again and `m` turns into the new model."
+   },
+   "why": {
+    "tr": "Aynı veri, aynı ağaç sayısı ve derinlik; tek fark `lr`.",
+    "en": "The same data, the same number of trees and depth; the only difference is `lr`."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`train` 0,021 olur: eğitim hatası sıfır değil.",
+    "en": "`train` becomes 0.021: the training error is not zero."
+   },
+   "why": {
+    "tr": "Model eğitim noktalarını artık ezberlemiyor, çünkü 300 ağaç bile hatanın yalnızca bir kısmını düzeltebildi.",
+    "en": "The model no longer memorises the training points, because even 300 trees only corrected part of the error."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`test` 0,425 olur: test hatası 0,534'ten düştü.",
+    "en": "`test` becomes 0.425: the test error fell from 0.534."
+   },
+   "why": {
+    "tr": "Eğitimde biraz daha kötü, testte daha iyi: yani yeni veride daha başarılı. Küçük öğrenme oranı aşırı uyumu azalttı.",
+    "en": "A bit worse in training, better on test: so more successful on new data. The small learning rate reduced the overfitting."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Ekrana `0.1 0.021 0.425` yazılır.",
+    "en": "The screen shows `0.1 0.021 0.425`."
+   },
+   "why": {
+    "tr": "Başarıyı eğitim hatası değil, test hatası belirler. Küçük `lr` ile daha çok ağaç, genellikle daha iyi genelleme verir.",
+    "en": "It is the test error, not the training error, that decides success. A small `lr` with more trees usually generalises better."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "0.1 0.021 0.425",
+     "0.1 0.0 0.534",
+     "0.1 0.9 1.2"
+    ],
+    "q": {
+     "tr": "`lr = 1.0` için `1.0 0.0 0.534` çıkmıştı. `lr = 0.1` ile ekrana ne yazar?",
+     "en": "For `lr = 1.0` the screen showed `1.0 0.0 0.534`. What does it show with `lr = 0.1`?"
+    },
+    "explain": {
+     "tr": "Küçük adımlar eğitim hatasını biraz yukarıda bırakır (0,021) ama test hatasını düşürür (0,425). Aynı sonucun çıkması öğrenme oranının hiçbir etkisi olmadığı anlamına gelirdi; bu doğru değil. Her ikisinin birden çok kötüleşmesi de beklenmez.",
+     "en": "Small steps leave the training error a bit higher (0.021) but lower the test error (0.425). The same result would mean the learning rate has no effect, which is not true. Both getting much worse is not expected either."
+    }
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "İki `lr` değeri de denendi, döngü biter.",
+    "en": "Both `lr` values have been tried and the loop ends."
+   },
+   "why": {
+    "tr": "`lr` ve ağaç sayısı birlikte ayarlanır: `lr` küçüldükçe aynı başarıya ulaşmak için daha çok ağaç gerekir.",
+    "en": "`lr` and the number of trees are tuned together: as `lr` shrinks, more trees are needed to reach the same level."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeRegressor": {
+       "r": "DecisionTreeRegressor",
+       "t": "class"
+      },
+      "X": {
+       "r": "array 200×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.508244581084461"
+         ],
+         [
+          "9.467529428594245"
+         ],
+         [
+          "1.893203845397613"
+         ],
+         [
+          "1.7929141041810759"
+         ],
+         [
+          "3.498892405959575"
+         ],
+         [
+          "2.3054124658990593"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([ 2.19386563, 3.28748317, 3.32986136, 3.15443886, -0.…",
+       "t": "ndarray",
+       "items": [
+        "2.1938656288325986",
+        "3.2874831708835472",
+        "3.3298613565535744",
+        "3.1544388616894747",
+        "-0.8374675912094112",
+        "2.2851870825149705",
+        "4.0008140072451885",
+        "2.514470204324202",
+        "4.240075380841162",
+        "4.631688733795988",
+        "0.3489446425741325",
+        "-0.3645813491223481",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.14742646036433382"
+         ],
+         [
+          "6.018214002746749"
+         ],
+         [
+          "2.541548272360491"
+         ],
+         [
+          "6.940817975591761"
+         ],
+         [
+          "1.3686790783820646"
+         ],
+         [
+          "5.671257290703039"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([ 9.51199400e-01, 1.26984500e+00, 2.62224369e+00, 3.7…",
+       "t": "ndarray",
+       "items": [
+        "0.9511993999540749",
+        "1.2698450024641126",
+        "2.6222436931580995",
+        "3.726130155386942",
+        "3.247458501049938",
+        "1.328121880043338",
+        "5.2955012763086975",
+        "0.7012985852939911",
+        "0.6181746910753539",
+        "5.095074405511762",
+        "3.2035237740069653",
+        "1.996765674434653",
+        "…"
+       ]
+      },
+      "boost": {
+       "r": "boost",
+       "t": "function"
+      },
+      "boost_predict": {
+       "r": "boost_predict",
+       "t": "function"
+      },
+      "mse": {
+       "r": "mse",
+       "t": "function"
+      },
+      "lr": {
+       "r": "1.0",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeRegressor": {
+       "r": "DecisionTreeRegressor",
+       "t": "class"
+      },
+      "X": {
+       "r": "array 200×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.508244581084461"
+         ],
+         [
+          "9.467529428594245"
+         ],
+         [
+          "1.893203845397613"
+         ],
+         [
+          "1.7929141041810759"
+         ],
+         [
+          "3.498892405959575"
+         ],
+         [
+          "2.3054124658990593"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([ 2.19386563, 3.28748317, 3.32986136, 3.15443886, -0.…",
+       "t": "ndarray",
+       "items": [
+        "2.1938656288325986",
+        "3.2874831708835472",
+        "3.3298613565535744",
+        "3.1544388616894747",
+        "-0.8374675912094112",
+        "2.2851870825149705",
+        "4.0008140072451885",
+        "2.514470204324202",
+        "4.240075380841162",
+        "4.631688733795988",
+        "0.3489446425741325",
+        "-0.3645813491223481",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.14742646036433382"
+         ],
+         [
+          "6.018214002746749"
+         ],
+         [
+          "2.541548272360491"
+         ],
+         [
+          "6.940817975591761"
+         ],
+         [
+          "1.3686790783820646"
+         ],
+         [
+          "5.671257290703039"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([ 9.51199400e-01, 1.26984500e+00, 2.62224369e+00, 3.7…",
+       "t": "ndarray",
+       "items": [
+        "0.9511993999540749",
+        "1.2698450024641126",
+        "2.6222436931580995",
+        "3.726130155386942",
+        "3.247458501049938",
+        "1.328121880043338",
+        "5.2955012763086975",
+        "0.7012985852939911",
+        "0.6181746910753539",
+        "5.095074405511762",
+        "3.2035237740069653",
+        "1.996765674434653",
+        "…"
+       ]
+      },
+      "boost": {
+       "r": "boost",
+       "t": "function"
+      },
+      "boost_predict": {
+       "r": "boost_predict",
+       "t": "function"
+      },
+      "mse": {
+       "r": "mse",
+       "t": "function"
+      },
+      "lr": {
+       "r": "1.0",
+       "t": "float"
+      },
+      "m": {
+       "r": "(np.float64(2.3012313763691936), [DecisionTreeRegressor(max…",
+       "t": "tuple",
+       "items": [
+        "np.float64(2.3012313763691936)",
+        "[DecisionTreeRegressor(max_depth=3), DecisionTreeRegressor(…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeRegressor": {
+       "r": "DecisionTreeRegressor",
+       "t": "class"
+      },
+      "X": {
+       "r": "array 200×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.508244581084461"
+         ],
+         [
+          "9.467529428594245"
+         ],
+         [
+          "1.893203845397613"
+         ],
+         [
+          "1.7929141041810759"
+         ],
+         [
+          "3.498892405959575"
+         ],
+         [
+          "2.3054124658990593"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([ 2.19386563, 3.28748317, 3.32986136, 3.15443886, -0.…",
+       "t": "ndarray",
+       "items": [
+        "2.1938656288325986",
+        "3.2874831708835472",
+        "3.3298613565535744",
+        "3.1544388616894747",
+        "-0.8374675912094112",
+        "2.2851870825149705",
+        "4.0008140072451885",
+        "2.514470204324202",
+        "4.240075380841162",
+        "4.631688733795988",
+        "0.3489446425741325",
+        "-0.3645813491223481",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.14742646036433382"
+         ],
+         [
+          "6.018214002746749"
+         ],
+         [
+          "2.541548272360491"
+         ],
+         [
+          "6.940817975591761"
+         ],
+         [
+          "1.3686790783820646"
+         ],
+         [
+          "5.671257290703039"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([ 9.51199400e-01, 1.26984500e+00, 2.62224369e+00, 3.7…",
+       "t": "ndarray",
+       "items": [
+        "0.9511993999540749",
+        "1.2698450024641126",
+        "2.6222436931580995",
+        "3.726130155386942",
+        "3.247458501049938",
+        "1.328121880043338",
+        "5.2955012763086975",
+        "0.7012985852939911",
+        "0.6181746910753539",
+        "5.095074405511762",
+        "3.2035237740069653",
+        "1.996765674434653",
+        "…"
+       ]
+      },
+      "boost": {
+       "r": "boost",
+       "t": "function"
+      },
+      "boost_predict": {
+       "r": "boost_predict",
+       "t": "function"
+      },
+      "mse": {
+       "r": "mse",
+       "t": "function"
+      },
+      "lr": {
+       "r": "1.0",
+       "t": "float"
+      },
+      "m": {
+       "r": "(np.float64(2.3012313763691936), [DecisionTreeRegressor(max…",
+       "t": "tuple",
+       "items": [
+        "np.float64(2.3012313763691936)",
+        "[DecisionTreeRegressor(max_depth=3), DecisionTreeRegressor(…"
+       ]
+      },
+      "train": {
+       "r": "2.250461216430479e-17",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeRegressor": {
+       "r": "DecisionTreeRegressor",
+       "t": "class"
+      },
+      "X": {
+       "r": "array 200×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.508244581084461"
+         ],
+         [
+          "9.467529428594245"
+         ],
+         [
+          "1.893203845397613"
+         ],
+         [
+          "1.7929141041810759"
+         ],
+         [
+          "3.498892405959575"
+         ],
+         [
+          "2.3054124658990593"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([ 2.19386563, 3.28748317, 3.32986136, 3.15443886, -0.…",
+       "t": "ndarray",
+       "items": [
+        "2.1938656288325986",
+        "3.2874831708835472",
+        "3.3298613565535744",
+        "3.1544388616894747",
+        "-0.8374675912094112",
+        "2.2851870825149705",
+        "4.0008140072451885",
+        "2.514470204324202",
+        "4.240075380841162",
+        "4.631688733795988",
+        "0.3489446425741325",
+        "-0.3645813491223481",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.14742646036433382"
+         ],
+         [
+          "6.018214002746749"
+         ],
+         [
+          "2.541548272360491"
+         ],
+         [
+          "6.940817975591761"
+         ],
+         [
+          "1.3686790783820646"
+         ],
+         [
+          "5.671257290703039"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([ 9.51199400e-01, 1.26984500e+00, 2.62224369e+00, 3.7…",
+       "t": "ndarray",
+       "items": [
+        "0.9511993999540749",
+        "1.2698450024641126",
+        "2.6222436931580995",
+        "3.726130155386942",
+        "3.247458501049938",
+        "1.328121880043338",
+        "5.2955012763086975",
+        "0.7012985852939911",
+        "0.6181746910753539",
+        "5.095074405511762",
+        "3.2035237740069653",
+        "1.996765674434653",
+        "…"
+       ]
+      },
+      "boost": {
+       "r": "boost",
+       "t": "function"
+      },
+      "boost_predict": {
+       "r": "boost_predict",
+       "t": "function"
+      },
+      "mse": {
+       "r": "mse",
+       "t": "function"
+      },
+      "lr": {
+       "r": "1.0",
+       "t": "float"
+      },
+      "m": {
+       "r": "(np.float64(2.3012313763691936), [DecisionTreeRegressor(max…",
+       "t": "tuple",
+       "items": [
+        "np.float64(2.3012313763691936)",
+        "[DecisionTreeRegressor(max_depth=3), DecisionTreeRegressor(…"
+       ]
+      },
+      "train": {
+       "r": "2.250461216430479e-17",
+       "t": "float64"
+      },
+      "test": {
+       "r": "0.5337524843398244",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeRegressor": {
+       "r": "DecisionTreeRegressor",
+       "t": "class"
+      },
+      "X": {
+       "r": "array 200×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.508244581084461"
+         ],
+         [
+          "9.467529428594245"
+         ],
+         [
+          "1.893203845397613"
+         ],
+         [
+          "1.7929141041810759"
+         ],
+         [
+          "3.498892405959575"
+         ],
+         [
+          "2.3054124658990593"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([ 2.19386563, 3.28748317, 3.32986136, 3.15443886, -0.…",
+       "t": "ndarray",
+       "items": [
+        "2.1938656288325986",
+        "3.2874831708835472",
+        "3.3298613565535744",
+        "3.1544388616894747",
+        "-0.8374675912094112",
+        "2.2851870825149705",
+        "4.0008140072451885",
+        "2.514470204324202",
+        "4.240075380841162",
+        "4.631688733795988",
+        "0.3489446425741325",
+        "-0.3645813491223481",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.14742646036433382"
+         ],
+         [
+          "6.018214002746749"
+         ],
+         [
+          "2.541548272360491"
+         ],
+         [
+          "6.940817975591761"
+         ],
+         [
+          "1.3686790783820646"
+         ],
+         [
+          "5.671257290703039"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([ 9.51199400e-01, 1.26984500e+00, 2.62224369e+00, 3.7…",
+       "t": "ndarray",
+       "items": [
+        "0.9511993999540749",
+        "1.2698450024641126",
+        "2.6222436931580995",
+        "3.726130155386942",
+        "3.247458501049938",
+        "1.328121880043338",
+        "5.2955012763086975",
+        "0.7012985852939911",
+        "0.6181746910753539",
+        "5.095074405511762",
+        "3.2035237740069653",
+        "1.996765674434653",
+        "…"
+       ]
+      },
+      "boost": {
+       "r": "boost",
+       "t": "function"
+      },
+      "boost_predict": {
+       "r": "boost_predict",
+       "t": "function"
+      },
+      "mse": {
+       "r": "mse",
+       "t": "function"
+      },
+      "lr": {
+       "r": "1.0",
+       "t": "float"
+      },
+      "m": {
+       "r": "(np.float64(2.3012313763691936), [DecisionTreeRegressor(max…",
+       "t": "tuple",
+       "items": [
+        "np.float64(2.3012313763691936)",
+        "[DecisionTreeRegressor(max_depth=3), DecisionTreeRegressor(…"
+       ]
+      },
+      "train": {
+       "r": "2.250461216430479e-17",
+       "t": "float64"
+      },
+      "test": {
+       "r": "0.5337524843398244",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1.0 0.0 0.534\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeRegressor": {
+       "r": "DecisionTreeRegressor",
+       "t": "class"
+      },
+      "X": {
+       "r": "array 200×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.508244581084461"
+         ],
+         [
+          "9.467529428594245"
+         ],
+         [
+          "1.893203845397613"
+         ],
+         [
+          "1.7929141041810759"
+         ],
+         [
+          "3.498892405959575"
+         ],
+         [
+          "2.3054124658990593"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([ 2.19386563, 3.28748317, 3.32986136, 3.15443886, -0.…",
+       "t": "ndarray",
+       "items": [
+        "2.1938656288325986",
+        "3.2874831708835472",
+        "3.3298613565535744",
+        "3.1544388616894747",
+        "-0.8374675912094112",
+        "2.2851870825149705",
+        "4.0008140072451885",
+        "2.514470204324202",
+        "4.240075380841162",
+        "4.631688733795988",
+        "0.3489446425741325",
+        "-0.3645813491223481",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.14742646036433382"
+         ],
+         [
+          "6.018214002746749"
+         ],
+         [
+          "2.541548272360491"
+         ],
+         [
+          "6.940817975591761"
+         ],
+         [
+          "1.3686790783820646"
+         ],
+         [
+          "5.671257290703039"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([ 9.51199400e-01, 1.26984500e+00, 2.62224369e+00, 3.7…",
+       "t": "ndarray",
+       "items": [
+        "0.9511993999540749",
+        "1.2698450024641126",
+        "2.6222436931580995",
+        "3.726130155386942",
+        "3.247458501049938",
+        "1.328121880043338",
+        "5.2955012763086975",
+        "0.7012985852939911",
+        "0.6181746910753539",
+        "5.095074405511762",
+        "3.2035237740069653",
+        "1.996765674434653",
+        "…"
+       ]
+      },
+      "boost": {
+       "r": "boost",
+       "t": "function"
+      },
+      "boost_predict": {
+       "r": "boost_predict",
+       "t": "function"
+      },
+      "mse": {
+       "r": "mse",
+       "t": "function"
+      },
+      "lr": {
+       "r": "0.1",
+       "t": "float"
+      },
+      "m": {
+       "r": "(np.float64(2.3012313763691936), [DecisionTreeRegressor(max…",
+       "t": "tuple",
+       "items": [
+        "np.float64(2.3012313763691936)",
+        "[DecisionTreeRegressor(max_depth=3), DecisionTreeRegressor(…"
+       ]
+      },
+      "train": {
+       "r": "2.250461216430479e-17",
+       "t": "float64"
+      },
+      "test": {
+       "r": "0.5337524843398244",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1.0 0.0 0.534\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeRegressor": {
+       "r": "DecisionTreeRegressor",
+       "t": "class"
+      },
+      "X": {
+       "r": "array 200×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.508244581084461"
+         ],
+         [
+          "9.467529428594245"
+         ],
+         [
+          "1.893203845397613"
+         ],
+         [
+          "1.7929141041810759"
+         ],
+         [
+          "3.498892405959575"
+         ],
+         [
+          "2.3054124658990593"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([ 2.19386563, 3.28748317, 3.32986136, 3.15443886, -0.…",
+       "t": "ndarray",
+       "items": [
+        "2.1938656288325986",
+        "3.2874831708835472",
+        "3.3298613565535744",
+        "3.1544388616894747",
+        "-0.8374675912094112",
+        "2.2851870825149705",
+        "4.0008140072451885",
+        "2.514470204324202",
+        "4.240075380841162",
+        "4.631688733795988",
+        "0.3489446425741325",
+        "-0.3645813491223481",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.14742646036433382"
+         ],
+         [
+          "6.018214002746749"
+         ],
+         [
+          "2.541548272360491"
+         ],
+         [
+          "6.940817975591761"
+         ],
+         [
+          "1.3686790783820646"
+         ],
+         [
+          "5.671257290703039"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([ 9.51199400e-01, 1.26984500e+00, 2.62224369e+00, 3.7…",
+       "t": "ndarray",
+       "items": [
+        "0.9511993999540749",
+        "1.2698450024641126",
+        "2.6222436931580995",
+        "3.726130155386942",
+        "3.247458501049938",
+        "1.328121880043338",
+        "5.2955012763086975",
+        "0.7012985852939911",
+        "0.6181746910753539",
+        "5.095074405511762",
+        "3.2035237740069653",
+        "1.996765674434653",
+        "…"
+       ]
+      },
+      "boost": {
+       "r": "boost",
+       "t": "function"
+      },
+      "boost_predict": {
+       "r": "boost_predict",
+       "t": "function"
+      },
+      "mse": {
+       "r": "mse",
+       "t": "function"
+      },
+      "lr": {
+       "r": "0.1",
+       "t": "float"
+      },
+      "m": {
+       "r": "(np.float64(2.3012313763691936), [DecisionTreeRegressor(max…",
+       "t": "tuple",
+       "items": [
+        "np.float64(2.3012313763691936)",
+        "[DecisionTreeRegressor(max_depth=3), DecisionTreeRegressor(…"
+       ]
+      },
+      "train": {
+       "r": "2.250461216430479e-17",
+       "t": "float64"
+      },
+      "test": {
+       "r": "0.5337524843398244",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1.0 0.0 0.534\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeRegressor": {
+       "r": "DecisionTreeRegressor",
+       "t": "class"
+      },
+      "X": {
+       "r": "array 200×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.508244581084461"
+         ],
+         [
+          "9.467529428594245"
+         ],
+         [
+          "1.893203845397613"
+         ],
+         [
+          "1.7929141041810759"
+         ],
+         [
+          "3.498892405959575"
+         ],
+         [
+          "2.3054124658990593"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([ 2.19386563, 3.28748317, 3.32986136, 3.15443886, -0.…",
+       "t": "ndarray",
+       "items": [
+        "2.1938656288325986",
+        "3.2874831708835472",
+        "3.3298613565535744",
+        "3.1544388616894747",
+        "-0.8374675912094112",
+        "2.2851870825149705",
+        "4.0008140072451885",
+        "2.514470204324202",
+        "4.240075380841162",
+        "4.631688733795988",
+        "0.3489446425741325",
+        "-0.3645813491223481",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.14742646036433382"
+         ],
+         [
+          "6.018214002746749"
+         ],
+         [
+          "2.541548272360491"
+         ],
+         [
+          "6.940817975591761"
+         ],
+         [
+          "1.3686790783820646"
+         ],
+         [
+          "5.671257290703039"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([ 9.51199400e-01, 1.26984500e+00, 2.62224369e+00, 3.7…",
+       "t": "ndarray",
+       "items": [
+        "0.9511993999540749",
+        "1.2698450024641126",
+        "2.6222436931580995",
+        "3.726130155386942",
+        "3.247458501049938",
+        "1.328121880043338",
+        "5.2955012763086975",
+        "0.7012985852939911",
+        "0.6181746910753539",
+        "5.095074405511762",
+        "3.2035237740069653",
+        "1.996765674434653",
+        "…"
+       ]
+      },
+      "boost": {
+       "r": "boost",
+       "t": "function"
+      },
+      "boost_predict": {
+       "r": "boost_predict",
+       "t": "function"
+      },
+      "mse": {
+       "r": "mse",
+       "t": "function"
+      },
+      "lr": {
+       "r": "0.1",
+       "t": "float"
+      },
+      "m": {
+       "r": "(np.float64(2.3012313763691936), [DecisionTreeRegressor(max…",
+       "t": "tuple",
+       "items": [
+        "np.float64(2.3012313763691936)",
+        "[DecisionTreeRegressor(max_depth=3), DecisionTreeRegressor(…"
+       ]
+      },
+      "train": {
+       "r": "0.02144070137114716",
+       "t": "float64"
+      },
+      "test": {
+       "r": "0.5337524843398244",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1.0 0.0 0.534\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeRegressor": {
+       "r": "DecisionTreeRegressor",
+       "t": "class"
+      },
+      "X": {
+       "r": "array 200×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.508244581084461"
+         ],
+         [
+          "9.467529428594245"
+         ],
+         [
+          "1.893203845397613"
+         ],
+         [
+          "1.7929141041810759"
+         ],
+         [
+          "3.498892405959575"
+         ],
+         [
+          "2.3054124658990593"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([ 2.19386563, 3.28748317, 3.32986136, 3.15443886, -0.…",
+       "t": "ndarray",
+       "items": [
+        "2.1938656288325986",
+        "3.2874831708835472",
+        "3.3298613565535744",
+        "3.1544388616894747",
+        "-0.8374675912094112",
+        "2.2851870825149705",
+        "4.0008140072451885",
+        "2.514470204324202",
+        "4.240075380841162",
+        "4.631688733795988",
+        "0.3489446425741325",
+        "-0.3645813491223481",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.14742646036433382"
+         ],
+         [
+          "6.018214002746749"
+         ],
+         [
+          "2.541548272360491"
+         ],
+         [
+          "6.940817975591761"
+         ],
+         [
+          "1.3686790783820646"
+         ],
+         [
+          "5.671257290703039"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([ 9.51199400e-01, 1.26984500e+00, 2.62224369e+00, 3.7…",
+       "t": "ndarray",
+       "items": [
+        "0.9511993999540749",
+        "1.2698450024641126",
+        "2.6222436931580995",
+        "3.726130155386942",
+        "3.247458501049938",
+        "1.328121880043338",
+        "5.2955012763086975",
+        "0.7012985852939911",
+        "0.6181746910753539",
+        "5.095074405511762",
+        "3.2035237740069653",
+        "1.996765674434653",
+        "…"
+       ]
+      },
+      "boost": {
+       "r": "boost",
+       "t": "function"
+      },
+      "boost_predict": {
+       "r": "boost_predict",
+       "t": "function"
+      },
+      "mse": {
+       "r": "mse",
+       "t": "function"
+      },
+      "lr": {
+       "r": "0.1",
+       "t": "float"
+      },
+      "m": {
+       "r": "(np.float64(2.3012313763691936), [DecisionTreeRegressor(max…",
+       "t": "tuple",
+       "items": [
+        "np.float64(2.3012313763691936)",
+        "[DecisionTreeRegressor(max_depth=3), DecisionTreeRegressor(…"
+       ]
+      },
+      "train": {
+       "r": "0.02144070137114716",
+       "t": "float64"
+      },
+      "test": {
+       "r": "0.4246957680783454",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1.0 0.0 0.534\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeRegressor": {
+       "r": "DecisionTreeRegressor",
+       "t": "class"
+      },
+      "X": {
+       "r": "array 200×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.508244581084461"
+         ],
+         [
+          "9.467529428594245"
+         ],
+         [
+          "1.893203845397613"
+         ],
+         [
+          "1.7929141041810759"
+         ],
+         [
+          "3.498892405959575"
+         ],
+         [
+          "2.3054124658990593"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([ 2.19386563, 3.28748317, 3.32986136, 3.15443886, -0.…",
+       "t": "ndarray",
+       "items": [
+        "2.1938656288325986",
+        "3.2874831708835472",
+        "3.3298613565535744",
+        "3.1544388616894747",
+        "-0.8374675912094112",
+        "2.2851870825149705",
+        "4.0008140072451885",
+        "2.514470204324202",
+        "4.240075380841162",
+        "4.631688733795988",
+        "0.3489446425741325",
+        "-0.3645813491223481",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.14742646036433382"
+         ],
+         [
+          "6.018214002746749"
+         ],
+         [
+          "2.541548272360491"
+         ],
+         [
+          "6.940817975591761"
+         ],
+         [
+          "1.3686790783820646"
+         ],
+         [
+          "5.671257290703039"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([ 9.51199400e-01, 1.26984500e+00, 2.62224369e+00, 3.7…",
+       "t": "ndarray",
+       "items": [
+        "0.9511993999540749",
+        "1.2698450024641126",
+        "2.6222436931580995",
+        "3.726130155386942",
+        "3.247458501049938",
+        "1.328121880043338",
+        "5.2955012763086975",
+        "0.7012985852939911",
+        "0.6181746910753539",
+        "5.095074405511762",
+        "3.2035237740069653",
+        "1.996765674434653",
+        "…"
+       ]
+      },
+      "boost": {
+       "r": "boost",
+       "t": "function"
+      },
+      "boost_predict": {
+       "r": "boost_predict",
+       "t": "function"
+      },
+      "mse": {
+       "r": "mse",
+       "t": "function"
+      },
+      "lr": {
+       "r": "0.1",
+       "t": "float"
+      },
+      "m": {
+       "r": "(np.float64(2.3012313763691936), [DecisionTreeRegressor(max…",
+       "t": "tuple",
+       "items": [
+        "np.float64(2.3012313763691936)",
+        "[DecisionTreeRegressor(max_depth=3), DecisionTreeRegressor(…"
+       ]
+      },
+      "train": {
+       "r": "0.02144070137114716",
+       "t": "float64"
+      },
+      "test": {
+       "r": "0.4246957680783454",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1.0 0.0 0.534\n0.1 0.021 0.425\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "DecisionTreeRegressor": {
+       "r": "DecisionTreeRegressor",
+       "t": "class"
+      },
+      "X": {
+       "r": "array 200×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "2.508244581084461"
+         ],
+         [
+          "9.467529428594245"
+         ],
+         [
+          "1.893203845397613"
+         ],
+         [
+          "1.7929141041810759"
+         ],
+         [
+          "3.498892405959575"
+         ],
+         [
+          "2.3054124658990593"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "y": {
+       "r": "array([ 2.19386563, 3.28748317, 3.32986136, 3.15443886, -0.…",
+       "t": "ndarray",
+       "items": [
+        "2.1938656288325986",
+        "3.2874831708835472",
+        "3.3298613565535744",
+        "3.1544388616894747",
+        "-0.8374675912094112",
+        "2.2851870825149705",
+        "4.0008140072451885",
+        "2.514470204324202",
+        "4.240075380841162",
+        "4.631688733795988",
+        "0.3489446425741325",
+        "-0.3645813491223481",
+        "…"
+       ]
+      },
+      "Xt": {
+       "r": "array 1000×1",
+       "t": "ndarray",
+       "table": {
+        "cols": [],
+        "index": [],
+        "rows": [
+         [
+          "0.14742646036433382"
+         ],
+         [
+          "6.018214002746749"
+         ],
+         [
+          "2.541548272360491"
+         ],
+         [
+          "6.940817975591761"
+         ],
+         [
+          "1.3686790783820646"
+         ],
+         [
+          "5.671257290703039"
+         ]
+        ],
+        "more": true
+       }
+      },
+      "yt": {
+       "r": "array([ 9.51199400e-01, 1.26984500e+00, 2.62224369e+00, 3.7…",
+       "t": "ndarray",
+       "items": [
+        "0.9511993999540749",
+        "1.2698450024641126",
+        "2.6222436931580995",
+        "3.726130155386942",
+        "3.247458501049938",
+        "1.328121880043338",
+        "5.2955012763086975",
+        "0.7012985852939911",
+        "0.6181746910753539",
+        "5.095074405511762",
+        "3.2035237740069653",
+        "1.996765674434653",
+        "…"
+       ]
+      },
+      "boost": {
+       "r": "boost",
+       "t": "function"
+      },
+      "boost_predict": {
+       "r": "boost_predict",
+       "t": "function"
+      },
+      "mse": {
+       "r": "mse",
+       "t": "function"
+      },
+      "lr": {
+       "r": "0.1",
+       "t": "float"
+      },
+      "m": {
+       "r": "(np.float64(2.3012313763691936), [DecisionTreeRegressor(max…",
+       "t": "tuple",
+       "items": [
+        "np.float64(2.3012313763691936)",
+        "[DecisionTreeRegressor(max_depth=3), DecisionTreeRegressor(…"
+       ]
+      },
+      "train": {
+       "r": "0.02144070137114716",
+       "t": "float64"
+      },
+      "test": {
+       "r": "0.4246957680783454",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "1.0 0.0 0.534\n0.1 0.021 0.425\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "DecisionTreeRegressor": {
+     "r": "DecisionTreeRegressor",
+     "t": "class"
+    },
+    "X": {
+     "r": "array 200×1",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "2.508244581084461"
+       ],
+       [
+        "9.467529428594245"
+       ],
+       [
+        "1.893203845397613"
+       ],
+       [
+        "1.7929141041810759"
+       ],
+       [
+        "3.498892405959575"
+       ],
+       [
+        "2.3054124658990593"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "y": {
+     "r": "array([ 2.19386563, 3.28748317, 3.32986136, 3.15443886, -0.…",
+     "t": "ndarray",
+     "items": [
+      "2.1938656288325986",
+      "3.2874831708835472",
+      "3.3298613565535744",
+      "3.1544388616894747",
+      "-0.8374675912094112",
+      "2.2851870825149705",
+      "4.0008140072451885",
+      "2.514470204324202",
+      "4.240075380841162",
+      "4.631688733795988",
+      "0.3489446425741325",
+      "-0.3645813491223481",
+      "…"
+     ]
+    },
+    "Xt": {
+     "r": "array 1000×1",
+     "t": "ndarray",
+     "table": {
+      "cols": [],
+      "index": [],
+      "rows": [
+       [
+        "0.14742646036433382"
+       ],
+       [
+        "6.018214002746749"
+       ],
+       [
+        "2.541548272360491"
+       ],
+       [
+        "6.940817975591761"
+       ],
+       [
+        "1.3686790783820646"
+       ],
+       [
+        "5.671257290703039"
+       ]
+      ],
+      "more": true
+     }
+    },
+    "yt": {
+     "r": "array([ 9.51199400e-01, 1.26984500e+00, 2.62224369e+00, 3.7…",
+     "t": "ndarray",
+     "items": [
+      "0.9511993999540749",
+      "1.2698450024641126",
+      "2.6222436931580995",
+      "3.726130155386942",
+      "3.247458501049938",
+      "1.328121880043338",
+      "5.2955012763086975",
+      "0.7012985852939911",
+      "0.6181746910753539",
+      "5.095074405511762",
+      "3.2035237740069653",
+      "1.996765674434653",
+      "…"
+     ]
+    },
+    "boost": {
+     "r": "boost",
+     "t": "function"
+    },
+    "boost_predict": {
+     "r": "boost_predict",
+     "t": "function"
+    },
+    "mse": {
+     "r": "mse",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

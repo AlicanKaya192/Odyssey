@@ -72,6 +72,10 @@ print(round(r2(y, p), 4), round(r2_score(y, p), 4))
 print(round(r2(y, np.full(len(y), y.mean())), 4))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: hata-olcusu -->
+
 ```text
 0.8896 0.8896
 0.9818 0.9818

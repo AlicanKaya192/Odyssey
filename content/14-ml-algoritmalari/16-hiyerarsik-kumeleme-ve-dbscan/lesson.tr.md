@@ -203,6 +203,10 @@ for eps in (0.05, 0.1, 0.2, 0.3, 0.5, 1.0):
     print(eps, lab.max() + 1, int((lab == -1).sum()))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: eps-secimi -->
+
 ```text
 0.05 10 263
 0.1 11 34

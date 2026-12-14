@@ -180,6 +180,10 @@ print(numeric_gradient(loss, w0).round(5))
 print(np.allclose(gradient(w0), numeric_gradient(loss, w0), atol=1e-6))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sayisal-gradyan -->
+
 ```text
 [-7.67332 -4.79231 -3.69183]
 [-7.67332 -4.79231 -3.69183]

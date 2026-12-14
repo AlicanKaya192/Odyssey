@@ -94,6 +94,10 @@ ref = RandomForestClassifier(n_estimators=100, random_state=0).fit(X, y)
 print(round((ref.predict(Xt) == yt).mean(), 3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: rastgele-orman -->
+
 ```text
 0.814
 0.751 0.704

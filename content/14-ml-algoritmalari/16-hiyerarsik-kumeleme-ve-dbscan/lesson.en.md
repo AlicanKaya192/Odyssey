@@ -205,6 +205,10 @@ for eps in (0.05, 0.1, 0.2, 0.3, 0.5, 1.0):
     print(eps, lab.max() + 1, int((lab == -1).sum()))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: eps-secimi -->
+
 ```text
 0.05 10 263
 0.1 11 34

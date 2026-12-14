@@ -96,6 +96,10 @@ ref = RandomForestClassifier(n_estimators=100, random_state=0).fit(X, y)
 print(round((ref.predict(Xt) == yt).mean(), 3))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: rastgele-orman -->
+
 ```text
 0.814
 0.751 0.704

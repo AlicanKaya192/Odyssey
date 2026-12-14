@@ -101,6 +101,10 @@ for t in (0.5, 0.3):
     print(t, int((p >= t).sum()), round(((p >= t) == y).mean(), 3))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: esik -->
+
 ```text
 0.5 176 0.763
 0.3 226 0.75
