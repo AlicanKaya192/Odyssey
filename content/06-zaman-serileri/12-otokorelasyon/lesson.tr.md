@@ -24,6 +24,10 @@ print(values.round(2).tolist())
 # [1.0, 0.69, 0.28, 0.11, 0.1, 0.26, 0.67, 0.94, 0.67, 0.26, ...]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: gecikme-korelasyonu -->
+
 Dönen dizinin ilk elemanı gecikme 0 (serinin kendisiyle korelasyonu, her zaman
 1), sonra gecikme 1, 2, 3...
 

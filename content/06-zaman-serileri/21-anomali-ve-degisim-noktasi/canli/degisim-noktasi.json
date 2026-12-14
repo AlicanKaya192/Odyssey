@@ -1,0 +1,1576 @@
+{
+ "code": [
+  "import numpy as np",
+  "",
+  "",
+  "def best_split(x, margin=14):",
+  "    x = np.asarray(x, dtype=float)",
+  "    total = ((x - x.mean()) ** 2).sum()",
+  "    best_k, best_sse = None, None",
+  "    for k in range(margin, len(x) - margin):",
+  "        left, right = x[:k], x[k:]",
+  "        sse = ((left - left.mean()) ** 2).sum()",
+  "        sse += ((right - right.mean()) ** 2).sum()",
+  "        if best_sse is None or sse < best_sse:",
+  "            best_k, best_sse = k, sse",
+  "    return best_k, 1 - best_sse / total"
+ ],
+ "extra": [
+  "share = best_split([5, 6, 5, 14, 15, 14], margin=2)",
+  "print(share[0], round(share[1], 3))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`numpy` kütüphanesi `np` adıyla içe aktarılır.",
+    "en": "The `numpy` library is imported under the name `np`."
+   },
+   "why": {
+    "tr": "Ortalama ve kare toplamı gibi dizi işlemleri numpy ile yapılacak.",
+    "en": "Array work such as the mean and the sum of squares will be done with numpy."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`best_split` fonksiyonu tanımlanır: bir seri (`x`) ve bir `margin` alır.",
+    "en": "The function `best_split` is defined: it takes a series (`x`) and a `margin`."
+   },
+   "why": {
+    "tr": "`margin`, kesimin uçlardan en az kaç gün uzakta olacağını söyler: uca çok yakın bir kesim, birkaç tek günü \"yeni düzey\" sanabilir. Fonksiyonun içi çağrılınca çalışır.",
+    "en": "`margin` says how many days a cut must stay away from the ends: a cut very close to an end could mistake a few single days for a \"new level\". The body of the function runs when it is called."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Denemek için fonksiyon altı günlük küçük bir seriyle ve `margin=2` ile çağrılır: ilk üç gün 5-6, son üç gün 14-15.",
+    "en": "To try it out, the function is called with a small series of six days and `margin=2`: the first three days are 5-6, the last three 14-15."
+   },
+   "why": {
+    "tr": "Bu iki satır dersin parçası değil, fonksiyonu çalışırken görmek için eklendi. Düzey ortada 5'ten 14'e sıçrıyor; fonksiyon bu sıçramanın yerini bulmalı.",
+    "en": "These two lines are not part of the lesson; they were added so you can watch the function run. The level jumps from 5 to 14 in the middle; the function should find where the jump is."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`x` artık bir sayı dizisi olur: 5.0, 6.0, 5.0, 14.0, 15.0, 14.0.",
+    "en": "`x` is now an array of numbers: 5.0, 6.0, 5.0, 14.0, 15.0, 14.0."
+   },
+   "why": {
+    "tr": "`np.asarray(..., dtype=float)` listeyi diziye çevirir; dizide `x.mean()` ve toplu hesaplar yapılabilir.",
+    "en": "`np.asarray(..., dtype=float)` turns the list into an array; on an array you can use `x.mean()` and calculate on all items at once."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`total` 122.83 olur: sayıların genel ortalamasından (9.83) sapmalarının karelerinin toplamı.",
+    "en": "`total` becomes 122.83: the sum of the squared deviations of the numbers from their overall mean (9.83)."
+   },
+   "why": {
+    "tr": "Bu, serinin toplam oynaması; hiç bölmeden \"hata\" bu kadar. Kesim bunu ne kadar küçültürse o kadar iyi.",
+    "en": "This is the total variation of the series; without any cut the \"error\" is this big. The more a cut reduces it, the better."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`best_k` ve `best_sse` boş (`None`) kalır: henüz en iyi kesim yok.",
+    "en": "`best_k` and `best_sse` stay empty (`None`): there is no best cut yet."
+   },
+   "why": {
+    "tr": "`None`, \"henüz değer yok\" demek. İlk kesim denenince bu boşluk dolacak.",
+    "en": "`None` means \"no value yet\". When the first cut is tried, the gap gets filled."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "1. tur: `k` 2 olur: kesim ikinci günden sonra.",
+    "en": "1st pass: `k` becomes 2: the cut comes after the second day."
+   },
+   "why": {
+    "tr": "`range(margin, len(x) - margin)` bu seri için `range(2, 4)`: yalnızca `k = 2` ve `k = 3` denenir.",
+    "en": "`range(margin, len(x) - margin)` is `range(2, 4)` for this series: only `k = 2` and `k = 3` are tried."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`left` ilk 2 gün [5, 6], `right` kalan 4 gün [5, 14, 15, 14] olur.",
+    "en": "`left` becomes the first 2 days [5, 6] and `right` the remaining 4 days [5, 14, 15, 14]."
+   },
+   "why": {
+    "tr": "`x[:k]` baştan `k`'ye kadar, `x[k:]` `k`'den sona kadardır. Seri iki parçaya ayrıldı; her parça kendi içinde ne kadar tutarlı?",
+    "en": "`x[:k]` runs from the start up to `k` and `x[k:]` from `k` to the end. The series is split in two; how consistent is each part within itself?"
+   },
+   "focus": {
+    "var": "x",
+    "from": 0,
+    "to": 2
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`sse` 0.5 olur: sol parçanın kendi ortalamasından (5.5) sapmalarının kareleri toplamı, 0.25 + 0.25.",
+    "en": "`sse` becomes 0.5: the sum of the squared deviations of the left part from its own mean (5.5), 0.25 + 0.25."
+   },
+   "why": {
+    "tr": "SSE (kare hata toplamı), parçanın kendi içindeki dağınıklığıdır. Küçük sayı, tutarlı parça demek.",
+    "en": "SSE (sum of squared errors) is how scattered a part is within itself. A small number means a consistent part."
+   },
+   "focus": {
+    "var": "x",
+    "from": 0,
+    "to": 2
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Sağ parçanın sapmaları da eklenir: `sse` 66.5 olur.",
+    "en": "The deviations of the right part are added too: `sse` becomes 66.5."
+   },
+   "why": {
+    "tr": "Sağ parça [5, 14, 15, 14] tek bir ortalamaya (12) sığmıyor, çünkü baştaki 5 çok uzakta. Bu kesim kötü.",
+    "en": "The right part [5, 14, 15, 14] does not fit a single mean (12), because the 5 at the start is far away. This is a bad cut."
+   },
+   "focus": {
+    "var": "x",
+    "from": 2,
+    "to": 6
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`best_sse` hâlâ `None`: `if` doğru çıkar, ilk kesim kaydedilecek.",
+    "en": "`best_sse` is still `None`: the `if` is true and the first cut will be stored."
+   },
+   "why": {
+    "tr": "İlk kesim şimdilik en iyi kesimdir; kıyaslanacak başka kesim yok.",
+    "en": "The first cut is the best so far; there is no other cut to compare it with."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`best_k` 2, `best_sse` 66.5 olur.",
+    "en": "`best_k` becomes 2 and `best_sse` 66.5."
+   },
+   "why": {
+    "tr": "Şimdilik en iyi kesim ikinci günden sonra, hatası 66.5.",
+    "en": "For now the best cut is after the second day, with an error of 66.5."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "2. tur: `k` 3 olur: kesim üçüncü günden sonra.",
+    "en": "2nd pass: `k` becomes 3: the cut comes after the third day."
+   },
+   "why": {
+    "tr": "Bu, serideki sıçramanın tam yeri.",
+    "en": "This is exactly where the series jumps."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`left` [5, 6, 5], `right` [14, 15, 14] olur.",
+    "en": "`left` becomes [5, 6, 5] and `right` [14, 15, 14]."
+   },
+   "why": {
+    "tr": "Bu sefer her parça kendi içinde neredeyse düz.",
+    "en": "This time each part is almost flat on its own."
+   },
+   "focus": {
+    "var": "x",
+    "from": 0,
+    "to": 3
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`sse` 0.67 olur: sol parçanın sapmalarının kareleri toplamı.",
+    "en": "`sse` becomes 0.67: the sum of the squared deviations of the left part."
+   },
+   "why": {
+    "tr": "Sol parça [5, 6, 5] ortalaması 5.33'e çok yakın.",
+    "en": "The left part [5, 6, 5] is very close to its mean, 5.33."
+   },
+   "focus": {
+    "var": "x",
+    "from": 0,
+    "to": 3
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Sağ parçanın payı da 0.67: `sse` 1.33 olur.",
+    "en": "The share of the right part is 0.67 as well: `sse` becomes 1.33."
+   },
+   "why": {
+    "tr": "Hata 66.5'ten 1.33'e düştü: iki parça da kendi ortalamasına çok yakın.",
+    "en": "The error dropped from 66.5 to 1.33: both parts are very close to their own mean."
+   },
+   "focus": {
+    "var": "x",
+    "from": 3,
+    "to": 6
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`sse` (1.33), `best_sse`'den (66.5) küçük: `if` doğru çıkar.",
+    "en": "`sse` (1.33) is smaller than `best_sse` (66.5): the `if` is true."
+   },
+   "why": {
+    "tr": "En iyi kesim, kare toplamı en küçük olandır.",
+    "en": "The best cut is the one with the smallest sum of squares."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`best_k` 3, `best_sse` 1.33 olur.",
+    "en": "`best_k` becomes 3 and `best_sse` 1.33."
+   },
+   "why": {
+    "tr": "Yeni kesim öncekinden çok daha iyi olduğu için eskisinin yerini aldı.",
+    "en": "The new cut is much better than the old one, so it takes its place."
+   },
+   "ask": {
+    "type": "value",
+    "var": "best_k",
+    "choices": [
+     "2",
+     "3",
+     "None"
+    ],
+    "q": {
+     "tr": "Bu satırdan sonra `best_k` kaç olur?",
+     "en": "What is `best_k` after this line?"
+    },
+    "explain": {
+     "tr": "Üçüncü günden sonraki kesimin hatası 1.33; öncekinin hatası 66.5'ti. Küçük olan kazanır, `best_k` 3 olur.",
+     "en": "The cut after the third day has an error of 1.33; the earlier one had 66.5. The smaller one wins, so `best_k` becomes 3."
+    }
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`range(2, 4)` bitti: döngüden çıkılır.",
+    "en": "`range(2, 4)` is used up: the loop ends."
+   },
+   "why": {
+    "tr": "4 ve 5 denenmez: bu kesimlerde sağ parça yalnızca 1-2 gün olurdu, `margin` bunu yasaklıyor.",
+    "en": "4 and 5 are not tried: the right part would be only 1-2 days; `margin` forbids it."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`return` satırı hesaplanır: 1 - 1.33 / 122.83, yaklaşık 0.989.",
+    "en": "The `return` line is worked out: 1 - 1.33 / 122.83, about 0.989."
+   },
+   "why": {
+    "tr": "Bu \"kazanç\": kesim, serinin toplam oynamasının yaklaşık %98.9'unu açıklıyor. 1'e ne kadar yakınsa kesim o kadar güçlü.",
+    "en": "This is the \"gain\": the cut explains about 98.9% of the total variation of the series. The closer to 1, the stronger the cut."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "Fonksiyon kesim noktasını ve kazancı geri verir: `share` `(3, 0.989…)` olur.",
+    "en": "The function gives back the cut point and the gain: `share` becomes `(3, 0.989…)`."
+   },
+   "why": {
+    "tr": "Kesim 3: ilk üç gün solda, dördüncü günden itibaren sağda. Düzey değişimi tam [5, 6, 5 | 14, 15, 14] yerinde bulundu.",
+    "en": "Cut 3: the first three days on the left, from the fourth day on the right. The level change was found exactly at [5, 6, 5 | 14, 15, 14]."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "Ekrana `3 0.989` yazar.",
+    "en": "It shows `3 0.989`."
+   },
+   "why": {
+    "tr": "`share[0]` kesim, `share[1]` kazanç; kazanç `round(…, 3)` ile üç ondalığa yuvarlandı. Dersin gerçek serisinde gürültü ve desen kazancı düşürür (ham seride 0.30); bu küçük örnekte gürültü yok.",
+    "en": "`share[0]` is the cut and `share[1]` the gain; the gain was rounded to three decimals by `round(…, 3)`. In the lesson's real series noise and pattern lower the gain (0.30 in the raw series); this small example has no noise."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "3 0.989",
+     "3 0.011",
+     "2 0.459"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar? (Önce kesim, sonra kazanç: bölmenin toplam oynamanın ne kadarını açıkladığı)",
+     "en": "What does it show? (First the cut, then the gain: how much of the total variation the split explains)"
+    },
+    "explain": {
+     "tr": "Kazanç `1 - best_sse / total`: 1 - 1.33 / 122.83 = 0.989. 0.011 ise `best_sse / total`, yani açıklanamayan pay; 2 0.459 ilk denenen kesimin sonucu olurdu.",
+     "en": "The gain is `1 - best_sse / total`: 1 - 1.33 / 122.83 = 0.989. 0.011 is `best_sse / total`, the unexplained share; 2 0.459 would be the result of the first cut tried."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "best_split",
+     "vars": {
+      "x": {
+       "r": "[5, 6, 5, 14, 15, 14]",
+       "t": "list",
+       "items": [
+        "5",
+        "6",
+        "5",
+        "14",
+        "15",
+        "14"
+       ],
+       "ref": 1
+      },
+      "margin": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "best_split",
+     "vars": {
+      "x": {
+       "r": "array([ 5., 6., 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "margin": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "best_split",
+     "vars": {
+      "x": {
+       "r": "array([ 5., 6., 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "margin": {
+       "r": "2",
+       "t": "int"
+      },
+      "total": {
+       "r": "122.83333333333334",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "best_split",
+     "vars": {
+      "x": {
+       "r": "array([ 5., 6., 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "margin": {
+       "r": "2",
+       "t": "int"
+      },
+      "total": {
+       "r": "122.83333333333334",
+       "t": "float64"
+      },
+      "best_k": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "best_sse": {
+       "r": "None",
+       "t": "NoneType"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "best_split",
+     "vars": {
+      "x": {
+       "r": "array([ 5., 6., 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "margin": {
+       "r": "2",
+       "t": "int"
+      },
+      "total": {
+       "r": "122.83333333333334",
+       "t": "float64"
+      },
+      "best_k": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "best_sse": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "k": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "best_split",
+     "vars": {
+      "x": {
+       "r": "array([ 5., 6., 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "margin": {
+       "r": "2",
+       "t": "int"
+      },
+      "total": {
+       "r": "122.83333333333334",
+       "t": "float64"
+      },
+      "best_k": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "best_sse": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "k": {
+       "r": "2",
+       "t": "int"
+      },
+      "left": {
+       "r": "array([5., 6.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0"
+       ]
+      },
+      "right": {
+       "r": "array([ 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "best_split",
+     "vars": {
+      "x": {
+       "r": "array([ 5., 6., 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "margin": {
+       "r": "2",
+       "t": "int"
+      },
+      "total": {
+       "r": "122.83333333333334",
+       "t": "float64"
+      },
+      "best_k": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "best_sse": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "k": {
+       "r": "2",
+       "t": "int"
+      },
+      "left": {
+       "r": "array([5., 6.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0"
+       ]
+      },
+      "right": {
+       "r": "array([ 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "sse": {
+       "r": "0.5",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "best_split",
+     "vars": {
+      "x": {
+       "r": "array([ 5., 6., 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "margin": {
+       "r": "2",
+       "t": "int"
+      },
+      "total": {
+       "r": "122.83333333333334",
+       "t": "float64"
+      },
+      "best_k": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "best_sse": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "k": {
+       "r": "2",
+       "t": "int"
+      },
+      "left": {
+       "r": "array([5., 6.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0"
+       ]
+      },
+      "right": {
+       "r": "array([ 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "sse": {
+       "r": "66.5",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "best_split",
+     "vars": {
+      "x": {
+       "r": "array([ 5., 6., 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "margin": {
+       "r": "2",
+       "t": "int"
+      },
+      "total": {
+       "r": "122.83333333333334",
+       "t": "float64"
+      },
+      "best_k": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "best_sse": {
+       "r": "None",
+       "t": "NoneType"
+      },
+      "k": {
+       "r": "2",
+       "t": "int"
+      },
+      "left": {
+       "r": "array([5., 6.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0"
+       ]
+      },
+      "right": {
+       "r": "array([ 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "sse": {
+       "r": "66.5",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "best_split",
+     "vars": {
+      "x": {
+       "r": "array([ 5., 6., 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "margin": {
+       "r": "2",
+       "t": "int"
+      },
+      "total": {
+       "r": "122.83333333333334",
+       "t": "float64"
+      },
+      "best_k": {
+       "r": "2",
+       "t": "int"
+      },
+      "best_sse": {
+       "r": "66.5",
+       "t": "float64"
+      },
+      "k": {
+       "r": "2",
+       "t": "int"
+      },
+      "left": {
+       "r": "array([5., 6.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0"
+       ]
+      },
+      "right": {
+       "r": "array([ 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "sse": {
+       "r": "66.5",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "best_split",
+     "vars": {
+      "x": {
+       "r": "array([ 5., 6., 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "margin": {
+       "r": "2",
+       "t": "int"
+      },
+      "total": {
+       "r": "122.83333333333334",
+       "t": "float64"
+      },
+      "best_k": {
+       "r": "2",
+       "t": "int"
+      },
+      "best_sse": {
+       "r": "66.5",
+       "t": "float64"
+      },
+      "k": {
+       "r": "3",
+       "t": "int"
+      },
+      "left": {
+       "r": "array([5., 6.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0"
+       ]
+      },
+      "right": {
+       "r": "array([ 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "sse": {
+       "r": "66.5",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "best_split",
+     "vars": {
+      "x": {
+       "r": "array([ 5., 6., 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "margin": {
+       "r": "2",
+       "t": "int"
+      },
+      "total": {
+       "r": "122.83333333333334",
+       "t": "float64"
+      },
+      "best_k": {
+       "r": "2",
+       "t": "int"
+      },
+      "best_sse": {
+       "r": "66.5",
+       "t": "float64"
+      },
+      "k": {
+       "r": "3",
+       "t": "int"
+      },
+      "left": {
+       "r": "array([5., 6., 5.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0"
+       ]
+      },
+      "right": {
+       "r": "array([14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "sse": {
+       "r": "66.5",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "best_split",
+     "vars": {
+      "x": {
+       "r": "array([ 5., 6., 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "margin": {
+       "r": "2",
+       "t": "int"
+      },
+      "total": {
+       "r": "122.83333333333334",
+       "t": "float64"
+      },
+      "best_k": {
+       "r": "2",
+       "t": "int"
+      },
+      "best_sse": {
+       "r": "66.5",
+       "t": "float64"
+      },
+      "k": {
+       "r": "3",
+       "t": "int"
+      },
+      "left": {
+       "r": "array([5., 6., 5.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0"
+       ]
+      },
+      "right": {
+       "r": "array([14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "sse": {
+       "r": "0.6666666666666667",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "best_split",
+     "vars": {
+      "x": {
+       "r": "array([ 5., 6., 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "margin": {
+       "r": "2",
+       "t": "int"
+      },
+      "total": {
+       "r": "122.83333333333334",
+       "t": "float64"
+      },
+      "best_k": {
+       "r": "2",
+       "t": "int"
+      },
+      "best_sse": {
+       "r": "66.5",
+       "t": "float64"
+      },
+      "k": {
+       "r": "3",
+       "t": "int"
+      },
+      "left": {
+       "r": "array([5., 6., 5.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0"
+       ]
+      },
+      "right": {
+       "r": "array([14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "sse": {
+       "r": "1.3333333333333335",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "best_split",
+     "vars": {
+      "x": {
+       "r": "array([ 5., 6., 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "margin": {
+       "r": "2",
+       "t": "int"
+      },
+      "total": {
+       "r": "122.83333333333334",
+       "t": "float64"
+      },
+      "best_k": {
+       "r": "2",
+       "t": "int"
+      },
+      "best_sse": {
+       "r": "66.5",
+       "t": "float64"
+      },
+      "k": {
+       "r": "3",
+       "t": "int"
+      },
+      "left": {
+       "r": "array([5., 6., 5.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0"
+       ]
+      },
+      "right": {
+       "r": "array([14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "sse": {
+       "r": "1.3333333333333335",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "best_split",
+     "vars": {
+      "x": {
+       "r": "array([ 5., 6., 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "margin": {
+       "r": "2",
+       "t": "int"
+      },
+      "total": {
+       "r": "122.83333333333334",
+       "t": "float64"
+      },
+      "best_k": {
+       "r": "3",
+       "t": "int"
+      },
+      "best_sse": {
+       "r": "1.3333333333333335",
+       "t": "float64"
+      },
+      "k": {
+       "r": "3",
+       "t": "int"
+      },
+      "left": {
+       "r": "array([5., 6., 5.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0"
+       ]
+      },
+      "right": {
+       "r": "array([14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "sse": {
+       "r": "1.3333333333333335",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "best_split",
+     "vars": {
+      "x": {
+       "r": "array([ 5., 6., 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "margin": {
+       "r": "2",
+       "t": "int"
+      },
+      "total": {
+       "r": "122.83333333333334",
+       "t": "float64"
+      },
+      "best_k": {
+       "r": "3",
+       "t": "int"
+      },
+      "best_sse": {
+       "r": "1.3333333333333335",
+       "t": "float64"
+      },
+      "k": {
+       "r": "3",
+       "t": "int"
+      },
+      "left": {
+       "r": "array([5., 6., 5.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0"
+       ]
+      },
+      "right": {
+       "r": "array([14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "sse": {
+       "r": "1.3333333333333335",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "best_split",
+     "vars": {
+      "x": {
+       "r": "array([ 5., 6., 5., 14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0",
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "margin": {
+       "r": "2",
+       "t": "int"
+      },
+      "total": {
+       "r": "122.83333333333334",
+       "t": "float64"
+      },
+      "best_k": {
+       "r": "3",
+       "t": "int"
+      },
+      "best_sse": {
+       "r": "1.3333333333333335",
+       "t": "float64"
+      },
+      "k": {
+       "r": "3",
+       "t": "int"
+      },
+      "left": {
+       "r": "array([5., 6., 5.])",
+       "t": "ndarray",
+       "items": [
+        "5.0",
+        "6.0",
+        "5.0"
+       ]
+      },
+      "right": {
+       "r": "array([14., 15., 14.])",
+       "t": "ndarray",
+       "items": [
+        "14.0",
+        "15.0",
+        "14.0"
+       ]
+      },
+      "sse": {
+       "r": "1.3333333333333335",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "kind": "return",
+   "value": "(3, 0.989145183175034)",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "share": {
+       "r": "(3, 0.989145183175034)",
+       "t": "tuple",
+       "items": [
+        "3",
+        "0.989145183175034"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "best_split": {
+       "r": "best_split",
+       "t": "function"
+      },
+      "share": {
+       "r": "(3, 0.989145183175034)",
+       "t": "tuple",
+       "items": [
+        "3",
+        "0.989145183175034"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "3 0.989\n"
+  }
+ ]
+}

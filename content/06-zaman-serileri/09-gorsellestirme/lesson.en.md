@@ -222,6 +222,10 @@ month
 2024   304  487    183    1.6
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yolcu-araligi -->
+
 The **difference** between summer and winter tripled, from 61 to 183; the
 **ratio** is always 1.6. The seasonality grows with the series: this is
 called **multiplicative seasonality** (Section 10).

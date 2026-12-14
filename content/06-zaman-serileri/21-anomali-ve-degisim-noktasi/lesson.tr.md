@@ -267,6 +267,10 @@ def best_split(x, margin=14):
     return best_k, 1 - best_sse / total
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: degisim-noktasi -->
+
 İkinci dönen değer **kazanç**: bölmenin toplam oynamanın ne kadarını
 açıkladığı. Aynı seride üç deneme:
 

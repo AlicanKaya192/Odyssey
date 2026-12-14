@@ -72,6 +72,10 @@ print(pattern.round(1).tolist())
 # [-42.6, -39.6, -31.1, -18.7, 19.0, 76.2, 36.7]
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: haftalik-desen -->
+
 Yedi sayı: pazartesi trendin 42.6 altında, cumartesi 76.2 üstünde. Toplamları
 sıfır; böylece mevsim bileşeni düzeyi değiştirmiyor, yalnızca hafta içinde
 dağıtıyor.

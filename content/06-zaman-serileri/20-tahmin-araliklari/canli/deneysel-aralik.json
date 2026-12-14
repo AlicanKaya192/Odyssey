@@ -1,0 +1,501 @@
+{
+ "code": {
+  "tr": [
+   "import pandas as pd",
+   "",
+   "s = pd.read_csv(\"store_sales.csv\", index_col=\"date\", parse_dates=True)[\"sales\"]",
+   "s = s.asfreq(\"D\")",
+   "",
+   "error = s - s.shift(7)                 # gercek - tahmin",
+   "past = error.loc[\"2023\"]",
+   "",
+   "low, high = past.quantile([0.10, 0.90])",
+   "print(low, high)                       # -21.0 23.0"
+  ],
+  "en": [
+   "import pandas as pd",
+   "",
+   "s = pd.read_csv(\"store_sales.csv\", index_col=\"date\", parse_dates=True)[\"sales\"]",
+   "s = s.asfreq(\"D\")",
+   "",
+   "error = s - s.shift(7)                 # actual - forecast",
+   "past = error.loc[\"2023\"]",
+   "",
+   "low, high = past.quantile([0.10, 0.90])",
+   "print(low, high)                       # -21.0 23.0"
+  ]
+ },
+ "setup": [
+  "import pandas as pd",
+  "",
+  "pd.DataFrame({",
+  "    \"date\": pd.date_range(\"2022-12-18\", periods=50).astype(str),",
+  "    \"sales\": [",
+  "        320, 248, 243, 243, 283, 328, 376, 341, 247, 258, 265, 270,",
+  "        330, 400, 303, 227, 233, 237, 216, 269, 343, 310, 208, 216,",
+  "        251, 216, 276, 334, 296, 215, 231, 242, 278, 299, 339, 302,",
+  "        230, 252, 228, 247, 276, 352, 283, 219, 207, 232, 251, 272,",
+  "        334, 309,",
+  "    ],",
+  "}).to_csv(\"store_sales.csv\", index=False)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`pandas` kütüphanesi `pd` adıyla içe aktarılır.",
+    "en": "The `pandas` library is imported under the name `pd`."
+   },
+   "why": {
+    "tr": "Dosyayı okumak ve seriyle çalışmak için gerekir.",
+    "en": "It is needed to read the file and to work with the series."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`s` 50 günlük satış serisi olur: 18 Aralık 2022'den 5 Şubat 2023'e.",
+    "en": "`s` becomes a sales series of 50 days: from 18 December 2022 to 5 February 2023."
+   },
+   "why": {
+    "tr": "Bu şemadaki dosya küçük: dersteki serinin yalnızca bu 50 günü. Dersin hesabı bütün 2023 yılını kullanıyor; burada yalnızca ocak ayı ve şubat başı var.",
+    "en": "The file in this diagram is small: only these 50 days of the lesson's series. The lesson works on the whole of 2023; here there is only January and the start of February."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`asfreq(\"D\")` serinin günlük sıklıkta olduğunu kesinler; eksik gün yok, 50 değer kalır.",
+    "en": "`asfreq(\"D\")` makes sure the series has a daily frequency; no day is missing, so 50 values remain."
+   },
+   "why": {
+    "tr": "Her günün bir satırı olduğundan `shift(7)` gerçekten 7 gün öncesini verir.",
+    "en": "Because every day has a row, `shift(7)` really gives the value 7 days earlier."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`error` her gün için gerçek satış eksi bir hafta önceki satış olur. İlk 7 gün boş; 25 Aralık için 341 - 320 = 21.",
+    "en": "`error` is the actual sales minus the sales a week earlier, for every day. The first 7 days are empty; for 25 December it is 341 - 320 = 21."
+   },
+   "why": {
+    "tr": "Bir hafta öncesini tahmin diye kullanmak mevsimsel naif tahmindir; hata, tahminin ne kadar yanıldığıdır. Eksi çıkarsa gerçek satış tahminden azdı.",
+    "en": "Using the value of a week earlier as the forecast is the seasonal naive forecast; the error is how far off the forecast was. A negative error means the actual sales were lower than the forecast."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`past` yalnızca 2023'ün hatalarını alır: 36 değer (1 Ocak – 5 Şubat).",
+    "en": "`past` takes only the errors of 2023: 36 values (1 January – 5 February)."
+   },
+   "why": {
+    "tr": "`loc[\"2023\"]` tarihi bu yıla düşen satırları seçer. Aralık 2022'nin hataları dışarıda kalır.",
+    "en": "`loc[\"2023\"]` selects the rows whose date falls in that year. The errors of December 2022 stay out."
+   },
+   "ask": {
+    "type": "value",
+    "var": "past",
+    "choices": [
+     "Series (50)",
+     "Series (43)",
+     "Series (36)"
+    ],
+    "q": {
+     "tr": "Bu satırdan sonra `past` kaç değerli olur?",
+     "en": "How many values does `past` hold after this line?"
+    },
+    "explain": {
+     "tr": "`loc[\"2023\"]` yalnızca 2023 tarihli satırları alır: 1 Ocak'tan 5 Şubat'a 36 gün. 50 bütün seridir; 43, boş olmayan hataların sayısıdır.",
+     "en": "`loc[\"2023\"]` takes only the rows dated 2023: 36 days from 1 January to 5 February. 50 is the whole series; 43 is the number of errors that are not empty."
+    }
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`low` -41.5, `high` 18.0 olur: hataların %10'u -41.5'ten küçük, %10'u 18.0'dan büyük.",
+    "en": "`low` becomes -41.5 and `high` 18.0: 10% of the errors are below -41.5 and 10% are above 18.0."
+   },
+   "why": {
+    "tr": "`quantile([0.10, 0.90])` hataları küçükten büyüğe dizip %10 ve %90 sırasındaki değeri bulur; aradaki %80 bu iki sayının arasında kalır ve %80'lik aralığın uçları bunlardır. Aralık simetrik değil: bu küçük örnekte ocak başındaki satışlar, bir hafta öncesinin (Aralık sonu) altında kaldı.",
+    "en": "`quantile([0.10, 0.90])` sorts the errors from small to large and finds the value at the 10% and 90% marks; the 80% in between lies between these two numbers, and they are the ends of the 80% interval. The interval is not symmetric: in this small example the sales at the start of January stayed below those of a week earlier (the end of December)."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "Ekrana `-41.5 18.0` yazar.",
+    "en": "It shows `-41.5 18.0`."
+   },
+   "why": {
+    "tr": "Tahmine -41.5 ile +18.0 eklenerek %80'lik aralık bulunur. Dersteki tam 2023 yılında uçlar -21.0 ve 23.0; 36 günlük küçük örnekte tek tek günler uçları daha çok oynatır.",
+    "en": "Adding -41.5 and +18.0 to the forecast gives the 80% interval. Over the lesson's whole of 2023 the ends are -21.0 and 23.0; in a small sample of 36 days single days move the ends more."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "-41.5 18.0",
+     "-18.0 18.0",
+     "-61.0 62.0"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar? (`low` ve `high`)",
+     "en": "What does it show? (`low` and `high`)"
+    },
+    "explain": {
+     "tr": "`quantile([0.10, 0.90])`, en uçları (en küçük -61, en büyük 62) değil, %10 ve %90 sınırlarını verir. Hataların simetrik olması da gerekmez.",
+     "en": "`quantile([0.10, 0.90])` gives the 10% and 90% marks, not the extremes (smallest -61, largest 62). The errors do not have to be symmetric either."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (50)",
+       "t": "Series",
+       "items": [
+        "2022-12-18 00:00:00: 320",
+        "2022-12-19 00:00:00: 248",
+        "2022-12-20 00:00:00: 243",
+        "2022-12-21 00:00:00: 243",
+        "2022-12-22 00:00:00: 283",
+        "2022-12-23 00:00:00: 328",
+        "2022-12-24 00:00:00: 376",
+        "2022-12-25 00:00:00: 341",
+        "2022-12-26 00:00:00: 247",
+        "2022-12-27 00:00:00: 258",
+        "2022-12-28 00:00:00: 265",
+        "2022-12-29 00:00:00: 270",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (50)",
+       "t": "Series",
+       "items": [
+        "2022-12-18 00:00:00: 320",
+        "2022-12-19 00:00:00: 248",
+        "2022-12-20 00:00:00: 243",
+        "2022-12-21 00:00:00: 243",
+        "2022-12-22 00:00:00: 283",
+        "2022-12-23 00:00:00: 328",
+        "2022-12-24 00:00:00: 376",
+        "2022-12-25 00:00:00: 341",
+        "2022-12-26 00:00:00: 247",
+        "2022-12-27 00:00:00: 258",
+        "2022-12-28 00:00:00: 265",
+        "2022-12-29 00:00:00: 270",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (50)",
+       "t": "Series",
+       "items": [
+        "2022-12-18 00:00:00: 320",
+        "2022-12-19 00:00:00: 248",
+        "2022-12-20 00:00:00: 243",
+        "2022-12-21 00:00:00: 243",
+        "2022-12-22 00:00:00: 283",
+        "2022-12-23 00:00:00: 328",
+        "2022-12-24 00:00:00: 376",
+        "2022-12-25 00:00:00: 341",
+        "2022-12-26 00:00:00: 247",
+        "2022-12-27 00:00:00: 258",
+        "2022-12-28 00:00:00: 265",
+        "2022-12-29 00:00:00: 270",
+        "…"
+       ]
+      },
+      "error": {
+       "r": "Series (50)",
+       "t": "Series",
+       "items": [
+        "2022-12-18 00:00:00: nan",
+        "2022-12-19 00:00:00: nan",
+        "2022-12-20 00:00:00: nan",
+        "2022-12-21 00:00:00: nan",
+        "2022-12-22 00:00:00: nan",
+        "2022-12-23 00:00:00: nan",
+        "2022-12-24 00:00:00: nan",
+        "2022-12-25 00:00:00: 21.0",
+        "2022-12-26 00:00:00: -1.0",
+        "2022-12-27 00:00:00: 15.0",
+        "2022-12-28 00:00:00: 22.0",
+        "2022-12-29 00:00:00: -13.0",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (50)",
+       "t": "Series",
+       "items": [
+        "2022-12-18 00:00:00: 320",
+        "2022-12-19 00:00:00: 248",
+        "2022-12-20 00:00:00: 243",
+        "2022-12-21 00:00:00: 243",
+        "2022-12-22 00:00:00: 283",
+        "2022-12-23 00:00:00: 328",
+        "2022-12-24 00:00:00: 376",
+        "2022-12-25 00:00:00: 341",
+        "2022-12-26 00:00:00: 247",
+        "2022-12-27 00:00:00: 258",
+        "2022-12-28 00:00:00: 265",
+        "2022-12-29 00:00:00: 270",
+        "…"
+       ]
+      },
+      "error": {
+       "r": "Series (50)",
+       "t": "Series",
+       "items": [
+        "2022-12-18 00:00:00: nan",
+        "2022-12-19 00:00:00: nan",
+        "2022-12-20 00:00:00: nan",
+        "2022-12-21 00:00:00: nan",
+        "2022-12-22 00:00:00: nan",
+        "2022-12-23 00:00:00: nan",
+        "2022-12-24 00:00:00: nan",
+        "2022-12-25 00:00:00: 21.0",
+        "2022-12-26 00:00:00: -1.0",
+        "2022-12-27 00:00:00: 15.0",
+        "2022-12-28 00:00:00: 22.0",
+        "2022-12-29 00:00:00: -13.0",
+        "…"
+       ]
+      },
+      "past": {
+       "r": "Series (36)",
+       "t": "Series",
+       "items": [
+        "2023-01-01 00:00:00: -38.0",
+        "2023-01-02 00:00:00: -20.0",
+        "2023-01-03 00:00:00: -25.0",
+        "2023-01-04 00:00:00: -28.0",
+        "2023-01-05 00:00:00: -54.0",
+        "2023-01-06 00:00:00: -61.0",
+        "2023-01-07 00:00:00: -57.0",
+        "2023-01-08 00:00:00: 7.0",
+        "2023-01-09 00:00:00: -19.0",
+        "2023-01-10 00:00:00: -17.0",
+        "2023-01-11 00:00:00: 14.0",
+        "2023-01-12 00:00:00: 0.0",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (50)",
+       "t": "Series",
+       "items": [
+        "2022-12-18 00:00:00: 320",
+        "2022-12-19 00:00:00: 248",
+        "2022-12-20 00:00:00: 243",
+        "2022-12-21 00:00:00: 243",
+        "2022-12-22 00:00:00: 283",
+        "2022-12-23 00:00:00: 328",
+        "2022-12-24 00:00:00: 376",
+        "2022-12-25 00:00:00: 341",
+        "2022-12-26 00:00:00: 247",
+        "2022-12-27 00:00:00: 258",
+        "2022-12-28 00:00:00: 265",
+        "2022-12-29 00:00:00: 270",
+        "…"
+       ]
+      },
+      "error": {
+       "r": "Series (50)",
+       "t": "Series",
+       "items": [
+        "2022-12-18 00:00:00: nan",
+        "2022-12-19 00:00:00: nan",
+        "2022-12-20 00:00:00: nan",
+        "2022-12-21 00:00:00: nan",
+        "2022-12-22 00:00:00: nan",
+        "2022-12-23 00:00:00: nan",
+        "2022-12-24 00:00:00: nan",
+        "2022-12-25 00:00:00: 21.0",
+        "2022-12-26 00:00:00: -1.0",
+        "2022-12-27 00:00:00: 15.0",
+        "2022-12-28 00:00:00: 22.0",
+        "2022-12-29 00:00:00: -13.0",
+        "…"
+       ]
+      },
+      "past": {
+       "r": "Series (36)",
+       "t": "Series",
+       "items": [
+        "2023-01-01 00:00:00: -38.0",
+        "2023-01-02 00:00:00: -20.0",
+        "2023-01-03 00:00:00: -25.0",
+        "2023-01-04 00:00:00: -28.0",
+        "2023-01-05 00:00:00: -54.0",
+        "2023-01-06 00:00:00: -61.0",
+        "2023-01-07 00:00:00: -57.0",
+        "2023-01-08 00:00:00: 7.0",
+        "2023-01-09 00:00:00: -19.0",
+        "2023-01-10 00:00:00: -17.0",
+        "2023-01-11 00:00:00: 14.0",
+        "2023-01-12 00:00:00: 0.0",
+        "…"
+       ]
+      },
+      "low": {
+       "r": "-41.5",
+       "t": "float"
+      },
+      "high": {
+       "r": "18.0",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (50)",
+       "t": "Series",
+       "items": [
+        "2022-12-18 00:00:00: 320",
+        "2022-12-19 00:00:00: 248",
+        "2022-12-20 00:00:00: 243",
+        "2022-12-21 00:00:00: 243",
+        "2022-12-22 00:00:00: 283",
+        "2022-12-23 00:00:00: 328",
+        "2022-12-24 00:00:00: 376",
+        "2022-12-25 00:00:00: 341",
+        "2022-12-26 00:00:00: 247",
+        "2022-12-27 00:00:00: 258",
+        "2022-12-28 00:00:00: 265",
+        "2022-12-29 00:00:00: 270",
+        "…"
+       ]
+      },
+      "error": {
+       "r": "Series (50)",
+       "t": "Series",
+       "items": [
+        "2022-12-18 00:00:00: nan",
+        "2022-12-19 00:00:00: nan",
+        "2022-12-20 00:00:00: nan",
+        "2022-12-21 00:00:00: nan",
+        "2022-12-22 00:00:00: nan",
+        "2022-12-23 00:00:00: nan",
+        "2022-12-24 00:00:00: nan",
+        "2022-12-25 00:00:00: 21.0",
+        "2022-12-26 00:00:00: -1.0",
+        "2022-12-27 00:00:00: 15.0",
+        "2022-12-28 00:00:00: 22.0",
+        "2022-12-29 00:00:00: -13.0",
+        "…"
+       ]
+      },
+      "past": {
+       "r": "Series (36)",
+       "t": "Series",
+       "items": [
+        "2023-01-01 00:00:00: -38.0",
+        "2023-01-02 00:00:00: -20.0",
+        "2023-01-03 00:00:00: -25.0",
+        "2023-01-04 00:00:00: -28.0",
+        "2023-01-05 00:00:00: -54.0",
+        "2023-01-06 00:00:00: -61.0",
+        "2023-01-07 00:00:00: -57.0",
+        "2023-01-08 00:00:00: 7.0",
+        "2023-01-09 00:00:00: -19.0",
+        "2023-01-10 00:00:00: -17.0",
+        "2023-01-11 00:00:00: 14.0",
+        "2023-01-12 00:00:00: 0.0",
+        "…"
+       ]
+      },
+      "low": {
+       "r": "-41.5",
+       "t": "float"
+      },
+      "high": {
+       "r": "18.0",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "-41.5 18.0\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {}
+  }
+ ]
+}

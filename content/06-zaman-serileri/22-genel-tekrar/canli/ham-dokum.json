@@ -1,0 +1,608 @@
+{
+ "code": {
+  "tr": [
+   "import pandas as pd",
+   "",
+   "raw = pd.read_csv(\"bike_raw.csv\")",
+   "raw[\"date\"] = pd.to_datetime(raw[\"date\"], format=\"%d.%m.%Y\")     # Bolum 02",
+   "",
+   "print(len(raw), int(raw.duplicated().sum()))                     # 1093 6",
+   "",
+   "rentals = raw.drop_duplicates().set_index(\"date\")[\"rentals\"]",
+   "rentals = rentals.sort_index().asfreq(\"D\")                       # Bolum 03",
+   "",
+   "print(int(rentals.isna().sum()))                                 # 9"
+  ],
+  "en": [
+   "import pandas as pd",
+   "",
+   "raw = pd.read_csv(\"bike_raw.csv\")",
+   "raw[\"date\"] = pd.to_datetime(raw[\"date\"], format=\"%d.%m.%Y\")     # Section 02",
+   "",
+   "print(len(raw), int(raw.duplicated().sum()))                     # 1093 6",
+   "",
+   "rentals = raw.drop_duplicates().set_index(\"date\")[\"rentals\"]",
+   "rentals = rentals.sort_index().asfreq(\"D\")                       # Section 03",
+   "",
+   "print(int(rentals.isna().sum()))                                 # 9"
+  ]
+ },
+ "setup": [
+  "from pathlib import Path",
+  "",
+  "Path(\"bike_raw.csv\").write_text(",
+  "    \"date,rentals\\n\"",
+  "    \"12.03.2022,281\\n\"",
+  "    \"07.03.2022,227\\n\"",
+  "    \"16.03.2022,274\\n\"",
+  "    \"10.03.2022,130\\n\"",
+  "    \"18.03.2022,291\\n\"",
+  "    \"08.03.2022,208\\n\"",
+  "    \"12.03.2022,281\\n\"",
+  "    \"14.03.2022,165\\n\"",
+  "    \"11.03.2022,125\\n\"",
+  "    \"17.03.2022,286\\n\"",
+  "    \"13.03.2022,306\\n\"",
+  "    \"15.03.2022,165\\n\"",
+  ")"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`pandas` kütüphanesi `pd` adıyla içe aktarılır.",
+    "en": "The `pandas` library is imported under the name `pd`."
+   },
+   "why": {
+    "tr": "Dökümü okumak, tarihleri çevirmek ve seriyi düzenlemek için gerekir.",
+    "en": "It is needed to read the dump, to convert the dates and to tidy up the series."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`bike_raw.csv` okunur: `raw` 12 satırlı, iki sütunlu (`date`, `rentals`) bir tablo olur; tarihler henüz metin.",
+    "en": "`bike_raw.csv` is read: `raw` becomes a table of 12 rows and two columns (`date`, `rentals`); the dates are still text."
+   },
+   "why": {
+    "tr": "Bu şemadaki dosya, dersteki dökümün küçük bir örneği: 7–18 Mart 2022. Satırlar sırasız (12 Mart'tan sonra 7 Mart geliyor), 9 Mart hiç yok ve 12 Mart iki kez yazılmış.",
+    "en": "The file in this diagram is a small sample of the lesson's dump: 7–18 March 2022. The rows are out of order (7 March comes after 12 March), 9 March is missing and 12 March is written twice."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`date` sütunu metinden tarihe çevrilir: `12.03.2022` metni 2022-03-12 tarihi olur.",
+    "en": "The `date` column is converted from text to dates: the text `12.03.2022` becomes the date 2022-03-12."
+   },
+   "why": {
+    "tr": "`format=\"%d.%m.%Y\"` sırayı açıkça söyler: gün, ay, yıl. Yazılmasaydı `03.04.2022` Mart mı Nisan mı olduğu pandas'ın tahminine kalırdı.",
+    "en": "`format=\"%d.%m.%Y\"` states the order outright: day, month, year. Without it, whether `03.04.2022` is March or April would be left to pandas' guess."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `12 1` yazar: 12 satır var, bunlardan 1'i başka bir satırın kopyası.",
+    "en": "It shows `12 1`: there are 12 rows and 1 of them is a copy of another row."
+   },
+   "why": {
+    "tr": "`duplicated()` yalnızca ikinci ve sonraki kopyaları işaretler, `sum()` onları sayar. Aynı günün aynı değeri iki kez sayılırsa kiralamalar yanlışlıkla iki kat görünürdü.",
+    "en": "`duplicated()` marks only the second and later copies and `sum()` counts them. If the same value of the same day were counted twice, the rentals would wrongly look doubled."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "12 0",
+     "12 1",
+     "12 2"
+    ],
+    "q": {
+     "tr": "12 Mart iki kez yazılmış. Ekrana ne yazar? (Satır sayısı, sonra yinelenen satır sayısı)",
+     "en": "12 March is written twice. What does it show? (The number of rows, then the number of repeated rows)"
+    },
+    "explain": {
+     "tr": "`duplicated()` bir kopyayı özgün sayar ve yalnızca fazlalığı işaretler: iki kez yazılmış bir satır için 1. İkisini de saymak 2 verirdi.",
+     "en": "`duplicated()` treats one copy as the original and marks only the extra one: 1 for a row written twice. Counting both would give 2."
+    }
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`drop_duplicates()` ikinci 12 Mart satırını atar, `set_index(\"date\")` tarihi satır etiketi yapar: `rentals` 11 değerli bir seri olur.",
+    "en": "`drop_duplicates()` drops the second 12 March row and `set_index(\"date\")` makes the date the row label: `rentals` becomes a series of 11 values."
+   },
+   "why": {
+    "tr": "Satırlar hâlâ sırasız ve 9 Mart yok. Sıralama ve eksik günler sonraki satırda düzelecek.",
+    "en": "The rows are still out of order and 9 March is missing. The next line fixes the order and the missing days."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`sort_index()` günleri sıraya dizer, `asfreq(\"D\")` her gün için bir satır açar: `rentals` 12 değerli olur, 9 Mart boş (`NaN`).",
+    "en": "`sort_index()` puts the days in order and `asfreq(\"D\")` opens a row for every day: `rentals` has 12 values and 9 March is empty (`NaN`)."
+   },
+   "why": {
+    "tr": "`asfreq` eksik günü görünür kılar; yoksa `shift(7)` \"yedi satır önce\"yi \"yedi gün önce\" sanırdı. Sayılar ondalıklı görünür, çünkü `NaN` yalnızca ondalıklı sayı türünde durabilir.",
+    "en": "`asfreq` makes the missing day visible; otherwise `shift(7)` would take \"seven rows ago\" for \"seven days ago\". The numbers now show a decimal point, because `NaN` can only live in a decimal number type."
+   },
+   "ask": {
+    "type": "value",
+    "var": "rentals",
+    "choices": [
+     "Series (10)",
+     "Series (11)",
+     "Series (12)"
+    ],
+    "q": {
+     "tr": "Bu satırdan sonra `rentals` kaç değerli olur?",
+     "en": "How many values does `rentals` hold after this line?"
+    },
+    "explain": {
+     "tr": "Önceki satırdan 11 gün kalmıştı, ama 7–18 Mart arası 12 gün. `asfreq(\"D\")` eksik 9 Mart için de bir satır açar: 12. 10 ise iki kopyanın ikisini de atmak olurdu.",
+     "en": "11 days were left from the previous line, but 7–18 March is 12 days. `asfreq(\"D\")` opens a row for the missing 9 March as well: 12. 10 would mean dropping both copies."
+    }
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Ekrana `1` yazar: 1 gün eksik.",
+    "en": "It shows `1`: 1 day is missing."
+   },
+   "why": {
+    "tr": "Bu sayı \"kaç günü doldurmam gerek\" sorusunun cevabı. Dersteki 1093 satırlık dökümde 9 gün eksik; doldurma Bölüm 13'te.",
+    "en": "This number answers \"how many days do I have to fill\". In the lesson's dump of 1093 rows 9 days are missing; filling comes in Section 13."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "raw": {
+       "r": "DataFrame 12×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "rentals"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "'12.03.2022'",
+          "281"
+         ],
+         [
+          "'07.03.2022'",
+          "227"
+         ],
+         [
+          "'16.03.2022'",
+          "274"
+         ],
+         [
+          "'10.03.2022'",
+          "130"
+         ],
+         [
+          "'18.03.2022'",
+          "291"
+         ],
+         [
+          "'08.03.2022'",
+          "208"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "raw": {
+       "r": "DataFrame 12×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "rentals"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2022-03-12 00:00:00",
+          "281"
+         ],
+         [
+          "2022-03-07 00:00:00",
+          "227"
+         ],
+         [
+          "2022-03-16 00:00:00",
+          "274"
+         ],
+         [
+          "2022-03-10 00:00:00",
+          "130"
+         ],
+         [
+          "2022-03-18 00:00:00",
+          "291"
+         ],
+         [
+          "2022-03-08 00:00:00",
+          "208"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "raw": {
+       "r": "DataFrame 12×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "rentals"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2022-03-12 00:00:00",
+          "281"
+         ],
+         [
+          "2022-03-07 00:00:00",
+          "227"
+         ],
+         [
+          "2022-03-16 00:00:00",
+          "274"
+         ],
+         [
+          "2022-03-10 00:00:00",
+          "130"
+         ],
+         [
+          "2022-03-18 00:00:00",
+          "291"
+         ],
+         [
+          "2022-03-08 00:00:00",
+          "208"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      }
+     }
+    }
+   ],
+   "out": "12 1\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "raw": {
+       "r": "DataFrame 12×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "rentals"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2022-03-12 00:00:00",
+          "281"
+         ],
+         [
+          "2022-03-07 00:00:00",
+          "227"
+         ],
+         [
+          "2022-03-16 00:00:00",
+          "274"
+         ],
+         [
+          "2022-03-10 00:00:00",
+          "130"
+         ],
+         [
+          "2022-03-18 00:00:00",
+          "291"
+         ],
+         [
+          "2022-03-08 00:00:00",
+          "208"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "rentals": {
+       "r": "Series (11)",
+       "t": "Series",
+       "items": [
+        "2022-03-12 00:00:00: 281",
+        "2022-03-07 00:00:00: 227",
+        "2022-03-16 00:00:00: 274",
+        "2022-03-10 00:00:00: 130",
+        "2022-03-18 00:00:00: 291",
+        "2022-03-08 00:00:00: 208",
+        "2022-03-14 00:00:00: 165",
+        "2022-03-11 00:00:00: 125",
+        "2022-03-17 00:00:00: 286",
+        "2022-03-13 00:00:00: 306",
+        "2022-03-15 00:00:00: 165"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "12 1\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "raw": {
+       "r": "DataFrame 12×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "rentals"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2022-03-12 00:00:00",
+          "281"
+         ],
+         [
+          "2022-03-07 00:00:00",
+          "227"
+         ],
+         [
+          "2022-03-16 00:00:00",
+          "274"
+         ],
+         [
+          "2022-03-10 00:00:00",
+          "130"
+         ],
+         [
+          "2022-03-18 00:00:00",
+          "291"
+         ],
+         [
+          "2022-03-08 00:00:00",
+          "208"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "rentals": {
+       "r": "Series (12)",
+       "t": "Series",
+       "items": [
+        "2022-03-07 00:00:00: 227.0",
+        "2022-03-08 00:00:00: 208.0",
+        "2022-03-09 00:00:00: nan",
+        "2022-03-10 00:00:00: 130.0",
+        "2022-03-11 00:00:00: 125.0",
+        "2022-03-12 00:00:00: 281.0",
+        "2022-03-13 00:00:00: 306.0",
+        "2022-03-14 00:00:00: 165.0",
+        "2022-03-15 00:00:00: 165.0",
+        "2022-03-16 00:00:00: 274.0",
+        "2022-03-17 00:00:00: 286.0",
+        "2022-03-18 00:00:00: 291.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "12 1\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "raw": {
+       "r": "DataFrame 12×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "date",
+         "rentals"
+        ],
+        "index": [
+         "0",
+         "1",
+         "2",
+         "3",
+         "4",
+         "5"
+        ],
+        "rows": [
+         [
+          "2022-03-12 00:00:00",
+          "281"
+         ],
+         [
+          "2022-03-07 00:00:00",
+          "227"
+         ],
+         [
+          "2022-03-16 00:00:00",
+          "274"
+         ],
+         [
+          "2022-03-10 00:00:00",
+          "130"
+         ],
+         [
+          "2022-03-18 00:00:00",
+          "291"
+         ],
+         [
+          "2022-03-08 00:00:00",
+          "208"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "rentals": {
+       "r": "Series (12)",
+       "t": "Series",
+       "items": [
+        "2022-03-07 00:00:00: 227.0",
+        "2022-03-08 00:00:00: 208.0",
+        "2022-03-09 00:00:00: nan",
+        "2022-03-10 00:00:00: 130.0",
+        "2022-03-11 00:00:00: 125.0",
+        "2022-03-12 00:00:00: 281.0",
+        "2022-03-13 00:00:00: 306.0",
+        "2022-03-14 00:00:00: 165.0",
+        "2022-03-15 00:00:00: 165.0",
+        "2022-03-16 00:00:00: 274.0",
+        "2022-03-17 00:00:00: 286.0",
+        "2022-03-18 00:00:00: 291.0"
+       ]
+      }
+     }
+    }
+   ],
+   "out": "12 1\n1\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "Path": {
+     "r": "Path",
+     "t": "class"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,476 @@
+{
+ "code": [
+  "p = pd.read_csv(\"passengers_monthly.csv\", index_col=\"month\", parse_dates=True)",
+  "p = p[\"passengers\"]",
+  "",
+  "by_year = p.groupby(p.index.year).agg([\"min\", \"max\"])",
+  "by_year[\"range\"] = by_year[\"max\"] - by_year[\"min\"]",
+  "by_year[\"ratio\"] = (by_year[\"max\"] / by_year[\"min\"]).round(2)",
+  "print(by_year.loc[[2013, 2018, 2024]])"
+ ],
+ "setup": [
+  "import pandas as pd",
+  "",
+  "pd.DataFrame({",
+  "    \"month\": [f\"{year}-{month:02d}\" for year in (2013, 2018, 2024) for month in range(1, 13)],",
+  "    \"passengers\": [",
+  "        106, 102, 115, 119, 126, 139, 159, 163, 136, 123, 112, 123,",
+  "        176, 168, 194, 197, 209, 235, 269, 271, 223, 204, 187, 197,",
+  "        325, 304, 364, 380, 388, 432, 487, 480, 430, 378, 341, 371,",
+  "    ],",
+  "}).to_csv(\"passengers_monthly.csv\", index=False)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`passengers_monthly.csv` okunur: `p` 36 satırlı bir tablo olur, her satır bir ay.",
+    "en": "`passengers_monthly.csv` is read: `p` becomes a table of 36 rows, one per month."
+   },
+   "why": {
+    "tr": "Bu şemadaki dosya küçük: dersteki 2013–2024 serisinden yalnızca 2013, 2018 ve 2024 yılları var. `index_col=\"month\"` ay sütununu satır etiketi yapar, `parse_dates=True` onu tarih olarak okutur.",
+    "en": "The file in this diagram is small: of the lesson's 2013–2024 series it holds only 2013, 2018 and 2024. `index_col=\"month\"` makes the month column the row label, and `parse_dates=True` reads it as dates."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`p` tek sütuna iner: 36 aylık yolcu sayısından oluşan bir seri olur.",
+    "en": "`p` shrinks to one column: it becomes a series of 36 monthly passenger counts."
+   },
+   "why": {
+    "tr": "`p[\"passengers\"]` tablodan yalnızca bu sütunu alır. Satır etiketleri (aylar) kalır; sonraki satır yılı bu etiketlerden okuyacak.",
+    "en": "`p[\"passengers\"]` takes only that column from the table. The row labels (the months) stay; the next line reads the year from those labels."
+   },
+   "ask": {
+    "type": "value",
+    "var": "p",
+    "choices": [
+     "Series (36)",
+     "DataFrame 36×1"
+    ],
+    "q": {
+     "tr": "Bu satırdan sonra `p` nedir?",
+     "en": "What is `p` after this line?"
+    },
+    "explain": {
+     "tr": "Köşeli parantezle tek bir sütun seçilince tablo seriye dönüşür. Satırlar azalmaz: 36 ayın hepsi yerinde.",
+     "en": "Picking one column with square brackets turns the table into a series. No rows are lost: all 36 months are still there."
+    }
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Aylar yıla göre gruplanır ve her yılın en düşük ve en yüksek değeri alınır. `by_year` 3 satırlı olur: 2013 için 102 ve 163, 2018 için 168 ve 271, 2024 için 304 ve 487.",
+    "en": "The months are grouped by year and the lowest and highest value of each year is taken. `by_year` has 3 rows: 102 and 163 for 2013, 168 and 271 for 2018, 304 and 487 for 2024."
+   },
+   "why": {
+    "tr": "`p.index.year` her ayın yılını verir, `groupby` aynı yılın 12 ayını bir araya koyar. Her grup tek satıra iner, bu yüzden 36 satır 3 satıra düşer.",
+    "en": "`p.index.year` gives the year of each month and `groupby` puts the 12 months of the same year together. Each group shrinks to one row, so 36 rows become 3."
+   },
+   "ask": {
+    "type": "value",
+    "var": "by_year",
+    "choices": [
+     "DataFrame 36×2",
+     "DataFrame 3×2",
+     "DataFrame 12×2"
+    ],
+    "q": {
+     "tr": "Bu satırdan sonra `by_year` kaç satırlı olur? (Gösterim: satır×sütun)",
+     "en": "How many rows does `by_year` have after this line? (Shown as rows×columns)"
+    },
+    "explain": {
+     "tr": "Gruplar yıla göre kurulur ve veride 3 yıl var; her yıl tek satır. 36, her ay için ayrı satır olurdu; 12 ise bir yılın ay sayısı.",
+     "en": "The groups are built by year and the data holds 3 years; each year is one row. 36 would be one row per month, and 12 is the number of months in a year."
+    }
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`range` sütunu eklenir: en yüksek eksi en düşük. 2013 için 163 - 102 = 61, 2018 için 103, 2024 için 183.",
+    "en": "A `range` column is added: highest minus lowest. 163 - 102 = 61 for 2013, 103 for 2018, 183 for 2024."
+   },
+   "why": {
+    "tr": "Bu, yaz ile kış arasındaki farktır. Fark yıllar içinde büyümüş: 61'den 183'e, tam üç katı.",
+    "en": "This is the gap between summer and winter. The gap has grown over the years: from 61 to 183, exactly three times as big."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`ratio` sütunu eklenir: en yüksek bölü en düşük, iki ondalığa yuvarlanmış. Üç yılda da yaklaşık 1.6: 1.6, 1.61 ve 1.6.",
+    "en": "A `ratio` column is added: highest divided by lowest, rounded to two decimals. In all three years it is about 1.6: 1.6, 1.61 and 1.6."
+   },
+   "why": {
+    "tr": "Fark üç katına çıktı ama oran değişmedi: mevsim dalgası seriyle birlikte büyüyor. Buna çarpımsal mevsimsellik denir (Bölüm 10).",
+    "en": "The gap tripled but the ratio did not change: the seasonal wave grows together with the series. This is called multiplicative seasonality (Section 10)."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`print` tabloyu ekrana yazar: 2013, 2018 ve 2024 satırları.",
+    "en": "`print` writes the table on the screen: the rows for 2013, 2018 and 2024."
+   },
+   "why": {
+    "tr": "`loc[[2013, 2018, 2024]]` bu üç yıl etiketini seçer. Fark büyüyüp oran sabit kalınca doğrusal eksende dalgalar yelpaze gibi açılır; logaritmik eksen bunu düzeltir (aşağıdaki kod).",
+    "en": "`loc[[2013, 2018, 2024]]` picks these three year labels. When the gap grows and the ratio stays the same, the waves fan out on a linear axis; a logarithmic axis fixes that (the code below)."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "DataFrame 36×1",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "passengers"
+        ],
+        "index": [
+         "2013-01-01 00:00:00",
+         "2013-02-01 00:00:00",
+         "2013-03-01 00:00:00",
+         "2013-04-01 00:00:00",
+         "2013-05-01 00:00:00",
+         "2013-06-01 00:00:00"
+        ],
+        "rows": [
+         [
+          "106"
+         ],
+         [
+          "102"
+         ],
+         [
+          "115"
+         ],
+         [
+          "119"
+         ],
+         [
+          "126"
+         ],
+         [
+          "139"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "Series (36)",
+       "t": "Series",
+       "items": [
+        "2013-01-01 00:00:00: 106",
+        "2013-02-01 00:00:00: 102",
+        "2013-03-01 00:00:00: 115",
+        "2013-04-01 00:00:00: 119",
+        "2013-05-01 00:00:00: 126",
+        "2013-06-01 00:00:00: 139",
+        "2013-07-01 00:00:00: 159",
+        "2013-08-01 00:00:00: 163",
+        "2013-09-01 00:00:00: 136",
+        "2013-10-01 00:00:00: 123",
+        "2013-11-01 00:00:00: 112",
+        "2013-12-01 00:00:00: 123",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "Series (36)",
+       "t": "Series",
+       "items": [
+        "2013-01-01 00:00:00: 106",
+        "2013-02-01 00:00:00: 102",
+        "2013-03-01 00:00:00: 115",
+        "2013-04-01 00:00:00: 119",
+        "2013-05-01 00:00:00: 126",
+        "2013-06-01 00:00:00: 139",
+        "2013-07-01 00:00:00: 159",
+        "2013-08-01 00:00:00: 163",
+        "2013-09-01 00:00:00: 136",
+        "2013-10-01 00:00:00: 123",
+        "2013-11-01 00:00:00: 112",
+        "2013-12-01 00:00:00: 123",
+        "…"
+       ]
+      },
+      "by_year": {
+       "r": "DataFrame 3×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "min",
+         "max"
+        ],
+        "index": [
+         "2013",
+         "2018",
+         "2024"
+        ],
+        "rows": [
+         [
+          "102",
+          "163"
+         ],
+         [
+          "168",
+          "271"
+         ],
+         [
+          "304",
+          "487"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "Series (36)",
+       "t": "Series",
+       "items": [
+        "2013-01-01 00:00:00: 106",
+        "2013-02-01 00:00:00: 102",
+        "2013-03-01 00:00:00: 115",
+        "2013-04-01 00:00:00: 119",
+        "2013-05-01 00:00:00: 126",
+        "2013-06-01 00:00:00: 139",
+        "2013-07-01 00:00:00: 159",
+        "2013-08-01 00:00:00: 163",
+        "2013-09-01 00:00:00: 136",
+        "2013-10-01 00:00:00: 123",
+        "2013-11-01 00:00:00: 112",
+        "2013-12-01 00:00:00: 123",
+        "…"
+       ]
+      },
+      "by_year": {
+       "r": "DataFrame 3×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "min",
+         "max",
+         "range"
+        ],
+        "index": [
+         "2013",
+         "2018",
+         "2024"
+        ],
+        "rows": [
+         [
+          "102",
+          "163",
+          "61"
+         ],
+         [
+          "168",
+          "271",
+          "103"
+         ],
+         [
+          "304",
+          "487",
+          "183"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "Series (36)",
+       "t": "Series",
+       "items": [
+        "2013-01-01 00:00:00: 106",
+        "2013-02-01 00:00:00: 102",
+        "2013-03-01 00:00:00: 115",
+        "2013-04-01 00:00:00: 119",
+        "2013-05-01 00:00:00: 126",
+        "2013-06-01 00:00:00: 139",
+        "2013-07-01 00:00:00: 159",
+        "2013-08-01 00:00:00: 163",
+        "2013-09-01 00:00:00: 136",
+        "2013-10-01 00:00:00: 123",
+        "2013-11-01 00:00:00: 112",
+        "2013-12-01 00:00:00: 123",
+        "…"
+       ]
+      },
+      "by_year": {
+       "r": "DataFrame 3×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "min",
+         "max",
+         "range",
+         "ratio"
+        ],
+        "index": [
+         "2013",
+         "2018",
+         "2024"
+        ],
+        "rows": [
+         [
+          "102",
+          "163",
+          "61",
+          "1.6"
+         ],
+         [
+          "168",
+          "271",
+          "103",
+          "1.61"
+         ],
+         [
+          "304",
+          "487",
+          "183",
+          "1.6"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "p": {
+       "r": "Series (36)",
+       "t": "Series",
+       "items": [
+        "2013-01-01 00:00:00: 106",
+        "2013-02-01 00:00:00: 102",
+        "2013-03-01 00:00:00: 115",
+        "2013-04-01 00:00:00: 119",
+        "2013-05-01 00:00:00: 126",
+        "2013-06-01 00:00:00: 139",
+        "2013-07-01 00:00:00: 159",
+        "2013-08-01 00:00:00: 163",
+        "2013-09-01 00:00:00: 136",
+        "2013-10-01 00:00:00: 123",
+        "2013-11-01 00:00:00: 112",
+        "2013-12-01 00:00:00: 123",
+        "…"
+       ]
+      },
+      "by_year": {
+       "r": "DataFrame 3×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "min",
+         "max",
+         "range",
+         "ratio"
+        ],
+        "index": [
+         "2013",
+         "2018",
+         "2024"
+        ],
+        "rows": [
+         [
+          "102",
+          "163",
+          "61",
+          "1.6"
+         ],
+         [
+          "168",
+          "271",
+          "103",
+          "1.61"
+         ],
+         [
+          "304",
+          "487",
+          "183",
+          "1.6"
+         ]
+        ],
+        "more": false,
+        "wide": false
+       }
+      }
+     }
+    }
+   ],
+   "out": "       min  max  range  ratio\nmonth                        \n2013   102  163     61   1.60\n2018   168  271    103   1.61\n2024   304  487    183   1.60\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {}
+  }
+ ]
+}

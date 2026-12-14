@@ -283,6 +283,10 @@ def best_split(x, margin=14):
     return best_k, 1 - best_sse / total
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: degisim-noktasi -->
+
 The second value returned is the **gain**: how much of the total movement the
 split explains. Three attempts on the same series:
 

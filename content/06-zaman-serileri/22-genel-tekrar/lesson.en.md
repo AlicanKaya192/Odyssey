@@ -45,6 +45,10 @@ rentals = rentals.sort_index().asfreq("D")                       # Section 03
 print(int(rentals.isna().sum()))                                 # 9
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ham-dokum -->
+
 Three decisions, all three from earlier sections:
 
 - **Write the format explicitly** (`format=`). Without it, whether

@@ -47,6 +47,10 @@ table = features(s).join(s.rename("y")).dropna()
 print(table.shape, table.index[0].date())      # (1068, 9) 2022-01-29
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: gecikme-ozellikleri -->
+
 İlk 28 satır gitti: `mean28` için geçmiş yetmiyor. Her gecikme ve pencere
 başta satır kaybettirir.
 

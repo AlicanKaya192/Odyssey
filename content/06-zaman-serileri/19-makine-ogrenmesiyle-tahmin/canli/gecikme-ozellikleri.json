@@ -1,0 +1,2380 @@
+{
+ "code": [
+  "import pandas as pd",
+  "",
+  "s = pd.read_csv(\"store_sales.csv\", index_col=\"date\", parse_dates=True)[\"sales\"]",
+  "s = s.asfreq(\"D\")",
+  "",
+  "",
+  "def features(y):",
+  "    X = pd.DataFrame(index=y.index)",
+  "    for k in (1, 2, 7, 14):",
+  "        X[f\"lag{k}\"] = y.shift(k)",
+  "    X[\"mean7\"] = y.shift(1).rolling(7).mean()",
+  "    X[\"mean28\"] = y.shift(1).rolling(28).mean()",
+  "    X[\"dow\"] = y.index.dayofweek",
+  "    X[\"month\"] = y.index.month",
+  "    return X",
+  "",
+  "",
+  "table = features(s).join(s.rename(\"y\")).dropna()",
+  "print(table.shape, table.index[0].date())      # (1068, 9) 2022-01-29"
+ ],
+ "setup": [
+  "import pandas as pd",
+  "",
+  "pd.DataFrame({",
+  "    \"date\": pd.date_range(\"2022-01-01\", periods=35).astype(str),",
+  "    \"sales\": [",
+  "        305, 277, 201, 182, 184, 211, 251, 299, 278, 197, 200, 191,",
+  "        198, 257, 294, 267, 173, 187, 185, 201, 250, 276, 251, 189,",
+  "        184, 195, 206, 244, 286, 259, 187, 195, 200, 226, 231,",
+  "    ],",
+  "}).to_csv(\"store_sales.csv\", index=False)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`pandas` kütüphanesi `pd` adıyla içe aktarılır.",
+    "en": "The `pandas` library is imported under the name `pd`."
+   },
+   "why": {
+    "tr": "Dosyayı okumak ve özellik tablosunu kurmak için gerekir.",
+    "en": "It is needed to read the file and to build the feature table."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`s` 35 günlük satış serisi olur: 1 Ocak 2022'den başlayan 5 hafta.",
+    "en": "`s` becomes a sales series of 35 days: 5 weeks starting on 1 January 2022."
+   },
+   "why": {
+    "tr": "Bu şemadaki dosya küçük: dersin satış serisinin ilk 35 günü. `index_col=\"date\"` tarih sütununu indeks yapar.",
+    "en": "The file in this diagram is small: the first 35 days of the lesson's sales series. `index_col=\"date\"` makes the date column the index."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`asfreq(\"D\")` serinin günlük sıklıkta olduğunu kesinler; eksik gün olmadığı için seri 35 değerli kalır.",
+    "en": "`asfreq(\"D\")` makes sure the series has a daily frequency; there is no missing day, so it stays at 35 values."
+   },
+   "why": {
+    "tr": "Eksik gün olsaydı onun için boş (`NaN`) bir satır açardı. Böylece `shift(7)` gerçekten 7 gün öncesini verir.",
+    "en": "A missing day would get an empty (`NaN`) row. That way `shift(7)` really gives the value 7 days earlier."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`features` fonksiyonu tanımlanır: bir seri alıp özellik tablosu verecek.",
+    "en": "The function `features` is defined: it will take a series and give back a feature table."
+   },
+   "why": {
+    "tr": "Özellik (feature), modelin tahmin yaparken kullanacağı bilgidir. Fonksiyonun içi çağrılınca çalışır.",
+    "en": "A feature is a piece of information the model will use when it predicts. The body of the function runs when it is called."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "`features(s)` çağrılır: fonksiyonun içine girilir, `y` 35 günlük `s` olur.",
+    "en": "`features(s)` is called: we go inside the function, and `y` becomes the 35-day `s`."
+   },
+   "why": {
+    "tr": "Önce fonksiyonun içi çalışır. Sonuç, hedef sütunla birleştirilip boş satırlar atılacak.",
+    "en": "The inside of the function runs first. Its result will then be joined with the target column and the empty rows dropped."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`X` boş bir tablo olur: 35 satır (her gün bir satır), henüz sütun yok.",
+    "en": "`X` becomes an empty table: 35 rows (one per day), no columns yet."
+   },
+   "why": {
+    "tr": "Satırlar `y`'nin tarihleri. Eklenen her sütun aynı satırlara oturacak.",
+    "en": "The rows are the dates of `y`. Every column that is added will fit these same rows."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "1. tur: `k` 1 olur.",
+    "en": "1st pass: `k` becomes 1."
+   },
+   "why": {
+    "tr": "Gecikme listesi (1, 2, 7, 14): dün, evvelsi gün, geçen hafta, iki hafta önce.",
+    "en": "The list of lags (1, 2, 7, 14): yesterday, the day before, last week, two weeks ago."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`lag1` sütunu eklenir: her günün yanına bir gün önceki satış yazılır. İlk gün boş (`NaN`), 2 Ocak'ın değeri 305 (1 Ocak'ın satışı).",
+    "en": "A `lag1` column is added: next to each day goes the sales of the day before. The first day is empty (`NaN`), the value for 2 January is 305 (the sales of 1 January)."
+   },
+   "why": {
+    "tr": "`shift(1)` seriyi bir gün aşağı kaydırır; bir günün satırında o günden önceki bilgi durur, o günün kendi değeri durmaz. Model tahmin ederken elinde olacak bilgi bu.",
+    "en": "`shift(1)` moves the series down by one day; a day's row holds what was known before that day, not the day's own value. That is the information the model will have when it predicts."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "2. tur: `k` 2 olur.",
+    "en": "2nd pass: `k` becomes 2."
+   },
+   "why": {
+    "tr": "Sıradaki gecikme: iki gün önce.",
+    "en": "The next lag: two days ago."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`lag2` sütunu eklenir: iki gün öncesi. İlk iki gün boş, 3 Ocak'ın değeri 305.",
+    "en": "A `lag2` column is added: two days earlier. The first two days are empty, the value for 3 January is 305."
+   },
+   "why": {
+    "tr": "Her gecikme, tablonun başında bir satır daha boş bırakır: geçmişi olmayan günlerin bilgisi yok.",
+    "en": "Every lag leaves more empty rows at the top of the table: the days without a past have no information."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "3. tur: `k` 7 olur.",
+    "en": "3rd pass: `k` becomes 7."
+   },
+   "why": {
+    "tr": "Bir haftalık gecikme.",
+    "en": "A one-week lag."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`lag7` sütunu eklenir: geçen haftanın aynı günü. İlk 7 gün boş.",
+    "en": "A `lag7` column is added: the same day last week. The first 7 days are empty."
+   },
+   "why": {
+    "tr": "Satışın haftalık deseni var; geçen haftanın aynı günü, tahmin için güçlü bir ipucu.",
+    "en": "Sales follow a weekly pattern; the same day last week is a strong hint for the forecast."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "4. tur: `k` 14 olur.",
+    "en": "4th pass: `k` becomes 14."
+   },
+   "why": {
+    "tr": "Son gecikme: iki hafta önce.",
+    "en": "The last lag: two weeks ago."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`lag14` sütunu eklenir: iki hafta öncesi. `X` artık 4 sütunlu: `lag1`, `lag2`, `lag7`, `lag14`.",
+    "en": "A `lag14` column is added: two weeks earlier. `X` now has 4 columns: `lag1`, `lag2`, `lag7`, `lag14`."
+   },
+   "why": {
+    "tr": "İlk 14 gün boş. Her tur öncekini silmeden yeni bir sütun ekledi.",
+    "en": "The first 14 days are empty. Each pass added a new column without removing the earlier ones."
+   },
+   "ask": {
+    "type": "value",
+    "var": "X",
+    "choices": [
+     "DataFrame 35×1",
+     "DataFrame 35×4",
+     "DataFrame 35×14"
+    ],
+    "q": {
+     "tr": "Bu satırdan sonra `X` kaç sütunlu olur? (Gösterim: satır×sütun)",
+     "en": "How many columns does `X` have after this line? (Shown as rows×columns)"
+    },
+    "explain": {
+     "tr": "Her tur yeni bir sütun ekler ve öncekini silmez: 4 gecikme, 4 sütun. Satır sayısı 35'te kalır.",
+     "en": "Each pass adds a new column and keeps the earlier ones: 4 lags, 4 columns. The number of rows stays at 35."
+    }
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Gecikme listesinde eleman kalmadı; döngü biter.",
+    "en": "No items are left in the list of lags; the loop ends."
+   },
+   "why": {
+    "tr": "Dört gecikme de eklendi.",
+    "en": "All four lags have been added."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`mean7` sütunu eklenir: önceki 7 günün ortalaması. İlk 7 gün boş.",
+    "en": "A `mean7` column is added: the mean of the previous 7 days. The first 7 days are empty."
+   },
+   "why": {
+    "tr": "Önce `shift(1)`, sonra `rolling(7)`: ortalama o günün kendi satışını içermez. Sıra tersine olsaydı tahmin edilecek günün değeri özelliğe sızardı (Bölüm 07 ve 14'teki kural).",
+    "en": "First `shift(1)`, then `rolling(7)`: the mean does not include that day's own sales. In the opposite order the value of the day to be predicted would leak into the feature (the rule from Sections 07 and 14)."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`mean28` sütunu eklenir: önceki 28 günün ortalaması. İlk 28 gün boş.",
+    "en": "A `mean28` column is added: the mean of the previous 28 days. The first 28 days are empty."
+   },
+   "why": {
+    "tr": "Uzun ortalama daha yavaş değişir, serinin genel düzeyini gösterir. Ama 28 günlük geçmiş ister: 35 günde yalnızca son 7 günün değeri dolu olacak.",
+    "en": "The long mean changes more slowly and shows the general level of the series. But it needs 28 days of past: of the 35 days only the last 7 will have a value."
+   }
+  },
+  {
+   "line": 13,
+   "what": {
+    "tr": "`dow` sütunu eklenir: haftanın günü (0 pazartesi, 6 pazar). 1 Ocak 2022 cumartesi, yani 5.",
+    "en": "A `dow` column is added: the day of the week (0 is Monday, 6 is Sunday). 1 January 2022 is a Saturday, so 5."
+   },
+   "why": {
+    "tr": "Takvim bilgisi hiç boş kalmaz ve geleceği de bilinir. Model, cumartesi satışının yüksek olduğunu buradan öğrenir.",
+    "en": "Calendar information is never empty and its future is known too. The model learns from this column that Saturday sales are high."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`month` sütunu eklenir: ay numarası. 35 günün hepsi Ocak ve Şubat'a düşer: değerler 1 ve 2.",
+    "en": "A `month` column is added: the month number. All 35 days fall in January and February: the values are 1 and 2."
+   },
+   "why": {
+    "tr": "Mevsim bilgisi. Bu kısa örnekte yalnızca iki ay var; üç yıllık seride 12 farklı değer olur.",
+    "en": "Season information. This short example has only two months; in the three-year series there are 12 different values."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`return X` satırı çalışır: tablo 35 satır, 8 sütun.",
+    "en": "The `return X` line runs: the table has 35 rows and 8 columns."
+   },
+   "why": {
+    "tr": "4 gecikme, 2 pencere ortalaması ve 2 takvim sütunu: 8 özellik.",
+    "en": "4 lags, 2 window means and 2 calendar columns: 8 features."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "Fonksiyon tabloyu geri verir; `join(s.rename(\"y\"))` ona hedef sütunu `y`'yi ekler, `dropna()` boş satırları atar. `table` 7 satır, 9 sütun olur.",
+    "en": "The function gives the table back; `join(s.rename(\"y\"))` adds the target column `y` to it and `dropna()` drops the empty rows. `table` has 7 rows and 9 columns."
+   },
+   "why": {
+    "tr": "Hedef `y`, o günün gerçek satışıdır: model onu tahmin etmeyi öğrenecek. En çok geçmiş isteyen sütun `mean28` olduğu için 35 günden 28'i gitti.",
+    "en": "The target `y` is that day's actual sales: the model will learn to predict it. The column that needs the most past is `mean28`, so 28 of the 35 days are gone."
+   },
+   "kind": "return"
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "Ekrana `(7, 9) 2022-01-29` yazar: 7 satır, 9 sütun; tablo 29 Ocak'ta başlıyor.",
+    "en": "It shows `(7, 9) 2022-01-29`: 7 rows, 9 columns; the table starts on 29 January."
+   },
+   "why": {
+    "tr": "İlk 28 gün gitti: `mean28` için yeterli geçmiş yok. Her gecikme ve pencere başta satır kaybettirir; dersin tam serisinde 1096 günden 1068 satır kalıyor.",
+    "en": "The first 28 days are gone: there is not enough past for `mean28`. Every lag and window costs rows at the start; in the lesson's full series 1068 rows are left of 1096 days."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "(35, 9) 2022-01-01",
+     "(21, 9) 2022-01-15",
+     "(7, 9) 2022-01-29"
+    ],
+    "q": {
+     "tr": "Ekrana ne yazar? (Tablonun satır ve sütun sayısı, sonra ilk tarih)",
+     "en": "What does it show? (The number of rows and columns of the table, then the first date)"
+    },
+    "explain": {
+     "tr": "En çok geçmiş isteyen sütun `mean28`: 28 günlük geçmiş olmadan değeri boş kalır ve `dropna()` o satırları atar. 35 - 28 = 7 satır kalır. 21 satır, yalnızca `lag14` kadar kayıp sanmaktır.",
+     "en": "The column that needs the most past is `mean28`: without 28 days of past its value is empty and `dropna()` drops those rows. 35 - 28 = 7 rows are left. 21 rows would mean only `lag14`'s loss was counted."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "features",
+     "vars": {
+      "y": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "features",
+     "vars": {
+      "y": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "DataFrame 35×0",
+       "t": "DataFrame",
+       "table": {
+        "cols": [],
+        "index": [
+         "2022-01-01 00:00:00",
+         "2022-01-02 00:00:00",
+         "2022-01-03 00:00:00",
+         "2022-01-04 00:00:00",
+         "2022-01-05 00:00:00",
+         "2022-01-06 00:00:00"
+        ],
+        "rows": [],
+        "more": true,
+        "wide": false
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "features",
+     "vars": {
+      "y": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "DataFrame 35×0",
+       "t": "DataFrame",
+       "table": {
+        "cols": [],
+        "index": [
+         "2022-01-01 00:00:00",
+         "2022-01-02 00:00:00",
+         "2022-01-03 00:00:00",
+         "2022-01-04 00:00:00",
+         "2022-01-05 00:00:00",
+         "2022-01-06 00:00:00"
+        ],
+        "rows": [],
+        "more": true,
+        "wide": false
+       }
+      },
+      "k": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "features",
+     "vars": {
+      "y": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "DataFrame 35×1",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "lag1"
+        ],
+        "index": [
+         "2022-01-01 00:00:00",
+         "2022-01-02 00:00:00",
+         "2022-01-03 00:00:00",
+         "2022-01-04 00:00:00",
+         "2022-01-05 00:00:00",
+         "2022-01-06 00:00:00"
+        ],
+        "rows": [
+         [
+          "nan"
+         ],
+         [
+          "305.0"
+         ],
+         [
+          "277.0"
+         ],
+         [
+          "201.0"
+         ],
+         [
+          "182.0"
+         ],
+         [
+          "184.0"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "k": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "features",
+     "vars": {
+      "y": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "DataFrame 35×1",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "lag1"
+        ],
+        "index": [
+         "2022-01-01 00:00:00",
+         "2022-01-02 00:00:00",
+         "2022-01-03 00:00:00",
+         "2022-01-04 00:00:00",
+         "2022-01-05 00:00:00",
+         "2022-01-06 00:00:00"
+        ],
+        "rows": [
+         [
+          "nan"
+         ],
+         [
+          "305.0"
+         ],
+         [
+          "277.0"
+         ],
+         [
+          "201.0"
+         ],
+         [
+          "182.0"
+         ],
+         [
+          "184.0"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "k": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "features",
+     "vars": {
+      "y": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "DataFrame 35×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "lag1",
+         "lag2"
+        ],
+        "index": [
+         "2022-01-01 00:00:00",
+         "2022-01-02 00:00:00",
+         "2022-01-03 00:00:00",
+         "2022-01-04 00:00:00",
+         "2022-01-05 00:00:00",
+         "2022-01-06 00:00:00"
+        ],
+        "rows": [
+         [
+          "nan",
+          "nan"
+         ],
+         [
+          "305.0",
+          "nan"
+         ],
+         [
+          "277.0",
+          "305.0"
+         ],
+         [
+          "201.0",
+          "277.0"
+         ],
+         [
+          "182.0",
+          "201.0"
+         ],
+         [
+          "184.0",
+          "182.0"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "k": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "features",
+     "vars": {
+      "y": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "DataFrame 35×2",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "lag1",
+         "lag2"
+        ],
+        "index": [
+         "2022-01-01 00:00:00",
+         "2022-01-02 00:00:00",
+         "2022-01-03 00:00:00",
+         "2022-01-04 00:00:00",
+         "2022-01-05 00:00:00",
+         "2022-01-06 00:00:00"
+        ],
+        "rows": [
+         [
+          "nan",
+          "nan"
+         ],
+         [
+          "305.0",
+          "nan"
+         ],
+         [
+          "277.0",
+          "305.0"
+         ],
+         [
+          "201.0",
+          "277.0"
+         ],
+         [
+          "182.0",
+          "201.0"
+         ],
+         [
+          "184.0",
+          "182.0"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "k": {
+       "r": "7",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "features",
+     "vars": {
+      "y": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "DataFrame 35×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "lag1",
+         "lag2",
+         "lag7"
+        ],
+        "index": [
+         "2022-01-01 00:00:00",
+         "2022-01-02 00:00:00",
+         "2022-01-03 00:00:00",
+         "2022-01-04 00:00:00",
+         "2022-01-05 00:00:00",
+         "2022-01-06 00:00:00"
+        ],
+        "rows": [
+         [
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "305.0",
+          "nan",
+          "nan"
+         ],
+         [
+          "277.0",
+          "305.0",
+          "nan"
+         ],
+         [
+          "201.0",
+          "277.0",
+          "nan"
+         ],
+         [
+          "182.0",
+          "201.0",
+          "nan"
+         ],
+         [
+          "184.0",
+          "182.0",
+          "nan"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "k": {
+       "r": "7",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "features",
+     "vars": {
+      "y": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "DataFrame 35×3",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "lag1",
+         "lag2",
+         "lag7"
+        ],
+        "index": [
+         "2022-01-01 00:00:00",
+         "2022-01-02 00:00:00",
+         "2022-01-03 00:00:00",
+         "2022-01-04 00:00:00",
+         "2022-01-05 00:00:00",
+         "2022-01-06 00:00:00"
+        ],
+        "rows": [
+         [
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "305.0",
+          "nan",
+          "nan"
+         ],
+         [
+          "277.0",
+          "305.0",
+          "nan"
+         ],
+         [
+          "201.0",
+          "277.0",
+          "nan"
+         ],
+         [
+          "182.0",
+          "201.0",
+          "nan"
+         ],
+         [
+          "184.0",
+          "182.0",
+          "nan"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "k": {
+       "r": "14",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "features",
+     "vars": {
+      "y": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "DataFrame 35×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "lag1",
+         "lag2",
+         "lag7",
+         "lag14"
+        ],
+        "index": [
+         "2022-01-01 00:00:00",
+         "2022-01-02 00:00:00",
+         "2022-01-03 00:00:00",
+         "2022-01-04 00:00:00",
+         "2022-01-05 00:00:00",
+         "2022-01-06 00:00:00"
+        ],
+        "rows": [
+         [
+          "nan",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "305.0",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "277.0",
+          "305.0",
+          "nan",
+          "nan"
+         ],
+         [
+          "201.0",
+          "277.0",
+          "nan",
+          "nan"
+         ],
+         [
+          "182.0",
+          "201.0",
+          "nan",
+          "nan"
+         ],
+         [
+          "184.0",
+          "182.0",
+          "nan",
+          "nan"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "k": {
+       "r": "14",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "features",
+     "vars": {
+      "y": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "DataFrame 35×4",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "lag1",
+         "lag2",
+         "lag7",
+         "lag14"
+        ],
+        "index": [
+         "2022-01-01 00:00:00",
+         "2022-01-02 00:00:00",
+         "2022-01-03 00:00:00",
+         "2022-01-04 00:00:00",
+         "2022-01-05 00:00:00",
+         "2022-01-06 00:00:00"
+        ],
+        "rows": [
+         [
+          "nan",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "305.0",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "277.0",
+          "305.0",
+          "nan",
+          "nan"
+         ],
+         [
+          "201.0",
+          "277.0",
+          "nan",
+          "nan"
+         ],
+         [
+          "182.0",
+          "201.0",
+          "nan",
+          "nan"
+         ],
+         [
+          "184.0",
+          "182.0",
+          "nan",
+          "nan"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "k": {
+       "r": "14",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "features",
+     "vars": {
+      "y": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "DataFrame 35×5",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "lag1",
+         "lag2",
+         "lag7",
+         "lag14",
+         "mean7"
+        ],
+        "index": [
+         "2022-01-01 00:00:00",
+         "2022-01-02 00:00:00",
+         "2022-01-03 00:00:00",
+         "2022-01-04 00:00:00",
+         "2022-01-05 00:00:00",
+         "2022-01-06 00:00:00"
+        ],
+        "rows": [
+         [
+          "nan",
+          "nan",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "305.0",
+          "nan",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "277.0",
+          "305.0",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "201.0",
+          "277.0",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "182.0",
+          "201.0",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "184.0",
+          "182.0",
+          "nan",
+          "nan",
+          "nan"
+         ]
+        ],
+        "more": true,
+        "wide": false
+       }
+      },
+      "k": {
+       "r": "14",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "features",
+     "vars": {
+      "y": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "DataFrame 35×6",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "lag1",
+         "lag2",
+         "lag7",
+         "lag14",
+         "mean7"
+        ],
+        "index": [
+         "2022-01-01 00:00:00",
+         "2022-01-02 00:00:00",
+         "2022-01-03 00:00:00",
+         "2022-01-04 00:00:00",
+         "2022-01-05 00:00:00",
+         "2022-01-06 00:00:00"
+        ],
+        "rows": [
+         [
+          "nan",
+          "nan",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "305.0",
+          "nan",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "277.0",
+          "305.0",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "201.0",
+          "277.0",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "182.0",
+          "201.0",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "184.0",
+          "182.0",
+          "nan",
+          "nan",
+          "nan"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "k": {
+       "r": "14",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 13,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "features",
+     "vars": {
+      "y": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "DataFrame 35×7",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "lag1",
+         "lag2",
+         "lag7",
+         "lag14",
+         "mean7"
+        ],
+        "index": [
+         "2022-01-01 00:00:00",
+         "2022-01-02 00:00:00",
+         "2022-01-03 00:00:00",
+         "2022-01-04 00:00:00",
+         "2022-01-05 00:00:00",
+         "2022-01-06 00:00:00"
+        ],
+        "rows": [
+         [
+          "nan",
+          "nan",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "305.0",
+          "nan",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "277.0",
+          "305.0",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "201.0",
+          "277.0",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "182.0",
+          "201.0",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "184.0",
+          "182.0",
+          "nan",
+          "nan",
+          "nan"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "k": {
+       "r": "14",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "features",
+     "vars": {
+      "y": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "DataFrame 35×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "lag1",
+         "lag2",
+         "lag7",
+         "lag14",
+         "mean7"
+        ],
+        "index": [
+         "2022-01-01 00:00:00",
+         "2022-01-02 00:00:00",
+         "2022-01-03 00:00:00",
+         "2022-01-04 00:00:00",
+         "2022-01-05 00:00:00",
+         "2022-01-06 00:00:00"
+        ],
+        "rows": [
+         [
+          "nan",
+          "nan",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "305.0",
+          "nan",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "277.0",
+          "305.0",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "201.0",
+          "277.0",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "182.0",
+          "201.0",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "184.0",
+          "182.0",
+          "nan",
+          "nan",
+          "nan"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "k": {
+       "r": "14",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "features",
+     "vars": {
+      "y": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "X": {
+       "r": "DataFrame 35×8",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "lag1",
+         "lag2",
+         "lag7",
+         "lag14",
+         "mean7"
+        ],
+        "index": [
+         "2022-01-01 00:00:00",
+         "2022-01-02 00:00:00",
+         "2022-01-03 00:00:00",
+         "2022-01-04 00:00:00",
+         "2022-01-05 00:00:00",
+         "2022-01-06 00:00:00"
+        ],
+        "rows": [
+         [
+          "nan",
+          "nan",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "305.0",
+          "nan",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "277.0",
+          "305.0",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "201.0",
+          "277.0",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "182.0",
+          "201.0",
+          "nan",
+          "nan",
+          "nan"
+         ],
+         [
+          "184.0",
+          "182.0",
+          "nan",
+          "nan",
+          "nan"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      },
+      "k": {
+       "r": "14",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "kind": "return",
+   "value": "DataFrame 35×8",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      },
+      "table": {
+       "r": "DataFrame 7×9",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "lag1",
+         "lag2",
+         "lag7",
+         "lag14",
+         "mean7"
+        ],
+        "index": [
+         "2022-01-29 00:00:00",
+         "2022-01-30 00:00:00",
+         "2022-01-31 00:00:00",
+         "2022-02-01 00:00:00",
+         "2022-02-02 00:00:00",
+         "2022-02-03 00:00:00"
+        ],
+        "rows": [
+         [
+          "244.0",
+          "206.0",
+          "276.0",
+          "294.0",
+          "220.71428571428572"
+         ],
+         [
+          "286.0",
+          "244.0",
+          "251.0",
+          "267.0",
+          "222.14285714285714"
+         ],
+         [
+          "259.0",
+          "286.0",
+          "189.0",
+          "173.0",
+          "223.28571428571428"
+         ],
+         [
+          "187.0",
+          "259.0",
+          "184.0",
+          "187.0",
+          "223.0"
+         ],
+         [
+          "195.0",
+          "187.0",
+          "195.0",
+          "185.0",
+          "224.57142857142858"
+         ],
+         [
+          "200.0",
+          "195.0",
+          "206.0",
+          "201.0",
+          "225.28571428571428"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "s": {
+       "r": "Series (35)",
+       "t": "Series",
+       "items": [
+        "2022-01-01 00:00:00: 305",
+        "2022-01-02 00:00:00: 277",
+        "2022-01-03 00:00:00: 201",
+        "2022-01-04 00:00:00: 182",
+        "2022-01-05 00:00:00: 184",
+        "2022-01-06 00:00:00: 211",
+        "2022-01-07 00:00:00: 251",
+        "2022-01-08 00:00:00: 299",
+        "2022-01-09 00:00:00: 278",
+        "2022-01-10 00:00:00: 197",
+        "2022-01-11 00:00:00: 200",
+        "2022-01-12 00:00:00: 191",
+        "…"
+       ]
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      },
+      "table": {
+       "r": "DataFrame 7×9",
+       "t": "DataFrame",
+       "table": {
+        "cols": [
+         "lag1",
+         "lag2",
+         "lag7",
+         "lag14",
+         "mean7"
+        ],
+        "index": [
+         "2022-01-29 00:00:00",
+         "2022-01-30 00:00:00",
+         "2022-01-31 00:00:00",
+         "2022-02-01 00:00:00",
+         "2022-02-02 00:00:00",
+         "2022-02-03 00:00:00"
+        ],
+        "rows": [
+         [
+          "244.0",
+          "206.0",
+          "276.0",
+          "294.0",
+          "220.71428571428572"
+         ],
+         [
+          "286.0",
+          "244.0",
+          "251.0",
+          "267.0",
+          "222.14285714285714"
+         ],
+         [
+          "259.0",
+          "286.0",
+          "189.0",
+          "173.0",
+          "223.28571428571428"
+         ],
+         [
+          "187.0",
+          "259.0",
+          "184.0",
+          "187.0",
+          "223.0"
+         ],
+         [
+          "195.0",
+          "187.0",
+          "195.0",
+          "185.0",
+          "224.57142857142858"
+         ],
+         [
+          "200.0",
+          "195.0",
+          "206.0",
+          "201.0",
+          "225.28571428571428"
+         ]
+        ],
+        "more": true,
+        "wide": true
+       }
+      }
+     }
+    }
+   ],
+   "out": "(7, 9) 2022-01-29\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {}
+  }
+ ]
+}

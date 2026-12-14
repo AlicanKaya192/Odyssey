@@ -41,6 +41,10 @@ low, high = past.quantile([0.10, 0.90])
 print(low, high)                       # -21.0 23.0
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: deneysel-aralik -->
+
 In 2023, 80% of the errors were between −21 and +23. So the 80% interval for
 every day of 2024 is **forecast − 21** to **forecast + 23**.
 

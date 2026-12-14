@@ -218,6 +218,10 @@ month
 2024   304  487    183    1.6
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yolcu-araligi -->
+
 Yaz ile kış arasındaki **fark** 61'den 183'e üç katına çıkmış; **oran** ise
 hep 1.6. Mevsimsellik seriyle birlikte büyüyor: buna **çarpımsal
 mevsimsellik** deniyor (Bölüm 10).

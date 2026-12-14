@@ -42,6 +42,10 @@ rentals = rentals.sort_index().asfreq("D")                       # Bolum 03
 print(int(rentals.isna().sum()))                                 # 9
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ham-dokum -->
+
 Üç karar, üçü de önceki bölümlerden:
 
 - **Biçimi açıkça yaz** (`format=`). Yazılmasaydı `03.04.2022` Mart mı Nisan mı,

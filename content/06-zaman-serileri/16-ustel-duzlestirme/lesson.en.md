@@ -49,6 +49,10 @@ def smooth(values, alpha):
     return levels
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: duzlestirme-dongusu -->
+
 Five days with `α = 0.5`:
 
 | Observation | 351 | 223 | 223 | 264 | 264 |

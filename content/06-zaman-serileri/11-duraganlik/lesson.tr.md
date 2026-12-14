@@ -47,6 +47,10 @@ print(round(first.mean(), 2), round(second.mean(), 2))    # 119.75 144.06
 print(round(first.std(), 2), round(second.std(), 2))      # 10.01 17.66
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: iki-yari -->
+
 Ortalama 120'den 144'e, standart sapma 10'dan 18'e çıkmış. Bu seri durağan
 değil; "fiyatın ortalaması" diye tek bir sayı yok.
 

@@ -198,6 +198,10 @@ def fourier(index, K, period=365.25):
     return pd.DataFrame(columns, index=index)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: fourier-terimleri -->
+
 `K = 1` tek bir yumuşak dalga (bir tepe, bir çukur); `K = 2` yılda iki kez
 kıvrılabilen bir şekil. Her `K` iki sütun ekler. Takvime bağlı oldukları için
 geleceği **kesin biliniyor**: `fourier(future_index, K)`.

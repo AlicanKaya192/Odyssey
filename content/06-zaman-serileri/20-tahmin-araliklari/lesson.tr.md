@@ -40,6 +40,10 @@ low, high = past.quantile([0.10, 0.90])
 print(low, high)                       # -21.0 23.0
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: deneysel-aralik -->
+
 2023'te hataların %80'i −21 ile +23 arasındaydı. O hâlde 2024'ün her günü için
 %80'lik aralık: **tahmin − 21** ile **tahmin + 23**.
 

@@ -24,6 +24,10 @@ print(values.round(2).tolist())
 # [1.0, 0.69, 0.28, 0.11, 0.1, 0.26, 0.67, 0.94, 0.67, 0.26, ...]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gecikme-korelasyonu -->
+
 The first element of the returned array is lag 0 (the correlation of the
 series with itself, always 1), then lag 1, 2, 3...
 

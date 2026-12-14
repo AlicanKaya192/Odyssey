@@ -47,6 +47,10 @@ print(round(first.mean(), 2), round(second.mean(), 2))    # 119.75 144.06
 print(round(first.std(), 2), round(second.std(), 2))      # 10.01 17.66
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: iki-yari -->
+
 The mean went from 120 to 144, the standard deviation from 10 to 18. This
 series is not stationary; there is no single number that is "the mean price".
 

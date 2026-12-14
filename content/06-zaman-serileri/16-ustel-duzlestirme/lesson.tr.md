@@ -46,6 +46,10 @@ def smooth(values, alpha):
     return levels
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: duzlestirme-dongusu -->
+
 `α = 0.5` ile beş gün:
 
 | Gözlem | 351 | 223 | 223 | 264 | 264 |

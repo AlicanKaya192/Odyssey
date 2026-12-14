@@ -72,6 +72,10 @@ print(pattern.round(1).tolist())
 # [-42.6, -39.6, -31.1, -18.7, 19.0, 76.2, 36.7]
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: haftalik-desen -->
+
 Seven numbers: Monday is 42.6 below the trend, Saturday 76.2 above. They sum
 to zero; so the seasonal component does not change the level, it only spreads
 it across the week.

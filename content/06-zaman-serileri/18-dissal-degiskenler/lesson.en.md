@@ -201,6 +201,10 @@ def fourier(index, K, period=365.25):
     return pd.DataFrame(columns, index=index)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: fourier-terimleri -->
+
 `K = 1` is a single gentle wave (one peak, one trough); `K = 2` a shape that
 can bend twice a year. Each `K` adds two columns. Being tied to the calendar,
 their future is known **for certain**: `fourier(future_index, K)`.

@@ -48,6 +48,10 @@ table = features(s).join(s.rename("y")).dropna()
 print(table.shape, table.index[0].date())      # (1068, 9) 2022-01-29
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: gecikme-ozellikleri -->
+
 The first 28 rows are gone: there is not enough past for `mean28`. Every lag
 and window costs rows at the start.
 
