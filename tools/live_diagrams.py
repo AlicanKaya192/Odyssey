@@ -69,6 +69,18 @@ def _safe_repr(value) -> str:
         return f"{type(value).__name__}(…)"
 
 
+def _ref(value, refs: dict) -> int:
+    """Değişebilir bir kabın numarası; iki ad aynı nesneyi gösteriyorsa aynı numara.
+
+    Numaralar her adımda (her anlık görüntüde) baştan verilir: aynı anda canlı
+    nesnelerin kimliği (`id`) karışamaz. Bütün çalıştırma boyunca tek sayaç
+    tutulunca silinen bir listenin kimliği yeni bir listeye verilebiliyor ve
+    numaralar çalıştırmadan çalıştırmaya değişiyordu. Nesneleri canlı tutmak
+    da çözüm değil: referans sayısını ve `del`'i anlatan dersleri bozuyor.
+    """
+    return refs.setdefault(id(value), len(refs) + 1)
+
+
 def _plain_object(value) -> bool:
     """Kendi sınıfımızın nesnesi mi: `repr`'i bellek adresi taşıyor (`<... at 0x...>`).
 
@@ -173,7 +185,7 @@ def _value(value, refs: dict[int, int]) -> dict:
         alanlar = getattr(value, "__dict__", {})
         sonuc = {"r": type(value).__name__, "t": type(value).__name__,
                  "items": [f"{ad}: {_text(v)}" for ad, v in list(alanlar.items())[:MAX_ITEMS]]}
-        sonuc["ref"] = refs.setdefault(id(value), len(refs) + 1)
+        sonuc["ref"] = _ref(value, refs)
         return sonuc
     sonuc = {"r": _text(value), "t": type(value).__name__}
     if isinstance(value, (list, tuple)):
@@ -187,7 +199,7 @@ def _value(value, refs: dict[int, int]) -> dict:
     # Değişebilir kaplar kimlik alır: iki ad aynı listeyi gösteriyorsa
     # şema bunu aynı numarayla belli eder.
     if isinstance(value, (list, dict, set)):
-        sonuc["ref"] = refs.setdefault(id(value), len(refs) + 1)
+        sonuc["ref"] = _ref(value, refs)
     return sonuc
 
 
@@ -249,7 +261,7 @@ def statement_lines(code: str) -> dict[int, int]:
     return {satir: ilk for satir, (_, ilk) in harita.items()}
 
 
-def trace(code: str, setup: str = "") -> tuple[list[dict], list[dict]]:
+def trace(code: str, setup: str = "", paths: list[Path] | None = None) -> tuple[list[dict], list[dict]]:
     """Kodu çalıştırıp (başlangıç çerçeveleri, adımlar) döndürür.
 
     Python bir satırı çalıştırmadan **önce** haber veriyor. Şemada ise bir
@@ -271,6 +283,11 @@ def trace(code: str, setup: str = "") -> tuple[list[dict], list[dict]]:
     # Her çalıştırma boş bir geçici klasörde: dosya okuyan/yazan dersler
     # (`open`, csv, parquet, sqlite) hazırlıkta küçük bir dosya kurabilir,
     # gerçek dosyalara dokunulmaz ve sonuç her seferinde aynı çıkar.
+    # Dersin yerel modülleri (`llm_client`, `retrieval`): alıştırma klasöründe
+    # duruyor; yalnızca bu çalıştırma boyunca içe aktarılabilir.
+    yollar = [str(y) for y in (paths or [])]
+    sys.path[:0] = yollar
+    onceki_moduller = set(sys.modules)
     asil_main, asil_klasor = sys.modules.get("__main__"), os.getcwd()
     asil_ag = socket.getaddrinfo, socket.socket.connect, socket.create_connection
     sys.modules["__main__"] = modul
@@ -289,6 +306,13 @@ def trace(code: str, setup: str = "") -> tuple[list[dict], list[dict]]:
         finally:
             os.chdir(asil_klasor)
             sys.modules["__main__"] = asil_main
+            for yol in yollar:
+                sys.path.remove(yol)
+            # Yerel modüller bir sonraki şemaya taşınmasın.
+            for ad in set(sys.modules) - onceki_moduller:
+                dosya = getattr(sys.modules[ad], "__file__", None) or ""
+                if any(dosya.startswith(y) for y in yollar):
+                    del sys.modules[ad]
             socket.getaddrinfo, socket.socket.connect, socket.create_connection = asil_ag
 
 
@@ -306,17 +330,17 @@ def _guard(asil, host_of):
 
 def _trace_in(derlenmis, code: str, setup: str, namespace: dict) -> tuple[list[dict], list[dict]]:
     out = io.StringIO()
-    refs: dict[int, int] = {}
     olaylar: list[dict] = []
     durumlar: list[dict] = []
     if setup:
         with contextlib.redirect_stdout(io.StringIO()):
             exec(compile(setup, "<hazirlik>", "exec", dont_inherit=True), namespace)
-    baslangic = [{"func": "", "vars": _frame_vars(namespace, refs)}] if setup else []
+    baslangic = [{"func": "", "vars": _frame_vars(namespace, {})}] if setup else []
     komut = statement_lines(code)
 
     def anlik(frame) -> dict:
         ilk = frame
+        numaralar: dict[int, int] = {}   # bu görüntünün kap numaraları
         cerceveler = []
         while frame is not None:
             if not _skipped(frame.f_code):
@@ -327,14 +351,14 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict) -> tuple[list[d
                 adlar = frame.f_globals if ad == "<module>" else frame.f_locals
                 cerceveler.append({
                     "func": "" if ad == "<module>" else ad,
-                    "vars": _frame_vars(adlar, refs),
+                    "vars": _frame_vars(adlar, numaralar),
                 })
             frame = frame.f_back
         cerceveler.reverse()
         # Başka iş parçacığında çalışan fonksiyonun (TestClient isteği) altında
         # programın kendisi yok; programın adları yine en dışta görünsün.
         if (not cerceveler or cerceveler[0]["func"]) and ilk.f_globals is namespace:
-            cerceveler.insert(0, {"func": "", "vars": _frame_vars(namespace, refs)})
+            cerceveler.insert(0, {"func": "", "vars": _frame_vars(namespace, numaralar)})
         return {"stack": cerceveler, "out": out.getvalue()}
 
     def yerel(frame, olay, arg):
@@ -355,7 +379,7 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict) -> tuple[list[d
         elif olay == "return" and frame.f_code.co_name != "<module>":
             durumlar.append(anlik(frame))
             olaylar.append({"line": komut.get(frame.f_lineno, frame.f_lineno), "kind": "return",
-                            "value": _value(arg, refs)["r"]})
+                            "value": _value(arg, {})["r"]})
         return yerel
 
     def genel(frame, olay, arg):
@@ -370,7 +394,7 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict) -> tuple[list[d
         finally:
             threading.settrace_all_threads(None)
 
-    bitis = {"stack": [{"func": "", "vars": _frame_vars(namespace, refs)}],
+    bitis = {"stack": [{"func": "", "vars": _frame_vars(namespace, {})}],
              "out": out.getvalue()}
     sonraki = durumlar[1:] + [bitis]
     adimlar = [{**{k: v for k, v in olay.items() if k != "_f"}, **durum}
@@ -446,8 +470,13 @@ def played_code(data: dict, language: str) -> list[str]:
     return code_for(data, language) + data.get("extra", [])
 
 
+def module_paths(data: dict) -> list[Path]:
+    """Şemanın içe aktarabileceği yerel modül klasörleri (`paths`, içerik altında)."""
+    return [(CONTENT / yol).resolve() for yol in data.get("paths", [])]
+
+
 def run(data: dict, language: str) -> tuple[list[dict], list[dict]]:
-    return trace("\n".join(played_code(data, language)), setup_for(data))
+    return trace("\n".join(played_code(data, language)), setup_for(data), module_paths(data))
 
 
 def problems(data: dict, steps: list[dict]) -> list[str]:
@@ -455,6 +484,9 @@ def problems(data: dict, steps: list[dict]) -> list[str]:
     sorunlar = []
     if len(data.get("setup", [])) > MAX_SETUP_LINES:
         sorunlar.append(f"hazırlık {len(data['setup'])} satır; en çok {MAX_SETUP_LINES}")
+    for yol in module_paths(data):
+        if not yol.is_dir() or CONTENT.resolve() not in yol.parents:
+            sorunlar.append(f"modül klasörü içerikte yok: {yol}")
     if len(data.get("extra", [])) > MAX_EXTRA_LINES:
         sorunlar.append(f"deneme satırı {len(data['extra'])}; en çok {MAX_EXTRA_LINES}")
     notes = data.get("notes", [])
