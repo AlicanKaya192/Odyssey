@@ -21,8 +21,12 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
+import pathlib
 import re
 import sys
+import tempfile
+import threading
 import types
 from pathlib import Path
 
@@ -75,6 +79,9 @@ def _text(value) -> str:
     """Bir elemanın kısa metni; kendi sınıfımızın nesnesi yalnızca sınıf adıyla."""
     if _plain_object(value):
         return type(value).__name__
+    if isinstance(value, pathlib.PurePath):
+        # `WindowsPath('a\\b')` / `PosixPath('a/b')` yerine her yerde aynı.
+        return _short(f"Path('{value.as_posix()}')")
     if isinstance(value, (set, frozenset)):
         return _short(_set_text(value))
     # Yalnızca düz kaplar; `Counter`, `namedtuple` gibi türetilmişler kendi
@@ -174,6 +181,19 @@ def _frame_vars(names: dict, refs: dict[int, int]) -> dict:
 INNER_FRAMES = {"<genexpr>", "<lambda>", "<listcomp>", "<dictcomp>", "<setcomp>", "__annotate__"}
 
 
+def _skipped(code) -> bool:
+    """Ayrı adım sayılmayan çerçeve: iç ifadeler ve sınıf gövdesi.
+
+    Sınıf gövdesi satır satır izlenince alanlar (`title = FieldInfo(...)`)
+    yanıltıcı değişkenler gibi görünüyor ve sonunda anlamsız bir "return None"
+    adımı çıkıyordu; sınıf tanımı tek adımdır. Sınıf gövdesinin kodu
+    fonksiyon değildir (CO_OPTIMIZED bayrağı yok) ve modül de değildir.
+    """
+    if code.co_filename != SOURCE_NAME or code.co_name in INNER_FRAMES:
+        return True
+    return code.co_name != "<module>" and not code.co_flags & 0x1
+
+
 def statement_lines(code: str) -> dict[int, int]:
     """Her satırın ait olduğu komutun ilk satırı.
 
@@ -220,12 +240,18 @@ def trace(code: str, setup: str = "") -> tuple[list[dict], list[dict]]:
     # `patch("__main__.x")` sınıfları ve adları orada arıyor.
     modul = types.ModuleType("__main__")
     namespace: dict = modul.__dict__
-    asil_main = sys.modules.get("__main__")
+    # Her çalıştırma boş bir geçici klasörde: dosya okuyan/yazan dersler
+    # (`open`, csv, parquet, sqlite) hazırlıkta küçük bir dosya kurabilir,
+    # gerçek dosyalara dokunulmaz ve sonuç her seferinde aynı çıkar.
+    asil_main, asil_klasor = sys.modules.get("__main__"), os.getcwd()
     sys.modules["__main__"] = modul
-    try:
-        return _trace_in(derlenmis, code, setup, namespace)
-    finally:
-        sys.modules["__main__"] = asil_main
+    with tempfile.TemporaryDirectory() as klasor:
+        os.chdir(klasor)
+        try:
+            return _trace_in(derlenmis, code, setup, namespace)
+        finally:
+            os.chdir(asil_klasor)
+            sys.modules["__main__"] = asil_main
 
 
 def _trace_in(derlenmis, code: str, setup: str, namespace: dict) -> tuple[list[dict], list[dict]]:
@@ -242,7 +268,7 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict) -> tuple[list[d
     def anlik(frame) -> dict:
         cerceveler = []
         while frame is not None:
-            if frame.f_code.co_filename == SOURCE_NAME and frame.f_code.co_name not in INNER_FRAMES:
+            if not _skipped(frame.f_code):
                 ad = frame.f_code.co_name
                 cerceveler.append({
                     "func": "" if ad == "<module>" else ad,
@@ -274,16 +300,16 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict) -> tuple[list[d
         return yerel
 
     def genel(frame, olay, arg):
-        if frame.f_code.co_filename != SOURCE_NAME or frame.f_code.co_name in INNER_FRAMES:
-            return None
-        return yerel
+        return None if _skipped(frame.f_code) else yerel
 
+    # Bütün iş parçacıkları izlenir: FastAPI'nin `TestClient`'ı istek
+    # fonksiyonunu başka bir iş parçacığında çalıştırıyor, içi görünmüyordu.
     with contextlib.redirect_stdout(out):
-        sys.settrace(genel)
+        threading.settrace_all_threads(genel)
         try:
             exec(derlenmis, namespace)
         finally:
-            sys.settrace(None)
+            threading.settrace_all_threads(None)
 
     bitis = {"stack": [{"func": "", "vars": _frame_vars(namespace, refs)}],
              "out": out.getvalue()}
