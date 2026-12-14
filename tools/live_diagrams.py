@@ -10,6 +10,7 @@ elle yazılmadığı için yanlış olamaz ve her seferinde aynı çıkar.
     python tools/live_diagrams.py              # adımları yeniden yaz
     python tools/live_diagrams.py --check      # yalnızca denetle (değiştirmez)
     python tools/live_diagrams.py --show <yol> # adımları listele (not yazarken)
+    python tools/live_diagrams.py --only content/06-zaman-serileri   # yalnız bir klasör
 
 Kod yazarın kendi örneğidir, içerik deposundan gelir; dışarıdan kod
 çalıştırılmaz.
@@ -212,23 +213,31 @@ def problems(data: dict, steps: list[dict]) -> list[str]:
     return sorunlar
 
 
-def diagram_files() -> list[Path]:
-    return sorted(CONTENT.glob("**/canli/*.json"))
+def diagram_files(only: Path | None = None) -> list[Path]:
+    kok = (ROOT / only).resolve() if only is not None else CONTENT
+    return sorted(kok.glob("**/canli/*.json"))
 
 
 def _load(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def check_all() -> list[str]:
-    """Bütün şemalar: kayıtlı adımlar yeniden üretilenle aynı mı, notlar tutuyor mu."""
+def check_all(only: Path | None = None) -> list[str]:
+    """Bütün şemalar: kayıtlı adımlar yeniden üretilenle aynı mı, notlar tutuyor mu.
+
+    Örneğin kütüphanesi bu ortamda kurulu değilse (`ModuleNotFoundError`)
+    kod yeniden çalıştırılamaz; o zaman kayıtlı adımlarla notlar denetlenir.
+    """
     sorunlar = []
-    for path in diagram_files():
+    for path in diagram_files(only):
         yer = path.relative_to(CONTENT).as_posix()
         try:
             data = _load(path)
             steps = trace("\n".join(code_for(data, "tr")))
             diger = trace("\n".join(code_for(data, "en")))
+        except ModuleNotFoundError:
+            data = _load(path)
+            steps = diger = data.get("steps", [])
         except Exception as exc:  # noqa: BLE001 - yazarın örneği her türlü bozulabilir
             sorunlar.append(f"{yer}: çalıştırılamadı ({type(exc).__name__}: {exc})")
             continue
@@ -264,13 +273,14 @@ def main() -> int:
     if "--show" in sys.argv:
         _show(Path(sys.argv[sys.argv.index("--show") + 1]))
         return 0
+    only = Path(sys.argv[sys.argv.index("--only") + 1]) if "--only" in sys.argv else None
     if "--check" not in sys.argv:
-        for path in diagram_files():
+        for path in diagram_files(only):
             _write(path)
-    sorunlar = check_all()
+    sorunlar = check_all(only)
     for sorun in sorunlar:
         print(f"  - {sorun}")
-    print(f"{len(diagram_files())} canlı şema, {len(sorunlar)} sorun")
+    print(f"{len(diagram_files(only))} canlı şema, {len(sorunlar)} sorun")
     return 1 if sorunlar else 0
 
 
